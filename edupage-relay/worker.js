@@ -282,7 +282,7 @@ async function loginToEdupage({ subdomain, username, password }) {
   const dbi = (data && data.dbi) || {};
   if (!userId) throw new StepError('userid-missing', 'Logged in, but could not find the account id.');
 
-  return { jar, base, userId, dbi };
+  return { jar, base, userId, dbi, items: Array.isArray(data.items) ? data.items : (data.items && typeof data.items === 'object' ? Object.values(data.items) : []) };
 }
 
 async function fetchTimetableRange({ jar, base, userId, dbi, dateFrom, dateTo, keepRaw }) {
@@ -758,6 +758,7 @@ async function sha256Hex(str) {
 }
 function acctKey(id) { return 'acct:' + id; }
 function cacheKey(id) { return 'cache:' + id; }
+function msgsKey(id) { return 'msgs:' + id; }
 
 async function loadAcct(env, id) {
   const raw = await env.PUSH_KV.get(acctKey(id));
@@ -823,6 +824,68 @@ function snapshotModel(model) {
   return JSON.stringify([model.periods.map(p => p.num + p.start + p.end), out]);
 }
 
+
+/* ---------- Messages (EduPage "timeline") ----------
+   Reads the account's recent messages so the app can turn dates and periods
+   mentioned in them into reminders. Request shape follows the community
+   edupage-api client: POST /timeline/?module=todo&akcia=getData&filterTab=messages
+   with datefrom=YYYY-MM-DD; the login page's own `items` list is the fallback. */
+const MESSAGE_TYPES = new Set(['sprava', 'news', 'genotif']);
+
+function plainText(html) {
+  return String(html || '')
+    .replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export function shapeMessages(items) {
+  const out = [];
+  for (const it of items || []) {
+    if (!it || typeof it !== 'object') continue;
+    const id = String(it.timelineid || it.id || '');
+    const type = String(it.typ || '');
+    if (!id || !MESSAGE_TYPES.has(type) || String(it.removed || '') === '1') continue;
+    let data = it.data;
+    if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { data = null; } }
+    const raw = (data && (data.messageContent || data.nazov)) || it.text || '';
+    const text = plainText(raw).slice(0, 1500);
+    if (!text) continue;
+    out.push({
+      id,
+      type,
+      at: String(it.cas_pridania || it.timestamp || it.cas_udalosti || ''),
+      from: String(it.vlastnik_meno || '').slice(0, 80),
+      text
+    });
+  }
+  out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  return out.slice(0, 40);
+}
+
+async function fetchMessages(session, tz) {
+  const diag = { source: '', count: 0, error: '' };
+  let items = null;
+  try {
+    const from = new Date(Date.now() - 45 * 86400000);
+    const dateFrom = from.getUTCFullYear() + '-' + String(from.getUTCMonth() + 1).padStart(2, '0') + '-' + String(from.getUTCDate()).padStart(2, '0');
+    const res = await jarFetch(session.jar, session.base + '/timeline/?module=todo&filterTab=&akcia=getData&filterTab=messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'datefrom=' + dateFrom
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = JSON.parse(await res.text());
+    const list = j && j.timelineItems;
+    items = Array.isArray(list) ? list : (list && typeof list === 'object' ? Object.values(list) : null);
+    if (items) diag.source = 'history';
+  } catch (e) { diag.error = String((e && e.message) || e).slice(0, 120); }
+  if (!items) { items = session.items || []; diag.source = 'items'; }
+  const messages = shapeMessages(items);
+  diag.count = messages.length;
+  return { messages, diag };
+}
+
 /* Fetches this week + next week with an already-logged-in session and stores
    the shaped result. If nothing at all could be fetched, the previous cache is
    kept and only its status fields change, so one bad run never wipes data. */
@@ -860,6 +923,11 @@ async function syncWithSession(env, id, acct, session) {
       rawCounts: Object.assign({}, w1.rawCounts, w2.rawCounts)
     }
   };
+  try {
+    const m = await fetchMessages(session, acct.tz || DEFAULT_TZ);
+    cache.diag.messages = m.diag;
+    await env.PUSH_KV.put(msgsKey(id), JSON.stringify({ updatedAt: Date.now(), messages: m.messages }));
+  } catch (e) { cache.diag.messages = { error: String((e && e.message) || e).slice(0, 120) }; }
   await env.PUSH_KV.put(cacheKey(id), JSON.stringify(cache));
   return { cache, changed: !!previous && previous.snapshot !== snapshot };
 }
@@ -922,6 +990,7 @@ async function handleAuthLogout(request, env) {
   } else {
     await env.PUSH_KV.delete(acctKey(auth.id));
     await env.PUSH_KV.delete(cacheKey(auth.id));
+    await env.PUSH_KV.delete(msgsKey(auth.id));
   }
   return withCors(json({ ok: true }, 200));
 }
@@ -930,6 +999,15 @@ async function handleTimetableGet(request, env) {
   const auth = await authenticate(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
   return withCors(json(publicCache(await loadCache(env, auth.id)), 200));
+}
+
+async function handleMessagesGet(request, env) {
+  const auth = await authenticate(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
+  const raw = await env.PUSH_KV.get(msgsKey(auth.id));
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = null; }
+  return withCors(json({ ok: true, updatedAt: data ? data.updatedAt : 0, messages: data ? data.messages : [] }, 200));
 }
 
 async function handleTimetableRefresh(request, env) {
@@ -1004,6 +1082,7 @@ export default {
       if (path === '/auth/me') return await handleAuthMe(request, env);
       if (path === '/auth/logout') return await handleAuthLogout(request, env);
       if (path === '/timetable') return await handleTimetableGet(request, env);
+      if (path === '/messages') return await handleMessagesGet(request, env);
       if (path === '/timetable/refresh') return await handleTimetableRefresh(request, env);
       if (path === '/push/subscribe') return await handlePushSubscribe(request, env);
       if (path === '/push/sync') return await handlePushSync(request, env);

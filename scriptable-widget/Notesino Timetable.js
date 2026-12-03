@@ -118,34 +118,26 @@ async function buildWidget() {
     await ensureSetup();
     const lessons = await fetchTodaysLessons();
     const { current, next } = pickLesson(lessons);
-    const shown = current || next;
+
+    /* Lock screen: only what matters at a glance -- when the lesson you are
+       in ends, and what comes next. */
+    const endsLine = current ? ("Ends " + current.end) : null;
+    const nextLine = next
+      ? ("Next: " + label(next) + " " + next.start + (next.room ? " · " + next.room : ""))
+      : "No more lessons";
 
     if (isInline) {
-      widget.addText(
-        current ? ("Now: " + label(current))
-        : next ? ("Next: " + label(next) + " " + next.start)
-        : "No more lessons today"
-      );
-    } else if (shown) {
-      const head = widget.addText(current ? "NOW" : "NEXT");
-      head.font = Font.boldSystemFont(11);
-      head.textColor = Color.gray();
-
-      const subj = widget.addText(shown.subject || label(shown));
-      subj.font = Font.semiboldSystemFont(16);
-      subj.minimumScaleFactor = 0.6;
-      subj.lineLimit = 1;
-
-      const bits = [];
-      bits.push(current ? ("until " + current.end) : ("at " + next.start));
-      if (shown.room) bits.push(shown.room);
-      const detail = widget.addText(bits.join(" · "));
-      detail.font = Font.systemFont(12);
-      detail.textColor = Color.gray();
-      detail.lineLimit = 1;
+      widget.addText(next ? ((current ? "Ends " + current.end + " · " : "") + "Next " + label(next) + " " + next.start) : (endsLine || nextLine));
     } else {
-      const done = widget.addText("No more lessons today");
-      done.font = Font.systemFont(13);
+      if (endsLine) {
+        const ends = widget.addText(endsLine);
+        ends.font = Font.boldSystemFont(13);
+        ends.lineLimit = 1;
+      }
+      const nxt = widget.addText(nextLine);
+      nxt.font = endsLine ? Font.systemFont(12) : Font.semiboldSystemFont(14);
+      nxt.minimumScaleFactor = 0.7;
+      nxt.lineLimit = 2;
     }
   } catch (err) {
     const errText = widget.addText("⚠️ " + err.message);

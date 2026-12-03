@@ -95,3 +95,7 @@ Paste the **public** key over `REPLACE_WITH_YOUR_VAPID_PUBLIC_KEY` in both
 node edupage-relay/test/timetable-model.test.mjs
 node edupage-relay/test/relay.test.mjs      # end-to-end against a stubbed EduPage
 ```
+
+## School messages → reminders
+
+Every sync also reads the account's recent EduPage messages (`POST /timeline/?module=todo&akcia=getData&filterTab=messages`, falling back to the list embedded in the login page). The shaped, tag-stripped messages are stored per account under `msgs:<id>` and served to the signed-in device at `GET /messages`. The app (not the relay) finds Slovak dates, times and lesson numbers in the text and creates reminders. The "Sync details" box shows `Messages: <n> via history|items` so a screenshot tells whether EduPage's response matched.

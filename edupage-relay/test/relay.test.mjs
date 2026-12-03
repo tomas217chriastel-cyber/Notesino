@@ -34,6 +34,13 @@ globalThis.fetch = async (url, opts = {}) => {
     return text('eqz:' + btoa(JSON.stringify({ redirectUrl: '/user/' })));
   }
   if (url === BASE + '/user/') return text('userhome(' + JSON.stringify({ userid: 'Student1', dbi }) + ');\nx);\ny');
+  if (url.includes('/timeline/') && url.includes('akcia=getData')) {
+    return text(JSON.stringify({ timelineItems: [
+      { timelineid: '11', typ: 'sprava', cas_pridania: '2026-12-01 10:00:00', vlastnik_meno: 'Mgr. Test', data: JSON.stringify({ messageContent: '<p>Exkurzia bude <b>15. 12.</b> na 3. hodine.</p>' }), text: 'x' },
+      { timelineid: '12', typ: 'homework', text: 'ignored' },
+      { timelineid: '13', typ: 'sprava', removed: '1', text: 'gone' }
+    ] }));
+  }
   if (url.includes('/dashboard/eb.php')) return text('x?gpid=5&z gsh=abc" end');
   if (url.endsWith('/gcall')) {
     gcalls++;
@@ -98,6 +105,13 @@ const tuesday = new Date(Date.parse(w1 + 'T00:00:00Z') + 86400000).toISOString()
 assert.deepEqual(r.data.days[tuesday], [], 'free Tuesday is a synced empty day');
 assert.equal(Object.keys(r.data.days).length, 10, 'two weeks of weekdays');
 assert.equal(r.data.snapshot, undefined);
+
+// messages: shaped, html stripped, only real message types, auth required
+assert.equal((await call('/messages')).status, 401);
+r = await call('/messages', { token });
+assert.equal(r.data.messages.length, 1);
+assert.equal(r.data.messages[0].text, 'Exkurzia bude 15. 12. na 3. hodine.');
+assert.equal(r.data.messages[0].from, 'Mgr. Test');
 
 // a second device logs in again -> same account, two devices
 const loginsBefore = loginCalls;

@@ -16,13 +16,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script type="module">
-  /* Firebase is loaded here as an ES module and attached to window so the
-     main (non-module) script block later in the page can use it. */
-  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-  import { getDatabase, ref, set, update, onValue, off, get, remove, onDisconnect } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
-  window.__firebase = { initializeApp, getDatabase, ref, set, update, onValue, off, get, remove, onDisconnect };
-</script>
 <script>
   /* Registered as early as possible (but after load, so it never competes
      with the page's own first paint) so the app shell is cached on the
@@ -1447,10 +1440,8 @@
     margin-bottom: 0;
     flex: 1;
     font-family: "SF Mono", "Courier New", monospace;
-    font-size: 16px;
-    letter-spacing: 0.12em;
-    text-align: center;
-    text-transform: uppercase;
+    font-size: 14px;
+    text-align: left;
   }
 
   .share-mini-btn {
@@ -1487,13 +1478,13 @@
 
   .share-status {
     margin-top: 8px;
-    font-size: 11.5px;
-    color: rgba(var(--ink-rgb), 0.45);
+    font-size: 12.5px;
+    color: rgba(var(--ink-rgb), 0.72);
     line-height: 1.4;
   }
 
   .share-status.error {
-    color: #ff9a9a;
+    color: #b42318;
   }
 
   .presence-row {
@@ -1560,7 +1551,7 @@
   }
 
   .share-status.ok {
-    color: #9affc0;
+    color: #157347;
   }
 
   /* Draggable free images on the Notes canvas */
@@ -4769,6 +4760,10 @@
   .reduce-motion .tab-pill { transition: none !important; }
 
   [hidden] { display: none !important; }
+  .live-dot.wait { background: #f5a524; }
+  .share-link-input { flex: 1; min-width: 0; font-size: 13px; }
+  .peer-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .peer-row { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
   /* ---------- Account / avatars ---------- */
   .av { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--av-bg, #7c3aed); color: #fff; font-size: 12px; font-weight: 800; flex-shrink: 0; }
   .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -4881,6 +4876,7 @@
         <button class="add-menu-item" id="exportWorkspaceBtn">Export Workspace&hellip;</button>
         <button class="add-menu-item" id="importWorkspaceBtn">Import Workspace&hellip;</button>
         <div class="add-menu-divider"></div>
+        <button class="add-menu-item phone-only" id="moreShareBtn">Share board&hellip;</button>
         <button class="add-menu-item phone-only" id="moreAccountBtn">Account&hellip;</button>
         <button class="add-menu-item phone-only" id="moreSettingsBtn">Settings&hellip;</button>
         <div class="add-menu-divider" id="snapshotsDivider" style="display:none;"></div>
@@ -5262,31 +5258,36 @@
 
   <div class="subject-modal-overlay" id="shareModalOverlay">
     <div class="subject-modal share-modal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
-      <div class="subject-modal-title" id="shareModalTitle">Live Room</div>
+      <div class="subject-modal-title" id="shareModalTitle">Share board</div>
 
       <div class="share-section" id="roomInactiveView">
-        <div class="share-status" style="margin-top:0; margin-bottom:14px;">Create a room to collaborate live with friends, or join one with a code.</div>
-        <button class="share-mini-btn primary" id="createRoomBtn" style="width:100%; padding:12px; margin-bottom:12px;">Create a new room</button>
-
-        <div class="share-divider"></div>
-
-        <div class="subject-modal-label">Join a room</div>
-        <div class="share-code-row">
-          <input type="text" class="subject-modal-input share-code-input" id="enterShareCode" placeholder="ABC123" maxlength="6" autocapitalize="characters">
-          <button class="share-mini-btn primary" id="pullShareCode">Join</button>
+        <div id="shareSignedOut">
+          <div class="share-status" style="margin-top:0; margin-bottom:14px;">Sign in with Google to share a board. Friends see your name and picture and can edit with you, live.</div>
+          <button class="share-mini-btn primary" id="shareSignInBtn" style="width:100%; padding:12px;">Continue with Google</button>
         </div>
-        <div class="share-status" id="shareStatusTheirs">Joining replaces everything in your current workspace with the room's live data.</div>
+        <div id="shareSignedIn">
+          <div class="share-status" style="margin-top:0; margin-bottom:14px;">Share this board with friends. Anyone with the link can edit it with you, in real time. Images, videos, voice memos and files are not shared yet.</div>
+          <button class="share-mini-btn primary" id="createRoomBtn" style="width:100%; padding:12px; margin-bottom:12px;">Create a share link</button>
+          <div class="share-divider"></div>
+          <div class="subject-modal-label">Join a friend's board</div>
+          <div class="share-code-row">
+            <input type="text" class="subject-modal-input share-code-input" id="enterShareCode" placeholder="Paste the link" autocapitalize="none" autocorrect="off" spellcheck="false">
+            <button class="share-mini-btn primary" id="pullShareCode">Join</button>
+          </div>
+          <div class="share-status" id="shareStatusTheirs">Joining adds the board next to yours. Nothing of yours is replaced.</div>
+        </div>
       </div>
 
       <div class="share-section" id="roomActiveView" style="display:none;">
-        <div class="subject-modal-label">You're live in room</div>
+        <div class="subject-modal-label">Live board &middot; <span id="shareActiveTitle"></span></div>
         <div class="share-code-row">
-          <div class="share-code-display" id="myShareCode">------</div>
-          <button class="share-mini-btn" id="copyShareCode" title="Copy code">Copy</button>
+          <input type="text" class="subject-modal-input share-link-input" id="myShareCode" readonly aria-label="Share link">
+          <button class="share-mini-btn" id="copyShareCode" title="Copy link">Copy</button>
+          <button class="share-mini-btn" id="nativeShareBtn" title="Share">Share</button>
         </div>
-        <div class="share-status ok" id="shareStatusMine">Connected. Everyone in this room sees your changes live.</div>
-        <div class="presence-row" id="presenceRow" aria-live="polite"></div>
-        <button class="share-mini-btn" id="leaveRoomBtn" style="width:100%; padding:10px; margin-top:14px;">Leave room</button>
+        <div class="share-status ok" id="shareStatusMine">Connecting&hellip;</div>
+        <div class="presence-row peer-list" id="presenceRow" aria-live="polite"></div>
+        <button class="share-mini-btn" id="leaveRoomBtn" style="width:100%; padding:10px; margin-top:14px;">Leave board</button>
       </div>
 
       <div class="subject-modal-actions">
@@ -9610,7 +9611,7 @@
      that move/resize/zoom things. */
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var linkIdSeq = 0;
-  function nextLinkId() { return 'x' + (++linkIdSeq) + Math.random().toString(36).slice(2, 6); }
+  function nextLinkId() { return 'x' + (++linkIdSeq) + Math.random().toString(36).slice(2, 10); }
 
   var canvasConnections = []; // [{a: linkId, b: linkId}]
   var linkAnimT = 0;
@@ -12558,6 +12559,7 @@
     renderBoardSwitcher();
     saveWorkspaceNow();
     document.getElementById('hint').style.display = 'none';
+    if (typeof liveOnBoardChanged === 'function') liveOnBoardChanged();
   }
 
   var boardModalMode = 'create'; // 'create' | 'rename'
@@ -12628,6 +12630,7 @@
         renderTimetable();
       });
       saveWorkspaceNow();
+      if (typeof liveOnBoardChanged === 'function') liveOnBoardChanged();
     } else {
       saveBoardsManifest();
     }
@@ -12693,69 +12696,21 @@
     });
   }
 
-  /* ---------- Real-time collaboration via Firebase Realtime Database ----------
-     HOW THIS WORKS:
-     - This needs a real Firebase project (free Spark plan is enough). Create one at
-       https://console.firebase.google.com, enable "Realtime Database" (start in test
-       mode for a friend group, or write proper security rules), and paste your web
-       app's config object into FIREBASE_CONFIG below.
-     - A "room" is just a path in the database (rooms/ABC123) holding the whole
-       workspace state as JSON. Anyone who joins that room with the code gets a live
-       listener on that path, so every change anyone makes is pushed to Firebase and
-       instantly appears for everyone else in the room.
-     - Without real config values, the Share button will show a clear setup message
-       instead of silently failing.
-  */
-  var FIREBASE_CONFIG = {
-    apiKey: 'YOUR_FIREBASE_API_KEY',
-    authDomain: 'YOUR_PROJECT.firebaseapp.com',
-    databaseURL: 'https://YOUR_PROJECT-default-rtdb.firebaseio.com',
-    projectId: 'YOUR_PROJECT'
-  };
+  /* ---------- Live shared boards ----------
+     Share a board with friends and edit it together in real time.
+     - The relay (a Cloudflare Durable Object, one per board) keeps the board and
+       passes small per-item changes between everyone who is connected.
+     - Every note / sticky board / text line / table / checklist is one item,
+       keyed by its stable linkId; connections between items are one more item.
+       Last change wins, so two people editing the very same item at the same
+       instant is the only way to lose a change.
+     - Your own workspace is never overwritten: joining a link creates a new
+       board on your device and keeps it in sync.
+     - Images, videos, voice memos and files are not shared in this version. */
+  var LIVE_KINDS = [['notes', 'note'], ['stickyCanvases', 'sticky'], ['textLines', 'line'], ['tables', 'table'], ['checklists', 'checklist']];
+  var live = { ws: null, roomId: null, boardId: null, you: null, sent: {}, peers: {}, cursors: {}, status: 'off', retry: 0, timer: null, ping: null, applying: 0, deferred: {}, lastCur: 0, title: '', mine: false };
+  var SYNCED_KEY = function(boardId) { return 'notesino_live_synced_' + boardId + '_v1'; };
 
-  function firebaseConfigured() {
-    return FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey.indexOf('YOUR_') !== 0 &&
-           FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.indexOf('YOUR_') === -1;
-  }
-
-  function generateShareCode() {
-    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; /* no 0/O/1/I to avoid confusion */
-    var code = '';
-    for (var i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-    return code;
-  }
-
-  var fbApp = null;
-  var fbDb = null;
-  var roomRef = null;
-  var currentRoomCode = null;
-  var ROOM_CODE_KEY = 'claude_workspace_room_v1';
-  /* Everyone who opens this link joins the same shared room automatically,
-     so changes sync across devices with zero setup, unless a device has
-     explicitly left it or joined a different (private) room. */
-  var DEFAULT_ROOM_CODE = 'NOTESINO-MAIN';
-  var LEFT_DEFAULT_KEY = 'claude_workspace_left_default_v1';
-  var applyingRemote = false; /* guards against our own remote-applied change re-triggering a write */
-  var roomSaveTimer = null;
-
-  function initFirebaseIfNeeded() {
-    if (fbDb || !firebaseConfigured() || !window.__firebase) return fbDb;
-    fbApp = window.__firebase.initializeApp(FIREBASE_CONFIG);
-    fbDb = window.__firebase.getDatabase(fbApp);
-    return fbDb;
-  }
-
-  /* The Firebase SDK loads as an ES module in <head>, which can finish after this
-     classic script runs. This waits (briefly) for window.__firebase to appear before
-     giving up, instead of silently failing on a slow connection or first paint. */
-  function waitForFirebase(callback, attemptsLeft) {
-    attemptsLeft = attemptsLeft === undefined ? 40 : attemptsLeft; /* ~4s at 100ms */
-    if (window.__firebase) { callback(); return; }
-    if (attemptsLeft <= 0) { callback(); return; } /* give up quietly; caller handles missing db */
-    setTimeout(function() { waitForFirebase(callback, attemptsLeft - 1); }, 100);
-  }
-
-  /* ---------- Share UI ---------- */
   var shareBtn = document.getElementById('shareBtn');
   var liveDot = document.getElementById('liveDot');
   var shareModalOverlay = document.getElementById('shareModalOverlay');
@@ -12763,329 +12718,395 @@
   var roomInactiveView = document.getElementById('roomInactiveView');
   var roomActiveView = document.getElementById('roomActiveView');
   var createRoomBtn = document.getElementById('createRoomBtn');
-  var myShareCodeEl = document.getElementById('myShareCode');
+  var shareLinkInput = document.getElementById('myShareCode');
   var copyShareCodeBtn = document.getElementById('copyShareCode');
+  var nativeShareBtn = document.getElementById('nativeShareBtn');
   var leaveRoomBtn = document.getElementById('leaveRoomBtn');
   var shareStatusMine = document.getElementById('shareStatusMine');
   var enterShareCodeInput = document.getElementById('enterShareCode');
   var pullShareCodeBtn = document.getElementById('pullShareCode');
   var shareStatusTheirs = document.getElementById('shareStatusTheirs');
   var presenceRow = document.getElementById('presenceRow');
+  var shareSignedOut = document.getElementById('shareSignedOut');
+  var shareSignedIn = document.getElementById('shareSignedIn');
 
-  function setStatus(el, text, kind) {
-    el.textContent = text;
-    el.className = 'share-status' + (kind ? ' ' + kind : '');
+  function setStatus(el, text, kind) { el.textContent = text; el.className = 'share-status' + (kind ? ' ' + kind : ''); }
+
+  function liveRound(key, v) { return typeof v === 'number' ? Math.round(v * 10) / 10 : v; }
+  function liveJson(obj) { return JSON.stringify(obj, liveRound); }
+  function liveCollectKind(kind) {
+    if (kind === 'note') return collectNotesFrom(layer);
+    if (kind === 'sticky') return collectStickyCanvasesFrom(layer);
+    if (kind === 'line') return collectTextLinesFrom(layer);
+    if (kind === 'table') return collectTablesFrom(layer);
+    if (kind === 'checklist') return collectChecklistsFrom(layer);
+    return [];
+  }
+  function liveSnapshot(state) {
+    var map = {};
+    LIVE_KINDS.forEach(function(pair) {
+      (state[pair[0]] || []).forEach(function(it) { if (it && it.linkId) map[it.linkId] = { k: pair[1], j: liveJson(it) }; });
+    });
+    map.connections = { k: 'connections', j: liveJson({ list: state.connections || [] }) };
+    return map;
+  }
+  function liveSend(obj) { if (live.ws && live.ws.readyState === 1) { live.ws.send(JSON.stringify(obj)); return true; } return false; }
+  function liveBoard() { return boardsManifest && boardsManifest.boards.filter(function(b) { return b.id === live.boardId; })[0]; }
+
+  function loadSyncedIds(boardId) { try { return JSON.parse(localStorage.getItem(SYNCED_KEY(boardId)) || '{}') || {}; } catch (e) { return {}; } }
+  function saveSyncedIds(boardId, ids) { try { localStorage.setItem(SYNCED_KEY(boardId), JSON.stringify(ids)); } catch (e) {} }
+
+  /* Called after every local save (see flushSaveWorkspace). */
+  function pushToRoomIfActive(state) {
+    if (live.status !== 'on' || live.applying > 0 || live.boardId !== boardsManifest.activeBoardId) return;
+    var snap = liveSnapshot(state), ops = [];
+    Object.keys(snap).forEach(function(id) {
+      if (live.sent[id] !== snap[id].j) ops.push({ id: id, k: snap[id].k, d: JSON.parse(snap[id].j) });
+    });
+    Object.keys(live.sent).forEach(function(id) { if (!snap[id] && id !== 'connections') ops.push({ id: id, d: null }); });
+    if (!ops.length) return;
+    for (var i = 0; i < ops.length; i += 80) liveSend({ t: 'ops', ops: ops.slice(i, i + 80) });
+    ops.forEach(function(op) { if (op.d === null) delete live.sent[op.id]; else live.sent[op.id] = snap[op.id].j; });
+    saveSyncedIds(live.boardId, Object.keys(live.sent).reduce(function(a, k) { a[k] = 1; return a; }, {}));
   }
 
-  function showRoomView(active) {
+  function liveFind(id) { return layer.querySelector('[data-link-id="' + id + '"]'); }
+  function liveBusy(el) {
+    return !!(el && (el.contains(document.activeElement) || el.classList.contains('dragging') || el.matches(':active')));
+  }
+  function liveRemoveEl(el) {
+    var id = el.dataset.linkId;
+    if (id) detachConnectDot(canvasLinkLayer, id);
+    if (el.__cleanupListeners) el.__cleanupListeners();
+    el.remove();
+  }
+  function liveCreate(kind, d) {
+    if (kind === 'note') createNote(d, layer);
+    else if (kind === 'sticky') createStickyCanvas(d, layer);
+    else if (kind === 'line') createTextLine(d, layer);
+    else if (kind === 'table') createTable(d, layer);
+    else if (kind === 'checklist') createChecklistNote(d, layer);
+  }
+  function liveAbsorb(id, kind) {
+    /* After applying a remote item, remember how it reads locally so our own
+       layout tweaks are not sent back as if they were edits. */
+    if (kind === 'connections') { live.sent[id] = liveJson({ list: canvasConnections }); return; }
+    var found = liveCollectKind(kind).filter(function(x) { return x.linkId === id; })[0];
+    if (found) live.sent[id] = liveJson(found);
+  }
+  function liveApplyOne(id, kind, d) {
+    if (d === null) {
+      var gone = liveFind(id);
+      if (gone) { if (liveBusy(gone)) { live.deferred[id] = { k: kind, d: d, tries: 0 }; return; } liveRemoveEl(gone); }
+      delete live.sent[id];
+      return;
+    }
+    if (kind === 'connections') {
+      canvasConnections = Array.isArray(d.list) ? d.list : [];
+      canvasLinkLayer.list = canvasConnections;
+      rebuildLinkPaths(canvasLinkLayer);
+      liveAbsorb(id, kind);
+      return;
+    }
+    var existing = liveFind(id);
+    if (existing && liveBusy(existing)) { live.deferred[id] = { k: kind, d: d, tries: 0 }; return; }
+    if (existing) liveRemoveEl(existing);
+    d.linkId = id;
+    liveCreate(kind, d);
+    liveAbsorb(id, kind);
+    setTimeout(function() { liveAbsorb(id, kind); }, 900);
+  }
+  function liveApply(ops) {
+    live.applying++;
+    withStateRestoreGuard(function() {
+      ops.forEach(function(op) { try { liveApplyOne(op.id, op.k, op.d); } catch (err) { if (window.console) console.warn('live apply', err); } });
+    });
+    setTimeout(function() { live.applying = Math.max(0, live.applying - 1); }, 300);
+    document.getElementById('hint').style.display = 'none';
+    saveSyncedIds(live.boardId, Object.keys(live.sent).reduce(function(a, k) { a[k] = 1; return a; }, {}));
+  }
+  setInterval(function() {
+    Object.keys(live.deferred).forEach(function(id) {
+      var q = live.deferred[id]; q.tries++;
+      var el = liveFind(id);
+      if (!el || !liveBusy(el) || q.tries > 20) { delete live.deferred[id]; liveApply([{ id: id, k: q.k, d: q.d }]); }
+    });
+  }, 700);
+
+  function onLiveWelcome(msg) {
+    live.you = msg.you; live.title = msg.title || live.title; live.peers = msg.peers || {};
+    var synced = loadSyncedIds(live.boardId);
+    var local = liveSnapshot(collectState());
+    var remote = msg.items || {};
+    var ops = [], uploads = [];
+    live.sent = {};
+    Object.keys(remote).forEach(function(id) {
+      var r = remote[id];
+      var lj = local[id] && local[id].j;
+      var rj = liveJson(r.d);
+      if (lj !== rj) ops.push({ id: id, k: r.k, d: r.d });
+      else live.sent[id] = rj;
+    });
+    Object.keys(local).forEach(function(id) {
+      if (remote[id]) return;
+      if (id === 'connections') { if (local[id].j !== liveJson({ list: [] })) uploads.push({ id: id, k: 'connections', d: JSON.parse(local[id].j) }); return; }
+      if (synced[id]) ops.push({ id: id, k: local[id].k, d: null });          // someone deleted it while we were away
+      else uploads.push({ id: id, k: local[id].k, d: JSON.parse(local[id].j) }); // new here, share it
+    });
+    if (ops.length) liveApply(ops);
+    for (var i = 0; i < uploads.length; i += 80) liveSend({ t: 'ops', ops: uploads.slice(i, i + 80) });
+    uploads.forEach(function(u) { live.sent[u.id] = liveJson(u.d); });
+    saveSyncedIds(live.boardId, Object.keys(live.sent).reduce(function(a, k) { a[k] = 1; return a; }, {}));
+    liveSetStatus('on');
+    liveRenderPeers();
+  }
+
+  function liveSetStatus(s) {
+    live.status = s;
+    liveDot.classList.toggle('on', s === 'on');
+    liveDot.classList.toggle('wait', s === 'connecting');
+    var active = !!liveBoard();
     roomInactiveView.style.display = active ? 'none' : 'block';
     roomActiveView.style.display = active ? 'block' : 'none';
-    liveDot.classList.toggle('on', active);
-  }
-
-  function stopListening() {
-    if (roomRef && window.__firebase) {
-      window.__firebase.off(roomRef);
+    if (active) {
+      setStatus(shareStatusMine, s === 'on' ? 'Live. Everyone with the link sees your changes at once.' : s === 'connecting' ? 'Connecting…' : 'Offline. Reconnecting…', s === 'on' ? 'ok' : '');
+      shareLinkInput.value = liveLink(live.roomId);
+      document.getElementById('shareActiveTitle').textContent = live.title || (liveBoard() && liveBoard().name) || 'Shared board';
+      leaveRoomBtn.textContent = live.mine ? 'Stop sharing' : 'Leave board';
     }
-    roomRef = null;
   }
+  function liveLink(id) { return location.origin + location.pathname + '?room=' + id; }
 
-  function startListening(code) {
-    var db = initFirebaseIfNeeded();
-    if (!db) return;
-    roomRef = window.__firebase.ref(db, 'rooms/' + code);
-    window.__firebase.onValue(roomRef, function(snapshot) {
-      var state = snapshot.val();
-      if (!state) return; /* room just created, nothing written yet */
-      applyingRemote = true;
-      withStateRestoreGuard(function() {
-        clearWorkspaceUI();
-        applyState(state);
-        renderSubjectsList();
-        renderSubjectCanvas();
-        document.getElementById('hint').style.display = 'none';
-      });
-      /* Someone else's edit, not a local action — don't let it become an
-         undo step, but do move the checkpoint forward so the next LOCAL
-         edit's undo entry is "before my edit", not "before their edit". */
-      noteUndoCheckpoint(JSON.stringify(state));
-      applyingRemote = false;
-    }, function(err) {
-      setStatus(shareStatusMine, 'Connection error: ' + err.message, 'error');
-    });
-  }
-
-  /* Called by saveWorkspace() (see below) whenever local state changes, so the
-     room stays in sync live instead of needing a manual push button. */
-  function pushToRoomIfActive(state) {
-    if (!currentRoomCode || applyingRemote) return;
-    var db = initFirebaseIfNeeded();
-    if (!db) return;
-    clearTimeout(roomSaveTimer);
-    roomSaveTimer = setTimeout(function() {
-      window.__firebase.set(window.__firebase.ref(db, 'rooms/' + currentRoomCode), state)
-        .catch(function(err) {
-          setStatus(shareStatusMine, 'Sync error: ' + err.message, 'error');
-        });
-    }, 250);
-  }
-
-  function enterRoom(code, isNew) {
-    currentRoomCode = code;
-    try {
-      localStorage.setItem(ROOM_CODE_KEY, code);
-      localStorage.removeItem(LEFT_DEFAULT_KEY);
-    } catch (err) {}
-    myShareCodeEl.textContent = code;
-    showRoomView(true);
-    setStatus(shareStatusMine, isNew ? 'Room created. Share this code \u2014 you\'re live.' : 'Connected. Everyone in this room sees your changes live.', 'ok');
-    startListening(code);
-    startPresence(code);
-    if (isNew) pushToRoomIfActive(collectState());
-  }
-
-  function leaveRoom() {
-    stopListening();
-    stopPresence();
-    currentRoomCode = null;
-    try {
-      localStorage.removeItem(ROOM_CODE_KEY);
-      localStorage.setItem(LEFT_DEFAULT_KEY, '1');
-    } catch (err) {}
-    showRoomView(false);
-    setStatus(shareStatusTheirs, 'Joining replaces everything in your current workspace with the room\'s live data.', '');
-  }
-
-  /* ---------- Live collaboration presence ----------
-     While a room is active, each client writes a small presence record
-     (name, color, live cursor position in canvas-world coordinates) to
-     rooms/<code>/presence/<clientId>, with onDisconnect().remove() so a
-     closed tab or dropped connection cleans itself up automatically \u2014
-     no explicit "goodbye" message needed. Everyone else in the room gets
-     a live-updating colored cursor + name label on the canvas, plus a
-     small avatar row in the Share panel. Cursor writes are throttled so a
-     fast mouse doesn't flood the database with updates. */
-  var CLIENT_ID_KEY = 'claude_workspace_client_id_v1';
-  var CLIENT_NAME_KEY = 'claude_workspace_client_name_v1';
-  var CLIENT_COLOR_KEY = 'claude_workspace_client_color_v1';
-  var PRESENCE_COLORS = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#38d9a9', '#4dabf7', '#748ffc', '#da77f2', '#f783ac'];
-  var CURSOR_BROADCAST_MS = 120;
-
-  function getOrCreateClientIdentity() {
-    var id, name, color;
-    try { id = localStorage.getItem(CLIENT_ID_KEY); } catch (err) {}
-    if (!id) {
-      id = 'c_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
-      try { localStorage.setItem(CLIENT_ID_KEY, id); } catch (err) {}
-    }
-    try { name = localStorage.getItem(CLIENT_NAME_KEY); } catch (err) {}
-    if (!name) {
-      name = 'Guest ' + Math.floor(1000 + Math.random() * 9000);
-      try { localStorage.setItem(CLIENT_NAME_KEY, name); } catch (err) {}
-    }
-    try { color = localStorage.getItem(CLIENT_COLOR_KEY); } catch (err) {}
-    if (!color) {
-      color = PRESENCE_COLORS[Math.floor(Math.random() * PRESENCE_COLORS.length)];
-      try { localStorage.setItem(CLIENT_COLOR_KEY, color); } catch (err) {}
-    }
-    return { id: id, name: name, color: color };
-  }
-
-  var localIdentity = getOrCreateClientIdentity();
-  var presenceRef = null;
-  var presenceListRef = null;
-  var remoteCursorEls = {};
-  var lastCursorBroadcast = 0;
-
-  function updatePresenceRow(presenceObj) {
-    if (!presenceRow) return;
+  function liveRenderPeers() {
+    var ids = Object.keys(live.peers || {});
     presenceRow.innerHTML = '';
-    var ids = Object.keys(presenceObj || {});
     ids.forEach(function(id) {
-      var p = presenceObj[id];
-      if (!p) return;
-      var av = document.createElement('div');
-      av.className = 'presence-avatar';
-      av.style.background = p.color || '#6a7cff';
-      av.textContent = (p.name || '?').trim().slice(0, 1).toUpperCase();
-      av.title = p.name + (id === localIdentity.id ? ' (you)' : '');
-      presenceRow.appendChild(av);
+      var p = live.peers[id];
+      var row = document.createElement('div'); row.className = 'peer-row';
+      var av = document.createElement('span'); av.className = 'av'; renderAvatar(av, p);
+      var nm = document.createElement('span'); nm.className = 'peer-name';
+      nm.textContent = p.name + (live.you && id === live.you.id ? ' (you)' : '');
+      row.appendChild(av); row.appendChild(nm); presenceRow.appendChild(row);
     });
-    var otherCount = ids.filter(function(id) { return id !== localIdentity.id; }).length;
-    var countLabel = document.createElement('span');
-    countLabel.className = 'presence-count';
-    countLabel.textContent = otherCount === 0 ? 'Just you here'
-      : (otherCount === 1 ? '1 other person here' : otherCount + ' other people here');
-    presenceRow.appendChild(countLabel);
+    var cursorsObj = {};
+    Object.keys(live.cursors).forEach(function(c) {
+      var cu = live.cursors[c], p = live.peers[cu.by];
+      if (!p) return;
+      cursorsObj[c] = { name: p.name, color: p.color, x: cu.x, y: cu.y };
+    });
+    renderRemoteCursors(cursorsObj);
   }
 
+  function liveConnect(boardId, roomId, title, mine) {
+    liveDisconnect(true);
+    var u = loadUser();
+    if (!u) { live.boardId = boardId; live.roomId = roomId; live.title = title; live.mine = mine; liveSetStatus('off'); return; }
+    live.boardId = boardId; live.roomId = roomId; live.title = title || ''; live.mine = !!mine;
+    liveSetStatus('connecting');
+    var ws;
+    try { ws = new WebSocket(u.relayUrl.replace(/^http/, 'ws') + '/rooms/' + roomId + '/ws'); } catch (err) { liveScheduleReconnect(); return; }
+    live.ws = ws;
+    ws.onopen = function() { live.retry = 0; ws.send(JSON.stringify({ t: 'hello', token: u.token })); live.ping = setInterval(function() { liveSend({ t: 'ping' }); }, 25000); };
+    ws.onmessage = function(ev) {
+      var msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      if (msg.t === 'welcome') onLiveWelcome(msg);
+      else if (msg.t === 'ops') liveApply(msg.ops);
+      else if (msg.t === 'peers') {
+        var before = Object.keys(live.peers);
+        live.peers = msg.peers || {};
+        Object.keys(live.peers).forEach(function(id) { if (before.indexOf(id) === -1 && live.you && id !== live.you.id) showToast(live.peers[id].name + ' joined'); });
+        Object.keys(live.cursors).forEach(function(c) { if (!live.peers[live.cursors[c].by]) delete live.cursors[c]; });
+        liveRenderPeers();
+      }
+      else if (msg.t === 'cur') { live.cursors[msg.c] = { by: msg.by, x: msg.x, y: msg.y }; liveRenderPeers(); }
+      else if (msg.t === 'closed') { showToast('Sharing was stopped'); liveForget(); }
+      else if (msg.t === 'error') {
+        if (msg.error === 'room-not-found') { showToast('That shared board no longer exists'); liveForget(); }
+        else { liveSetStatus('off'); }
+      }
+    };
+    ws.onclose = function() { clearInterval(live.ping); if (live.ws === ws) { live.ws = null; if (liveBoard()) { liveSetStatus('off'); liveScheduleReconnect(); } } };
+    ws.onerror = function() {};
+  }
+  function liveScheduleReconnect() {
+    clearTimeout(live.timer);
+    var delay = Math.min(15000, 1000 * Math.pow(2, live.retry++));
+    live.timer = setTimeout(function() {
+      var b = liveBoard();
+      if (b && b.room && boardsManifest.activeBoardId === b.id && !live.ws) liveConnect(b.id, b.room.id, b.room.title, b.room.mine);
+    }, delay);
+  }
+  function liveDisconnect(keepIds) {
+    clearTimeout(live.timer); clearInterval(live.ping);
+    var ws = live.ws; live.ws = null;
+    if (ws) { try { ws.onclose = null; ws.close(); } catch (e) {} }
+    live.status = 'off'; live.sent = {}; live.cursors = {}; live.peers = {}; live.you = null; live.deferred = {};
+    clearRemoteCursors();
+    liveDot.classList.remove('on', 'wait');
+    if (!keepIds) { live.boardId = null; live.roomId = null; }
+  }
+  /* The board is no longer shared (stopped, left, or the room is gone): it stays as an ordinary local board. */
+  function liveForget() {
+    var b = liveBoard();
+    if (b) { delete b.room; saveBoardsManifest(); renderBoardSwitcher(); }
+    try { localStorage.removeItem(SYNCED_KEY(live.boardId)); } catch (e) {}
+    liveDisconnect(false);
+    liveSetStatus('off');
+    liveShowView();
+  }
+  /* Whenever the active board changes: connect if it is a shared board. */
+  function liveOnBoardChanged() {
+    var b = activeBoard();
+    if (b && b.room) { if (live.boardId !== b.id || !live.ws) liveConnect(b.id, b.room.id, b.room.title, b.room.mine); }
+    else { liveDisconnect(false); }
+    liveShowView();
+  }
+  function liveShowView() {
+    var b = activeBoard();
+    var shared = !!(b && b.room);
+    var signedIn = !!loadUser();
+    roomActiveView.style.display = shared ? 'block' : 'none';
+    roomInactiveView.style.display = shared ? 'none' : 'block';
+    shareSignedOut.style.display = signedIn ? 'none' : 'block';
+    shareSignedIn.style.display = signedIn ? 'block' : 'none';
+    if (shared) liveSetStatus(live.status);
+    liveDot.classList.toggle('on', shared && live.status === 'on');
+  }
+
+  /* ----- creating, joining, leaving ----- */
+  async function liveApi(path, opts) {
+    var u = loadUser();
+    if (!u) throw new Error('Sign in with Google first.');
+    var res = await fetch(u.relayUrl + path, Object.assign({}, opts, { headers: Object.assign({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + u.token }, (opts && opts.headers) || {}) }));
+    var data = await res.json().catch(function() { return null; });
+    if (!data || !data.ok) throw new Error((data && data.error) || 'The relay did not answer.');
+    return data;
+  }
+  async function liveCreateRoom() {
+    var b = activeBoard();
+    if (!b) return;
+    createRoomBtn.disabled = true;
+    setStatus(shareStatusTheirs, 'Creating…', '');
+    try {
+      var data = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name }) });
+      b.room = { id: data.roomId, title: b.name, mine: true };
+      saveBoardsManifest();
+      liveConnect(b.id, data.roomId, b.name, true);
+      liveShowView();
+      setStatus(shareStatusTheirs, '', '');
+    } catch (err) { setStatus(shareStatusTheirs, err.message, 'error'); }
+    createRoomBtn.disabled = false;
+  }
+  function liveParseRoomId(text) {
+    var m = /[?&#]room=([a-z0-9]{16})/.exec(text) || /\b([a-z0-9]{16})\b/.exec(String(text).trim().toLowerCase());
+    return m ? m[1] : '';
+  }
+  async function liveJoinRoom(raw) {
+    var id = liveParseRoomId(raw);
+    if (!id) throw new Error('That does not look like a share link.');
+    var existing = boardsManifest.boards.filter(function(b) { return b.room && b.room.id === id; })[0];
+    if (existing) { if (existing.id !== boardsManifest.activeBoardId) switchToBoard(existing.id); openSectionWindow('board'); return existing; }
+    var info = await liveApi('/rooms/' + id);
+    var nb = { id: 'board_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: info.title || 'Shared board', room: { id: id, title: info.title, mine: !!info.mine } };
+    boardsManifest.boards.push(nb);
+    saveBoardsManifest();
+    renderBoardSwitcher();
+    switchToBoard(nb.id);
+    openSectionWindow('board');
+    return nb;
+  }
+  async function liveLeave() {
+    var b = liveBoard() || activeBoard();
+    if (!b || !b.room) return;
+    if (live.mine) {
+      if (!window.confirm('Stop sharing "' + b.name + '" for everyone? It stays on your device, but friends can no longer edit it.')) return;
+      try { await liveApi('/rooms/' + b.room.id + '/close', { method: 'POST', body: '{}' }); } catch (err) { setStatus(shareStatusMine, err.message, 'error'); return; }
+    }
+    liveForget();
+  }
+
+  document.getElementById('moreShareBtn').addEventListener('click', function() { moreMenu.classList.remove('open'); shareBtn.click(); });
+  shareBtn.addEventListener('click', function() { liveShowView(); if (liveBoard()) liveSetStatus(live.status); shareModalOverlay.classList.add('show'); });
+  shareModalClose.addEventListener('click', function() { shareModalOverlay.classList.remove('show'); });
+  shareModalOverlay.addEventListener('click', function(e) { if (e.target === shareModalOverlay) shareModalOverlay.classList.remove('show'); });
+  document.getElementById('shareSignInBtn').addEventListener('click', function() { shareModalOverlay.classList.remove('show'); openWelcome(); });
+  createRoomBtn.addEventListener('click', liveCreateRoom);
+  pullShareCodeBtn.addEventListener('click', function() {
+    setStatus(shareStatusTheirs, 'Joining…', '');
+    liveJoinRoom(enterShareCodeInput.value).then(function() { enterShareCodeInput.value = ''; setStatus(shareStatusTheirs, '', ''); shareModalOverlay.classList.remove('show'); })
+      .catch(function(err) { setStatus(shareStatusTheirs, err.message, 'error'); });
+  });
+  enterShareCodeInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); pullShareCodeBtn.click(); } });
+  copyShareCodeBtn.addEventListener('click', function() {
+    navigator.clipboard.writeText(shareLinkInput.value).then(function() { setStatus(shareStatusMine, 'Link copied.', 'ok'); })
+      .catch(function() { shareLinkInput.select(); setStatus(shareStatusMine, 'Select and copy the link.', ''); });
+  });
+  if (!navigator.share) nativeShareBtn.style.display = 'none';
+  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Notesino', text: 'Edit this board with me in Notesino', url: shareLinkInput.value }).catch(function() {}); });
+  leaveRoomBtn.addEventListener('click', liveLeave);
+
+  /* ----- cursors ----- */
   function ensureRemoteCursorEl(id) {
     var el = remoteCursorEls[id];
     if (el) return el;
-    el = document.createElement('div');
-    el.className = 'remote-cursor';
-    var dot = document.createElement('div');
-    dot.className = 'remote-cursor-dot';
-    var label = document.createElement('div');
-    label.className = 'remote-cursor-label';
-    el.appendChild(dot);
-    el.appendChild(label);
-    layer.appendChild(el);
+    el = document.createElement('div'); el.className = 'remote-cursor';
+    var dot = document.createElement('div'); dot.className = 'remote-cursor-dot';
+    var label = document.createElement('div'); label.className = 'remote-cursor-label';
+    el.appendChild(dot); el.appendChild(label); layer.appendChild(el);
     remoteCursorEls[id] = el;
     return el;
   }
-
-  function clearRemoteCursors() {
-    Object.keys(remoteCursorEls).forEach(function(id) { remoteCursorEls[id].remove(); });
-    remoteCursorEls = {};
-  }
-
-  function renderRemoteCursors(presenceObj) {
+  var remoteCursorEls = {};
+  function clearRemoteCursors() { Object.keys(remoteCursorEls).forEach(function(id) { remoteCursorEls[id].remove(); }); remoteCursorEls = {}; }
+  function renderRemoteCursors(obj) {
     var seen = {};
-    Object.keys(presenceObj || {}).forEach(function(id) {
-      if (id === localIdentity.id) return; /* never render our own cursor back at us */
-      var p = presenceObj[id];
+    Object.keys(obj || {}).forEach(function(id) {
+      var p = obj[id];
       if (!p || typeof p.x !== 'number' || typeof p.y !== 'number') return;
       seen[id] = true;
       var el = ensureRemoteCursorEl(id);
       el.style.transform = 'translate3d(' + p.x + 'px, ' + p.y + 'px, 0)';
-      var dot = el.querySelector('.remote-cursor-dot');
+      el.querySelector('.remote-cursor-dot').style.background = p.color;
       var label = el.querySelector('.remote-cursor-label');
-      dot.style.background = p.color || '#6a7cff';
-      label.style.background = p.color || '#6a7cff';
-      if (label.textContent !== p.name) label.textContent = p.name || 'Guest';
+      label.style.background = p.color;
+      if (label.textContent !== p.name) label.textContent = p.name;
     });
-    Object.keys(remoteCursorEls).forEach(function(id) {
-      if (!seen[id]) { remoteCursorEls[id].remove(); delete remoteCursorEls[id]; }
-    });
+    Object.keys(remoteCursorEls).forEach(function(id) { if (!seen[id]) { remoteCursorEls[id].remove(); delete remoteCursorEls[id]; } });
   }
-
-  function startPresence(code) {
-    var db = initFirebaseIfNeeded();
-    if (!db) return;
-    presenceRef = window.__firebase.ref(db, 'rooms/' + code + '/presence/' + localIdentity.id);
-    window.__firebase.set(presenceRef, { name: localIdentity.name, color: localIdentity.color, x: 0, y: 0, ts: Date.now() });
-    window.__firebase.onDisconnect(presenceRef).remove();
-
-    presenceListRef = window.__firebase.ref(db, 'rooms/' + code + '/presence');
-    window.__firebase.onValue(presenceListRef, function(snapshot) {
-      var presenceObj = snapshot.val() || {};
-      renderRemoteCursors(presenceObj);
-      updatePresenceRow(presenceObj);
-    });
-  }
-
-  function stopPresence() {
-    if (presenceRef && window.__firebase) {
-      window.__firebase.remove(presenceRef).catch(function() {});
-    }
-    if (presenceListRef && window.__firebase) {
-      window.__firebase.off(presenceListRef);
-    }
-    presenceRef = null;
-    presenceListRef = null;
-    clearRemoteCursors();
-    if (presenceRow) presenceRow.innerHTML = '';
-  }
-
-  function broadcastCursor(clientX, clientY) {
-    if (!presenceRef || !window.__firebase) return;
-    var now = Date.now();
-    if (now - lastCursorBroadcast < CURSOR_BROADCAST_MS) return;
-    lastCursorBroadcast = now;
-    var rect = canvasViewport.getBoundingClientRect();
-    var worldX = (clientX - rect.left - canvasPanX) / canvasZoom;
-    var worldY = (clientY - rect.top - canvasPanY) / canvasZoom;
-    window.__firebase.update(presenceRef, { x: worldX, y: worldY, ts: now });
-  }
-
   canvasViewport.addEventListener('pointermove', function(e) {
-    if (e.pointerType === 'mouse') broadcastCursor(e.clientX, e.clientY);
+    if (e.pointerType !== 'mouse' || live.status !== 'on') return;
+    var now = Date.now();
+    if (now - live.lastCur < 90) return;
+    live.lastCur = now;
+    var rect = canvasViewport.getBoundingClientRect();
+    liveSend({ t: 'cur', x: (e.clientX - rect.left - canvasPanX) / canvasZoom, y: (e.clientY - rect.top - canvasPanY) / canvasZoom });
+  });
+  document.addEventListener('visibilitychange', function() {
+    var b = activeBoard();
+    if (!document.hidden && b && b.room && !live.ws) { live.retry = 0; liveConnect(b.id, b.room.id, b.room.title, b.room.mine); }
   });
 
-  shareBtn.addEventListener('click', function() {
-    shareModalOverlay.classList.add('show');
-  });
-
-  shareModalClose.addEventListener('click', function() {
-    shareModalOverlay.classList.remove('show');
-  });
-
-  shareModalOverlay.addEventListener('click', function(e) {
-    if (e.target === shareModalOverlay) shareModalOverlay.classList.remove('show');
-  });
-
-  createRoomBtn.addEventListener('click', function() {
-    if (!firebaseConfigured()) {
-      setStatus(shareStatusTheirs, 'Live collaboration isn\'t set up yet \u2014 this needs a Firebase project config added to the file by whoever built it.', 'error');
-      return;
-    }
-    var code = generateShareCode();
-    enterRoom(code, true);
-  });
-
-  copyShareCodeBtn.addEventListener('click', function() {
-    if (!currentRoomCode) return;
-    navigator.clipboard.writeText(currentRoomCode).then(function() {
-      setStatus(shareStatusMine, 'Copied to clipboard.', 'ok');
-    }).catch(function() {
-      setStatus(shareStatusMine, 'Could not copy \u2014 select and copy the code manually.', 'error');
-    });
-  });
-
-  leaveRoomBtn.addEventListener('click', function() {
-    leaveRoom();
-  });
-
-  enterShareCodeInput.addEventListener('input', function(e) {
-    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-  });
-
-  pullShareCodeBtn.addEventListener('click', function() {
-    var code = enterShareCodeInput.value.trim().toUpperCase();
-    if (code.length !== 6) {
-      setStatus(shareStatusTheirs, 'Enter the full 6-character code.', 'error');
-      return;
-    }
-    if (!firebaseConfigured()) {
-      setStatus(shareStatusTheirs, 'Live collaboration isn\'t set up yet on this file.', 'error');
-      return;
-    }
-
-    var proceed = window.confirm('This will replace everything in your current workspace (notes, images, calendar, subjects) with the room\'s current data, and keep you live-synced with it. Continue?');
-    if (!proceed) return;
-
-    pullShareCodeBtn.disabled = true;
-    setStatus(shareStatusTheirs, 'Connecting\u2026', '');
-
-    waitForFirebase(function() {
-      var db = initFirebaseIfNeeded();
-      if (!db) {
-        setStatus(shareStatusTheirs, 'Could not reach the live collaboration service. Check your connection and try again.', 'error');
-        pullShareCodeBtn.disabled = false;
+  /* Opening a share link (?room=...) joins it, signing in first if needed. */
+  function liveBoot() {
+    var joinId = '';
+    try {
+      var m = /[?&]room=([a-z0-9]{16})/.exec(location.search);
+      if (m) {
+        joinId = m[1];
+        localStorage.setItem('notesino_pending_room_v1', joinId);
+        history.replaceState(null, '', location.pathname);
+      } else joinId = localStorage.getItem('notesino_pending_room_v1') || '';
+    } catch (e) {}
+    if (joinId) {
+      if (loadUser()) {
+        try { localStorage.removeItem('notesino_pending_room_v1'); } catch (e) {}
+        liveJoinRoom(joinId).then(function(b) { showToast('Joined ' + b.name); }).catch(function(err) { showToast(err.message); });
         return;
       }
-      window.__firebase.get(window.__firebase.ref(db, 'rooms/' + code))
-        .then(function(snapshot) {
-          if (!snapshot.exists()) throw new Error('That room code was not found.');
-          enterRoom(code, false);
-          enterShareCodeInput.value = '';
-        })
-        .catch(function(err) {
-          setStatus(shareStatusTheirs, err.message || 'Could not join that room.', 'error');
-        })
-        .finally(function() {
-          pullShareCodeBtn.disabled = false;
-        });
-    });
-  });
-
-  enterShareCodeInput.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      pullShareCodeBtn.click();
+      setTimeout(function() { openWelcome(); setStatusText(welcomeStatus, 'Sign in to join the shared board.', ''); }, 700);
     }
-  });
+    liveOnBoardChanged();
+  }
 
   /* ---------- Notifications: connects Reminders + Subject Notes + Timetable ----------
      A subject note that mentions a date ("test tomorrow") becomes a real,
@@ -13490,22 +13511,7 @@
   noteUndoCheckpoint(JSON.stringify(collectState()));
   updateUndoRedoButtons();
 
-  /* Everyone who opens this link joins the same shared room automatically,
-     so changes sync across devices with zero setup. A saved room from an
-     explicit Create/Join always takes priority (so private rooms still
-     work); otherwise everyone lands in DEFAULT_ROOM_CODE together. Tapping
-     "Leave room" opts a device out until it explicitly joins again. */
-  waitForFirebase(function() {
-    try {
-      var savedRoom = localStorage.getItem(ROOM_CODE_KEY);
-      var optedOut = localStorage.getItem(LEFT_DEFAULT_KEY);
-      if (savedRoom && firebaseConfigured()) {
-        enterRoom(savedRoom, false);
-      } else if (firebaseConfigured() && !optedOut) {
-        enterRoom(DEFAULT_ROOM_CODE, false);
-      }
-    } catch (err) {}
-  });
+  liveBoot();
 
   if (!restored) {
     /* Mobile already defaults new notes to a smaller 132px card (see the

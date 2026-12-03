@@ -1030,7 +1030,7 @@ function publicProfile(id, user) {
 }
 
 function handleConfig(env) {
-  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google'] }, 200));
+  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google', 'rooms'] }, 200));
 }
 
 async function handleGoogleLogin(request, env) {
@@ -1095,6 +1095,198 @@ async function handleUsers(request, env) {
     if (u) users[id] = { name: u.name, picture: u.picture };
   }
   return withCors(json({ ok: true, users }, 200));
+}
+
+/* ---------- Shared boards: live rooms ----------
+   One Durable Object per room. Clients connect over a WebSocket, say hello with
+   their sign-in token, receive the whole board once, then exchange small
+   per-item operations (last write wins, ordered by the room). The room keeps
+   the board so friends can join later or after everyone left. Anyone who holds
+   the room link and is signed in can edit -- that is the point of the feature. */
+const ROOM_KINDS = new Set(['note', 'sticky', 'line', 'table', 'checklist', 'connections']);
+const ROOM_MAX_ITEMS = 3000;
+const ROOM_MAX_ITEM_BYTES = 60000;
+const ROOM_ID_RE = /^[a-z0-9]{16}$/;
+
+async function authenticateTokenString(env, token) {
+  const m = /^([0-9a-f]{24})\.([A-Za-z0-9_-]{20,})$/.exec(String(token || ''));
+  if (!m) return null;
+  const user = await loadUser(env, m[1]);
+  if (!user || !Array.isArray(user.devices)) return null;
+  const hash = await sha256Hex(m[2]);
+  return user.devices.some(d => d.h === hash) ? { id: m[1], user } : null;
+}
+
+function colorForId(id) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360;
+  return 'hsl(' + h + ' 62% 48%)';
+}
+
+export class Room {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.rate = new Map();
+  }
+
+  async meta() { return (await this.ctx.storage.get('meta')) || null; }
+
+  peers() {
+    const out = {};
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (a && a.id) out[a.id] = { name: a.name, picture: a.picture, color: a.color };
+    }
+    return out;
+  }
+
+  broadcast(obj, except) {
+    const text = JSON.stringify(obj);
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (!a || !a.id || ws === except) continue;
+      try { ws.send(text); } catch (e) {}
+    }
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === '/init' && request.method === 'POST') {
+      if (await this.meta()) return new Response(JSON.stringify({ ok: false }), { status: 409 });
+      const b = await request.json();
+      await this.ctx.storage.put('meta', { title: String(b.title || 'Shared board').slice(0, 60), owner: b.owner, ownerName: String(b.ownerName || '').slice(0, 80), createdAt: Date.now() });
+      return new Response(JSON.stringify({ ok: true }));
+    }
+    if (url.pathname === '/info') {
+      const m = await this.meta();
+      return new Response(JSON.stringify(m ? { ok: true, title: m.title, ownerName: m.ownerName, owner: m.owner } : { ok: false }), { status: m ? 200 : 404 });
+    }
+    if (url.pathname === '/close' && request.method === 'POST') {
+      const b = await request.json();
+      const m = await this.meta();
+      if (!m || m.owner !== b.by) return new Response(JSON.stringify({ ok: false }), { status: 403 });
+      this.broadcast({ t: 'closed' });
+      for (const ws of this.ctx.getWebSockets()) { try { ws.close(1000, 'closed'); } catch (e) {} }
+      await this.ctx.storage.deleteAll();
+      return new Response(JSON.stringify({ ok: true }));
+    }
+    if (request.headers.get('Upgrade') === 'websocket') {
+      if (!(await this.meta())) return new Response('No such room', { status: 404 });
+      const pair = new WebSocketPair();
+      this.ctx.acceptWebSocket(pair[1]);
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+    return new Response('Not found', { status: 404 });
+  }
+
+  async webSocketMessage(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 120000) return;
+    let msg;
+    try { msg = JSON.parse(raw); } catch (e) { return; }
+    const me = ws.deserializeAttachment();
+
+    if (msg.t === 'hello') {
+      const auth = await authenticateTokenString(this.env, msg.token);
+      const meta = await this.meta();
+      if (!auth || !meta) { try { ws.send(JSON.stringify({ t: 'error', error: auth ? 'room-not-found' : 'unauthorized' })); ws.close(1008, 'unauthorized'); } catch (e) {} return; }
+      // one connection per device is fine; the same person may have several
+      const att = { id: auth.id, name: auth.user.name || 'Friend', picture: auth.user.picture || '', color: colorForId(auth.id), c: crypto.randomUUID().slice(0, 8) };
+      ws.serializeAttachment(att);
+      const items = {};
+      const stored = await this.ctx.storage.list({ prefix: 'i:' });
+      for (const [k, v] of stored) items[k.slice(2)] = v;
+      ws.send(JSON.stringify({ t: 'welcome', you: { id: att.id, c: att.c, name: att.name, picture: att.picture, color: att.color }, title: meta.title, owner: meta.owner, peers: this.peers(), items }));
+      this.broadcast({ t: 'peers', peers: this.peers() }, ws);
+      return;
+    }
+    if (!me || !me.id) return;
+
+    if (msg.t === 'cur') {
+      const x = Number(msg.x), y = Number(msg.y);
+      if (Number.isFinite(x) && Number.isFinite(y)) this.broadcast({ t: 'cur', by: me.id, c: me.c, x, y }, ws);
+      return;
+    }
+    if (msg.t === 'ping') { try { ws.send('{"t":"pong"}'); } catch (e) {} return; }
+
+    if (msg.t === 'ops' && Array.isArray(msg.ops)) {
+      const now = Date.now();
+      const r = this.rate.get(me.c) || { at: now, n: 0 };
+      if (now - r.at > 1000) { r.at = now; r.n = 0; }
+      r.n += msg.ops.length;
+      this.rate.set(me.c, r);
+      if (r.n > 400) return;
+      const applied = [];
+      for (const op of msg.ops.slice(0, 250)) {
+        if (!op || typeof op.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(op.id)) continue;
+        const key = 'i:' + op.id;
+        if (op.d === null) {
+          await this.ctx.storage.delete(key);
+          applied.push({ id: op.id, d: null, v: now });
+          continue;
+        }
+        if (!ROOM_KINDS.has(op.k) || typeof op.d !== 'object') continue;
+        if (JSON.stringify(op.d).length > ROOM_MAX_ITEM_BYTES) continue;
+        const prev = await this.ctx.storage.get(key);
+        if (!prev) {
+          const count = (await this.ctx.storage.list({ prefix: 'i:', limit: ROOM_MAX_ITEMS + 1 })).size;
+          if (count >= ROOM_MAX_ITEMS) continue;
+        }
+        const v = Math.max(now, prev ? prev.v + 1 : 0);
+        await this.ctx.storage.put(key, { k: op.k, d: op.d, v });
+        applied.push({ id: op.id, k: op.k, d: op.d, v });
+      }
+      if (applied.length) {
+        this.broadcast({ t: 'ops', by: me.id, c: me.c, ops: applied }, ws);
+        try { ws.send(JSON.stringify({ t: 'ack', ids: applied.map(a => a.id) })); } catch (e) {}
+      }
+    }
+  }
+
+  async webSocketClose(ws) {
+    try { ws.close(); } catch (e) {}
+    this.broadcast({ t: 'peers', peers: this.peers() });
+  }
+  async webSocketError(ws) { await this.webSocketClose(ws); }
+}
+
+const ROOM_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+function newRoomId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  let out = '';
+  for (const b of bytes) out += ROOM_ALPHABET[b % ROOM_ALPHABET.length];
+  return out;
+}
+function roomStub(env, id) { return env.ROOM.get(env.ROOM.idFromName(id)); }
+
+async function handleRooms(request, env, path) {
+  if (!env.ROOM) return withCors(json({ ok: false, step: 'sharing-unavailable', error: 'Live sharing is not enabled on this relay yet (Durable Object missing).' }, 503));
+  if (path === '/rooms' && request.method === 'POST') {
+    const auth = await authenticateUser(request, env);
+    if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Sign in with Google to share a board.' }, 401));
+    let body = {};
+    try { body = await request.json(); } catch (e) {}
+    const id = newRoomId();
+    await roomStub(env, id).fetch('https://room/init', { method: 'POST', body: JSON.stringify({ owner: auth.id, ownerName: auth.user.name, title: body.title }) });
+    return withCors(json({ ok: true, roomId: id }, 200));
+  }
+  const m = /^\/rooms\/([a-z0-9]{16})(\/ws|\/close)?$/.exec(path);
+  if (!m) return withCors(json({ ok: false, error: 'Not found' }, 404));
+  const stub = roomStub(env, m[1]);
+  if (m[2] === '/ws') {
+    if (request.headers.get('Upgrade') !== 'websocket') return withCors(json({ ok: false, error: 'WebSocket expected' }, 426));
+    return stub.fetch('https://room/ws', request);
+  }
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Sign in with Google first.' }, 401));
+  if (m[2] === '/close') {
+    if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+    const res = await stub.fetch('https://room/close', { method: 'POST', body: JSON.stringify({ by: auth.id }) });
+    return withCors(json({ ok: res.ok }, res.ok ? 200 : 403));
+  }
+  const res = await stub.fetch('https://room/info');
+  const info = await res.json().catch(() => ({ ok: false }));
+  return withCors(json(info.ok ? { ok: true, title: info.title, ownerName: info.ownerName, mine: info.owner === auth.id } : { ok: false, step: 'room-not-found', error: 'That shared board does not exist any more.' }, info.ok ? 200 : 404));
 }
 
 async function handleMessagesGet(request, env) {
@@ -1178,6 +1370,7 @@ export default {
       if (path === '/auth/me') return await handleAuthMe(request, env);
       if (path === '/auth/logout') return await handleAuthLogout(request, env);
       if (path === '/timetable') return await handleTimetableGet(request, env);
+      if (path === '/rooms' || path.startsWith('/rooms/')) return await handleRooms(request, env, path);
       if (path === '/config') return handleConfig(env);
       if (path === '/profile/google') return await handleGoogleLogin(request, env);
       if (path === '/me') return await handleMe(request, env);

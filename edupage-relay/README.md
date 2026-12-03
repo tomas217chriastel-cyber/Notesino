@@ -111,3 +111,7 @@ One-time setup (you do this; Claude cannot create Google credentials for you):
 4. In GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable** named `GOOGLE_CLIENT_ID`, value = the Client ID. Then run the **Deploy EduPage Relay** workflow once (Actions tab → Run workflow).
 
 Endpoints: `GET /config`, `POST /profile/google`, `GET /me`, `POST /me/logout`, `GET /users?ids=…` (public name + picture only).
+
+## Shared boards (live editing with friends)
+
+A board can be shared from the app (Share button, or More → Share board on a phone; needs Google sign-in). Each shared board is one Durable Object (`Room`, SQLite-backed, created by the migration in `wrangler.toml` on the next deploy). Clients connect to `wss://<relay>/rooms/<id>/ws`, send `hello` with their sign-in token, receive the whole board once and then exchange per-item operations (last write wins). Anyone signed in who has the link can edit; only the person who created it can stop sharing for everyone. Items sent: notes, sticky boards, text lines, tables, checklists and the connections between them (images, videos, voice memos and files stay local in this version).

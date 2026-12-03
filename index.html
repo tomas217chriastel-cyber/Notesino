@@ -3885,6 +3885,10 @@
   }
 
   .rm-item.past { opacity: 0.5; }
+  .rm-item { flex-wrap: wrap; }
+  .rm-msg { flex-basis: 100%; margin-top: 4px; padding: 10px 12px; border-radius: 12px; background: rgba(var(--accent-rgb), 0.07); border: 1px solid rgba(var(--accent-rgb), 0.16); }
+  .rm-msg-head { font-size: 12px; font-weight: 700; color: rgba(var(--ink-rgb), 0.72); margin-bottom: 6px; }
+  .rm-msg-text { font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-solid); }
 
   .rm-item-main { flex: 1; min-width: 0; }
 
@@ -11499,12 +11503,13 @@
       var added = 0, fresh = 0;
       var periods = (timetable.periods || []).map(function(p) { return { num: String(p.num), start: p.start || '', end: p.end || '' }; });
       (data.messages || []).forEach(function(msg) {
-        if (seen[msg.id]) return;
+        var keep = { from: msg.from || '', at: msg.at || '', text: msg.text || '' };
+        if (seen[msg.id]) { window.NotesinoReminders.attachMessage('edu-' + msg.id + '-', keep); return; }
         seen[msg.id] = Date.now();
         fresh++;
         var posted = msg.at ? new Date(String(msg.at).replace(' ', 'T')) : null;
         window.NotesinoSk.extract(msg.text, { now: new Date(), postedAt: posted, periods: periods }).slice(0, 12).forEach(function(ev) {
-          window.NotesinoReminders.upsertAuto('edu-' + msg.id + '-' + ev.key, 'EduPage: ' + ev.title, ev.start, { allDay: false });
+          window.NotesinoReminders.upsertAuto('edu-' + msg.id + '-' + ev.key, 'EduPage: ' + ev.title, ev.start, { allDay: false, msg: keep });
           added++;
         });
       });
@@ -13983,11 +13988,19 @@
       var next = Object.assign({}, base, {
         id: id, title: title, start: startMs, allDay: !!(meta && meta.allDay),
         duration: base.duration || DEFAULT_DURATION, rrule: null, sent: false,
-        source: 'auto', subjectId: (meta && meta.subjectId) || null
+        source: 'auto', subjectId: (meta && meta.subjectId) || null,
+        msg: (meta && meta.msg) || base.msg || null
       });
       if (idx === -1) reminders.push(next); else reminders[idx] = next;
       save();
       renderList();
+    },
+    /* Reminders made from an EduPage message keep the whole message so it can
+       be read from the reminder itself; also fills in ones made earlier. */
+    attachMessage: function(idPrefix, msg) {
+      var changed = false;
+      reminders.forEach(function(r) { if (r.id.indexOf(idPrefix) === 0 && !r.msg) { r.msg = msg; changed = true; } });
+      if (changed) { save(); renderList(); }
     },
     removeAuto: function(id) {
       var before = reminders.length;
@@ -14077,6 +14090,7 @@
   setInterval(function() { if (rollRepeating()) renderList(); }, 60000);
   document.addEventListener('visibilitychange', function() { if (!document.hidden && rollRepeating()) renderList(); });
 
+  var openMsgs = {};
   function renderList() {
     rollRepeating();
     listEl.textContent = '';
@@ -14094,6 +14108,20 @@
       main.appendChild(el('div', 'rm-item-when', whenText(rem)));
       item.appendChild(main);
       var actions = el('div', 'rm-item-actions');
+      if (rem.msg && rem.msg.text) {
+        var open = openMsgs[rem.id];
+        var msgBtn = el('button', 'tt-btn rm-msg-btn', open ? 'Hide message' : 'Show message');
+        msgBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        msgBtn.addEventListener('click', function() { openMsgs[rem.id] = !openMsgs[rem.id]; renderList(); });
+        actions.appendChild(msgBtn);
+        if (open) {
+          var box = el('div', 'rm-msg allow-select');
+          var head = [rem.msg.from, rem.msg.at ? rem.msg.at.slice(0, 16).replace('T', ' ') : ''].filter(Boolean).join(' · ');
+          if (head) box.appendChild(el('div', 'rm-msg-head', head));
+          box.appendChild(el('div', 'rm-msg-text', rem.msg.text));
+          item.appendChild(box);
+        }
+      }
       var calBtn = el('button', 'tt-btn rm-cal-btn' + (rem.sent ? ' sent' : ''), rem.sent ? '✓ In calendar' : (rem.rrule ? 'Add next to calendar' : 'Add to calendar'));
       calBtn.title = rem.sent ? 'Already sent. Click to open it again.' : 'Open Google Calendar with this event filled in. Tap Save there.';
       calBtn.addEventListener('click', function() {

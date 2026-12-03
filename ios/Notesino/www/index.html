@@ -10666,6 +10666,12 @@
       ttSheetBody.appendChild(noteRow);
     }
     var actions = ttEl('div', 'sheet-actions');
+    if (subjectName) {
+      var board = ttEl('button', 'btn btn-secondary', 'Open board');
+      board.type = 'button';
+      board.addEventListener('click', function() { openSubjectBoard(subjectName, ttColorFor(entry)); });
+      actions.appendChild(board);
+    }
     var edit = ttEl('button', 'btn btn-secondary', 'Edit');
     edit.type = 'button';
     edit.addEventListener('click', function() { ttShowLessonEdit(dIdx, pIdx); });
@@ -12529,6 +12535,15 @@
     if (incomingRaw) {
       try { incomingState = JSON.parse(incomingRaw) || {}; } catch (err) { incomingState = {}; }
     }
+    /* A subject board always shows the timetable of the board you came from
+       (so a fresh EduPage sync is never missing inside it). */
+    var incomingBoard = boardsManifest.boards.filter(function(x) { return x.id === id; })[0];
+    if (incomingBoard && incomingBoard.subject && outgoing) {
+      try {
+        var out = JSON.parse(outgoing);
+        if (out.timetable) { incomingState.timetable = out.timetable; incomingState.termSettings = out.termSettings; incomingState.subjects = out.subjects; }
+      } catch (err) {}
+    }
 
     withStateRestoreGuard(function() {
       clearWorkspaceUI();
@@ -12617,6 +12632,38 @@
       saveBoardsManifest();
     }
     renderBoardSwitcher();
+  }
+
+  /* ---------- Visual study canvas ----------
+     Every subject can have its own board (the infinite canvas): "Open board" on
+     a lesson creates it the first time, seeded with a heading note in the
+     subject's colour, and takes you straight there. It keeps its own notes,
+     images and links; the timetable is carried over from the board you came
+     from, so the Timetable tab still works inside it. */
+  function openSubjectBoard(name, color) {
+    var key = String(name).toLowerCase();
+    var b = boardsManifest.boards.filter(function(x) { return x.subject === key; })[0];
+    if (!b) {
+      var id = 'board_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      b = { id: id, name: name, subject: key };
+      boardsManifest.boards.push(b);
+      var cur = collectState();
+      var tmp = document.createElement('div');
+      var bold = document.createElement('b'); bold.textContent = name; tmp.appendChild(bold);
+      var one = ttNoteFor(name);
+      if (one) { tmp.appendChild(document.createElement('br')); tmp.appendChild(document.createTextNode(one)); }
+      var seed = {
+        timetable: cur.timetable, subjects: cur.subjects, termSettings: cur.termSettings, activeSubjectId: cur.activeSubjectId,
+        notes: [{ x: 60, y: 90, w: 190, h: 110, html: tmp.innerHTML, color: color || colors[4] }]
+      };
+      try { localStorage.setItem(boardStorageKey(id), JSON.stringify(seed)); } catch (err) {}
+      saveBoardsManifest();
+      renderBoardSwitcher();
+    }
+    closeSheets();
+    if (b.id !== boardsManifest.activeBoardId) switchToBoard(b.id);
+    openSectionWindow('board');
+    showToast(name + ' board');
   }
 
   function initBoards() {

@@ -4543,7 +4543,7 @@
   .sheet-h { margin: 0; font-size: 18px; font-weight: 800; }
   .sheet-sub { margin-top: 2px; font-size: 13px; color: rgba(var(--ink-rgb), 0.6); }
   .sheet-p { margin: 6px 0 4px; font-size: 13.5px; line-height: 1.45; color: rgba(var(--ink-rgb), 0.72); }
-  .sheet-hint { margin: 12px 0 0; font-size: 12px; line-height: 1.4; color: rgba(var(--ink-rgb), 0.55); }
+  .sheet-hint { margin: 12px 0 0; font-size: 12px; line-height: 1.4; color: rgba(var(--ink-rgb), 0.72); }
   .sheet-x { width: 36px; height: 36px; border: none; border-radius: 10px; background: rgba(var(--ink-rgb), 0.06); color: var(--ink-solid); font-size: 22px; line-height: 1; cursor: pointer; }
   .sheet-label, .sheet-label-inline { display: block; margin: 12px 0 6px; font-size: 12px; font-weight: 700; color: rgba(var(--ink-rgb), 0.65); }
   .sheet-label-inline { display: inline; margin: 0; }
@@ -4663,6 +4663,51 @@
   .rm-hint, .rm-item-when, .rm-empty, .hint { color: rgba(var(--ink-rgb), 0.74); }
   .tt-dgap { color: rgba(var(--ink-rgb), 0.7); }
   .tt-lesson.tt-free, .tt-dcard.tt-free { color: rgba(var(--ink-rgb), 0.72); }
+
+  /* ===================== v2: settings, notes, cursor ===================== */
+  #settingsBtn { margin-left: 0; }
+  body:not([data-section="board"]) #settingsBtn { margin-left: auto; }
+  .sheet-h3 { margin: 18px 0 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(var(--ink-rgb), 0.7); }
+  .sheet-h3:first-of-type { margin-top: 10px; }
+  .cursor-swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cursor-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 4px 8px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(var(--ink-rgb), 0.12);
+    background: #fff;
+    color: var(--ink-solid);
+    font: 600 12px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+  }
+  .cursor-swatch:hover { background: rgba(var(--accent-rgb), 0.06); }
+  .cursor-swatch.on { border-color: var(--accent-solid); background: rgba(var(--accent-rgb), 0.08); }
+  .cursor-swatch svg { background: linear-gradient(135deg, #efe7ff, #fbe8f5); border-radius: 10px; }
+  .sheet-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; font-size: 14px; }
+  .sheet-switch input { appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 44px; height: 26px; border-radius: 13px; background: rgba(var(--ink-rgb), 0.18); position: relative; cursor: pointer; transition: background 0.15s ease; }
+  .sheet-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(36, 24, 66, 0.3); transition: transform 0.15s ease; }
+  .sheet-switch input:checked { background: var(--accent-solid); }
+  .sheet-switch input:checked::after { transform: translateX(18px); }
+  .btn-small { height: 36px; padding: 0 14px; font-size: 13px; flex: none; }
+  .sheet .sheet-actions .btn-small { flex: none; min-width: 0; }
+  .sheet-note { display: flex; align-items: center; gap: 12px; padding: 8px 2px 4px; font-size: 14px; }
+  .sheet-note-input { flex: 1; min-width: 0; height: 40px; }
+  .tt-l-note { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-solid); }
+  .tt-lesson { position: relative; }
+  .hide-week-tags .seg-tag { display: none; }
+  .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  @media (max-width: 720px) { body[data-section="board"] #settingsBtn { display: none; } }
+  #notificationsPanel .theme-customize-row { padding: 6px 0; }
+  #notificationsPanel .theme-customize-row { justify-content: space-between; font-size: 14px; }
+  #notificationsPanel .theme-customize-row label { font-size: 14px; font-weight: 400; color: var(--ink-solid); }
+  #notificationsPanel input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 44px; height: 26px; border-radius: 13px; background: rgba(var(--ink-rgb), 0.18); position: relative; cursor: pointer; transition: background 0.15s ease; }
+  #notificationsPanel input[type="checkbox"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(36, 24, 66, 0.3); transition: transform 0.15s ease; }
+  #notificationsPanel input[type="checkbox"]:checked { background: var(--accent-solid); }
+  #notificationsPanel input[type="checkbox"]:checked::after { transform: translateX(18px); }
+  #notificationsPanel .tt-calendar-hint { color: rgba(var(--ink-rgb), 0.72); font-size: 12.5px; line-height: 1.45; margin: 4px 0 8px; }
 </style>
 </head>
 <body>
@@ -4751,37 +4796,17 @@
         <button class="add-menu-item" id="exportWorkspaceBtn">Export Workspace&hellip;</button>
         <button class="add-menu-item" id="importWorkspaceBtn">Import Workspace&hellip;</button>
         <div class="add-menu-divider"></div>
-        <button class="add-menu-item" id="notificationsBtn">Notifications&hellip;</button>
-        <div class="theme-customize-panel" id="notificationsPanel">
-          <div class="theme-customize-row">
-            <label for="notifyEnabledToggle">Send me notifications</label>
-            <input type="checkbox" id="notifyEnabledToggle">
-          </div>
-          <div class="tt-calendar-hint">Real device notifications for reminders and subject notes with a date, matched against your timetable -- e.g. a note mentioning a test for a subject that meets tomorrow. Needs the same relay as EduPage Sync, deployed with push support (see edupage-relay/README.md).</div>
-          <div class="tt-calendar-hint" id="notifyConnectedHint" style="display:none;">Notifications use your connected EduPage account — nothing else to set up. Turn this on for every device you want notified.</div>
-          <div id="notifyLegacyFields">
-          <div class="tt-calendar-row">
-            <label for="notifyRelayInput">Relay URL</label>
-          </div>
-          <input type="text" id="notifyRelayInput" placeholder="https://your-relay.workers.dev" class="tt-edupage-input">
-          <div class="tt-calendar-row">
-            <label for="notifySyncCodeInput">Sync code</label>
-          </div>
-          <div class="notify-code-row">
-            <input type="text" id="notifySyncCodeInput" placeholder="Shared across your devices" class="tt-edupage-input">
-            <button class="tt-btn" id="notifyGenerateCodeBtn" title="Generate a new code">New</button>
-          </div>
-          <div class="tt-calendar-hint">Enter the <b>same code</b> on every device (phone, desktop) you want notified together.</div>
-          </div>
-          <button class="tt-btn tt-calendar-download-btn" id="notifyTestBtn">Send test notification</button>
-          <div class="tt-edupage-status" id="notifyStatus"></div>
-        </div>
+        <button class="add-menu-item phone-only" id="moreSettingsBtn">Settings&hellip;</button>
         <div class="add-menu-divider" id="snapshotsDivider" style="display:none;"></div>
         <div class="theme-picker-label" id="snapshotsLabel" style="display:none;">Restore a Previous Version</div>
         <div id="snapshotsList"></div>
       </div>
     </div>
     <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;">
+  </div>
+    <button class="tb-btn" id="settingsBtn" aria-label="Settings" title="Settings">
+      <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
   </header>
 
   <nav class="tabs tabs-bottom" aria-label="Sections">
@@ -4865,7 +4890,7 @@
       </div>
       <div class="tt-day-list" id="ttDayList"></div>
 
-      <div class="subjects-collapse-wrap">
+      <div class="subjects-collapse-wrap" hidden>
         <button class="subjects-collapse-toggle" id="subjectsCollapseToggle" aria-expanded="false">
           <span>Subject Notes</span>
           <svg class="subjects-collapse-chevron" width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -4912,6 +4937,42 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <div class="notes-sub" id="sub-reminders">
+    <div class="rm-wrap">
+      <div class="rm-input-row">
+        <textarea class="rm-input" id="rmInput" rows="1" aria-label="New reminder"
+          placeholder="gym at 7pm Monday, gym Thursday"></textarea>
+        <button class="rm-add-btn" id="rmAddBtn" disabled>Add</button>
+      </div>
+      <div class="rm-preview" id="rmPreview" aria-live="polite"></div>
+      <div class="rm-hint">
+        Write it the way you'd say it: <i>dentist tomorrow 14:30</i>, <i>gym every Monday and Thursday 7pm</i>,
+        <i>call mom in 2 hours</i> or <i>pay rent on 1.12.</i> Commas or new lines make separate reminders.
+        Then tap <b>Add to calendar</b>. It goes into your Google Calendar, which Notion Calendar
+        shows and sends notifications for.
+      </div>
+      <div class="rm-toolbar">
+        <div class="rm-title">Reminders</div>
+        <div class="rm-toolbar-actions">
+          <button class="tt-btn" id="rmNotifyBtn">Notify me in this app</button>
+          <button class="tt-btn" id="rmIcsBtn">Download all (.ics)</button>
+        </div>
+      </div>
+      <div class="rm-list" id="rmList"></div>
+    </div>
+  </div>
+
+  <div class="drop-overlay" id="dropOverlay">
+    <button class="drop-overlay-close" id="dropOverlayClose" aria-label="Close">&times;</button>
+    <div class="drop-overlay-box">
+      <div class="drop-overlay-icon">&#128247;</div>
+      <div class="drop-overlay-text">Drag &amp; drop an image or video here</div>
+      <div class="drop-overlay-sub">or click to choose a file</div>
+    </div>
+  </div>
+  <input type="file" id="mediaFileInput" accept="image/*,video/*" style="display:none;">
 
     <div class="sheet-backdrop" id="sheetBackdrop"></div>
 
@@ -4995,42 +5056,52 @@
         <details class="sheet-details"><summary>Sync details</summary><pre id="eduDiag"></pre></details>
       </div>
     </div>
-  </div>
+    <div class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title-row"><h2 class="sheet-h">Settings</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
 
-  <div class="notes-sub" id="sub-reminders">
-    <div class="rm-wrap">
-      <div class="rm-input-row">
-        <textarea class="rm-input" id="rmInput" rows="1" aria-label="New reminder"
-          placeholder="gym at 7pm Monday, gym Thursday"></textarea>
-        <button class="rm-add-btn" id="rmAddBtn" disabled>Add</button>
+      <h3 class="sheet-h3">Cursor</h3>
+      <div class="cursor-swatches" id="cursorSwatches" role="radiogroup" aria-label="Cursor color"></div>
+      <p class="sheet-hint" id="cursorHint">Shown on computers with a mouse.</p>
+
+      <h3 class="sheet-h3">Motion</h3>
+      <label class="sheet-switch"><span>Reduce motion</span><input type="checkbox" id="setReduceMotion"></label>
+
+      <h3 class="sheet-h3">Timetable</h3>
+      <div class="sheet-row"><span class="sheet-label-inline">Open timetable as</span>
+        <div class="seg" role="group" aria-label="Default timetable view"><button class="seg-btn" id="setViewWeek">Week</button><button class="seg-btn" id="setViewDay">Day</button></div>
       </div>
-      <div class="rm-preview" id="rmPreview" aria-live="polite"></div>
-      <div class="rm-hint">
-        Write it the way you'd say it: <i>dentist tomorrow 14:30</i>, <i>gym every Monday and Thursday 7pm</i>,
-        <i>call mom in 2 hours</i> or <i>pay rent on 1.12.</i> Commas or new lines make separate reminders.
-        Then tap <b>Add to calendar</b>. It goes into your Google Calendar, which Notion Calendar
-        shows and sends notifications for.
-      </div>
-      <div class="rm-toolbar">
-        <div class="rm-title">Reminders</div>
-        <div class="rm-toolbar-actions">
-          <button class="tt-btn" id="rmNotifyBtn">Notify me in this app</button>
-          <button class="tt-btn" id="rmIcsBtn">Download all (.ics)</button>
+      <label class="sheet-switch"><span>Show &ldquo;this week / next week&rdquo; tags</span><input type="checkbox" id="setWeekTags"></label>
+
+      <h3 class="sheet-h3">EduPage</h3>
+      <div class="sheet-row"><span class="sheet-v" id="setEduStatus">Not connected</span><button class="btn btn-secondary btn-small" id="setEduBtn" type="button">Account&hellip;</button></div>
+
+      <h3 class="sheet-h3">Notifications</h3>
+<div id="notificationsPanel">
+          <div class="theme-customize-row">
+            <label for="notifyEnabledToggle">Send me notifications</label>
+            <input type="checkbox" id="notifyEnabledToggle">
+          </div>
+  <div class="tt-calendar-hint">Real device notifications for reminders and subject notes with a date, matched against your timetable -- e.g. a note mentioning a test for a subject that meets tomorrow. Needs the same relay as EduPage Sync, deployed with push support (see edupage-relay/README.md).</div>
+          <div class="tt-calendar-hint" id="notifyConnectedHint" style="display:none;">Notifications use your connected EduPage account — nothing else to set up. Turn this on for every device you want notified.</div>
+          <div id="notifyLegacyFields">
+          <div class="tt-calendar-row">
+            <label for="notifyRelayInput">Relay URL</label>
+          </div>
+          <input type="text" id="notifyRelayInput" placeholder="https://your-relay.workers.dev" class="tt-edupage-input">
+          <div class="tt-calendar-row">
+            <label for="notifySyncCodeInput">Sync code</label>
+          </div>
+          <div class="notify-code-row">
+            <input type="text" id="notifySyncCodeInput" placeholder="Shared across your devices" class="tt-edupage-input">
+            <button class="tt-btn" id="notifyGenerateCodeBtn" title="Generate a new code">New</button>
+          </div>
+          <div class="tt-calendar-hint">Enter the <b>same code</b> on every device (phone, desktop) you want notified together.</div>
+          </div>
+          <button class="tt-btn tt-calendar-download-btn" id="notifyTestBtn">Send test notification</button>
+          <div class="tt-edupage-status" id="notifyStatus"></div>
         </div>
-      </div>
-      <div class="rm-list" id="rmList"></div>
     </div>
-  </div>
-
-  <div class="drop-overlay" id="dropOverlay">
-    <button class="drop-overlay-close" id="dropOverlayClose" aria-label="Close">&times;</button>
-    <div class="drop-overlay-box">
-      <div class="drop-overlay-icon">&#128247;</div>
-      <div class="drop-overlay-text">Drag &amp; drop an image or video here</div>
-      <div class="drop-overlay-sub">or click to choose a file</div>
-    </div>
-  </div>
-  <input type="file" id="mediaFileInput" accept="image/*,video/*" style="display:none;">
 
   <div class="subject-modal-overlay" id="subjectModalOverlay">
     <div class="subject-modal" role="dialog" aria-modal="true" aria-labelledby="subjectModalTitle">
@@ -9732,9 +9803,19 @@
   var ttCellEls = {};
   var ttCoverMap = {};
   var ttEditMode = false;
-  var VIEW_MODE_KEY = 'notesino_tt_view_v1';
-  var ttViewMode = 'week';
-  try { if (localStorage.getItem(VIEW_MODE_KEY) === 'day') ttViewMode = 'day'; } catch (err) {}
+  var SETTINGS_KEY = 'notesino_settings_v1';
+  var settings = { cursor: 'white', reduceMotion: false, defaultView: 'week', weekTags: true };
+  try {
+    var savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+    if (savedSettings) {
+      Object.keys(settings).forEach(function(k) { if (savedSettings[k] !== undefined) settings[k] = savedSettings[k]; });
+    } else {
+      settings.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (localStorage.getItem('notesino_tt_view_v1') === 'day') settings.defaultView = 'day';
+    }
+  } catch (err) {}
+  function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (err) {} }
+  var ttViewMode = settings.defaultView === 'day' ? 'day' : 'week';
   var ttDayIdx = null;
   /* Which week the grid currently shows ('A' or 'B'); only meaningful when
      timetable.rotation.enabled. Reset to the real current week every time
@@ -10072,6 +10153,37 @@
     });
   }
 
+  /* A lesson's one-line note lives on its subject (matched by name), so every
+     lesson of that subject shows the same note. The subject is created the
+     first time a note is written for it. */
+  function ttFirstLine(html) {
+    return ttPlainText(html).split(/\n/)[0].trim();
+  }
+  function ttSubjectFor(name, create) {
+    var lower = (name || '').trim().toLowerCase();
+    if (!lower) return null;
+    var found = subjects.filter(function(sb) { return (sb.name || '').trim().toLowerCase() === lower; })[0];
+    if (found || !create) return found || null;
+    found = { id: 'subj_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: name.trim(), color: SUBJECT_COLORS[subjects.length % SUBJECT_COLORS.length], note: '' };
+    subjects.push(found);
+    return found;
+  }
+  function ttNoteFor(name) {
+    var sb = ttSubjectFor(name, false);
+    if (!sb) return '';
+    if (sb.note) return sb.note;
+    return subjectQuickNotes[sb.id] ? ttFirstLine(subjectQuickNotes[sb.id]) : '';
+  }
+  function ttSaveNote(name, text) {
+    text = (text || '').replace(/\s+/g, ' ').trim();
+    var sb = ttSubjectFor(name, !!text);
+    if (!sb) return;
+    sb.note = text;
+    saveWorkspace();
+    syncSubjectNoteReminders(sb.id, text);
+    renderTimetable();
+  }
+
   function ttBuildLesson(entry, dIdx, pIdx, span) {
     var el = ttEl('button', 'tt-lesson');
     el.type = 'button';
@@ -10087,6 +10199,7 @@
       if (entry.free) el.classList.add('tt-free');
     }
     if (entry.cancelled) { el.classList.add('tt-cancelled'); el.appendChild(ttEl('span', 'tt-l-badge', 'Cancelled')); }
+    if (name && ttNoteFor(name)) el.appendChild(ttEl('span', 'tt-l-note'));
     var dayName = DAY_FULL_NAMES[timetable.days[dIdx]] || timetable.days[dIdx];
     el.setAttribute('aria-label', (name || 'Free') + ', ' + dayName + ', period ' + ttPeriodNum(pIdx) + ', ' + ttTimeRange(pIdx, span) + (entry.room ? ', room ' + entry.room : '') + (entry.cancelled ? ', cancelled' : ''));
     el.addEventListener('click', function() { ttOpenLesson(dIdx, pIdx); });
@@ -10200,6 +10313,21 @@
     head.appendChild(ttEl('div', 'sheet-sub', dayName + ' · period ' + ttPeriodNum(pIdx) + (span > 1 ? '–' + ttPeriodNum(Math.min(pIdx + span - 1, timetable.periods.length - 1)) : '') + ' · ' + ttTimeRange(pIdx, span)));
     ttSheetBody.appendChild(head);
     [ttSheetRow('Room', entry.room), ttSheetRow('Teacher', entry.teacher), ttSheetRow('Group', entry.group), ttSheetRow('Status', entry.cancelled ? 'Cancelled' : '')].forEach(function(r) { if (r) ttSheetBody.appendChild(r); });
+    var subjectName = ttPlainText(entry.subject);
+    if (subjectName) {
+      var noteRow = ttEl('label', 'sheet-note');
+      noteRow.appendChild(ttEl('span', 'sheet-k', 'Note'));
+      var noteIn = ttInput('text', ttNoteFor(subjectName), 'sheet-note-input');
+      noteIn.maxLength = 140;
+      noteIn.placeholder = 'Add a one-line note for ' + subjectName;
+      noteIn.setAttribute('aria-label', 'One-line note for ' + subjectName);
+      var committed = noteIn.value;
+      function commitNote() { if (noteIn.value !== committed) { committed = noteIn.value; ttSaveNote(subjectName, noteIn.value); } }
+      noteIn.addEventListener('blur', commitNote);
+      noteIn.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); commitNote(); noteIn.blur(); } });
+      noteRow.appendChild(noteIn);
+      ttSheetBody.appendChild(noteRow);
+    }
     var actions = ttEl('div', 'sheet-actions');
     var edit = ttEl('button', 'btn btn-secondary', 'Edit');
     edit.type = 'button';
@@ -10349,8 +10477,15 @@
     openSheet(ttSheet);
   }
 
-  ttViewWeekBtn.addEventListener('click', function() { ttViewMode = 'week'; try { localStorage.setItem(VIEW_MODE_KEY, 'week'); } catch (err) {} renderTimetable(); });
-  ttViewDayBtn.addEventListener('click', function() { ttViewMode = 'day'; try { localStorage.setItem(VIEW_MODE_KEY, 'day'); } catch (err) {} renderTimetable(); });
+  function ttSetView(mode) {
+    ttViewMode = mode;
+    settings.defaultView = mode;
+    saveSettings();
+    renderTimetable();
+    if (typeof refreshSettingsUi === 'function') refreshSettingsUi();
+  }
+  ttViewWeekBtn.addEventListener('click', function() { ttSetView('week'); });
+  ttViewDayBtn.addEventListener('click', function() { ttSetView('day'); });
 
   /* Options menu */
   var ttMenuBtn = document.getElementById('ttMenuBtn');
@@ -11366,7 +11501,7 @@
     });
 
     var subjectsOut = subjects.map(function(s) {
-      return { id: s.id, name: s.name, color: s.color, quickNote: subjectQuickNotes[s.id] || '' };
+      return { id: s.id, name: s.name, color: s.color, note: s.note || '', quickNote: subjectQuickNotes[s.id] || '' };
     });
 
     return {
@@ -11578,7 +11713,7 @@
     }
 
     if (state.subjects && state.subjects.length) {
-      subjects = state.subjects.map(function(s) { return { id: s.id, name: s.name, color: s.color }; });
+      subjects = state.subjects.map(function(s) { return { id: s.id, name: s.name, color: s.color, note: s.note || '' }; });
       state.subjects.forEach(function(s) {
         if (s.quickNote) subjectQuickNotes[s.id] = s.quickNote;
       });
@@ -12395,7 +12530,6 @@
     return sub.toJSON();
   }
 
-  var notificationsBtn = document.getElementById('notificationsBtn');
   var notificationsPanel = document.getElementById('notificationsPanel');
   var notifyEnabledToggle = document.getElementById('notifyEnabledToggle');
   var notifyRelayInput = document.getElementById('notifyRelayInput');
@@ -12409,21 +12543,16 @@
     notifyStatusEl.className = 'tt-edupage-status' + (kind ? ' ' + kind : '');
   }
 
-  notificationsBtn.addEventListener('click', function(e) {
-    e.stopPropagation();
-    var wasOpen = notificationsPanel.classList.contains('open');
-    if (!wasOpen) {
-      var prefs = loadNotifyPrefs();
-      notifyEnabledToggle.checked = !!prefs.enabled;
-      notifyRelayInput.value = prefs.relayUrl || eduKnownRelay();
-      var connected = !!loadEduConn();
-      document.getElementById('notifyLegacyFields').style.display = connected ? 'none' : 'block';
-      document.getElementById('notifyConnectedHint').style.display = connected ? 'block' : 'none';
-      notifySyncCodeInput.value = prefs.syncCode || '';
-      setNotifyStatus('', '');
-    }
-    notificationsPanel.classList.toggle('open', !wasOpen);
-  });
+  function refreshNotifyPanel() {
+    var prefs = loadNotifyPrefs();
+    notifyEnabledToggle.checked = !!prefs.enabled;
+    notifyRelayInput.value = prefs.relayUrl || eduKnownRelay();
+    notifySyncCodeInput.value = prefs.syncCode || '';
+    var connected = !!loadEduConn();
+    document.getElementById('notifyLegacyFields').style.display = connected ? 'none' : 'block';
+    document.getElementById('notifyConnectedHint').style.display = connected ? 'block' : 'none';
+    setNotifyStatus('', '');
+  }
   notificationsPanel.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
 
   notifyGenerateCodeBtn.addEventListener('click', function() {
@@ -12534,6 +12663,104 @@
     notifySyncCodeInput.value = loadNotifyPrefs().syncCode || '';
     applyNotifySettings(false);
   }
+  /* ---------- Settings (cursor, motion, timetable defaults, EduPage, notifications) ---------- */
+  var settingsSheet = document.getElementById('settingsSheet');
+  var CURSOR_COLORS = {
+    pink:  { fill: '#ff4fa3', stroke: '#ffffff', label: 'Pink' },
+    red:   { fill: '#ff3347', stroke: '#ffffff', label: 'Red' },
+    black: { fill: '#15101f', stroke: '#ffffff', label: 'Black' },
+    white: { fill: '#ffffff', stroke: '#1d1433', label: 'White' }
+  };
+  var CURSOR_ORDER = ['pink', 'red', 'black', 'white'];
+  var CURSOR_ARROW = 'M7 4.5 L7 24.4 L11.9 19.9 L15.2 27.3 L18.7 25.8 L15.4 18.5 L22.1 18.5 Z';
+  var CURSOR_HAND_TARGETS = 'a, button, summary, select, [role="button"], .tab, .tt-lesson, .tt-dcard, .tt-daytab, .seg-btn, .add-menu-item, .sync-chip, .cursor-swatch';
+
+  function cursorSvgMarkup(c, px, link) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + px + '" height="' + px + '" viewBox="0 0 32 32">' +
+      '<path d="' + CURSOR_ARROW + '" transform="translate(1.2 1.8)" fill="rgba(36,24,66,0.28)"/>' +
+      '<path d="' + CURSOR_ARROW + '" fill="' + c.fill + '" stroke="' + c.stroke + '" stroke-width="1.7" stroke-linejoin="round"/>' +
+      (link ? '<circle cx="24.5" cy="9" r="3.2" fill="' + c.fill + '" stroke="' + c.stroke + '" stroke-width="1.5"/>' : '') +
+      '</svg>';
+  }
+  function cursorUrl(c, px, link) { return 'url("data:image/svg+xml,' + encodeURIComponent(cursorSvgMarkup(c, px, link)) + '")'; }
+
+  var cursorStyleEl = document.createElement('style');
+  cursorStyleEl.id = 'cursorStyle';
+  document.head.appendChild(cursorStyleEl);
+  var fineMouse = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+  /* A real CSS cursor image (no JS following the mouse), so it never lags.
+     Only computers with a mouse get it; text fields, resize handles and the
+     canvas keep their native cursors. */
+  function applyCursor() {
+    var on = fineMouse.matches;
+    document.body.classList.toggle('cc-on', on);
+    if (!on) { cursorStyleEl.textContent = ''; return; }
+    var c = CURSOR_COLORS[settings.cursor] || CURSOR_COLORS.white;
+    function rule(sel, one, two) {
+      return sel + ' { cursor: ' + one + ' 7 5, default; cursor: -webkit-image-set(' + one + ' 1x, ' + two + ' 2x) 7 5, default; cursor: image-set(' + one + ' 1x, ' + two + ' 2x) 7 5, default; }\n';
+    }
+    var handSel = CURSOR_HAND_TARGETS.split(',').map(function(t) {
+      return 'body.cc-on ' + t.trim() + ':not(:disabled):not([class*="resize"]):not([class*="handle"])';
+    }).join(',\n');
+    cursorStyleEl.textContent = rule('body.cc-on', cursorUrl(c, 32, false), cursorUrl(c, 64, false)) + rule(handSel, cursorUrl(c, 32, true), cursorUrl(c, 64, true));
+  }
+  if (fineMouse.addEventListener) fineMouse.addEventListener('change', applyCursor);
+
+  function applyMotionAndTags() {
+    document.body.classList.toggle('reduce-motion', !!settings.reduceMotion);
+    document.body.classList.toggle('hide-week-tags', !settings.weekTags);
+  }
+
+  var cursorSwatchesEl = document.getElementById('cursorSwatches');
+  CURSOR_ORDER.forEach(function(key) {
+    var c = CURSOR_COLORS[key];
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cursor-swatch';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('data-cursor', key);
+    b.setAttribute('aria-label', c.label + (key === 'white' ? ' (default)' : ''));
+    b.innerHTML = cursorSvgMarkup(c, 34, false) + '<span>' + c.label + '</span>';
+    b.addEventListener('click', function() { settings.cursor = key; saveSettings(); applyCursor(); refreshSettingsUi(); });
+    cursorSwatchesEl.appendChild(b);
+  });
+
+  var setReduceMotion = document.getElementById('setReduceMotion');
+  var setWeekTags = document.getElementById('setWeekTags');
+  var setViewWeekBtn = document.getElementById('setViewWeek');
+  var setViewDayBtn = document.getElementById('setViewDay');
+  setReduceMotion.addEventListener('change', function() { settings.reduceMotion = setReduceMotion.checked; saveSettings(); applyMotionAndTags(); });
+  setWeekTags.addEventListener('change', function() { settings.weekTags = setWeekTags.checked; saveSettings(); applyMotionAndTags(); });
+  setViewWeekBtn.addEventListener('click', function() { ttSetView('week'); });
+  setViewDayBtn.addEventListener('click', function() { ttSetView('day'); });
+
+  function refreshSettingsUi() {
+    Array.prototype.forEach.call(cursorSwatchesEl.children, function(b) {
+      var on = b.getAttribute('data-cursor') === settings.cursor;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    document.getElementById('cursorHint').style.display = fineMouse.matches ? 'none' : 'block';
+    setReduceMotion.checked = !!settings.reduceMotion;
+    setWeekTags.checked = !!settings.weekTags;
+    setViewWeekBtn.classList.toggle('active', settings.defaultView !== 'day');
+    setViewDayBtn.classList.toggle('active', settings.defaultView === 'day');
+    var conn = loadEduConn();
+    document.getElementById('setEduStatus').textContent = conn ? (conn.username + ' · ' + conn.subdomain + '.edupage.org') : 'Not connected';
+  }
+
+  function openSettings() {
+    refreshSettingsUi();
+    refreshNotifyPanel();
+    openSheet(settingsSheet);
+  }
+  document.getElementById('settingsBtn').addEventListener('click', openSettings);
+  document.getElementById('moreSettingsBtn').addEventListener('click', function() { moreMenu.classList.remove('open'); openSettings(); });
+  document.getElementById('setEduBtn').addEventListener('click', function() { refreshEduSheet(); openSheet(ttEdupageSheet); });
+  applyCursor();
+  applyMotionAndTags();
+
   eduInit();
   try {
     var lastTab = localStorage.getItem(LAST_TAB_KEY);

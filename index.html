@@ -4786,6 +4786,19 @@
   .gcal-when { width: 92px; flex-shrink: 0; color: rgba(var(--ink-rgb), 0.65); font-size: 12.5px; }
   .gcal-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
   .gcal-empty { font-size: 13px; color: rgba(var(--ink-rgb), 0.65); padding: 4px 0; }
+
+  /* ---------- On-screen keyboard ----------
+     --kb is the height the keyboard covers (set from visualViewport), so sheets
+     and pop-ups sit above it instead of underneath. */
+  :root { --kb: 0px; --vvh: 100dvh; }
+  @media (max-width: 720px) {
+    .sheet { bottom: var(--kb); max-height: min(88dvh, calc(var(--vvh) - 12px)); }
+    .link-type-picker { position: fixed !important; left: 8px !important; right: 8px !important; top: auto !important; width: auto !important; bottom: calc(var(--kb) + 8px) !important; max-height: calc(var(--vvh) - 24px); overflow-y: auto; }
+    .link-type-picker input { font-size: 16px; }
+    body.kb-open .tabs-bottom { display: none; }
+    body.kb-open .mo-toast { bottom: calc(var(--kb) + 16px); }
+  }
+  .sheet-input, .sheet input[type="text"], .sheet input[type="password"] { scroll-margin-bottom: 24px; }
   .mo-toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 58px) + env(safe-area-inset-bottom, 0px) + 16px); z-index: 120; max-width: calc(100vw - 32px); padding: 11px 16px; border-radius: 14px; background: #2b1d4f; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 8px 28px rgba(43, 29, 79, 0.35); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: transform 0.25s ease, opacity 0.25s ease; }
   .mo-toast.show { transform: translate(-50%, 0); opacity: 1; }
 </style>
@@ -5507,6 +5520,30 @@
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
   }
+
+
+  /* Keep --kb / --vvh in step with the on-screen keyboard and bring a focused
+     field into view above it. */
+  (function() {
+    var vv = window.visualViewport;
+    if (!vv) return;
+    var root = document.documentElement;
+    function update() {
+      var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      root.style.setProperty('--kb', kb + 'px');
+      root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+      document.body.classList.toggle('kb-open', kb > 80);
+    }
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    update();
+    document.addEventListener('focusin', function(e) {
+      var t = e.target;
+      if (!t || !t.matches || !t.matches('input, textarea, select, [contenteditable="true"]')) return;
+      if (!t.closest('.sheet, .link-type-picker, .subject-modal, .rm-wrap')) return;
+      setTimeout(function() { try { t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (err) {} }, 320);
+    });
+  })();
 
   var TAB_ORDER = ['board', 'timetable', 'reminders'];
 
@@ -6447,10 +6484,17 @@
     var NOTE_SCALE_MIN = 0.75; /* below this, touch targets inside the note get too small to tap reliably */
     var NOTE_SCALE_MAX = 1.6;
 
+    /* With a mouse the controls only grow a little with the note (a big note
+       must not get giant buttons); on touch they follow the note's size more
+       closely so small notes stay tappable. */
+    var noteFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)');
     function updateNoteScale() {
       var w = note.getBoundingClientRect().width;
-      var scale = Math.max(NOTE_SCALE_MIN, Math.min(NOTE_SCALE_MAX, w / NOTE_SCALE_REF_WIDTH));
-      note.style.setProperty('--note-scale', scale);
+      var raw = w / NOTE_SCALE_REF_WIDTH;
+      var scale = (noteFinePointer && noteFinePointer.matches)
+        ? Math.max(0.8, Math.min(1.15, 1 + (raw - 1) * 0.25))
+        : Math.max(NOTE_SCALE_MIN, Math.min(NOTE_SCALE_MAX, raw));
+      note.style.setProperty('--note-scale', scale.toFixed(3));
     }
 
     if (window.ResizeObserver) {
@@ -9906,7 +9950,9 @@
 
     connectionPickerEl = panel;
     setTimeout(function() { document.addEventListener('pointerdown', onConnectionPickerOutsideClick, true); }, 0);
-    input.focus();
+    /* On a phone, focusing here would pop the keyboard over the panel; the
+       person taps the field when they want to type. */
+    if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) input.focus();
   }
 
   function ensureLinkHoverTagEl() {
@@ -11675,12 +11721,11 @@
     connected: function() { var u = loadUser(); return !!(u && u.calendar); },
     insert: async function(rem) {
       var tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
-      var start = new Date(rem.start), end = new Date(rem.allDay ? rem.start + 86400000 : rem.start + (rem.duration || 60) * 60000);
+      var start = new Date(rem.start), end = new Date(rem.allDay ? rem.start + 86400000 : rem.start + (rem.rrule ? 15 : (rem.duration || 60)) * 60000);
       var ymd = function(d) { return d.getFullYear() + '-' + icsPad(d.getMonth() + 1) + '-' + icsPad(d.getDate()); };
       var body = { summary: rem.title, description: 'Added from Notesino', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
       if (rem.allDay) { body.start = { date: ymd(start) }; body.end = { date: ymd(end) }; }
       else { body.start = { dateTime: start.toISOString(), timeZone: tz }; body.end = { dateTime: end.toISOString(), timeZone: tz }; }
-      if (rem.rrule) body.recurrence = ['RRULE:' + rem.rrule];
       try { await gcalApi('/calendars/primary/events', { method: 'POST', body: JSON.stringify(body) }, true); gcalLoad(false).catch(function() {}); return true; }
       catch (err) { showToast(err.message); return false; }
     }
@@ -13802,6 +13847,14 @@
     if (rem.allDay) { var e = new Date(s.getTime()); e.setDate(e.getDate() + 1); return e; }
     return new Date(rem.start + rem.duration * 60000);
   }
+  /* A repeating reminder never becomes a repeating calendar event (a daily
+     series would fill the whole calendar): only its next occurrence is
+     exported, as a short 15-minute marker. */
+  var REPEAT_MARKER_MIN = 15;
+  function calEnd(rem) {
+    if (rem.rrule && !rem.allDay) return new Date(rem.start + REPEAT_MARKER_MIN * 60000);
+    return endOf(rem);
+  }
   function localTz() {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
   }
@@ -13823,18 +13876,17 @@
       s += ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '–' + pad(e.getHours()) + ':' + pad(e.getMinutes());
     } else s += ' · all day';
     var rt = recurText(rem);
-    return rt ? (rt === 'every day' ? 'From ' : 'Starts ') + s + ' · ' + rt : s;
+    return rt ? 'Next ' + s + ' · repeats ' + rt : s;
   }
   function googleUrl(rem) {
     var params = [
       'action=TEMPLATE',
       'text=' + encodeURIComponent(rem.title),
-      'dates=' + fmtStamp(new Date(rem.start), rem.allDay) + '/' + fmtStamp(endOf(rem), rem.allDay),
+      'dates=' + fmtStamp(new Date(rem.start), rem.allDay) + '/' + fmtStamp(calEnd(rem), rem.allDay),
       'details=' + encodeURIComponent('Added from Notesino')
     ];
     var tz = localTz();
     if (tz && !rem.allDay) params.push('ctz=' + encodeURIComponent(tz));
-    if (rem.rrule) params.push('recur=' + encodeURIComponent('RRULE:' + rem.rrule));
     return 'https://calendar.google.com/calendar/render?' + params.join('&');
   }
   function icsEscape(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
@@ -13845,12 +13897,11 @@
     var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Notesino//Reminders//EN', 'CALSCALE:GREGORIAN'];
     if (tz) lines.push('X-WR-TIMEZONE:' + tz);
     list.forEach(function(rem) {
-      var s = new Date(rem.start), e = endOf(rem);
+      var s = new Date(rem.start), e = calEnd(rem);
       lines.push('BEGIN:VEVENT', 'UID:' + rem.id + '@notesino', 'DTSTAMP:' + stamp, 'SUMMARY:' + icsEscape(rem.title));
       if (rem.allDay) lines.push('DTSTART;VALUE=DATE:' + fmtStamp(s, true), 'DTEND;VALUE=DATE:' + fmtStamp(e, true));
       else if (tz) lines.push('DTSTART;TZID=' + tz + ':' + fmtStamp(s), 'DTEND;TZID=' + tz + ':' + fmtStamp(e));
       else lines.push('DTSTART:' + fmtStamp(s), 'DTEND:' + fmtStamp(e));
-      if (rem.rrule) lines.push('RRULE:' + rem.rrule);
       lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEscape(rem.title),
         'TRIGGER:' + (rem.allDay ? '-PT15H' : '-PT15M'), 'END:VALARM', 'END:VEVENT');
     });
@@ -13962,7 +14013,24 @@
     renderList();
   }
 
+  /* A repeating reminder is one item that moves itself forward: once its
+     time has passed it jumps to the next occurrence (and can be sent to the
+     calendar again for that day). */
+  function rollRepeating() {
+    var now = Date.now(), changed = false;
+    reminders.forEach(function(rem) {
+      if (!rem.rrule || endOf(rem).getTime() >= now) return;
+      var next = nextOccurrence(rem, now);
+      if (next > rem.start) { rem.start = next; rem.sent = false; changed = true; }
+    });
+    if (changed) save();
+    return changed;
+  }
+  setInterval(function() { if (rollRepeating()) renderList(); }, 60000);
+  document.addEventListener('visibilitychange', function() { if (!document.hidden && rollRepeating()) renderList(); });
+
   function renderList() {
+    rollRepeating();
     listEl.textContent = '';
     var now = Date.now();
     var sorted = reminders.slice().sort(function(a, b) { return nextOccurrence(a, now) - nextOccurrence(b, now); });
@@ -13978,7 +14046,7 @@
       main.appendChild(el('div', 'rm-item-when', whenText(rem)));
       item.appendChild(main);
       var actions = el('div', 'rm-item-actions');
-      var calBtn = el('button', 'tt-btn rm-cal-btn' + (rem.sent ? ' sent' : ''), rem.sent ? '✓ In calendar' : 'Add to calendar');
+      var calBtn = el('button', 'tt-btn rm-cal-btn' + (rem.sent ? ' sent' : ''), rem.sent ? '✓ In calendar' : (rem.rrule ? 'Add next to calendar' : 'Add to calendar'));
       calBtn.title = rem.sent ? 'Already sent. Click to open it again.' : 'Open Google Calendar with this event filled in. Tap Save there.';
       calBtn.addEventListener('click', function() {
         var api = window.NotesinoCalendar;

@@ -4787,6 +4787,27 @@
   .gcal-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
   .gcal-empty { font-size: 13px; color: rgba(var(--ink-rgb), 0.65); padding: 4px 0; }
 
+  /* ---------- Calm touch behaviour ----------
+     Nothing on the app surface can be accidentally highlighted, dragged,
+     long-press-menued or pinch-zoomed; only places meant for typing (and the
+     few read-only text boxes marked .allow-select) stay selectable. */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  * { -webkit-tap-highlight-color: transparent; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, select, [contenteditable="true"], .allow-select, .sheet-details pre, #notifyStatus {
+    -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+  }
+  img, video, svg, canvas { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; }
+  button, a, label, summary, [role="button"], [role="tab"], select, input[type="checkbox"], input[type="file"] { touch-action: manipulation; }
+  ::selection { background: rgba(var(--accent-rgb), 0.22); }
+  /* a soft press, so taps feel acknowledged */
+  .tab, .btn, .tb-btn, .tt-lesson, .tt-dcard, .tt-daytab, .seg-btn, .rm-cal-btn, .add-menu-item, .link-type-chip, .share-mini-btn {
+    transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+  }
+  .tab:active, .btn:active, .tt-dcard:active, .tt-daytab:active, .seg-btn:active, .rm-cal-btn:active, .link-type-chip:active, .share-mini-btn:active { transform: scale(0.96); }
+  .add-menu-item:active { background: rgba(var(--accent-rgb), 0.1); }
+  .reduce-motion .tab:active, .reduce-motion .btn:active { transform: none; }
+
   /* ---------- On-screen keyboard ----------
      --kb is the height the keyboard covers (set from visualViewport), so sheets
      and pop-ups sit above it instead of underneath. */
@@ -5542,6 +5563,33 @@
       if (!t || !t.matches || !t.matches('input, textarea, select, [contenteditable="true"]')) return;
       if (!t.closest('.sheet, .link-type-picker, .subject-modal, .rm-wrap')) return;
       setTimeout(function() { try { t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (err) {} }, 320);
+    });
+  })();
+
+
+  /* ---------- Calm touch behaviour (script half) ----------
+     iOS Safari ignores user-scalable=no, so pinch/double-tap page zoom is
+     cancelled here. The canvas keeps its own two-finger zoom (it handles
+     pointer events itself, which this does not touch). */
+  (function() {
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(t) {
+      document.addEventListener(t, function(e) { e.preventDefault(); }, { passive: false });
+    });
+    function editable(el) {
+      if (!el) return false;
+      if (el.nodeType === 3) el = el.parentElement;
+      return !!(el && el.closest && el.closest('input, textarea, select, [contenteditable="true"], .allow-select, .sheet-details pre'));
+    }
+    document.addEventListener('selectstart', function(e) { if (!editable(e.target)) e.preventDefault(); });
+    document.addEventListener('contextmenu', function(e) {
+      if (editable(e.target)) return;
+      var touchy = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      if (touchy) e.preventDefault();
+    });
+    document.addEventListener('dragstart', function(e) { if (e.target && e.target.tagName === 'IMG' && !e.target.closest('.free-image, .note')) e.preventDefault(); });
+    /* After the keyboard closes iOS can leave the page nudged up. */
+    window.addEventListener('focusout', function() {
+      setTimeout(function() { if (!document.activeElement || document.activeElement === document.body) window.scrollTo(0, 0); }, 250);
     });
   })();
 

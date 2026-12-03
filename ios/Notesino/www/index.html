@@ -104,6 +104,7 @@
     position: fixed;
     inset: 0;
     z-index: 0;
+    overflow: hidden;
     background-color: var(--page-bg);
     background-image:
       radial-gradient(60% 50% at 6% 0%, var(--mesh1), transparent 70%),
@@ -4708,6 +4709,64 @@
   #notificationsPanel input[type="checkbox"]:checked { background: var(--accent-solid); }
   #notificationsPanel input[type="checkbox"]:checked::after { transform: translateX(18px); }
   #notificationsPanel .tt-calendar-hint { color: rgba(var(--ink-rgb), 0.72); font-size: 12.5px; line-height: 1.45; margin: 4px 0 8px; }
+
+  /* ---------- Motion ----------
+     Five small, purposeful moments. Everything here is transform/opacity only
+     and is switched off by Settings -> Reduce motion (body.reduce-motion). */
+  .tabs-top { position: relative; }
+  .tab { position: relative; z-index: 1; }
+  .tab-pill {
+    position: absolute; top: 0; left: 0; z-index: 0; width: 0; height: 38px;
+    border-radius: 12px; background: rgba(var(--accent-rgb), 0.12);
+    pointer-events: none; opacity: 0;
+    transition: transform 0.26s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.26s cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+  .tab-pill.ready { opacity: 1; }
+  .tabs-top .tab.active { background: transparent; }
+  .tabs-bottom .tab-pill { height: 3px; border-radius: 0 0 3px 3px; background: var(--accent-solid); }
+  @keyframes mo-page-r { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-page-l { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+  .notes-sub.glide-r.active { animation: mo-page-r 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .notes-sub.glide-l.active { animation: mo-page-l 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  @keyframes mo-pop { from { opacity: 0; transform: scale(0.72) translateY(6px); } to { opacity: 1; transform: none; } }
+  .tt-cascade .tt-lesson, .tt-cascade .tt-dcard {
+    animation: mo-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+    animation-delay: calc(var(--ci, 0) * 24ms);
+  }
+  @keyframes mo-spin { to { transform: rotate(360deg); } }
+  .sync-chip.busy::before {
+    content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px;
+    border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    vertical-align: -1px; animation: mo-spin 0.7s linear infinite;
+  }
+
+  @keyframes mo-ring { 0% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.45); } 70%, 100% { box-shadow: 0 0 0 11px rgba(124, 58, 237, 0); } }
+  .tt-lesson.tt-now, .tt-dcard.tt-now { animation: mo-ring 2.4s ease-out infinite; }
+  .tt-prog {
+    position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%);
+    background: var(--accent-solid); border-radius: 0 2px 2px 0; transition: width 1s linear;
+  }
+  .tt-dcard { position: relative; overflow: hidden; }
+
+  @keyframes mo-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes mo-sheet-pop { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } to { opacity: 1; transform: translate(-50%, -50%); } }
+  @keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
+  .sheet.open { animation: mo-sheet-up 0.3s cubic-bezier(0.2, 0.9, 0.25, 1); }
+  .sheet-backdrop.open { animation: mo-fade 0.2s ease-out; }
+  @media (min-width: 721px) { .sheet.open { animation-name: mo-sheet-pop; } }
+  .tt-lesson { transition: transform 0.12s ease; }
+  .tt-lesson:active { transform: scale(0.94); }
+
+  /* Calm mesh: the static background gets two very slow drifting colour pools. */
+  .bg::before, .bg::after { content: ""; position: absolute; inset: -20%; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+  .bg::before { background: radial-gradient(38% 38% at 30% 30%, var(--mesh1), transparent 70%); }
+  .bg::after { background: radial-gradient(34% 34% at 70% 65%, var(--mesh2), transparent 70%); }
+  @keyframes mo-drift-a { 50% { transform: translate(14%, 10%) scale(1.12); } }
+  @keyframes mo-drift-b { 50% { transform: translate(-16%, -9%) scale(1.18); } }
+  body.mesh-calm .bg::before { opacity: 0.9; animation: mo-drift-a 38s ease-in-out infinite; }
+  body.mesh-calm .bg::after { opacity: 0.9; animation: mo-drift-b 46s ease-in-out infinite; }
+  .reduce-motion .tab-pill { transition: none !important; }
 </style>
 </head>
 <body>
@@ -5065,6 +5124,7 @@
       <p class="sheet-hint" id="cursorHint">Shown on computers with a mouse.</p>
 
       <h3 class="sheet-h3">Motion</h3>
+      <label class="sheet-switch"><span>Calm background</span><input type="checkbox" id="setCalmMesh"></label>
       <label class="sheet-switch"><span>Reduce motion</span><input type="checkbox" id="setReduceMotion"></label>
 
       <h3 class="sheet-h3">Timetable</h3>
@@ -5231,13 +5291,40 @@
     });
   }
 
+  var TAB_ORDER = ['board', 'timetable', 'reminders'];
+
+  /* Sliding highlight: one pill per tab bar, moved with a transform. */
+  function positionTabPills() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs'), function(nav) {
+      var pill = nav.querySelector('.tab-pill');
+      if (!pill) { pill = document.createElement('span'); pill.className = 'tab-pill'; pill.setAttribute('aria-hidden', 'true'); nav.insertBefore(pill, nav.firstChild); }
+      var active = nav.querySelector('.tab.active');
+      if (!active || !active.offsetWidth) { pill.classList.remove('ready'); return; }
+      var bar = nav.classList.contains('tabs-bottom');
+      var w = bar ? 32 : active.offsetWidth;
+      var x = bar ? active.offsetLeft + (active.offsetWidth - w) / 2 : active.offsetLeft;
+      var first = !pill.classList.contains('ready');
+      if (first) pill.style.transition = 'none';
+      pill.style.width = w + 'px';
+      pill.style.transform = 'translateX(' + x + 'px)';
+      if (!bar) pill.style.top = active.offsetTop + 'px';
+      pill.classList.add('ready');
+      if (first) { void pill.offsetWidth; pill.style.transition = ''; }
+    });
+  }
+  window.addEventListener('resize', positionTabPills);
+
   function openSectionWindow(key) {
     if (!notesSubs[key]) return;
+    var prevKey = openSection;
     openSection = key;
     Object.keys(notesSubs).forEach(function(k) {
+      notesSubs[k].classList.remove('glide-l', 'glide-r');
       notesSubs[k].classList.toggle('active', k === key);
     });
+    if (prevKey !== key) notesSubs[key].classList.add(TAB_ORDER.indexOf(key) > TAB_ORDER.indexOf(prevKey) ? 'glide-r' : 'glide-l');
     updateChromeForSection(key);
+    positionTabPills();
     try { localStorage.setItem(LAST_TAB_KEY, key); } catch (err) {}
     if (key === 'timetable') {
       ttViewWeek = currentRealWeekLetter();
@@ -5250,6 +5337,8 @@
     btn.addEventListener('click', function() { openSectionWindow(btn.getAttribute('data-tab')); });
   });
   updateChromeForSection('board');
+  positionTabPills();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(positionTabPills);
 
   /* ---------- Notes ---------- */
   var colors = ['#ffd6a5', '#a0e7e5', '#ffadad', '#caffbf', '#bdb2ff', '#fdffb6'];
@@ -9804,7 +9893,7 @@
   var ttCoverMap = {};
   var ttEditMode = false;
   var SETTINGS_KEY = 'notesino_settings_v1';
-  var settings = { cursor: 'white', reduceMotion: false, defaultView: 'week', weekTags: true };
+  var settings = { cursor: 'white', reduceMotion: false, defaultView: 'week', weekTags: true, calmMesh: true };
   try {
     var savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
     if (savedSettings) {
@@ -9982,6 +10071,7 @@
     Object.keys(ttCellEls).forEach(function(k) {
       ttCellEls[k].classList.remove('tt-now', 'tt-next');
     });
+    Array.prototype.forEach.call(document.querySelectorAll('.tt-prog'), function(p) { p.remove(); });
     /* The grid can be showing a preview of the other week -- only paint the
        live now/next highlight when that preview matches the real week. */
     if (ttViewWeek !== currentRealWeekLetter()) return;
@@ -9992,6 +10082,37 @@
     var raw = ttKey(dayIdx, result.idx);
     var el = ttCellEls[ttCoverMap[raw] || raw];
     if (el) el.classList.add(result.state === 'now' ? 'tt-now' : 'tt-next');
+    if (el && result.state === 'now') {
+      /* Progress bar along the bottom of the current lesson (whole block for
+         multi-period lessons), from its first period's start to its last end. */
+      var coverKey = ttCoverMap[raw] || raw;
+      var p0 = parseInt(coverKey.split('-')[1], 10);
+      var entry = ttCellsForWeek(ttViewWeek)[coverKey];
+      if (entry && !isNaN(p0)) {
+        var span = ttSpanFor(ttCellsForWeek(ttViewWeek), dayIdx, p0, entry);
+        var a = timetable.periods[p0], b = timetable.periods[Math.min(p0 + span - 1, timetable.periods.length - 1)];
+        var toMin = function(t) { var m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+        var s = toMin(a && a.start), e = toMin(b && b.end), n = new Date();
+        var nowMin = n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60;
+        if (s !== null && e !== null && e > s) {
+          var bar = document.createElement('span');
+          bar.className = 'tt-prog';
+          bar.style.setProperty('--p', Math.max(4, Math.min(100, (nowMin - s) / (e - s) * 100)).toFixed(1) + '%');
+          el.appendChild(bar);
+        }
+      }
+    }
+  }
+
+  /* Sync cascade: lessons pop in one after another after a fresh sync. */
+  function ttCascade() {
+    if (document.body.classList.contains('reduce-motion')) return;
+    var items = ttWrap.querySelectorAll('.tt-lesson, .tt-dcard');
+    Array.prototype.forEach.call(items, function(el, i) { el.style.setProperty('--ci', Math.min(i, 36)); });
+    ttWrap.classList.remove('tt-cascade');
+    void ttWrap.offsetWidth;
+    ttWrap.classList.add('tt-cascade');
+    setTimeout(function() { ttWrap.classList.remove('tt-cascade'); }, 1600);
   }
 
   /* ---------- Timetable rendering ----------
@@ -11006,7 +11127,9 @@
       if (data.pending) {
         showSyncNote('Your timetable is being fetched for the first time…');
       } else {
+        var firstSync = !loadEduMeta().updatedAt;
         var summary = applyServerTimetable(data);
+        if (mode === 'refresh' || firstSync) ttCascade();
         var conn = loadEduConn();
         saveEduMeta({ updatedAt: data.updatedAt || Date.now(), diagText: eduDiagText(data), summary: summary, subdomain: conn.subdomain, username: conn.username });
         var failed = Object.keys(data.failedDays || {});
@@ -12710,6 +12833,7 @@
   function applyMotionAndTags() {
     document.body.classList.toggle('reduce-motion', !!settings.reduceMotion);
     document.body.classList.toggle('hide-week-tags', !settings.weekTags);
+    document.body.classList.toggle('mesh-calm', !!settings.calmMesh);
   }
 
   var cursorSwatchesEl = document.getElementById('cursorSwatches');
@@ -12732,6 +12856,8 @@
   var setViewDayBtn = document.getElementById('setViewDay');
   setReduceMotion.addEventListener('change', function() { settings.reduceMotion = setReduceMotion.checked; saveSettings(); applyMotionAndTags(); });
   setWeekTags.addEventListener('change', function() { settings.weekTags = setWeekTags.checked; saveSettings(); applyMotionAndTags(); });
+  var setCalmMesh = document.getElementById('setCalmMesh');
+  setCalmMesh.addEventListener('change', function() { settings.calmMesh = setCalmMesh.checked; saveSettings(); applyMotionAndTags(); });
   setViewWeekBtn.addEventListener('click', function() { ttSetView('week'); });
   setViewDayBtn.addEventListener('click', function() { ttSetView('day'); });
 
@@ -12744,6 +12870,7 @@
     document.getElementById('cursorHint').style.display = fineMouse.matches ? 'none' : 'block';
     setReduceMotion.checked = !!settings.reduceMotion;
     setWeekTags.checked = !!settings.weekTags;
+    setCalmMesh.checked = !!settings.calmMesh;
     setViewWeekBtn.classList.toggle('active', settings.defaultView !== 'day');
     setViewDayBtn.classList.toggle('active', settings.defaultView === 'day');
     var conn = loadEduConn();

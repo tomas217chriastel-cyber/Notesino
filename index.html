@@ -4767,6 +4767,30 @@
   body.mesh-calm .bg::before { opacity: 0.9; animation: mo-drift-a 38s ease-in-out infinite; }
   body.mesh-calm .bg::after { opacity: 0.9; animation: mo-drift-b 46s ease-in-out infinite; }
   .reduce-motion .tab-pill { transition: none !important; }
+
+  [hidden] { display: none !important; }
+  /* ---------- Account / avatars ---------- */
+  .av { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--av-bg, #7c3aed); color: #fff; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+  .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .av-lg { width: 56px; height: 56px; font-size: 20px; }
+  .avatar-btn { padding: 0; }
+  @media (max-width: 720px) { body[data-section="board"] #avatarBtn { display: none; } .appbar .avatar-btn .av { width: 26px; height: 26px; } }
+  .account-head { display: flex; align-items: center; gap: 14px; margin: 8px 0 4px; }
+  .account-name { font-size: 17px; font-weight: 800; }
+  .account-mail { font-size: 13px; color: rgba(var(--ink-rgb), 0.65); }
+  .welcome-art { display: flex; justify-content: center; margin: 4px 0 8px; }
+  .welcome-art .brand-mark { width: 52px; height: 52px; }
+  .welcome-h { text-align: center; }
+  #welcomeSheet .sheet-p { text-align: center; }
+  #welcomeSheet .btn { width: 100%; margin-top: 12px; }
+  .btn-google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid rgba(var(--ink-rgb), 0.22); font-weight: 700; }
+  .gcal-block { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.1); box-shadow: var(--card-shadow); }
+  .gcal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .gcal-ev { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid rgba(var(--ink-rgb), 0.07); font-size: 14px; }
+  .gcal-ev:first-child { border-top: none; }
+  .gcal-when { width: 92px; flex-shrink: 0; color: rgba(var(--ink-rgb), 0.65); font-size: 12.5px; }
+  .gcal-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .gcal-empty { font-size: 13px; color: rgba(var(--ink-rgb), 0.65); padding: 4px 0; }
   .mo-toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 58px) + env(safe-area-inset-bottom, 0px) + 16px); z-index: 120; max-width: calc(100vw - 32px); padding: 11px 16px; border-radius: 14px; background: #2b1d4f; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 8px 28px rgba(43, 29, 79, 0.35); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: transform 0.25s ease, opacity 0.25s ease; }
   .mo-toast.show { transform: translate(-50%, 0); opacity: 1; }
 </style>
@@ -4857,6 +4881,7 @@
         <button class="add-menu-item" id="exportWorkspaceBtn">Export Workspace&hellip;</button>
         <button class="add-menu-item" id="importWorkspaceBtn">Import Workspace&hellip;</button>
         <div class="add-menu-divider"></div>
+        <button class="add-menu-item phone-only" id="moreAccountBtn">Account&hellip;</button>
         <button class="add-menu-item phone-only" id="moreSettingsBtn">Settings&hellip;</button>
         <div class="add-menu-divider" id="snapshotsDivider" style="display:none;"></div>
         <div class="theme-picker-label" id="snapshotsLabel" style="display:none;">Restore a Previous Version</div>
@@ -4865,6 +4890,7 @@
     </div>
     <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;">
   </div>
+    <button class="tb-btn avatar-btn" id="avatarBtn" aria-label="Account" title="Account"><span class="av" id="avatarBtnFace" aria-hidden="true"></span></button>
     <button class="tb-btn" id="settingsBtn" aria-label="Settings" title="Settings">
       <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -5014,6 +5040,10 @@
         Then tap <b>Add to calendar</b>. It goes into your Google Calendar, which Notion Calendar
         shows and sends notifications for.
       </div>
+      <div class="gcal-block" id="gcalBlock" hidden>
+        <div class="gcal-head"><span class="rm-title">Google Calendar</span><button class="tt-btn" id="gcalRefreshBtn" type="button">Refresh</button></div>
+        <div class="gcal-list" id="gcalList"></div>
+      </div>
       <div class="rm-toolbar">
         <div class="rm-title">Reminders</div>
         <div class="rm-toolbar-actions">
@@ -5117,6 +5147,29 @@
         <details class="sheet-details"><summary>Sync details</summary><pre id="eduDiag"></pre></details>
       </div>
     </div>
+    <div class="sheet" id="welcomeSheet" role="dialog" aria-modal="true" aria-label="Welcome">
+      <div class="sheet-grip"></div>
+      <div class="welcome-art" aria-hidden="true"><span class="brand-mark"></span></div>
+      <h2 class="sheet-h welcome-h">Welcome to Notesino</h2>
+      <p class="sheet-p">Sign in once to get your name and picture, share boards with friends and connect Google Calendar in the same step.</p>
+      <label class="sheet-field" id="welcomeRelayRow" hidden><span class="sheet-label">Your relay address</span>
+        <input type="text" id="welcomeRelayInput" class="sheet-input" placeholder="https://your-relay.workers.dev" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <button class="btn btn-google" id="googleSignInBtn" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.6V6.7H1.4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.7l4 3.1C6.3 7 8.9 4.8 12 4.8z"/></svg><span>Continue with Google</span></button>
+      <button class="btn btn-secondary" id="welcomeSkipBtn" type="button">Skip for now</button>
+      <div class="sheet-status" id="welcomeStatus" role="status"></div>
+    </div>
+
+    <div class="sheet" id="accountSheet" role="dialog" aria-modal="true" aria-label="Account">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title-row"><h2 class="sheet-h">Account</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
+      <div class="account-head"><span class="av av-lg" id="accountFace" aria-hidden="true"></span>
+        <div><div class="account-name" id="accountName"></div><div class="account-mail" id="accountMail"></div></div></div>
+      <h3 class="sheet-h3">Google Calendar</h3>
+      <div class="sheet-row"><span class="sheet-v" id="accountCalStatus">Not connected</span><button class="btn btn-secondary btn-small" id="accountCalBtn" type="button">Connect</button></div>
+      <div class="sheet-status" id="accountStatus" role="status"></div>
+      <div class="sheet-actions"><button class="btn btn-secondary" id="accountOutBtn" type="button">Sign out</button></div>
+    </div>
+
     <div class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings">
       <div class="sheet-grip"></div>
       <div class="sheet-title-row"><h2 class="sheet-h">Settings</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
@@ -5134,6 +5187,9 @@
         <div class="seg" role="group" aria-label="Default timetable view"><button class="seg-btn" id="setViewWeek">Week</button><button class="seg-btn" id="setViewDay">Day</button></div>
       </div>
       <label class="sheet-switch"><span>Show &ldquo;this week / next week&rdquo; tags</span><input type="checkbox" id="setWeekTags"></label>
+
+      <h3 class="sheet-h3">Account</h3>
+      <div class="sheet-row"><span class="sheet-v" id="setAccountStatus">Not signed in</span><button class="btn btn-secondary btn-small" id="setAccountBtn" type="button">Open&hellip;</button></div>
 
       <h3 class="sheet-h3">EduPage</h3>
       <div class="sheet-row"><span class="sheet-v" id="setEduStatus">Not connected</span><button class="btn btn-secondary btn-small" id="setEduBtn" type="button">Account&hellip;</button></div>
@@ -11378,6 +11434,256 @@
     toastTimer = setTimeout(function() { toastEl.classList.remove('show'); }, 3600);
   }
 
+
+  /* ---------- Google account + Calendar ----------
+     "Continue with Google" runs in the browser (Google's token client), asking
+     for profile + Calendar in one consent. The relay only verifies the token
+     belongs to our OAuth client and remembers name/picture (a small user
+     record in KV). The Calendar access token itself never leaves this device. */
+  var USER_KEY = 'notesino_user_v1';
+  var WELCOME_KEY = 'notesino_welcome_done_v1';
+  var G_SCOPE = 'openid email profile https://www.googleapis.com/auth/calendar.events';
+  var gAccess = { token: '', exp: 0 };
+  var gClient = null, gReady = false, gPreparing = null, gPending = null;
+  var gcalState = { events: null, error: '' };
+
+  function loadUser() { try { return JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch (e) { return null; } }
+  function saveUser(u) { try { if (u) localStorage.setItem(USER_KEY, JSON.stringify(u)); else localStorage.removeItem(USER_KEY); } catch (e) {} }
+  function userRelay() { var u = loadUser(); return (u && u.relayUrl) || eduKnownRelay(); }
+
+  function renderAvatar(el, profile) {
+    el.textContent = '';
+    el.style.removeProperty('--av-bg');
+    if (!profile) { el.textContent = '?'; el.style.setProperty('--av-bg', '#a89ccc'); return; }
+    var name = profile.name || '?';
+    var hue = 0; for (var i = 0; i < name.length; i++) hue = (hue * 31 + name.charCodeAt(i)) % 360;
+    el.style.setProperty('--av-bg', 'hsl(' + hue + ' 55% 46%)');
+    var initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(function(w) { return w.charAt(0).toUpperCase(); }).join('') || '?';
+    if (profile.picture) {
+      var img = document.createElement('img');
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.src = profile.picture;
+      img.addEventListener('error', function() { img.remove(); el.textContent = initials; });
+      el.appendChild(img);
+    } else el.textContent = initials;
+  }
+
+  function refreshAccountUi() {
+    var u = loadUser();
+    var p = u && u.profile;
+    renderAvatar(document.getElementById('avatarBtnFace'), p);
+    document.getElementById('avatarBtn').setAttribute('aria-label', p ? 'Account: ' + p.name : 'Sign in');
+    renderAvatar(document.getElementById('accountFace'), p);
+    document.getElementById('accountName').textContent = p ? p.name : '';
+    document.getElementById('accountMail').textContent = p ? p.email : '';
+    document.getElementById('setAccountStatus').textContent = p ? p.name : 'Not signed in';
+    var calOn = !!(u && u.calendar);
+    document.getElementById('accountCalStatus').textContent = calOn ? 'Connected' : 'Not connected';
+    document.getElementById('accountCalBtn').textContent = calOn ? 'Refresh' : 'Connect';
+    document.getElementById('gcalBlock').hidden = !calOn;
+    renderGcal();
+  }
+
+  function loadGsi() {
+    return new Promise(function(resolve, reject) {
+      if (window.google && google.accounts && google.accounts.oauth2) return resolve();
+      var sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+      sc.onload = function() { resolve(); };
+      sc.onerror = function() { reject(new Error('Could not load Google sign-in. Check your connection.')); };
+      document.head.appendChild(sc);
+    });
+  }
+
+  /* Loads Google's script and the client id ahead of the tap, so the popup is
+     opened straight from the user's click (browsers block it otherwise). */
+  function gPrepare(relayRaw) {
+    var relay = sanitizeRelayUrl(relayRaw) || userRelay();
+    if (!relay) return Promise.reject(Object.assign(new Error('Enter your relay address first.'), { step: 'no-relay' }));
+    if (gReady) return Promise.resolve();
+    if (gPreparing) return gPreparing;
+    gPreparing = fetch(relay + '/config').then(function(r) { return r.json(); }).then(function(cfg) {
+      if (!cfg || !cfg.googleClientId) throw Object.assign(new Error('Google sign-in is not set up on your relay yet. Add your Google client ID (see edupage-relay/README.md), then try again.'), { step: 'google-not-configured' });
+      return loadGsi().then(function() {
+        gClient = google.accounts.oauth2.initTokenClient({
+          client_id: cfg.googleClientId,
+          scope: G_SCOPE,
+          callback: function(r) { if (gPending) gPending.cb(r); },
+          error_callback: function(e) { if (gPending) gPending.err(e); }
+        });
+        gReady = true;
+      });
+    }).catch(function(err) { gPreparing = null; throw err; });
+    return gPreparing;
+  }
+
+  function gRequestToken(prompt) {
+    return new Promise(function(resolve, reject) {
+      if (!gClient) return reject(new Error('Google is not ready yet.'));
+      gPending = {
+        cb: function(r) {
+          gPending = null;
+          if (r && r.access_token) {
+            gAccess = { token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 - 60000 };
+            resolve(r);
+          } else reject(new Error((r && (r.error_description || r.error)) || 'Google sign-in was cancelled.'));
+        },
+        err: function(e) { gPending = null; reject(new Error(e && e.type === 'popup_closed' ? 'The Google window was closed.' : 'Google sign-in could not open. Allow pop-ups and try again.')); }
+      };
+      gClient.requestAccessToken({ prompt: prompt });
+    });
+  }
+
+  async function googleSignIn(statusEl, relayRaw) {
+    var relay = sanitizeRelayUrl(relayRaw) || userRelay();
+    var r = await gRequestToken('select_account');
+    var calendarOk = true;
+    try { calendarOk = google.accounts.oauth2.hasGrantedAllScopes(r, 'https://www.googleapis.com/auth/calendar.events'); } catch (e) {}
+    var res = await fetch(relay + '/profile/google', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken: r.access_token, label: (navigator.platform || 'device').slice(0, 30) })
+    });
+    var data = await res.json().catch(function() { return null; });
+    if (!data || !data.ok) throw new Error((data && data.error) || 'The relay did not accept the sign-in.');
+    saveUser({ relayUrl: relay, token: data.token, profile: data.profile, calendar: calendarOk });
+    try { localStorage.setItem(EDU_RELAY_HINT_KEY, relay); localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
+    refreshAccountUi();
+    if (calendarOk) gcalLoad(false);
+    return data;
+  }
+
+  var welcomeSheet = document.getElementById('welcomeSheet');
+  var welcomeStatus = document.getElementById('welcomeStatus');
+  var googleBtn = document.getElementById('googleSignInBtn');
+  var welcomeRelayInput = document.getElementById('welcomeRelayInput');
+
+  function setStatusText(el, text, kind) { el.textContent = text || ''; el.className = 'sheet-status' + (kind ? ' ' + kind : ''); }
+
+  function openWelcome() {
+    var known = userRelay();
+    welcomeRelayInput.value = known;
+    document.getElementById('welcomeRelayRow').hidden = !!known;
+    setStatusText(welcomeStatus, '', '');
+    openSheet(welcomeSheet);
+    gPrepare(known).catch(function(err) { setStatusText(welcomeStatus, err.step === 'no-relay' ? '' : err.message, 'error'); });
+  }
+
+  welcomeRelayInput.addEventListener('change', function() { gReady = false; gPreparing = null; gPrepare(welcomeRelayInput.value).catch(function(err) { setStatusText(welcomeStatus, err.message, 'error'); }); });
+  googleBtn.addEventListener('click', function() {
+    if (!gReady) {
+      setStatusText(welcomeStatus, 'Getting ready…', '');
+      gPrepare(welcomeRelayInput.value).then(function() { setStatusText(welcomeStatus, 'Ready. Tap Continue with Google again.', 'ok'); })
+        .catch(function(err) { setStatusText(welcomeStatus, err.message, 'error'); });
+      return;
+    }
+    setStatusText(welcomeStatus, 'Waiting for Google…', '');
+    googleSignIn(welcomeStatus, welcomeRelayInput.value).then(function(data) {
+      closeSheets();
+      showToast('Hi ' + (data.profile.name || '').split(' ')[0] + '!');
+    }).catch(function(err) { setStatusText(welcomeStatus, err.message, 'error'); });
+  });
+  document.getElementById('welcomeSkipBtn').addEventListener('click', function() { try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {} closeSheets(); });
+
+  var accountSheet = document.getElementById('accountSheet');
+  var accountStatus = document.getElementById('accountStatus');
+  function openAccount() {
+    if (!loadUser()) { openWelcome(); return; }
+    refreshAccountUi();
+    setStatusText(accountStatus, '', '');
+    gPrepare(userRelay()).catch(function() {});
+    openSheet(accountSheet);
+  }
+  document.getElementById('avatarBtn').addEventListener('click', openAccount);
+  document.getElementById('moreAccountBtn').addEventListener('click', function() { moreMenu.classList.remove('open'); openAccount(); });
+  document.getElementById('setAccountBtn').addEventListener('click', openAccount);
+  document.getElementById('accountCalBtn').addEventListener('click', function() {
+    setStatusText(accountStatus, 'Connecting to Google Calendar…', '');
+    gcalLoad(true).then(function() {
+      var u = loadUser(); if (u) { u.calendar = true; saveUser(u); }
+      refreshAccountUi(); setStatusText(accountStatus, 'Calendar connected.', 'ok');
+    }).catch(function(err) { setStatusText(accountStatus, err.message, 'error'); });
+  });
+  document.getElementById('accountOutBtn').addEventListener('click', function() {
+    var u = loadUser();
+    if (u) fetch(u.relayUrl + '/me/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + u.token } }).catch(function() {});
+    try { if (gAccess.token && window.google) google.accounts.oauth2.revoke(gAccess.token, function() {}); } catch (e) {}
+    gAccess = { token: '', exp: 0 }; gcalState = { events: null, error: '' };
+    saveUser(null); refreshAccountUi(); closeSheets();
+  });
+
+  /* ----- Calendar ----- */
+  function gcalToken(interactive) {
+    if (gAccess.token && Date.now() < gAccess.exp) return Promise.resolve(gAccess.token);
+    if (!gReady) return Promise.reject(new Error('Google is not ready yet. Try again in a moment.'));
+    return gRequestToken(interactive ? '' : 'none').then(function() { return gAccess.token; });
+  }
+  async function gcalApi(path, opts, interactive) {
+    var tok = await gcalToken(interactive);
+    var res = await fetch('https://www.googleapis.com/calendar/v3' + path, Object.assign({}, opts, { headers: Object.assign({ 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, (opts && opts.headers) || {}) }));
+    if (res.status === 401) { gAccess = { token: '', exp: 0 }; throw new Error('Google asked you to sign in again.'); }
+    var data = await res.json().catch(function() { return {}; });
+    if (!res.ok) throw new Error((data.error && data.error.message) || ('Calendar error ' + res.status));
+    return data;
+  }
+  async function gcalLoad(interactive) {
+    if (!gReady) { try { await gPrepare(userRelay()); } catch (e) { gcalState.error = e.message; renderGcal(); throw e; } }
+    try {
+      var now = new Date(), until = new Date(Date.now() + 14 * 86400000);
+      var data = await gcalApi('/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=15&timeMin=' + encodeURIComponent(now.toISOString()) + '&timeMax=' + encodeURIComponent(until.toISOString()), {}, interactive);
+      gcalState = { events: data.items || [], error: '' };
+    } catch (err) { gcalState.error = err.message; renderGcal(); throw err; }
+    renderGcal();
+  }
+  function renderGcal() {
+    var list = document.getElementById('gcalList');
+    if (!list) return;
+    list.textContent = '';
+    var u = loadUser();
+    if (!u || !u.calendar) return;
+    if (gcalState.events === null) {
+      var b = document.createElement('div'); b.className = 'gcal-empty';
+      b.textContent = gcalState.error || 'Tap Refresh to load the next two weeks from your Google Calendar.';
+      list.appendChild(b); return;
+    }
+    if (!gcalState.events.length) { var e0 = document.createElement('div'); e0.className = 'gcal-empty'; e0.textContent = 'Nothing in the next two weeks.'; list.appendChild(e0); return; }
+    gcalState.events.forEach(function(ev) {
+      var row = document.createElement('div'); row.className = 'gcal-ev';
+      var s = ev.start && (ev.start.dateTime || ev.start.date);
+      var d = s ? new Date(s) : null;
+      var when = document.createElement('span'); when.className = 'gcal-when';
+      when.textContent = d ? (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + (ev.start.dateTime ? ' ' + icsPad(d.getHours()) + ':' + icsPad(d.getMinutes()) : '')) : '';
+      var title = document.createElement('span'); title.className = 'gcal-title'; title.textContent = ev.summary || '(no title)';
+      row.appendChild(when); row.appendChild(title); list.appendChild(row);
+    });
+  }
+  document.getElementById('gcalRefreshBtn').addEventListener('click', function() {
+    gcalLoad(true).catch(function() {});
+  });
+
+  /* Used by the Reminders list: put a reminder straight into Google Calendar. */
+  window.NotesinoCalendar = {
+    connected: function() { var u = loadUser(); return !!(u && u.calendar); },
+    insert: async function(rem) {
+      var tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
+      var start = new Date(rem.start), end = new Date(rem.allDay ? rem.start + 86400000 : rem.start + (rem.duration || 60) * 60000);
+      var ymd = function(d) { return d.getFullYear() + '-' + icsPad(d.getMonth() + 1) + '-' + icsPad(d.getDate()); };
+      var body = { summary: rem.title, description: 'Added from Notesino', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
+      if (rem.allDay) { body.start = { date: ymd(start) }; body.end = { date: ymd(end) }; }
+      else { body.start = { dateTime: start.toISOString(), timeZone: tz }; body.end = { dateTime: end.toISOString(), timeZone: tz }; }
+      if (rem.rrule) body.recurrence = ['RRULE:' + rem.rrule];
+      try { await gcalApi('/calendars/primary/events', { method: 'POST', body: JSON.stringify(body) }, true); gcalLoad(false).catch(function() {}); return true; }
+      catch (err) { showToast(err.message); return false; }
+    }
+  };
+
+  refreshAccountUi();
+  if (loadUser()) setTimeout(function() { gPrepare(userRelay()).catch(function() {}); }, 1500);
+  else if (!navigator.webdriver || /[?&]welcome=1/.test(location.search)) {
+    var welcomed = false; try { welcomed = !!localStorage.getItem(WELCOME_KEY); } catch (e) {}
+    if (!welcomed) setTimeout(openWelcome, 900);
+  }
+
   function eduDelay(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
 
   edupageConnectBtn.closest('form').addEventListener('submit', async function(e) {
@@ -13620,6 +13926,14 @@
       var calBtn = el('button', 'tt-btn rm-cal-btn' + (rem.sent ? ' sent' : ''), rem.sent ? '✓ In calendar' : 'Add to calendar');
       calBtn.title = rem.sent ? 'Already sent. Click to open it again.' : 'Open Google Calendar with this event filled in. Tap Save there.';
       calBtn.addEventListener('click', function() {
+        var api = window.NotesinoCalendar;
+        if (api && api.connected() && !rem.sent) {
+          api.insert(rem).then(function(ok) {
+            if (ok) { rem.sent = true; save(); renderList(); }
+            else openExternal(googleUrl(rem));
+          });
+          return;
+        }
         openExternal(googleUrl(rem));
         rem.sent = true; save(); renderList();
       });

@@ -99,3 +99,15 @@ node edupage-relay/test/relay.test.mjs      # end-to-end against a stubbed EduPa
 ## School messages → reminders
 
 Every sync also reads the account's recent EduPage messages (`POST /timeline/?module=todo&akcia=getData&filterTab=messages`, falling back to the list embedded in the login page). The shaped, tag-stripped messages are stored per account under `msgs:<id>` and served to the signed-in device at `GET /messages`. The app (not the relay) finds Slovak dates, times and lesson numbers in the text and creates reminders. The "Sync details" box shows `Messages: <n> via history|items` so a screenshot tells whether EduPage's response matched.
+
+## Google sign-in, profile pictures and Calendar
+
+"Continue with Google" runs in the browser and asks for profile + Google Calendar in one consent. The relay only checks that the sign-in belongs to your OAuth client and keeps a small record per person (name, e-mail, picture URL, hashed device tokens) in KV under `user:<id>`. Calendar access tokens stay on the device.
+
+One-time setup (you do this; Claude cannot create Google credentials for you):
+1. <https://console.cloud.google.com> → new project → **APIs & Services → Library** → enable **Google Calendar API**.
+2. **OAuth consent screen** → External → app name "Notesino" → add scopes `openid`, `email`, `profile`, `.../auth/calendar.events` → under **Test users** add your own Google address and every friend's. (While the app is in "Testing", only listed users can sign in and Google shows an "unverified app" warning; **Advanced → Continue** gets past it. Publishing to everyone needs Google's verification.)
+3. **Credentials → Create credentials → OAuth client ID → Web application**. Authorized JavaScript origins: `https://<your-github-user>.github.io` (and `http://localhost:8793` for local testing). Copy the **Client ID** (it is not a secret).
+4. In GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable** named `GOOGLE_CLIENT_ID`, value = the Client ID. Then run the **Deploy EduPage Relay** workflow once (Actions tab → Run workflow).
+
+Endpoints: `GET /config`, `POST /profile/google`, `GET /me`, `POST /me/logout`, `GET /users?ids=…` (public name + picture only).

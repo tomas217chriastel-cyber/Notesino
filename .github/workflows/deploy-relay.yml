@@ -51,4 +51,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           workingDirectory: edupage-relay
-          command: deploy
+          command: deploy${{ vars.GOOGLE_CLIENT_ID != '' && format(' --var GOOGLE_CLIENT_ID:{0}', vars.GOOGLE_CLIENT_ID) || '' }}

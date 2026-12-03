@@ -1001,6 +1001,102 @@ async function handleTimetableGet(request, env) {
   return withCors(json(publicCache(await loadCache(env, auth.id)), 200));
 }
 
+/* ---------- Google accounts (profile "database") ----------
+   One KV record per person (user:<id>): name, e-mail, profile picture URL and
+   hashed device tokens. The browser signs in with Google (which also grants
+   Calendar access straight from the browser); this relay only verifies the
+   access token really belongs to OUR Google OAuth client, then remembers who
+   the person is. Needs the GOOGLE_CLIENT_ID variable (public, not a secret). */
+function userKey(id) { return 'user:' + id; }
+
+async function loadUser(env, id) {
+  const raw = await env.PUSH_KV.get(userKey(id));
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+
+async function authenticateUser(request, env) {
+  const h = request.headers.get('Authorization') || '';
+  const m = /^Bearer\s+([0-9a-f]{24})\.([A-Za-z0-9_-]{20,})$/.exec(h);
+  if (!m) return null;
+  const user = await loadUser(env, m[1]);
+  if (!user || !Array.isArray(user.devices)) return null;
+  const hash = await sha256Hex(m[2]);
+  return user.devices.some(d => d.h === hash) ? { id: m[1], user, hash } : null;
+}
+
+function publicProfile(id, user) {
+  return { id, name: user.name || '', email: user.email || '', picture: user.picture || '' };
+}
+
+function handleConfig(env) {
+  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google'] }, 200));
+}
+
+async function handleGoogleLogin(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  if (!env.GOOGLE_CLIENT_ID) return withCors(json({ ok: false, step: 'google-not-configured', error: 'Google sign-in is not set up on this relay yet (GOOGLE_CLIENT_ID is missing).' }, 503));
+  let body;
+  try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, step: 'request-body', error: 'Invalid JSON body' }, 400)); }
+  const accessToken = String((body && body.accessToken) || '');
+  if (accessToken.length < 20 || accessToken.length > 4096) return withCors(json({ ok: false, step: 'request-fields', error: 'Missing Google access token.' }, 400));
+
+  const info = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(accessToken));
+  const tokenInfo = info.ok ? await info.json().catch(() => null) : null;
+  if (!tokenInfo || (tokenInfo.aud || tokenInfo.azp) !== env.GOOGLE_CLIENT_ID) {
+    return withCors(json({ ok: false, step: 'google-token-rejected', error: 'Google did not accept that sign-in.' }, 401));
+  }
+  const ui = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + accessToken } });
+  const profile = ui.ok ? await ui.json().catch(() => null) : null;
+  if (!profile || !profile.sub) return withCors(json({ ok: false, step: 'google-profile', error: 'Could not read your Google profile.' }, 502));
+
+  const id = (await sha256Hex('google:' + profile.sub)).slice(0, 24);
+  const secret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const prev = (await loadUser(env, id)) || { devices: [], createdAt: Date.now() };
+  const label = String((body && body.label) || '').slice(0, 40);
+  const user = {
+    sub: profile.sub,
+    name: String(profile.name || profile.given_name || (profile.email || '').split('@')[0] || 'Friend').slice(0, 80),
+    email: profile.email_verified === false ? '' : String(profile.email || '').slice(0, 120),
+    picture: /^https:\/\//.test(profile.picture || '') ? String(profile.picture).slice(0, 300) : '',
+    createdAt: prev.createdAt,
+    lastSeen: Date.now(),
+    devices: (prev.devices || []).concat([{ h: await sha256Hex(secret), label, createdAt: Date.now() }]).slice(-MAX_DEVICES)
+  };
+  await env.PUSH_KV.put(userKey(id), JSON.stringify(user));
+  return withCors(json({ ok: true, token: id + '.' + secret, profile: publicProfile(id, user), firstTime: !prev.lastSeen }, 200));
+}
+
+async function handleMe(request, env) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  auth.user.lastSeen = Date.now();
+  await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
+  return withCors(json({ ok: true, profile: publicProfile(auth.id, auth.user) }, 200));
+}
+
+async function handleMeLogout(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: true }, 200));
+  auth.user.devices = auth.user.devices.filter(d => d.h !== auth.hash);
+  await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
+  return withCors(json({ ok: true }, 200));
+}
+
+/* Public name + picture of other people (for showing collaborators). */
+async function handleUsers(request, env) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const ids = (new URL(request.url).searchParams.get('ids') || '').split(',').filter(x => /^[0-9a-f]{24}$/.test(x)).slice(0, 30);
+  const users = {};
+  for (const id of ids) {
+    const u = await loadUser(env, id);
+    if (u) users[id] = { name: u.name, picture: u.picture };
+  }
+  return withCors(json({ ok: true, users }, 200));
+}
+
 async function handleMessagesGet(request, env) {
   const auth = await authenticate(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
@@ -1082,6 +1178,11 @@ export default {
       if (path === '/auth/me') return await handleAuthMe(request, env);
       if (path === '/auth/logout') return await handleAuthLogout(request, env);
       if (path === '/timetable') return await handleTimetableGet(request, env);
+      if (path === '/config') return handleConfig(env);
+      if (path === '/profile/google') return await handleGoogleLogin(request, env);
+      if (path === '/me') return await handleMe(request, env);
+      if (path === '/me/logout') return await handleMeLogout(request, env);
+      if (path === '/users') return await handleUsers(request, env);
       if (path === '/messages') return await handleMessagesGet(request, env);
       if (path === '/timetable/refresh') return await handleTimetableRefresh(request, env);
       if (path === '/push/subscribe') return await handlePushSubscribe(request, env);

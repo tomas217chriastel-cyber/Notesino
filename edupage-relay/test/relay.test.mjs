@@ -34,6 +34,12 @@ globalThis.fetch = async (url, opts = {}) => {
     return text('eqz:' + btoa(JSON.stringify({ redirectUrl: '/user/' })));
   }
   if (url === BASE + '/user/') return text('userhome(' + JSON.stringify({ userid: 'Student1', dbi }) + ');\nx);\ny');
+  if (url.startsWith('https://oauth2.googleapis.com/tokeninfo')) {
+    return url.includes('good-token-aaaaaaaaaaaaaaaa') ? text(JSON.stringify({ aud: 'client-123', sub: '999', scope: 'x' })) : text('{}', 400);
+  }
+  if (url.startsWith('https://openidconnect.googleapis.com/v1/userinfo')) {
+    return text(JSON.stringify({ sub: '999', name: 'Jana Nováková', email: 'jana@example.com', email_verified: true, picture: 'https://lh3.googleusercontent.com/a/x' }));
+  }
   if (url.includes('/timeline/') && url.includes('akcia=getData')) {
     return text(JSON.stringify({ timelineItems: [
       { timelineid: '11', typ: 'sprava', cas_pridania: '2026-12-01 10:00:00', vlastnik_meno: 'Mgr. Test', data: JSON.stringify({ messageContent: '<p>Exkurzia bude <b>15. 12.</b> na 3. hodine.</p>' }), text: 'x' },
@@ -152,6 +158,24 @@ assert.equal((await call('/timetable', { token })).status, 401);
 assert.equal((await call('/timetable', { token: token2 })).data.ok, true);
 await call('/auth/logout', { method: 'POST', token: token2 });
 assert.equal([...kv.keys()].filter(k => k.startsWith('acct:') || k.startsWith('cache:')).length, 0);
+
+// Google profile "database"
+env.GOOGLE_CLIENT_ID = '';
+assert.equal((await call('/profile/google', { method: 'POST', body: { accessToken: 'good-token-aaaaaaaaaaaaaaaa' } })).status, 503);
+env.GOOGLE_CLIENT_ID = 'client-123';
+assert.equal((await call('/config')).data.googleClientId, 'client-123');
+assert.equal((await call('/profile/google', { method: 'POST', body: { accessToken: 'bad-token-bbbbbbbbbbbbbbbbbb' } })).status, 401);
+r = await call('/profile/google', { method: 'POST', body: { accessToken: 'good-token-aaaaaaaaaaaaaaaa', label: 'Phone' } });
+assert.equal(r.data.ok, true); assert.equal(r.data.profile.name, 'Jana Nováková'); assert.equal(r.data.firstTime, true);
+const gtoken = r.data.token;
+assert.equal((await call('/me', { token: gtoken })).data.profile.picture, 'https://lh3.googleusercontent.com/a/x');
+assert.equal((await call('/me', { token: 'f'.repeat(24) + '.' + 'A'.repeat(43) })).status, 401);
+const gid = gtoken.split('.')[0];
+assert.equal((await call('/users?ids=' + gid, { token: gtoken })).data.users[gid].name, 'Jana Nováková');
+assert.ok(!(await call('/users?ids=' + gid, { token: gtoken })).data.users[gid].email, 'email not shared');
+assert.equal((await call('/profile/google', { method: 'POST', body: { accessToken: 'good-token-aaaaaaaaaaaaaaaa' } })).data.firstTime, false);
+await call('/me/logout', { method: 'POST', token: gtoken });
+assert.equal((await call('/me', { token: gtoken })).status, 401);
 
 // v1 root endpoint still answers with the old shape
 r = await call('/', { method: 'POST', body: { subdomain: 'testschool', username: 'kid', password: 'x', dateFrom: '2026-11-23', dateTo: '2026-11-23' } });

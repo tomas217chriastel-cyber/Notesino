@@ -30,17 +30,18 @@
  *      POST /push/sync       { syncCode, items: [{id,title,body,fireAt}] }
  *      POST /push/test       { syncCode }   -- sends an immediate test push
  *
- * 3. EduPage auto-refresh (opt-in, needs an extra secret -- see README.md):
- *    stores an encrypted copy of your EduPage login in this group's KV
- *    entry so the same Cron Trigger can log in periodically on its own,
- *    re-check the timetable, cache it, and push a notification when
- *    something actually changed -- without you reopening the app or
- *    re-entering your password. This is the one case where EduPage
- *    credentials are stored anywhere, and only because you explicitly
- *    turned this feature on.
- *      POST /edupage/auto    { syncCode, subdomain, username, password }
- *                          or { syncCode, enabled: false }  -- turns it off
- *      GET  /edupage/cached?syncCode=...  -- last cached snapshot, if any
+ * 3. Accounts + cached timetable (v2): log in to EduPage once per device.
+ *    The login is verified for real, the password is kept AES-GCM
+ *    encrypted (key: CRED_KEY_V2, created by the deploy workflow), and the
+ *    device gets a random token (only its SHA-256 is stored). The cron
+ *    syncs this week + next week server-side into a cache every device
+ *    reads with one GET, and pushes a notification when it changes.
+ *      POST /auth/login       { subdomain, username, password, tz }  -> { token }
+ *      GET  /auth/me          (Authorization: Bearer <token>)
+ *      POST /auth/logout      (Authorization: Bearer <token>)
+ *      GET  /timetable        (Authorization: Bearer <token>) -> cached result
+ *      POST /timetable/refresh (Authorization: Bearer <token>) -> sync now
+ *    Push endpoints accept the same token instead of a sync code.
  *
  * Reverse-engineered from the reference implementation at
  * https://github.com/EdupageAPI/edupage-api (GPL-3.0, Python) --
@@ -467,17 +468,6 @@ async function loginAndFetchTimetable({ subdomain, username, password, dateFrom,
   return fetchTimetableRangeByDay(session, dateFrom, dateTo);
 }
 
-/* Used by the auto-refresh cron: one login, two separate week-long fetches
-   (see index.html's client-side sync for why two weeks must be fetched
-   separately rather than as one combined range), each itself done day by
-   day, merged into one days map. */
-async function fetchTwoWeekSnapshot({ subdomain, username, password, week1From, week1To, week2From, week2To }) {
-  const session = await loginToEdupage({ subdomain, username, password });
-  const week1 = await fetchTimetableRangeByDay(session, week1From, week1To);
-  const week2 = await fetchTimetableRangeByDay(session, week2From, week2To);
-  return { ok: true, days: Object.assign({}, week1.days, week2.days) };
-}
-
 async function handleEdupageSync(request) {
   if (request.method !== 'POST') return withCors(json({ ok: false, step: 'method', error: 'Use POST' }, 405));
 
@@ -520,9 +510,7 @@ async function loadGroup(env, syncCode) {
     const parsed = JSON.parse(raw);
     return {
       subscriptions: parsed.subscriptions || [],
-      items: parsed.items || [],
-      eduAuto: parsed.eduAuto,
-      eduCache: parsed.eduCache
+      items: parsed.items || []
     };
   } catch (e) {
     return { subscriptions: [], items: [] };
@@ -628,13 +616,6 @@ async function hkdfExpandOneBlock(prk, info, length) {
   return t1.slice(0, length);
 }
 
-/* ---------- EduPage auto-refresh: encrypted-at-rest credential storage ----------
-   Opt-in only (see handleEdupageAutoSave) -- stores subdomain/username/password
-   in this group's KV entry so the Cron trigger can re-check the timetable
-   periodically and push a notification when it changes, without the user
-   re-entering their login every time. Password is AES-GCM encrypted with a
-   key only this Worker holds (CRED_ENCRYPTION_KEY secret); nobody else
-   (including Notesino's authors) can read it. */
 function credKeySecret(env) { return env.CRED_KEY_V2 || env.CRED_ENCRYPTION_KEY || ''; }
 
 async function importCredKey(env) {
@@ -658,114 +639,6 @@ async function decryptCredential(env, enc) {
   const ciphertext = b64urlDecode(enc.ciphertext);
   const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
   return new TextDecoder().decode(plaintext);
-}
-
-async function handleEdupageAutoSave(request, env) {
-  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
-  let body;
-  try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
-  const { syncCode, subdomain, username, password, enabled } = body || {};
-  if (!syncCode) return withCors(json({ ok: false, error: 'Missing syncCode' }, 400));
-
-  if (enabled === false) {
-    const group = await loadGroup(env, syncCode);
-    delete group.eduAuto;
-    delete group.eduCache;
-    await saveGroup(env, syncCode, group);
-    return withCors(json({ ok: true, enabled: false }, 200));
-  }
-
-  if (!credKeySecret(env)) {
-    return withCors(json({ ok: false, error: 'This Worker has no CRED_ENCRYPTION_KEY set up yet -- see README.md.' }, 500));
-  }
-  if (!subdomain || !username || !password) {
-    return withCors(json({ ok: false, error: 'Missing subdomain, username or password' }, 400));
-  }
-  const group = await loadGroup(env, syncCode);
-  group.eduAuto = { subdomain, username, encPassword: await encryptCredential(env, password), updatedAt: Date.now() };
-  await saveGroup(env, syncCode, group);
-  return withCors(json({ ok: true, enabled: true }, 200));
-}
-
-async function handleEdupageCached(request, env) {
-  const url = new URL(request.url);
-  const syncCode = url.searchParams.get('syncCode');
-  if (!syncCode) return withCors(json({ ok: false, error: 'Missing syncCode' }, 400));
-  const group = await loadGroup(env, syncCode);
-  if (!group.eduCache) return withCors(json({ ok: true, days: null, updatedAt: null }, 200));
-  return withCors(json({ ok: true, days: group.eduCache.days, updatedAt: group.eduCache.updatedAt }, 200));
-}
-
-function isoDateUTC(d) {
-  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
-}
-function addDaysUTC(d, days) { return new Date(d.getTime() + days * 86400000); }
-function mondayOfWeekUTC(d) {
-  const day = d.getUTCDay(); // 0=Sun..6=Sat
-  const offset = day === 0 ? -6 : 1 - day;
-  const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-  monday.setUTCDate(monday.getUTCDate() + offset);
-  return monday;
-}
-
-/* Builds a comparable snapshot of a days map -- excludes the `raw` passthrough
-   field (not meant for change-detection, only for finding a substitution
-   field later) so unrelated noise there can never trigger a false "changed". */
-function snapshotForCompare(days) {
-  const out = {};
-  Object.keys(days).sort().forEach(function(k) {
-    out[k] = (days[k] || []).map(function(l) {
-      return [l.start, l.end, l.subject, l.room, l.teacher, l.cancelled ? 1 : 0].join('|');
-    });
-  });
-  return JSON.stringify(out);
-}
-
-/* Cron entry point: for every group that opted into auto-refresh, re-fetch
-   this week + next week (one login, two fetches) and compare against the
-   last known snapshot. First run after enabling just establishes a
-   baseline (nothing to push yet); later runs push a change notification
-   and refresh the cached snapshot the client can read without logging in
-   itself. A transient EduPage/login failure for one group is swallowed so
-   it doesn't wipe out that group's last-known-good cache, and doesn't stop
-   the sweep from reaching the remaining groups. */
-async function refreshAutoGroups(env) {
-  if (!credKeySecret(env)) return;
-  const now = new Date();
-  const thisMonday = mondayOfWeekUTC(now);
-  const week1From = isoDateUTC(thisMonday), week1To = isoDateUTC(addDaysUTC(thisMonday, 6));
-  const nextMonday = addDaysUTC(thisMonday, 7);
-  const week2From = isoDateUTC(nextMonday), week2To = isoDateUTC(addDaysUTC(nextMonday, 6));
-
-  let cursor;
-  do {
-    const listed = await env.PUSH_KV.list({ prefix: 'group:', cursor });
-    for (const key of listed.keys) {
-      const syncCode = key.name.slice('group:'.length);
-      const group = await loadGroup(env, syncCode);
-      if (!group.eduAuto) continue;
-      try {
-        const password = await decryptCredential(env, group.eduAuto.encPassword);
-        const result = await fetchTwoWeekSnapshot({
-          subdomain: group.eduAuto.subdomain,
-          username: group.eduAuto.username,
-          password,
-          week1From, week1To, week2From, week2To
-        });
-        const snap = snapshotForCompare(result.days);
-        const isFirstRun = !group.eduCache;
-        const changed = !isFirstRun && group.eduCache.snapshot !== snap;
-        group.eduCache = { days: result.days, snapshot: snap, updatedAt: Date.now() };
-        await saveGroup(env, syncCode, group);
-        if (changed && group.subscriptions.length) {
-          await sendToAll(env, group.subscriptions, { title: 'Notesino', body: "Your EduPage timetable changed — open the app to see what's new." });
-        }
-      } catch (e) {
-        // leave group.eduAuto/eduCache untouched; try again next sweep
-      }
-    }
-    cursor = listed.list_complete ? undefined : listed.cursor;
-  } while (cursor);
 }
 
 async function importVapidPrivateKey(env) {
@@ -1135,8 +1008,6 @@ export default {
       if (path === '/push/subscribe') return await handlePushSubscribe(request, env);
       if (path === '/push/sync') return await handlePushSync(request, env);
       if (path === '/push/test') return await handlePushTest(request, env);
-      if (path === '/edupage/auto') return await handleEdupageAutoSave(request, env);
-      if (path === '/edupage/cached') return await handleEdupageCached(request, env);
 
       return await handleEdupageSync(request);
     } catch (err) {

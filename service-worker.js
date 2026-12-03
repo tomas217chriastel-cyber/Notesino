@@ -6,7 +6,7 @@
    no network at all), while a fresh copy is fetched in the background and
    cached for next time. Bump CACHE_NAME whenever the shell list below
    changes, so old caches get cleaned up on activate. */
-var CACHE_NAME = 'notesino-cache-v11';
+var CACHE_NAME = 'notesino-cache-v13';
 var SHELL_URL = 'index.html';
 var APP_SHELL = [
   SHELL_URL,
@@ -78,6 +78,11 @@ self.addEventListener('notificationclick', function(event) {
 
 self.addEventListener('fetch', function(event) {
   if (event.request.method !== 'GET') return;
+  /* Authenticated API reads (the relay's /timetable etc.) must always go to
+     the network: caching them would hand back stale private data and, since
+     the Cache API ignores request headers, could serve one account's
+     response for another. */
+  if (event.request.headers.has('Authorization')) return;
   /* Navigations may arrive as "/" or "/index.html" depending on how the
      app was launched (typed URL, home-screen icon, a bookmark) -- treat
      both as the same single shell cache entry instead of double-caching

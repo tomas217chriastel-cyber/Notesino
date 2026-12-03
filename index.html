@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Notesino</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0a0a12">
+<meta name="theme-color" content="#faf8ff">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Notesino">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,113 +60,29 @@
     outline-offset: 2px;
   }
 
-  /* ---------- Theme tokens ----------
-     One semantic surface language (page background, "ink" tint used for
-     every panel/border/text, solid panel/select fills, blob gradient
-     colors, and an --accent pair used for primary buttons, active tabs,
-     focus rings and the connection web) that every themed color in the
-     app is expressed through, so a theme is just a different set of
-     values for these same handful of variables. Surfaces are solid, not
-     frosted glass — depth comes from layered shadow + a crisp hairline
-     border, not blur, so the app reads as one deliberate system rather
-     than a stack of translucent panes. :root holds the default theme;
-     every other theme overrides only what differs. */
+  /* ---------- Design tokens ----------
+     One light theme: white surfaces, deep-purple ink, a single violet accent.
+     Every color in the app is expressed through these variables. The page
+     background is a static mesh of soft lavender/pink spots (see .bg) --
+     no animation, no blur filters, no theme switching. */
   :root {
-    --page-bg: #0b0c14;
-    --ink-rgb: 255, 255, 255;
-    --ink-solid: #ffffff;
-    --select-bg: #1c1d28;
-    --panel-rgb: 26, 27, 36;
-    --accent-rgb: 93, 76, 237;
-    --accent-solid: #5d4ced;
-    --accent-text: #ffffff;
-    --emphasis-rgb: 93, 76, 237;
-    --emphasis-text: #ffffff;
-    --blob1: #7c6dff;
-    --blob2: #ff6fa5;
-    --blob3: #3fd8c2;
-    --blob4: #9b6bff;
-    --blob-opacity: 0.4;
-    --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
-  }
-
-  :root[data-theme="light-gradient"] {
-    --page-bg: #f5f3ff;
-    --ink-rgb: 28, 26, 38;
-    --ink-solid: #1c1a26;
+    --page-bg: #faf8ff;
+    --ink-rgb: 36, 24, 66;
+    --ink-solid: #241842;
     --select-bg: #ffffff;
     --panel-rgb: 255, 255, 255;
-    --accent-rgb: 101, 84, 230;
-    --accent-solid: #6554e6;
+    --accent-rgb: 124, 58, 237;
+    --accent-solid: #7c3aed;
     --accent-text: #ffffff;
-    --emphasis-rgb: 101, 84, 230;
+    --emphasis-rgb: 124, 58, 237;
     --emphasis-text: #ffffff;
-    --blob1: #c3b8ff;
-    --blob2: #ffc2dd;
-    --blob3: #b6f0e6;
-    --blob4: #d8c8ff;
-    --blob-opacity: 0.5;
-    --card-shadow: 0 10px 28px rgba(60, 50, 110, 0.14), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
-  }
-
-  :root[data-theme="solid-charcoal"] {
-    --page-bg: #16171f;
-    --ink-rgb: 255, 255, 255;
-    --ink-solid: #ffffff;
-    --select-bg: #1e1f29;
-    --panel-rgb: 28, 29, 38;
-    --accent-rgb: 56, 211, 183;
-    --accent-solid: #38d3b7;
-    --accent-text: #0a1512;
-    --emphasis-rgb: 56, 211, 183;
-    --emphasis-text: #0a1512;
-    --blob-opacity: 0;
-    --card-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
-  }
-
-  :root[data-theme="solid-cream"] {
-    --page-bg: #f6f1e7;
-    --ink-rgb: 30, 26, 20;
-    --ink-solid: #1e1a14;
-    --select-bg: #ffffff;
-    --panel-rgb: 255, 255, 255;
-    --accent-rgb: 181, 84, 31;
-    --accent-solid: #b5541f;
-    --accent-text: #ffffff;
-    --emphasis-rgb: 181, 84, 31;
-    --emphasis-text: #ffffff;
-    --blob-opacity: 0;
-    --card-shadow: 0 10px 26px rgba(90, 65, 30, 0.14);
-  }
-
-  :root[data-theme="solid-ocean"] {
-    --page-bg: #0c1c2e;
-    --ink-rgb: 255, 255, 255;
-    --ink-solid: #ffffff;
-    --select-bg: #14263c;
-    --panel-rgb: 18, 32, 48;
-    --accent-rgb: 71, 180, 255;
-    --accent-solid: #47b4ff;
-    --accent-text: #06141f;
-    --emphasis-rgb: 71, 180, 255;
-    --emphasis-text: #06141f;
-    --blob-opacity: 0;
-    --card-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
-  }
-
-  :root[data-theme="solid-blush"] {
-    --page-bg: #fbeef0;
-    --ink-rgb: 46, 24, 28;
-    --ink-solid: #2e181c;
-    --select-bg: #ffffff;
-    --panel-rgb: 255, 255, 255;
-    --accent-rgb: 194, 58, 94;
-    --accent-solid: #c23a5e;
-    --accent-text: #ffffff;
-    --emphasis-rgb: 194, 58, 94;
-    --emphasis-text: #ffffff;
-    --blob-opacity: 0;
-    --card-shadow: 0 10px 26px rgba(120, 40, 60, 0.14);
+    --mesh1: rgba(196, 181, 253, 0.55);
+    --mesh2: rgba(244, 208, 254, 0.60);
+    --mesh3: rgba(221, 214, 254, 0.65);
+    --mesh4: rgba(233, 213, 255, 0.50);
+    --card-shadow: 0 6px 20px rgba(76, 29, 149, 0.10), 0 1px 2px rgba(76, 29, 149, 0.06);
+    --appbar-h: 56px;
+    --tabbar-h: 0px;
   }
 
   html, body {
@@ -183,94 +99,17 @@
     background: var(--page-bg);
   }
 
-  /* Animated gradient background */
+  /* Static mesh-gradient background */
   .bg {
     position: fixed;
     inset: 0;
     z-index: 0;
-    overflow: hidden;
-    background: var(--page-bg);
-  }
-
-  .blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(90px);
-    opacity: var(--blob-opacity, 0.55);
-    will-change: transform;
-  }
-
-  .blob1 {
-    width: 55vw;
-    height: 55vw;
-    background: radial-gradient(circle at 30% 30%, var(--blob1), transparent 70%);
-    top: -15%;
-    left: -10%;
-    animation: float1 26s ease-in-out infinite;
-  }
-
-  .blob2 {
-    width: 50vw;
-    height: 50vw;
-    background: radial-gradient(circle at 60% 40%, var(--blob2), transparent 70%);
-    bottom: -20%;
-    right: -10%;
-    animation: float2 32s ease-in-out infinite;
-  }
-
-  .blob3 {
-    width: 40vw;
-    height: 40vw;
-    background: radial-gradient(circle at 50% 50%, var(--blob3), transparent 70%);
-    top: 30%;
-    right: 15%;
-    animation: float3 22s ease-in-out infinite;
-  }
-
-  .blob4 {
-    width: 35vw;
-    height: 35vw;
-    background: radial-gradient(circle at 50% 50%, var(--blob4), transparent 70%);
-    bottom: 10%;
-    left: 20%;
-    animation: float4 28s ease-in-out infinite;
-  }
-
-  @keyframes float1 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    33% { transform: translate(8vw, 6vh) scale(1.1); }
-    66% { transform: translate(-4vw, 10vh) scale(0.95); }
-  }
-
-  @keyframes float2 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    40% { transform: translate(-10vw, -8vh) scale(1.08); }
-    70% { transform: translate(4vw, -4vh) scale(0.97); }
-  }
-
-  @keyframes float3 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(-6vw, 8vh) scale(1.15); }
-  }
-
-  @keyframes float4 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    45% { transform: translate(7vw, -6vh) scale(1.1); }
-  }
-
-  .grain {
-    position: absolute;
-    inset: 0;
-    background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIj48ZmlsdGVyIGlkPSJuIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iMC45IiBudW1PY3RhdmVzPSIyIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsdGVyPSJ1cmwoI24pIiBvcGFjaXR5PSIwLjQiLz48L3N2Zz4=");
-    opacity: 0.05;
-    mix-blend-mode: overlay;
-  }
-
-  .veil {
-    position: absolute;
-    inset: 0;
-    backdrop-filter: blur(20px);
-    background: rgba(var(--panel-rgb), 0.12);
+    background-color: var(--page-bg);
+    background-image:
+      radial-gradient(60% 50% at 6% 0%, var(--mesh1), transparent 70%),
+      radial-gradient(50% 45% at 100% 8%, var(--mesh2), transparent 70%),
+      radial-gradient(55% 50% at 94% 100%, var(--mesh3), transparent 70%),
+      radial-gradient(45% 40% at 0% 96%, var(--mesh4), transparent 70%);
   }
 
   /* Main content layer */
@@ -279,26 +118,6 @@
     z-index: 1;
     width: 100%;
     height: 100%;
-  }
-
-  /* App title */
-  .app-title {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    text-align: center;
-    padding-top: 26px;
-    font-family: "Poppins", -apple-system, sans-serif;
-    font-weight: 700;
-    font-size: clamp(28px, 4vw, 44px);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: rgba(var(--ink-rgb), 0.9);
-    text-shadow: 0 2px 30px rgba(0,0,0,0.35);
-    pointer-events: none;
-    z-index: 3;
-    user-select: none;
   }
 
   /* Toolbar */
@@ -880,164 +699,6 @@
 
   .live-dot.on {
     display: block;
-  }
-
-  /* ---------- The web launcher ----------
-     The app's home screen: a dark starfield with three icon-nodes
-     (Notes / Timetable / Reminders) linked by faint constellation lines.
-     Deliberately NOT theme-reactive (always dark) -- it's a portal
-     screen, not themed content -- except the accent-colored pulse lines
-     and hover glow, which still pick up the user's chosen accent so it
-     doesn't feel disconnected from the rest of the app. */
-  .web-launcher {
-    position: absolute;
-    inset: 0;
-    display: none;
-    overflow: hidden;
-    background: radial-gradient(ellipse at 30% 20%, #0d0d1a 0%, #030308 55%, #000 100%);
-  }
-
-  .web-launcher.active {
-    display: block;
-  }
-
-  .web-glow {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(80px);
-    opacity: 0.32;
-  }
-
-  .web-glow.g1 { width: 34vw; height: 34vw; top: 8%; left: 6%; background: rgb(var(--accent-rgb)); }
-  .web-glow.g2 { width: 30vw; height: 30vw; bottom: 6%; right: 8%; background: #ff6fa5; }
-  .web-glow.g3 { width: 26vw; height: 26vw; top: 52%; left: 54%; background: #3fd8c2; }
-
-  .web-stars {
-    position: absolute;
-    inset: 0;
-  }
-
-  .web-star {
-    position: absolute;
-    border-radius: 50%;
-    background: #fff;
-    animation: web-twinkle 3.5s ease-in-out infinite;
-  }
-
-  @keyframes web-twinkle {
-    0%, 100% { opacity: 0.2; }
-    50% { opacity: 0.85; }
-  }
-
-  .web-lines {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .web-lines line {
-    stroke: rgba(255, 255, 255, 0.22);
-    stroke-width: 1.4;
-  }
-
-  .web-lines .pulse {
-    stroke: rgb(var(--accent-rgb));
-    stroke-width: 1.6;
-    stroke-opacity: 0.85;
-    fill: none;
-    stroke-dasharray: 6 10;
-    animation: web-dash 3s linear infinite;
-  }
-
-  @keyframes web-dash {
-    to { stroke-dashoffset: -160; }
-  }
-
-  .web-hub {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 14px;
-    height: 14px;
-    margin: -7px 0 0 -7px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
-    z-index: 1;
-  }
-
-  .web-launcher .app-title {
-    top: 40px;
-  }
-
-  .web-tagline {
-    position: absolute;
-    top: 134px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: rgba(255, 255, 255, 0.4);
-    font-size: 12.5px;
-    letter-spacing: 0.03em;
-    z-index: 3;
-  }
-
-  .web-node {
-    position: absolute;
-    width: 104px;
-    height: 104px;
-    margin: -52px 0 0 -52px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
-    border: 1.5px solid rgba(255, 255, 255, 0.55);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 40px rgba(var(--accent-rgb), 0.3), 0 10px 30px rgba(0, 0, 0, 0.6);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), box-shadow 0.25s ease, border-color 0.25s ease;
-  }
-
-  .web-node:hover,
-  .web-node:focus-visible {
-    transform: scale(1.08) rotate(-3deg);
-    border-color: #fff;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 0 60px rgba(var(--accent-rgb), 0.6), 0 14px 36px rgba(0, 0, 0, 0.7);
-  }
-
-  .web-node:active {
-    transform: scale(0.97);
-  }
-
-  .web-node-label {
-    position: absolute;
-    top: 112px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    white-space: nowrap;
-    opacity: 0;
-    transition: opacity 0.2s ease;
-  }
-
-  .web-node:hover .web-node-label,
-  .web-node:focus-visible .web-node-label {
-    opacity: 0.85;
-  }
-
-  .window-title-label {
-    display: flex;
-    align-items: center;
-    color: var(--ink-solid);
-    font-weight: 700;
-    font-size: 19px;
-    padding: 0 6px;
-    margin-left: 18px;
-    white-space: nowrap;
   }
 
   .notes-sub {
@@ -2047,7 +1708,7 @@
     overflow: visible;
     min-width: 160px;
     min-height: 120px;
-    background: #0a0a12;
+    background: #241842;
   }
 
   .free-video .fv-head {
@@ -3566,12 +3227,6 @@
       right: -8px;
     }
 
-    .app-title {
-      padding-top: 14px;
-      font-size: clamp(20px, 7vw, 28px);
-      letter-spacing: 0.02em;
-    }
-
     .toolbar {
       top: calc(14px + env(safe-area-inset-top, 0px));
       right: calc(14px + env(safe-area-inset-right, 0px));
@@ -3614,16 +3269,6 @@
       right: auto;
     }
 
-    /* The EduPage Sync panel's trigger button is wide enough that it wraps
-       onto its own row starting near the left edge (unlike Calendar, whose
-       row has room to spare on the right) -- a right-anchored 300px panel
-       from there would run off the left edge of the screen. */
-    #ttEdupagePanel {
-      left: 0;
-      right: auto;
-      width: min(300px, calc(100vw - 40px));
-    }
-
     .tb-btn {
       width: 32px;
       height: 32px;
@@ -3633,22 +3278,6 @@
     .tb-icon {
       width: 15px;
       height: 15px;
-    }
-
-    .web-node {
-      width: 76px;
-      height: 76px;
-      margin: -38px 0 0 -38px;
-    }
-
-    .web-node svg {
-      width: 22px;
-      height: 22px;
-    }
-
-    .web-node-label {
-      top: 82px;
-      font-size: 11px;
     }
 
     .hint {
@@ -4313,137 +3942,6 @@
     .rm-input { min-height: 64px; }
   }
 
-  /* Timetable -- its own full-screen window, opened from the web launcher. */
-
-  .tt-wrap {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    padding: 0 24px 24px;
-    gap: 12px;
-  }
-
-  .tt-next-banner {
-    border-radius: 16px;
-    border: 0.5px solid rgba(var(--ink-rgb), 0.18);
-    background: rgba(var(--ink-rgb), 0.08);
-    padding: 12px 18px;
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    flex-wrap: wrap;
-    flex-shrink: 0;
-  }
-
-  .tt-next-banner.now {
-    background: rgba(74, 222, 128, 0.16);
-    border-color: rgba(74, 222, 128, 0.4);
-  }
-
-  .tt-next-banner.free {
-    background: rgba(var(--ink-rgb), 0.05);
-  }
-
-  .tt-next-label {
-    font-family: "Poppins", -apple-system, sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    color: var(--ink-solid);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-
-  .tt-next-detail {
-    font-size: 13px;
-    color: rgba(var(--ink-rgb), 0.75);
-  }
-
-  .tt-week-toggle {
-    display: inline-flex;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 999px;
-    background: rgba(var(--ink-rgb), 0.08);
-    width: fit-content;
-    flex-shrink: 0;
-  }
-
-  .tt-week-btn {
-    border: none;
-    background: transparent;
-    padding: 7px 18px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: rgba(var(--ink-rgb), 0.6);
-    cursor: pointer;
-    text-align: center;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-
-  .tt-week-btn.active {
-    background: rgb(var(--accent-rgb));
-    color: var(--accent-text);
-  }
-
-  .tt-week-tag {
-    display: block;
-    font-size: 9.5px;
-    font-weight: 500;
-    opacity: 0.75;
-    letter-spacing: 0.02em;
-  }
-
-  .tt-week-btn.active .tt-week-tag {
-    opacity: 1;
-  }
-
-  .tt-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    flex-shrink: 0;
-  }
-
-  .tt-title {
-    color: rgba(var(--ink-rgb), 0.85);
-    font-family: "Poppins", -apple-system, sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-
-  .tt-fmt-group {
-    display: flex;
-    gap: 4px;
-  }
-
-  .tt-fmt-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    border: 0.5px solid rgba(var(--ink-rgb), 0.18);
-    background: rgba(var(--ink-rgb), 0.08);
-    color: var(--ink-solid);
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .tt-fmt-btn:hover,
-  .tt-fmt-btn.active {
-    background: rgba(var(--ink-rgb), 0.22);
-  }
-
-  .tt-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
   .tt-btn {
     padding: 7px 14px;
     border-radius: 999px;
@@ -4458,39 +3956,6 @@
 
   .tt-btn:hover {
     background: rgba(var(--ink-rgb), 0.2);
-  }
-
-  .tt-calendar-wrap {
-    position: relative;
-  }
-
-  .tt-calendar-panel {
-    display: none;
-    flex-direction: column;
-    gap: 8px;
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    width: 280px;
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: rgba(var(--panel-rgb), 0.98);
-    border: 0.5px solid rgba(var(--ink-rgb), 0.18);
-    box-shadow: 0 12px 32px rgba(0,0,0,0.3);
-    z-index: 20;
-    /* Same reachability safety net as .add-menu -- this panel grew taller
-       (auto-refresh toggle + hint text) and the page itself can't scroll
-       or zoom to compensate, so a field pushed below the fold would be
-       completely unreachable rather than just clipped. */
-    max-height: calc(100vh - 80px);
-    max-height: calc(100dvh - 80px);
-    overflow-y: auto;
-    touch-action: pan-y;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .tt-calendar-panel.open {
-    display: flex;
   }
 
   .tt-calendar-row {
@@ -4612,10 +4077,6 @@
     line-height: 1.4;
   }
 
-  #ttEdupagePanel {
-    width: 300px;
-  }
-
   .tt-edupage-input {
     width: 100%;
     font-size: 12px;
@@ -4640,425 +4101,584 @@
     color: #4ade80;
   }
 
-  .tt-grid-scroll {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    border-radius: 16px;
-    border: 0.5px solid rgba(var(--ink-rgb), 0.14);
-    background: rgba(var(--ink-rgb), 0.05);
-  }
-
-  .tt-grid {
-    display: grid;
-    grid-template-columns: 100px repeat(var(--tt-cols, 5), minmax(130px, 1fr));
-    min-width: max-content;
-  }
-
-  .tt-cell {
-    border-right: 0.5px solid rgba(var(--ink-rgb), 0.08);
-    border-bottom: 0.5px solid rgba(var(--ink-rgb), 0.08);
-    padding: 8px;
-    position: relative;
-  }
-
-  .tt-corner {
-    background: rgba(var(--ink-rgb), 0.07);
-    position: sticky;
-    left: 0;
-    z-index: 2;
-  }
-
-  .tt-daycell {
-    background: rgba(var(--ink-rgb), 0.07);
-    color: rgba(var(--ink-rgb), 0.85);
-    font-family: "Poppins", -apple-system, sans-serif;
-    font-weight: 700;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    text-align: center;
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .tt-daycell.tt-today {
-    color: #4ade80;
-  }
-
-  .tt-timecell {
-    background: rgba(var(--ink-rgb), 0.05);
-    color: rgba(var(--ink-rgb), 0.65);
-    font-size: 11px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    position: sticky;
-    left: 0;
-    z-index: 1;
-  }
-
-  .tt-time-part {
-    outline: none;
-    min-width: 30px;
-    cursor: text;
-  }
-
-  .tt-time-sep {
-    opacity: 0.5;
-  }
-
-  .tt-slot {
-    min-height: 78px;
-    cursor: default;
-    transition: background 0.15s ease, box-shadow 0.15s ease;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .tt-slot-now {
-    box-shadow: inset 0 0 0 2px #4ade80;
-  }
-
-  .tt-slot-next {
-    box-shadow: inset 0 0 0 2px rgba(var(--ink-rgb), 0.55);
-  }
-
-  .tt-dot {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    cursor: pointer;
-    padding: 0;
-    z-index: 2;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-  }
-
-  .tt-slot:hover .tt-dot,
-  .tt-slot:focus-within .tt-dot,
-  .tt-slot.tt-swatches-open .tt-dot {
-    opacity: 1;
-  }
-
-  .tt-swatches {
-    position: absolute;
-    top: 22px;
-    right: 4px;
-    background: rgba(var(--panel-rgb), 0.98);
-    border: 1px solid rgba(var(--ink-rgb), 0.1);
-    border-radius: 10px;
-    padding: 6px;
-    display: none;
-    flex-wrap: wrap;
-    gap: 5px;
-    width: 92px;
-    z-index: 20;
-    box-shadow: var(--card-shadow);
-  }
-
-  .tt-swatches.open {
-    display: flex;
-  }
-
-  .tt-swatch {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 1px solid rgba(var(--ink-rgb), 0.25);
-    cursor: pointer;
-    padding: 0;
-  }
-
-  .tt-swatch.none {
-    background: transparent;
-    position: relative;
-  }
-
-  .tt-swatch.none::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 8%;
-    width: 84%;
-    height: 1.5px;
-    background: rgba(var(--ink-rgb), 0.6);
-    transform: rotate(45deg);
-  }
-
-  .tt-free-btn {
-    align-self: flex-start;
-    margin-top: 2px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    border: 0.5px solid rgba(var(--ink-rgb), 0.3);
-    background: transparent;
-    color: rgba(var(--ink-rgb), 0.55);
-    font-size: 9.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-  }
-
-  .tt-slot:hover .tt-free-btn,
-  .tt-slot:focus-within .tt-free-btn,
-  .tt-free-btn.active {
-    opacity: 1;
-  }
-
-  .tt-free-btn.active {
-    background: rgba(74, 222, 128, 0.25);
-    border-color: rgba(74, 222, 128, 0.6);
-    color: #4ade80;
-  }
-
-  .tt-fields {
-    margin-top: 4px;
-  }
-
-  .tt-slot.tt-is-free .tt-fields {
-    display: none;
-  }
-
-  .tt-free-label {
-    display: none;
-    color: #4ade80;
-    font-weight: 700;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-top: 8px;
-  }
-
-  .tt-slot.tt-is-free .tt-free-label {
-    display: block;
-  }
-
-  /* EduPage marked this lesson removed/teacher-absent -- shown struck
-     through rather than hidden, so the subject stays visible but the
-     cancellation is unmistakable. */
-  .tt-slot.tt-is-cancelled {
-    background: rgba(248, 113, 113, 0.08);
-    box-shadow: inset 0 0 0 1.5px rgba(248, 113, 113, 0.45);
-  }
-
-  .tt-slot.tt-is-cancelled .tt-fields {
-    opacity: 0.6;
-    text-decoration: line-through;
-    text-decoration-color: rgba(248, 113, 113, 0.7);
-  }
-
-  .tt-cancelled-label {
-    display: none;
-    color: #f87171;
-    font-weight: 700;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-top: 6px;
-  }
-
-  .tt-slot.tt-is-cancelled .tt-cancelled-label {
-    display: block;
-  }
-
-  /* Experimental: best-effort substitution/room-change flag (not a
-     confirmed EduPage signal -- see edupage-relay/README.md). Yellow, kept
-     visually distinct from the confirmed red "cancelled" treatment above. */
-  .tt-slot.tt-is-substituted {
-    background: rgba(250, 204, 21, 0.1);
-    box-shadow: inset 0 0 0 1.5px rgba(250, 204, 21, 0.5);
-  }
-
-  .tt-substituted-label {
-    display: none;
-    color: #facc15;
-    font-weight: 700;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-top: 6px;
-  }
-
-  .tt-slot.tt-is-substituted .tt-substituted-label {
-    display: block;
-  }
-
-  .tt-subject {
-    outline: none;
-    color: rgba(var(--ink-rgb), 0.9);
-    font-size: 13px;
-    font-weight: 600;
-    min-height: 16px;
-    margin-right: 16px;
-    display: inline-block;
-    padding: 2px 4px;
-    border-radius: 6px;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-
-  .tt-room,
-  .tt-teacher {
-    outline: none;
-    color: rgba(var(--ink-rgb), 0.55);
-    font-size: 11px;
-    min-height: 14px;
-    margin-top: 3px;
-  }
-
-  .tt-subject:empty:before,
-  .tt-room:empty:before,
-  .tt-teacher:empty:before {
-    content: attr(data-placeholder);
-    opacity: 0.35;
-  }
-
   @media (max-width: 720px) {
-    /* Tighter chrome (padding/buttons/badges) so the grid doesn't feel
-       cramped, while keeping every piece of actual schedule text at a
-       readable 14px minimum - only the small decorative color dot and
-       the "Mark free" chip stay compact, since they're controls/tags
-       rather than content to read. */
-    .tt-wrap {
-      padding: 0 8px 12px;
-      gap: 8px;
-    }
-
-    .tt-toolbar {
-      gap: 6px;
-    }
-
-    .tt-title {
-      font-size: 14px;
-    }
-
-    .tt-fmt-group {
-      gap: 3px;
-    }
-
-    .tt-fmt-btn {
-      width: 28px;
-      height: 28px;
-      font-size: 13px;
-    }
-
-    .tt-actions {
-      gap: 5px;
-    }
 
     .tt-btn {
       padding: 6px 10px;
       font-size: 12.5px;
     }
+  }
 
-    .tt-next-banner {
-      padding: 8px 10px;
-      gap: 4px 8px;
+  /* ===================== v2 shell: app bar + tabs ===================== */
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+  textarea:focus-visible, [tabindex]:focus-visible, [contenteditable="true"]:focus-visible {
+    outline-color: rgba(var(--accent-rgb), 0.9);
+  }
+
+  .appbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: calc(var(--appbar-h) + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) calc(16px + env(safe-area-inset-right, 0px)) 0 calc(16px + env(safe-area-inset-left, 0px));
+    background: rgba(255, 255, 255, 0.9);
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.01em;
+    color: var(--ink-solid);
+    user-select: none;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #8b5cf6, #c084fc);
+    position: relative;
+  }
+
+  .brand-mark::before,
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    height: 2px;
+    border-radius: 2px;
+    background: #fff;
+  }
+  .brand-mark::before { top: 10px; width: 12px; }
+  .brand-mark::after { top: 16px; width: 8px; }
+
+  .appbar .toolbar {
+    position: static;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    max-width: none;
+  }
+
+  #notesToolbar { margin-left: auto; }
+
+  .appbar .tb-btn,
+  .appbar .board-switcher-btn,
+  .appbar .search-bar {
+    height: 38px;
+    background: #fff;
+    border: 1px solid rgba(var(--ink-rgb), 0.12);
+    box-shadow: none;
+  }
+
+  .tb-btn:hover,
+  .board-switcher-btn:hover {
+    transform: none;
+    background: rgba(var(--accent-rgb), 0.1);
+    box-shadow: none;
+  }
+  .tb-btn:active { transform: scale(0.96); }
+
+  .appbar .add-menu { top: calc(100% + 8px); }
+
+  .tabs { display: flex; gap: 4px; }
+  .tabs-top { margin-left: 8px; }
+  .tabs-bottom { display: none; }
+
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: rgba(var(--ink-rgb), 0.62);
+    font: 600 14px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+  }
+  .tab:hover { background: rgba(var(--accent-rgb), 0.08); color: var(--ink-solid); }
+  .tab.active { background: rgba(var(--accent-rgb), 0.12); color: var(--accent-solid); }
+
+  .notes-sub {
+    inset: calc(var(--appbar-h) + env(safe-area-inset-top, 0px)) 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)) 0;
+  }
+
+  #sub-timetable.active,
+  #sub-reminders.active { padding-top: 0; }
+
+  .phone-only { display: none; }
+  .appbar-title { display: none; font-size: 17px; font-weight: 800; color: var(--ink-solid); }
+
+  @media (max-width: 720px) {
+    :root { --appbar-h: 52px; --tabbar-h: 58px; }
+
+    .appbar { gap: 8px; padding-left: calc(12px + env(safe-area-inset-left, 0px)); padding-right: calc(12px + env(safe-area-inset-right, 0px)); }
+    .brand-name { display: none; }
+    .tabs-top { display: none; }
+    .phone-only { display: block; }
+    body:not([data-section="board"]) .appbar-title { display: block; }
+    #shareBtn, #zoomFitBtn, #shortcutsBtn { display: none; }
+
+    .appbar .tb-btn,
+    body.touch-device .appbar .tb-btn { width: 36px; height: 36px; }
+    .appbar .board-switcher-btn { height: 36px; padding: 0 10px; max-width: 104px; }
+    .appbar .toolbar { gap: 6px; }
+
+    .tabs-bottom {
+      display: flex;
+      gap: 0;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: rgba(255, 255, 255, 0.96);
+      border-top: 1px solid rgba(var(--ink-rgb), 0.08);
     }
-
-    .tt-next-label {
-      font-size: 14px;
+    .tabs-bottom .tab {
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      height: 100%;
+      padding: 0;
+      border-radius: 0;
+      font-size: 11px;
+      background: transparent;
     }
+    .tabs-bottom .tab.active { background: transparent; }
+    .tabs-bottom .tab.active svg { stroke: var(--accent-solid); }
 
-    .tt-next-detail {
-      font-size: 12.5px;
+    /* Menus open as fixed sheets under the bar so they can never run off a
+       narrow screen, whichever button they hang from. */
+    .appbar .add-menu {
+      position: fixed;
+      top: calc(var(--appbar-h) + env(safe-area-inset-top, 0px) + 6px);
+      right: 12px;
+      left: auto;
+      max-width: calc(100vw - 24px);
     }
+    .appbar .board-switcher-menu { left: 12px; right: auto; top: calc(var(--appbar-h) + env(safe-area-inset-top, 0px) + 6px); }
 
-    .tt-grid {
-      grid-template-columns: 64px repeat(var(--tt-cols, 5), minmax(126px, 1fr));
+    /* Search: an icon that expands over the whole bar while focused. */
+    .appbar .search-bar { width: 36px; padding: 0; justify-content: center; overflow: hidden; }
+    .appbar .search-bar .search-bar-input { width: 0; flex: 0 0 0; }
+    .appbar .search-bar:focus-within {
+      position: fixed;
+      z-index: 60;
+      left: 12px;
+      right: 12px;
+      top: calc(env(safe-area-inset-top, 0px) + 8px);
+      width: auto;
+      padding: 0 12px;
+      justify-content: flex-start;
     }
-
-    .tt-cell {
-      padding: 6px;
-    }
-
-    .tt-daycell {
-      font-size: 14px;
-      padding: 6px 3px;
-    }
-
-    .tt-timecell {
-      font-size: 14px;
-      gap: 1px;
-    }
-
-    .tt-time-part {
-      min-width: 28px;
-    }
-
-    .tt-slot {
-      min-height: 96px;
-    }
-
-    .tt-dot {
-      width: 10px;
-      height: 10px;
-      top: 4px;
-      right: 4px;
-    }
-
-    .tt-swatch {
-      width: 20px;
-      height: 20px;
-    }
-
-    .tt-free-btn {
-      font-size: 9.5px;
-      padding: 2px 7px;
-    }
-
-    .tt-subject {
-      font-size: 14px;
-      margin-right: 14px;
-    }
-
-    .tt-room,
-    .tt-teacher {
-      font-size: 14px;
+    .appbar .search-bar:focus-within .search-bar-input { flex: 1; width: auto; }
+    .appbar .search-panel {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: calc(env(safe-area-inset-top, 0px) + 56px);
+      width: auto;
+      max-width: none;
     }
   }
+
+  /* ===================== v2 components ===================== */
+  .btn {
+    height: 44px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 12px;
+    background: var(--accent-solid);
+    color: #fff;
+    font: 600 14px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+  }
+  .btn:hover { background: #6d28d9; }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .btn-secondary {
+    background: #fff;
+    color: var(--ink-solid);
+    border: 1px solid rgba(var(--ink-rgb), 0.16);
+  }
+  .btn-secondary:hover { background: rgba(var(--accent-rgb), 0.08); }
+
+  .seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 12px;
+    background: rgba(var(--accent-rgb), 0.1);
+  }
+  .seg-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: rgba(var(--ink-rgb), 0.68);
+    font: 600 13px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg-btn.active { background: #fff; color: var(--accent-solid); box-shadow: 0 1px 3px rgba(76, 29, 149, 0.18); }
+  .seg-tag { font-size: 10px; font-weight: 600; opacity: 0.75; }
+
+  .sync-chip {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--ink-rgb), 0.14);
+    background: #fff;
+    color: var(--ink-solid);
+    font: 600 13px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sync-chip:hover { background: rgba(var(--accent-rgb), 0.08); }
+  .sync-chip.off { background: var(--accent-solid); border-color: transparent; color: #fff; }
+  .sync-chip.busy { opacity: 0.65; }
+  .sync-chip.error { border-color: #e5484d; color: #b42318; }
+
+  /* ---------- Timetable ---------- */
+  .tt-wrap {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 12px 12px calc(28px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tt-wrap > * { flex-shrink: 0; }
+
+  .tt-next-banner {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #fff;
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: var(--card-shadow);
+  }
+  .tt-next-banner.now { background: linear-gradient(135deg, #7c3aed, #a78bfa); border-color: transparent; color: #fff; }
+  .tt-next-banner.free { background: rgba(var(--accent-rgb), 0.06); }
+  .tt-next-label { font-weight: 700; font-size: 15px; }
+  .tt-next-detail { font-size: 12.5px; opacity: 0.75; margin-top: 2px; }
+  .tt-next-detail:empty { display: none; }
+
+  .tt-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .tt-controls .add-menu-wrap { margin-left: auto; }
+  .tt-controls .sync-chip { margin-left: auto; }
+  .tt-controls .sync-chip + .add-menu-wrap { margin-left: 0; }
+  .tt-controls .add-menu { top: calc(100% + 8px); right: 0; }
+  .tt-edit-only { display: none; }
+  .tt-editing .tt-edit-only { display: contents; }
+
+  .tt-sync-note {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fff4e5;
+    color: #8a4b00;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .tt-grid-scroll {
+    padding: 6px;
+    border-radius: 16px;
+    background: #fff;
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: var(--card-shadow);
+  }
+  .tt-grid {
+    --tt-time-w: 40px;
+    --tt-row-h: 54px;
+    display: grid;
+    grid-template-columns: var(--tt-time-w) repeat(var(--tt-cols, 5), minmax(0, 1fr));
+    gap: 4px;
+    min-width: 0;
+  }
+  .tt-dayhead {
+    padding: 7px 0;
+    text-align: center;
+    font-weight: 700;
+    font-size: 12px;
+    color: rgba(var(--ink-rgb), 0.7);
+    border-radius: 10px;
+  }
+  .tt-dayhead .tt-dh-full { display: none; }
+  .tt-dayhead.tt-today { background: var(--accent-solid); color: #fff; }
+  .tt-time {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 2px 0;
+    font-size: 10px;
+    line-height: 1.2;
+    color: rgba(var(--ink-rgb), 0.55);
+    border: none;
+    background: transparent;
+    font-family: inherit;
+  }
+  .tt-time-num { font-weight: 800; font-size: 14px; color: var(--ink-solid); }
+  .tt-time-end { display: none; }
+  .tt-time-edit { border: 1px dashed rgba(var(--accent-rgb), 0.5); border-radius: 8px; cursor: pointer; }
+
+  .tt-lesson {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 5px 3px;
+    border: none;
+    border-radius: 10px;
+    background: var(--lc, #eee);
+    color: var(--ink-solid);
+    font-family: inherit;
+    text-align: center;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .tt-l-short { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; font-size: 13px; line-height: 1.1; }
+  .tt-l-full { display: none; }
+  .tt-l-room { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; line-height: 1.1; opacity: 0.75; }
+  .tt-l-badge { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; color: #b42318; }
+  .tt-lesson.tt-now, .tt-dcard.tt-now { outline: 2.5px solid var(--accent-solid); outline-offset: 1px; }
+  .tt-lesson.tt-next, .tt-dcard.tt-next { outline: 2px dashed rgba(var(--accent-rgb), 0.7); outline-offset: 1px; }
+  .tt-lesson.tt-free, .tt-dcard.tt-free { background: transparent; border: 1px dashed rgba(var(--ink-rgb), 0.22); color: rgba(var(--ink-rgb), 0.55); }
+  .tt-lesson.tt-cancelled, .tt-dcard.tt-cancelled { background: repeating-linear-gradient(135deg, #fde8e8 0 6px, #fff6f6 6px 12px); color: #8f1d14; }
+  .tt-cancelled .tt-l-short, .tt-cancelled .tt-l-full, .tt-cancelled .tt-dname { text-decoration: line-through; }
+  .tt-empty { border-radius: 10px; background: rgba(var(--ink-rgb), 0.035); }
+  .tt-add { border: 1px dashed rgba(var(--accent-rgb), 0.5); background: transparent; color: var(--accent-solid); font: 600 18px/1 inherit; cursor: pointer; }
+
+  .tt-day-tabs { display: none; gap: 6px; }
+  .tt-daytab {
+    flex: 1;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--ink-rgb), 0.12);
+    background: #fff;
+    color: rgba(var(--ink-rgb), 0.75);
+    font: 700 13px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+  }
+  .tt-daytab.tt-today { border-color: rgba(var(--accent-rgb), 0.55); }
+  .tt-daytab.active { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
+  .tt-day-list { display: none; }
+  .tt-drow { display: flex; align-items: stretch; gap: 10px; margin-bottom: 8px; }
+  .tt-dtime { width: 62px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: rgba(var(--ink-rgb), 0.6); text-align: center; }
+  .tt-dtime b { font-size: 17px; color: var(--ink-solid); }
+  .tt-dcard {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 14px;
+    min-height: 58px;
+    border: none;
+    border-radius: 14px;
+    background: var(--lc, #eee);
+    color: var(--ink-solid);
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .tt-dname { font-weight: 700; font-size: 16px; }
+  .tt-dmeta { font-size: 13px; opacity: 0.75; }
+  .tt-dgap { flex: 1; display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px dashed rgba(var(--ink-rgb), 0.2); color: rgba(var(--ink-rgb), 0.5); font-size: 13px; background: transparent; font-family: inherit; }
+  .tt-day-empty { padding: 28px 12px; text-align: center; color: rgba(var(--ink-rgb), 0.55); }
+
+  /* ---------- Sheets ---------- */
+  .sheet-backdrop { position: fixed; inset: 0; z-index: 90; display: none; background: rgba(36, 24, 66, 0.38); }
+  .sheet-backdrop.open { display: block; }
+  .sheet {
+    position: fixed;
+    z-index: 100;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: none;
+    max-height: 88vh;
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0;
+    background: #fff;
+    color: var(--ink-solid);
+    box-shadow: 0 -10px 40px rgba(76, 29, 149, 0.22);
+    touch-action: pan-y;
+  }
+  .sheet.open { display: block; }
+  .sheet-grip { width: 40px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: rgba(var(--ink-rgb), 0.16); }
+  .sheet-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .sheet-h { margin: 0; font-size: 18px; font-weight: 800; }
+  .sheet-sub { margin-top: 2px; font-size: 13px; color: rgba(var(--ink-rgb), 0.6); }
+  .sheet-p { margin: 6px 0 4px; font-size: 13.5px; line-height: 1.45; color: rgba(var(--ink-rgb), 0.72); }
+  .sheet-hint { margin: 12px 0 0; font-size: 12px; line-height: 1.4; color: rgba(var(--ink-rgb), 0.55); }
+  .sheet-x { width: 36px; height: 36px; border: none; border-radius: 10px; background: rgba(var(--ink-rgb), 0.06); color: var(--ink-solid); font-size: 22px; line-height: 1; cursor: pointer; }
+  .sheet-label, .sheet-label-inline { display: block; margin: 12px 0 6px; font-size: 12px; font-weight: 700; color: rgba(var(--ink-rgb), 0.65); }
+  .sheet-label-inline { display: inline; margin: 0; }
+  .sheet-field { display: block; }
+  .sheet-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid rgba(var(--ink-rgb), 0.18);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink-solid);
+    font: 400 16px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+  .sheet-input:focus { outline: 2px solid rgba(var(--accent-rgb), 0.5); outline-offset: 0; border-color: var(--accent-solid); }
+  .sheet-check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; }
+  .sheet-check input { width: 20px; height: 20px; accent-color: var(--accent-solid); }
+  .sheet form .btn { width: 100%; margin-top: 16px; }
+  .sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .sheet-actions .btn { flex: 1; min-width: 110px; }
+  .sheet-status { min-height: 18px; margin-top: 10px; font-size: 13px; color: rgba(var(--ink-rgb), 0.7); }
+  .sheet-status.ok { color: #157347; }
+  .sheet-status.error { color: #b42318; }
+  .sheet-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+  .sheet-lesson-head { margin: 4px 0 10px; padding: 14px; border-radius: 14px; background: var(--lc, #eee); }
+  .sheet-kv { display: flex; gap: 12px; padding: 10px 2px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.07); font-size: 14px; }
+  .sheet-k { width: 70px; flex-shrink: 0; color: rgba(var(--ink-rgb), 0.55); }
+  .sheet-v { font-weight: 600; }
+  .sheet-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sheet-swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .sheet-swatch.none { background: #fff; border: 1.5px dashed rgba(var(--ink-rgb), 0.35); }
+  .sheet-swatch.on { border-color: var(--accent-solid); box-shadow: 0 0 0 2px #fff inset; }
+  .edu-account { margin-top: 6px; font-size: 14px; font-weight: 600; word-break: break-word; }
+  .sheet-details { margin-top: 14px; font-size: 12px; color: rgba(var(--ink-rgb), 0.65); }
+  .sheet-details pre { margin-top: 8px; padding: 10px; border-radius: 10px; background: rgba(var(--ink-rgb), 0.05); white-space: pre-wrap; word-break: break-word; font-size: 11.5px; }
+  .tt-calendar-form .tt-calendar-row { padding: 6px 0; }
+
+  @media (min-width: 721px) {
+    .sheet {
+      left: 50%;
+      right: auto;
+      top: 50%;
+      bottom: auto;
+      width: min(460px, calc(100vw - 32px));
+      transform: translate(-50%, -50%);
+      padding-top: 20px;
+      border-radius: 20px;
+    }
+    .sheet-grip { display: none; }
+  }
+
+  @media (min-width: 900px) {
+    .tt-grid { --tt-time-w: 84px; --tt-row-h: 66px; gap: 6px; }
+    .tt-dayhead { font-size: 13.5px; }
+    .tt-dayhead .tt-dh-short { display: none; }
+    .tt-dayhead .tt-dh-full { display: inline; }
+    .tt-time { flex-direction: row; flex-wrap: wrap; gap: 0 6px; font-size: 11.5px; }
+    .tt-time-num { width: 100%; text-align: center; font-size: 16px; }
+    .tt-time-end { display: inline; }
+    .tt-time-end::before { content: "–"; margin-right: 6px; }
+    .tt-l-short { display: none; }
+    .tt-l-full { display: block; max-width: 100%; padding: 0 4px; font-weight: 700; font-size: 14px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
+    .tt-l-room { font-size: 12px; }
+  }
+
+  @media (max-width: 480px) {
+    .seg-btn { padding: 0 9px; font-size: 12.5px; }
+    .seg-tag { display: none; }
+    .tt-wrap { padding-left: 8px; padding-right: 8px; }
+    .tt-grid-scroll { padding: 4px; }
+    .tt-grid { gap: 3px; }
+  }
+
+  /* ===================== v2 polish: shared controls ===================== */
+  .add-menu { background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.1); box-shadow: 0 12px 32px rgba(76, 29, 149, 0.18); }
+  .add-menu-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--ink-solid);
+    font: 600 14px/1.25 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+  .add-menu-item:hover { background: rgba(var(--accent-rgb), 0.1); }
+  .tt-btn {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: #fff;
+    border: 1px solid rgba(var(--ink-rgb), 0.16);
+    color: var(--ink-solid);
+    font: 600 13px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+  }
+  .tt-btn:hover { background: rgba(var(--accent-rgb), 0.08); }
+
+  /* Reminders */
+  .rm-wrap { padding: 16px 16px 28px; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+  .rm-input { background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.16); }
+  .rm-input:focus { outline: 2px solid rgba(var(--accent-rgb), 0.4); outline-offset: 0; border-color: var(--accent-solid); }
+  .rm-add-btn { height: 46px; padding: 0 22px; background: var(--accent-solid); color: #fff; }
+  .rm-chip { background: #eefbf1; border: 1px solid #bfe8c9; }
+  .rm-chip.bad { background: #fff1f1; border-color: #f5c2c0; }
+  .rm-item { background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.1); box-shadow: var(--card-shadow); }
+  .rm-cal-btn.sent { background: #eefbf1; border-color: #bfe8c9; }
+  .rm-del-btn { border-color: rgba(var(--ink-rgb), 0.16); }
+  .rm-del-btn:hover { background: #fde8e8; }
+  .rm-list { overflow: visible; flex: none; }
+  .rm-title { font-family: -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+
+  /* Subject notes (inside Timetable) */
+  .subjects-collapse-wrap { background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.1); box-shadow: var(--card-shadow); }
+  .subjects-collapse-toggle { font-family: -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; color: var(--ink-solid); }
+
+  /* Muted text: keep at least 4.5:1 on the white/lavender surfaces. */
+  .tt-time, .tt-dtime, .sheet-k, .sheet-sub, .tt-day-empty { color: rgba(var(--ink-rgb), 0.74); }
+  .seg-tag { opacity: 1; color: rgba(var(--ink-rgb), 0.72); }
+  .seg-btn.active .seg-tag { color: var(--accent-solid); }
+  .rm-hint, .rm-item-when, .rm-empty, .hint { color: rgba(var(--ink-rgb), 0.74); }
+  .tt-dgap { color: rgba(var(--ink-rgb), 0.7); }
+  .tt-lesson.tt-free, .tt-dcard.tt-free { color: rgba(var(--ink-rgb), 0.72); }
 </style>
 </head>
 <body>
-<script>
-  /* Applied synchronously, before anything below paints, so a saved theme
-     choice never flashes the default look for a frame on load. */
-  (function() {
-    try {
-      var t = localStorage.getItem('claude_workspace_theme_v1');
-      if (t) document.documentElement.setAttribute('data-theme', t);
-    } catch (err) {}
-  })();
-</script>
-
-<div class="bg">
-  <div class="blob blob1"></div>
-  <div class="blob blob2"></div>
-  <div class="blob blob3"></div>
-  <div class="blob blob4"></div>
-  <div class="veil"></div>
-  <div class="grain"></div>
-</div>
+<div class="bg"></div>
 
 <div class="stage" role="main">
 
-  <div class="toolbar" id="shareToolbar" style="left:calc(24px + env(safe-area-inset-left, 0px)); right:auto;">
-    <button class="tb-btn" id="windowBackBtn" title="Back to the web" aria-label="Back to the web" data-tip="Back" style="display:none;">
-      <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-    </button>
+  <header class="appbar" id="appbar">
+    <div class="brand" role="img" aria-label="Notesino"><span class="brand-mark"></span><span class="brand-name">Notesino</span></div>
+    <div class="appbar-title" id="appbarTitle"></div>
+    <nav class="tabs tabs-top" aria-label="Sections">
+      <button class="tab" data-tab="board" aria-label="Notes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M16 4v4h4"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg><span>Notes</span></button>
+      <button class="tab" data-tab="timetable" aria-label="Timetable"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg><span>Timetable</span></button>
+      <button class="tab" data-tab="reminders" aria-label="Reminders"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a6 6 0 0 0-6 6c0 5-2 6-2 7h16s-2-1-2-7a6 6 0 0 0-6-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Reminders</span></button>
+    </nav>
+  <div class="toolbar" id="shareToolbar">
     <div class="add-menu-wrap" id="boardSwitcherWrap">
       <button class="board-switcher-btn" id="boardSwitcherBtn" title="Switch board" aria-label="Switch board" aria-haspopup="true" aria-expanded="false">
         <span class="board-switcher-name" id="boardSwitcherName">Board</span>
@@ -5074,11 +4694,9 @@
       <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       <span class="live-dot" id="liveDot"></span>
     </button>
-    <div class="window-title-label" id="windowTitleLabel" style="display:none;"></div>
   </div>
 
   <div class="toolbar" id="notesToolbar">
-    <div class="app-logo">NOTESINO</div>
     <div class="add-menu-wrap" id="addMenuWrap">
       <button class="tb-btn" id="addMenuBtn" title="Add" aria-label="Add" data-tip="Add">
         <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -5127,36 +4745,8 @@
       <div class="add-menu" id="moreMenu">
         <button class="add-menu-item" id="saveNowBtn" title="Ctrl+S" aria-live="polite">Save Now</button>
         <div class="add-menu-divider"></div>
-        <div class="theme-picker-label">Theme</div>
-        <div class="theme-swatch-row" id="themeSwatchRow">
-          <button class="theme-swatch" data-theme-id="" title="Dark Gradient" aria-label="Dark Gradient theme" style="background: radial-gradient(circle at 30% 30%, #6a7cff, #0a0a12 70%);"></button>
-          <button class="theme-swatch" data-theme-id="light-gradient" title="Light Gradient" aria-label="Light Gradient theme" style="background: radial-gradient(circle at 30% 30%, #b9c2ff, #f3f0ff 70%);"></button>
-          <button class="theme-swatch" data-theme-id="solid-charcoal" title="Solid Charcoal" aria-label="Solid Charcoal theme" style="background: #15151d;"></button>
-          <button class="theme-swatch" data-theme-id="solid-cream" title="Solid Cream" aria-label="Solid Cream theme" style="background: #f6f1e7;"></button>
-          <button class="theme-swatch" data-theme-id="solid-ocean" title="Solid Ocean" aria-label="Solid Ocean theme" style="background: #0c1c2e;"></button>
-          <button class="theme-swatch" data-theme-id="solid-blush" title="Solid Blush" aria-label="Solid Blush theme" style="background: #fbeef0;"></button>
-        </div>
-        <button class="add-menu-item" id="customizeThemeBtn">Customize Colors&hellip;</button>
-        <div class="theme-customize-panel" id="themeCustomizePanel">
-          <div class="theme-customize-row">
-            <label for="customBgColor">Background</label>
-            <input type="color" id="customBgColor">
-          </div>
-          <div class="theme-customize-row">
-            <label for="customTextColor">Text</label>
-            <input type="color" id="customTextColor">
-          </div>
-          <div class="theme-customize-row">
-            <label>Gradient accents</label>
-            <div class="theme-customize-blobs">
-              <input type="color" id="customBlob1" title="Accent 1">
-              <input type="color" id="customBlob2" title="Accent 2">
-              <input type="color" id="customBlob3" title="Accent 3">
-              <input type="color" id="customBlob4" title="Accent 4">
-            </div>
-          </div>
-          <button class="add-menu-item" id="resetThemeCustomBtn">Reset to Theme Default</button>
-        </div>
+        <button class="add-menu-item phone-only" id="moreFitBtn">Fit view</button>
+        <button class="add-menu-item phone-only" id="moreShareBtn">Collaborate live&hellip;</button>
         <div class="add-menu-divider"></div>
         <button class="add-menu-item" id="exportWorkspaceBtn">Export Workspace&hellip;</button>
         <button class="add-menu-item" id="importWorkspaceBtn">Import Workspace&hellip;</button>
@@ -5168,6 +4758,8 @@
             <input type="checkbox" id="notifyEnabledToggle">
           </div>
           <div class="tt-calendar-hint">Real device notifications for reminders and subject notes with a date, matched against your timetable -- e.g. a note mentioning a test for a subject that meets tomorrow. Needs the same relay as EduPage Sync, deployed with push support (see edupage-relay/README.md).</div>
+          <div class="tt-calendar-hint" id="notifyConnectedHint" style="display:none;">Notifications use your connected EduPage account — nothing else to set up. Turn this on for every device you want notified.</div>
+          <div id="notifyLegacyFields">
           <div class="tt-calendar-row">
             <label for="notifyRelayInput">Relay URL</label>
           </div>
@@ -5180,6 +4772,7 @@
             <button class="tt-btn" id="notifyGenerateCodeBtn" title="Generate a new code">New</button>
           </div>
           <div class="tt-calendar-hint">Enter the <b>same code</b> on every device (phone, desktop) you want notified together.</div>
+          </div>
           <button class="tt-btn tt-calendar-download-btn" id="notifyTestBtn">Send test notification</button>
           <div class="tt-edupage-status" id="notifyStatus"></div>
         </div>
@@ -5189,39 +4782,15 @@
       </div>
     </div>
     <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;">
-  </div>
+  </header>
 
-  <div class="web-launcher active" id="webLauncher">
-    <div class="web-glow g1"></div>
-    <div class="web-glow g2"></div>
-    <div class="web-glow g3"></div>
-    <div class="web-stars" id="webStars"></div>
-    <svg class="web-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
-      <line x1="50" y1="50" x2="30" y2="33.33" vector-effect="non-scaling-stroke" />
-      <line x1="50" y1="50" x2="70" y2="33.33" vector-effect="non-scaling-stroke" />
-      <line x1="50" y1="50" x2="50" y2="72.22" vector-effect="non-scaling-stroke" />
-      <path class="pulse" d="M30,33.33 Q50,42.22 70,33.33" vector-effect="non-scaling-stroke" />
-      <path class="pulse" d="M30,33.33 Q40,55.56 50,72.22" vector-effect="non-scaling-stroke" />
-      <path class="pulse" d="M70,33.33 Q60,55.56 50,72.22" vector-effect="non-scaling-stroke" />
-    </svg>
-    <div class="web-hub"></div>
-    <h1 class="app-title">Notesino</h1>
-    <div class="web-tagline">Pick a space to open</div>
-    <button class="web-node" data-sub="board" style="top:33.33%;left:30%;" title="Notes" data-tip="Notes">
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h12l4 4v12H4z"/><path d="M16 4v4h4"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>
-      <span class="web-node-label">Notes</span>
-    </button>
-    <button class="web-node" data-sub="timetable" style="top:33.33%;left:70%;" title="Timetable" data-tip="Timetable">
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg>
-      <span class="web-node-label">Timetable</span>
-    </button>
-    <button class="web-node" data-sub="reminders" style="top:72.22%;left:50%;" title="Reminders" data-tip="Reminders">
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a6 6 0 0 0-6 6c0 5-2 6-2 7h16s-2-1-2-7a6 6 0 0 0-6-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-      <span class="web-node-label">Reminders</span>
-    </button>
-  </div>
+  <nav class="tabs tabs-bottom" aria-label="Sections">
+      <button class="tab" data-tab="board" aria-label="Notes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M16 4v4h4"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg><span>Notes</span></button>
+      <button class="tab" data-tab="timetable" aria-label="Timetable"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg><span>Timetable</span></button>
+      <button class="tab" data-tab="reminders" aria-label="Reminders"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a6 6 0 0 0-6 6c0 5-2 6-2 7h16s-2-1-2-7a6 6 0 0 0-6-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Reminders</span></button>
+    </nav>
 
-  <div class="notes-sub" id="sub-board">
+  <div class="notes-sub active" id="sub-board">
     <div class="canvas-viewport" id="canvasViewport">
       <div class="workspace-bg-layer" id="workspaceBgLayer">
         <video id="workspaceBgVideo" muted loop playsinline autoplay></video>
@@ -5254,96 +4823,47 @@
   </div>
 
   <div class="notes-sub" id="sub-timetable">
-    <div class="tt-wrap">
+    <div class="tt-wrap" id="ttWrap">
       <div class="tt-next-banner" id="ttNextBanner">
         <div class="tt-next-label" id="ttNextLabel">No timetable yet</div>
-        <div class="tt-next-detail" id="ttNextDetail">Fill in the grid below to see your next lesson here.</div>
+        <div class="tt-next-detail" id="ttNextDetail">Connect EduPage to fill it in automatically.</div>
       </div>
-      <div class="tt-week-toggle" id="ttWeekToggle" style="display:none;">
-        <button class="tt-week-btn" data-week="A" id="ttWeekBtnA">Week A<span class="tt-week-tag" id="ttWeekTagA"></span></button>
-        <button class="tt-week-btn" data-week="B" id="ttWeekBtnB">Week B<span class="tt-week-tag" id="ttWeekTagB"></span></button>
-      </div>
-      <div class="tt-toolbar">
-        <div class="tt-title">Weekly Timetable</div>
-        <div class="tt-fmt-group">
-          <button class="tt-fmt-btn" id="ttBoldBtn" title="Bold"><b>B</b></button>
-          <button class="tt-fmt-btn" id="ttItalicBtn" title="Italic"><i>I</i></button>
-          <button class="tt-fmt-btn" id="ttUnderlineBtn" title="Underline"><u>U</u></button>
+
+      <div class="tt-controls">
+        <div class="seg" id="ttWeekToggle" role="group" aria-label="Week" style="display:none;">
+          <button class="seg-btn" data-week="A" id="ttWeekBtnA">Week A<span class="seg-tag" id="ttWeekTagA"></span></button>
+          <button class="seg-btn" data-week="B" id="ttWeekBtnB">Week B<span class="seg-tag" id="ttWeekTagB"></span></button>
         </div>
-        <div class="tt-actions">
-          <button class="tt-btn" id="ttAddPeriod">+ Period</button>
-          <button class="tt-btn" id="ttRemovePeriod">&minus; Period</button>
-          <button class="tt-btn" id="ttAddDay">+ Day</button>
-          <button class="tt-btn" id="ttRemoveDay">&minus; Day</button>
-          <div class="tt-calendar-wrap" id="ttCalendarWrap">
-            <button class="tt-btn" id="ttCalendarBtn">Calendar&hellip;</button>
-            <div class="tt-calendar-panel" id="ttCalendarPanel">
-              <div class="tt-calendar-row">
-                <label for="ttRotationToggle">Alternating Week A/B</label>
-                <input type="checkbox" id="ttRotationToggle">
-              </div>
-              <div class="tt-calendar-row" id="ttAnchorRow" style="display:none;">
-                <label for="ttAnchorDateInput">A date in Week A</label>
-                <input type="date" id="ttAnchorDateInput">
-              </div>
-              <div class="tt-calendar-divider"></div>
-              <div class="tt-calendar-row">
-                <label for="termStartInput">Term start</label>
-                <input type="date" id="termStartInput">
-              </div>
-              <div class="tt-calendar-row">
-                <label for="termEndInput">Term end</label>
-                <input type="date" id="termEndInput">
-              </div>
-              <div class="tt-calendar-divider"></div>
-              <div class="tt-calendar-label">Term exceptions (no classes)</div>
-              <div id="termExceptionsList"></div>
-              <div class="tt-calendar-add-row">
-                <input type="date" id="termExceptionDateInput" aria-label="Exception date">
-                <input type="text" id="termExceptionLabelInput" placeholder="Label (optional)">
-                <button class="tt-calendar-add-btn" id="termExceptionAddBtn" aria-label="Add exception">+</button>
-              </div>
-              <div class="tt-calendar-divider"></div>
-              <button class="tt-btn tt-calendar-download-btn" id="downloadIcsBtn">Download Calendar (.ics)</button>
-              <div class="tt-calendar-hint">Import this file into Google Calendar, Apple Calendar, or Outlook for real reminders before each class.</div>
+        <div class="seg" role="group" aria-label="View">
+          <button class="seg-btn active" id="ttViewWeekBtn">Week</button>
+          <button class="seg-btn" id="ttViewDayBtn">Day</button>
+        </div>
+        <button class="sync-chip" id="ttSyncChip" type="button">Connect EduPage</button>
+        <div class="add-menu-wrap" id="ttMenuWrap">
+          <button class="tb-btn" id="ttMenuBtn" aria-label="Timetable options" aria-haspopup="true" aria-expanded="false">
+            <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+          </button>
+          <div class="add-menu" id="ttMenu">
+            <button class="add-menu-item" id="ttEditToggle">Edit timetable</button>
+            <div class="tt-edit-only">
+              <button class="add-menu-item" id="ttAddPeriod">+ Period</button>
+              <button class="add-menu-item" id="ttRemovePeriod">&minus; Period</button>
+              <button class="add-menu-item" id="ttAddDay">+ Day</button>
+              <button class="add-menu-item" id="ttRemoveDay">&minus; Day</button>
             </div>
-          </div>
-          <div class="tt-calendar-wrap" id="ttEdupageWrap">
-            <button class="tt-btn" id="ttEdupageBtn">EduPage Sync&hellip;</button>
-            <div class="tt-calendar-panel" id="ttEdupagePanel">
-              <div class="tt-calendar-label">Sync your real schedule from EduPage</div>
-              <div class="tt-calendar-hint">Unofficial, experimental. Needs a relay you deploy yourself once -- see edupage-relay/README.md. Everything above, including the password, is remembered on this device only (never sent anywhere except your own relay) so you don't have to retype it every time -- clear your browser data for this site to forget it.</div>
-              <div class="tt-calendar-row">
-                <label for="edupageRelayInput">Relay URL</label>
-              </div>
-              <input type="text" id="edupageRelayInput" placeholder="https://your-relay.workers.dev" class="tt-edupage-input">
-              <div class="tt-calendar-row">
-                <label for="edupageSubdomainInput">School subdomain</label>
-              </div>
-              <input type="text" id="edupageSubdomainInput" placeholder="e.g. gymxyz" class="tt-edupage-input">
-              <div class="tt-calendar-row">
-                <label for="edupageUsernameInput">Username</label>
-              </div>
-              <input type="text" id="edupageUsernameInput" placeholder="EduPage username" class="tt-edupage-input" autocomplete="username">
-              <div class="tt-calendar-row">
-                <label for="edupagePasswordInput">Password</label>
-              </div>
-              <input type="password" id="edupagePasswordInput" placeholder="EduPage password" class="tt-edupage-input" autocomplete="current-password">
-              <button class="tt-btn tt-calendar-download-btn" id="edupageSyncBtn">Sync now</button>
-              <div class="tt-edupage-status" id="edupageStatus"></div>
-              <div class="tt-calendar-row" style="margin-top:10px;">
-                <label for="edupageAutoToggle">Auto-refresh in background</label>
-                <input type="checkbox" id="edupageAutoToggle">
-              </div>
-              <div class="tt-calendar-hint">Stores an encrypted copy of this login on your own relay so it can re-check EduPage every ~10 minutes by itself and push a notification when something changes -- even if you never open the app. Uses the same sync code as Notifications (set up in the "&#8942;" menu); turning this off deletes the stored login from the relay.</div>
-              <div class="tt-edupage-status" id="edupageAutoStatus"></div>
-            </div>
+            <div class="add-menu-divider"></div>
+            <button class="add-menu-item" id="ttCalendarBtn">Weeks, terms &amp; calendar&hellip;</button>
+            <button class="add-menu-item" id="ttEdupageBtn">EduPage account&hellip;</button>
           </div>
         </div>
       </div>
-      <div class="tt-grid-scroll">
+      <div class="tt-sync-note" id="ttSyncNote" style="display:none;"></div>
+
+      <div class="tt-day-tabs" id="ttDayTabs" role="tablist" aria-label="Day"></div>
+      <div class="tt-grid-scroll" id="ttGridScroll">
         <div class="tt-grid" id="ttGrid"></div>
       </div>
+      <div class="tt-day-list" id="ttDayList"></div>
 
       <div class="subjects-collapse-wrap">
         <button class="subjects-collapse-toggle" id="subjectsCollapseToggle" aria-expanded="false">
@@ -5390,6 +4910,89 @@
           </div>
           <div class="subjects-collapse-resize" id="subjectsCollapseResize" title="Drag to resize" aria-hidden="true"></div>
         </div>
+      </div>
+    </div>
+
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+    <div class="sheet" id="ttSheet" role="dialog" aria-modal="true" aria-label="Lesson">
+      <div class="sheet-grip"></div>
+      <div id="ttSheetBody"></div>
+    </div>
+
+    <div class="sheet" id="ttCalendarSheet" role="dialog" aria-modal="true" aria-label="Weeks, terms and calendar">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title-row"><h2 class="sheet-h">Weeks, terms &amp; calendar</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
+      <div class="tt-calendar-form" id="ttCalendarPanel">
+              <div class="tt-calendar-row">
+                <label for="ttRotationToggle">Alternating Week A/B</label>
+                <input type="checkbox" id="ttRotationToggle">
+              </div>
+              <div class="tt-calendar-row" id="ttAnchorRow" style="display:none;">
+                <label for="ttAnchorDateInput">A date in Week A</label>
+                <input type="date" id="ttAnchorDateInput">
+              </div>
+              <div class="tt-calendar-divider"></div>
+              <div class="tt-calendar-row">
+                <label for="termStartInput">Term start</label>
+                <input type="date" id="termStartInput">
+              </div>
+              <div class="tt-calendar-row">
+                <label for="termEndInput">Term end</label>
+                <input type="date" id="termEndInput">
+              </div>
+              <div class="tt-calendar-divider"></div>
+              <div class="tt-calendar-label">Term exceptions (no classes)</div>
+              <div id="termExceptionsList"></div>
+              <div class="tt-calendar-add-row">
+                <input type="date" id="termExceptionDateInput" aria-label="Exception date">
+                <input type="text" id="termExceptionLabelInput" placeholder="Label (optional)">
+                <button class="tt-calendar-add-btn" id="termExceptionAddBtn" aria-label="Add exception">+</button>
+              </div>
+              <div class="tt-calendar-divider"></div>
+              <button class="tt-btn tt-calendar-download-btn" id="downloadIcsBtn">Download Calendar (.ics)</button>
+              <div class="tt-calendar-hint">Import this file into Google Calendar, Apple Calendar, or Outlook for real reminders before each class.</div>
+      </div>
+    </div>
+
+    <div class="sheet" id="ttEdupageSheet" role="dialog" aria-modal="true" aria-label="EduPage account">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title-row"><h2 class="sheet-h">EduPage</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
+
+      <form id="eduConnectView" autocomplete="on">
+        <p class="sheet-p">Log in once on this device. Your timetable is then fetched and kept up to date in the cloud, so every device just shows the latest version.</p>
+        <label class="sheet-label" for="edupageSubdomainInput">School subdomain</label>
+        <input type="text" id="edupageSubdomainInput" class="sheet-input" placeholder="e.g. gymxyz (the part before .edupage.org)" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <label class="sheet-label" for="edupageUsernameInput">Username</label>
+        <input type="text" id="edupageUsernameInput" class="sheet-input" placeholder="EduPage username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <label class="sheet-label" for="edupagePasswordInput">Password</label>
+        <input type="password" id="edupagePasswordInput" class="sheet-input" placeholder="EduPage password" autocomplete="current-password">
+        <div id="eduRelayRow">
+          <label class="sheet-label" for="edupageRelayInput">Relay URL</label>
+          <input type="text" id="edupageRelayInput" class="sheet-input" placeholder="https://your-relay.workers.dev" autocapitalize="none" autocorrect="off" spellcheck="false">
+        </div>
+        <button class="btn" id="edupageConnectBtn" type="submit">Connect</button>
+        <div class="sheet-status" id="eduConnectStatus" role="status"></div>
+        <p class="sheet-hint">Your password is sent only to your own relay, stored there encrypted, and never kept on this device.</p>
+      </form>
+
+      <div id="eduConnectedView" style="display:none;">
+        <div class="edu-account" id="eduAccount"></div>
+        <div class="sheet-status" id="eduSyncStatus" role="status"></div>
+        <div class="sheet-row" id="eduWeekRow" style="display:none;">
+          <span class="sheet-label-inline">This week is</span>
+          <div class="seg" role="group" aria-label="This week is">
+            <button class="seg-btn" id="eduThisWeekA">Week A</button>
+            <button class="seg-btn" id="eduThisWeekB">Week B</button>
+          </div>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn" id="edupageSyncBtn" type="button">Refresh now</button>
+          <button class="btn btn-secondary" id="eduCopyWidgetBtn" type="button">Copy widget code</button>
+          <button class="btn btn-secondary" id="edupageDisconnectBtn" type="button">Disconnect this device</button>
+        </div>
+        <p class="sheet-hint">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Android: install the Notesino app and add its widget &mdash; no code needed.</p>
+        <details class="sheet-details"><summary>Sync details</summary><pre id="eduDiag"></pre></details>
       </div>
     </div>
   </div>
@@ -5529,40 +5132,42 @@
   var isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches;
   if (isTouchDevice) document.body.classList.add('touch-device');
 
-  /* ---------- The web launcher ----------
-     Home screen: a dark starfield with three icon-nodes. Clicking one
-     opens that section as a full-screen "window"; the back button
-     returns to the web. Nothing is destroyed when a window closes --
-     all state keeps living in the same place it always has (localStorage
-     / collectState()), so reopening a section just reveals the same DOM
-     with the same content, same as it was left. */
-  var webLauncherEl = document.getElementById('webLauncher');
-  var windowBackBtn = document.getElementById('windowBackBtn');
-  var windowTitleLabel = document.getElementById('windowTitleLabel');
+  /* ---------- Section navigation ----------
+     Notes / Timetable / Reminders are three tabs (bottom bar on phones, top
+     bar on desktop). Nothing is destroyed when switching -- all state lives
+     in the same place it always has (localStorage / collectState()), so
+     reopening a section just reveals the same DOM exactly as it was left. */
   var notesSubs = {
     board: document.getElementById('sub-board'),
     timetable: document.getElementById('sub-timetable'),
     reminders: document.getElementById('sub-reminders')
   };
   var notesToolbar = document.getElementById('notesToolbar');
-  var SECTION_TITLES = { board: 'Notes', timetable: 'Timetable', reminders: 'Reminders' };
-  var openSection = null;
+  var shareToolbar = document.getElementById('shareToolbar');
+  var LAST_TAB_KEY = 'notesino_last_tab_v1';
+  var openSection = 'board';
 
   function updateChromeForSection(key) {
-    windowBackBtn.style.display = key ? 'flex' : 'none';
-    windowTitleLabel.style.display = key ? 'block' : 'none';
-    windowTitleLabel.textContent = key ? SECTION_TITLES[key] : '';
-    notesToolbar.style.display = key === 'board' ? 'flex' : 'none';
+    var isBoard = key === 'board';
+    notesToolbar.style.display = isBoard ? 'flex' : 'none';
+    shareToolbar.style.display = isBoard ? 'flex' : 'none';
+    document.body.setAttribute('data-section', key);
+    document.getElementById('appbarTitle').textContent = { board: 'Notes', timetable: 'Timetable', reminders: 'Reminders' }[key] || '';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function(b) {
+      var on = b.getAttribute('data-tab') === key;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
   }
 
   function openSectionWindow(key) {
     if (!notesSubs[key]) return;
     openSection = key;
-    webLauncherEl.classList.remove('active');
     Object.keys(notesSubs).forEach(function(k) {
       notesSubs[k].classList.toggle('active', k === key);
     });
     updateChromeForSection(key);
+    try { localStorage.setItem(LAST_TAB_KEY, key); } catch (err) {}
     if (key === 'timetable') {
       ttViewWeek = currentRealWeekLetter();
       refreshWeekToggleUI();
@@ -5570,33 +5175,10 @@
     }
   }
 
-  function closeSectionWindow() {
-    openSection = null;
-    webLauncherEl.classList.add('active');
-    Object.keys(notesSubs).forEach(function(k) { notesSubs[k].classList.remove('active'); });
-    updateChromeForSection(null);
-  }
-
-  document.querySelectorAll('.web-node').forEach(function(btn) {
-    btn.addEventListener('click', function() { openSectionWindow(btn.getAttribute('data-sub')); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function(btn) {
+    btn.addEventListener('click', function() { openSectionWindow(btn.getAttribute('data-tab')); });
   });
-  windowBackBtn.addEventListener('click', closeSectionWindow);
-  updateChromeForSection(null);
-
-  (function spawnWebStars() {
-    var starsEl = document.getElementById('webStars');
-    for (var i = 0; i < 40; i++) {
-      var s = document.createElement('div');
-      s.className = 'web-star';
-      var size = Math.random() * 2 + 1;
-      s.style.width = size + 'px';
-      s.style.height = size + 'px';
-      s.style.top = (Math.random() * 100) + '%';
-      s.style.left = (Math.random() * 100) + '%';
-      s.style.animationDelay = (Math.random() * 3) + 's';
-      starsEl.appendChild(s);
-    }
-  })();
+  updateChromeForSection('board');
 
   /* ---------- Notes ---------- */
   var colors = ['#ffd6a5', '#a0e7e5', '#ffadad', '#caffbf', '#bdb2ff', '#fdffb6'];
@@ -7890,140 +7472,6 @@
     boardSwitcherMenu.classList.remove('open');
   });
 
-  /* ---------- Theme ----------
-     Every themed color in the app reads from a small set of CSS custom
-     properties (see :root and :root[data-theme="..."] at the top of the
-     stylesheet); switching themes is just moving that attribute. A tiny
-     inline script right after </style> already applied any saved choice
-     before this script block ever runs, so there's no flash on load —
-     this just handles picking a new one and keeping the swatch row in
-     sync with whichever is active. */
-  var THEME_KEY = 'claude_workspace_theme_v1';
-  var themeSwatchRow = document.getElementById('themeSwatchRow');
-
-  /* ---------- Theme color customization ----------
-     Lets someone tweak the handful of tokens that actually carry a
-     theme's identity (background, text, the four gradient accents)
-     without needing a whole new preset — stored separately from which
-     preset is active, and layered back on top of it every time
-     applyTheme() runs (picking a different built-in theme never
-     silently discards a customization; only the explicit reset does). */
-  var CUSTOM_COLORS_KEY = 'claude_workspace_custom_colors_v1';
-
-  function hexToRgbTriplet(hex) {
-    hex = hex.replace('#', '');
-    var r = parseInt(hex.substring(0, 2), 16);
-    var g = parseInt(hex.substring(2, 4), 16);
-    var b = parseInt(hex.substring(4, 6), 16);
-    return r + ', ' + g + ', ' + b;
-  }
-
-  function loadCustomColors() {
-    try {
-      var raw = localStorage.getItem(CUSTOM_COLORS_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch (err) { return {}; }
-  }
-
-  function saveCustomColors(obj) {
-    try { localStorage.setItem(CUSTOM_COLORS_KEY, JSON.stringify(obj)); } catch (err) {}
-  }
-
-  function applyCustomColorOverrides() {
-    var overrides = loadCustomColors();
-    var rootStyle = document.documentElement.style;
-    if (overrides.bg) rootStyle.setProperty('--page-bg', overrides.bg);
-    else rootStyle.removeProperty('--page-bg');
-    if (overrides.text) {
-      rootStyle.setProperty('--ink-solid', overrides.text);
-      rootStyle.setProperty('--ink-rgb', hexToRgbTriplet(overrides.text));
-    } else {
-      rootStyle.removeProperty('--ink-solid');
-      rootStyle.removeProperty('--ink-rgb');
-    }
-    ['blob1', 'blob2', 'blob3', 'blob4'].forEach(function(key) {
-      if (overrides[key]) rootStyle.setProperty('--' + key, overrides[key]);
-      else rootStyle.removeProperty('--' + key);
-    });
-  }
-
-  function setCustomColor(key, value) {
-    var overrides = loadCustomColors();
-    overrides[key] = value;
-    saveCustomColors(overrides);
-    applyCustomColorOverrides();
-  }
-
-  function computedColorHex(varName) {
-    var val = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
-    return val || '#000000';
-  }
-
-  function populateCustomizeInputs() {
-    document.getElementById('customBgColor').value = computedColorHex('--page-bg');
-    document.getElementById('customTextColor').value = computedColorHex('--ink-solid');
-    document.getElementById('customBlob1').value = computedColorHex('--blob1');
-    document.getElementById('customBlob2').value = computedColorHex('--blob2');
-    document.getElementById('customBlob3').value = computedColorHex('--blob3');
-    document.getElementById('customBlob4').value = computedColorHex('--blob4');
-  }
-
-  document.getElementById('customBgColor').addEventListener('input', function(e) { setCustomColor('bg', e.target.value); });
-  document.getElementById('customTextColor').addEventListener('input', function(e) { setCustomColor('text', e.target.value); });
-  document.getElementById('customBlob1').addEventListener('input', function(e) { setCustomColor('blob1', e.target.value); });
-  document.getElementById('customBlob2').addEventListener('input', function(e) { setCustomColor('blob2', e.target.value); });
-  document.getElementById('customBlob3').addEventListener('input', function(e) { setCustomColor('blob3', e.target.value); });
-  document.getElementById('customBlob4').addEventListener('input', function(e) { setCustomColor('blob4', e.target.value); });
-
-  document.getElementById('customizeThemeBtn').addEventListener('click', function(e) {
-    e.stopPropagation();
-    var panel = document.getElementById('themeCustomizePanel');
-    var wasOpen = panel.classList.contains('open');
-    if (!wasOpen) populateCustomizeInputs();
-    panel.classList.toggle('open', !wasOpen);
-  });
-
-  document.getElementById('themeCustomizePanel').addEventListener('pointerdown', function(e) { e.stopPropagation(); });
-
-  document.getElementById('resetThemeCustomBtn').addEventListener('click', function(e) {
-    e.stopPropagation();
-    saveCustomColors({});
-    applyCustomColorOverrides();
-    populateCustomizeInputs();
-  });
-
-  /* Apply any customization saved from a previous session immediately
-     (the flash-prevention <script> right after </style> only restores
-     the base theme attribute, not these). */
-  applyCustomColorOverrides();
-
-  function applyTheme(themeId, persist) {
-    if (themeId) {
-      document.documentElement.setAttribute('data-theme', themeId);
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-    }
-    Array.prototype.forEach.call(themeSwatchRow.querySelectorAll('.theme-swatch'), function(sw) {
-      sw.classList.toggle('selected', sw.dataset.themeId === themeId);
-    });
-    if (persist) {
-      try { localStorage.setItem(THEME_KEY, themeId); } catch (err) {}
-    }
-    /* Any manually customized colors apply on top of whichever preset is
-       now active, so picking a different theme never silently discards
-       them — "Reset to Theme Default" in the customize panel is the only
-       thing that does. */
-    applyCustomColorOverrides();
-  }
-
-  themeSwatchRow.addEventListener('click', function(e) {
-    var sw = e.target.closest('.theme-swatch');
-    if (!sw) return;
-    applyTheme(sw.dataset.themeId, true);
-  });
-
-  applyTheme(document.documentElement.getAttribute('data-theme') || '', false);
-
   /* ---------- Export / Import workspace as a file ----------
      A plain JSON download of exactly what collectState() already produces
      (the same shape saved to localStorage and synced to a live room), so
@@ -10254,9 +9702,6 @@
   var ttRemovePeriodBtn = document.getElementById('ttRemovePeriod');
   var ttAddDayBtn = document.getElementById('ttAddDay');
   var ttRemoveDayBtn = document.getElementById('ttRemoveDay');
-  var ttBoldBtn = document.getElementById('ttBoldBtn');
-  var ttItalicBtn = document.getElementById('ttItalicBtn');
-  var ttUnderlineBtn = document.getElementById('ttUnderlineBtn');
   var ttNextBanner = document.getElementById('ttNextBanner');
   var ttNextLabel = document.getElementById('ttNextLabel');
   var ttNextDetail = document.getElementById('ttNextDetail');
@@ -10285,8 +9730,12 @@
 
   var timetable = defaultTimetable();
   var ttCellEls = {};
-  var ttActiveField = null;
-  var ttSavedRange = null;
+  var ttCoverMap = {};
+  var ttEditMode = false;
+  var VIEW_MODE_KEY = 'notesino_tt_view_v1';
+  var ttViewMode = 'week';
+  try { if (localStorage.getItem(VIEW_MODE_KEY) === 'day') ttViewMode = 'day'; } catch (err) {}
+  var ttDayIdx = null;
   /* Which week the grid currently shows ('A' or 'B'); only meaningful when
      timetable.rotation.enabled. Reset to the real current week every time
      the Timetable window is opened. */
@@ -10341,37 +9790,6 @@
     }
   }
 
-  function ttSaveSelectionFor(field) {
-    var sel = window.getSelection();
-    if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
-      ttActiveField = field;
-      ttSavedRange = sel.getRangeAt(0).cloneRange();
-    }
-  }
-
-  function ttApplyFormat(cmd) {
-    if (!ttActiveField) return;
-    ttActiveField.focus();
-    if (ttSavedRange) {
-      var sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(ttSavedRange);
-    }
-    document.execCommand(cmd, false, null);
-    var key = ttActiveField.getAttribute('data-tt-key');
-    if (key) {
-      var cellsMap = ttCellsForWeek(ttViewWeek);
-      var entry = cellsMap[key] || {};
-      entry.subject = ttActiveField.innerHTML;
-      cellsMap[key] = entry;
-    }
-    saveWorkspace();
-  }
-
-  ttBoldBtn.addEventListener('pointerdown', function(e) { e.preventDefault(); e.stopPropagation(); ttApplyFormat('bold'); });
-  ttItalicBtn.addEventListener('pointerdown', function(e) { e.preventDefault(); e.stopPropagation(); ttApplyFormat('italic'); });
-  ttUnderlineBtn.addEventListener('pointerdown', function(e) { e.preventDefault(); e.stopPropagation(); ttApplyFormat('underline'); });
-
   function ttPlainText(html) {
     var tmp = document.createElement('div');
     tmp.innerHTML = html || '';
@@ -10385,6 +9803,19 @@
     var h = parseInt(m[1], 10), mm = parseInt(m[2], 10);
     if (isNaN(h) || isNaN(mm)) return null;
     return h * 60 + mm;
+  }
+
+  /* A lesson can span several periods (a 3-period practical block is one
+     cell stored at its first period with span 3); look backwards from a
+     period to find whichever lesson covers it. */
+  function ttResolveEntry(cellsMap, dIdx, pIdx) {
+    for (var q = pIdx; q >= 0; q--) {
+      var e = cellsMap[ttKey(dIdx, q)];
+      if (e && (ttPlainText(e.subject) || e.free)) {
+        return (q + (e.span || 1) > pIdx) ? e : null;
+      }
+    }
+    return null;
   }
 
   function computeNextLesson() {
@@ -10406,7 +9837,7 @@
       var s = parseHHMM(p.start), e = parseHHMM(p.end);
       if (s === null || e === null) continue;
       if (nowMinutes >= s && nowMinutes < e) {
-        return { state: 'now', period: p, idx: i, entry: cellsNow[ttKey(dayIdx, i)] || {} };
+        return { state: 'now', period: p, idx: i, entry: ttResolveEntry(cellsNow, dayIdx, i) || {} };
       }
     }
 
@@ -10417,7 +9848,7 @@
       if (!best || sj < parseHHMM(timetable.periods[best].start)) best = j;
     }
     if (best !== null) {
-      return { state: 'next', period: timetable.periods[best], idx: best, entry: cellsNow[ttKey(dayIdx, best)] || {} };
+      return { state: 'next', period: timetable.periods[best], idx: best, entry: ttResolveEntry(cellsNow, dayIdx, best) || {} };
     }
 
     return { state: 'done-today' };
@@ -10429,7 +9860,7 @@
 
     if (result.state === 'empty') {
       ttNextLabel.textContent = 'No timetable yet';
-      ttNextDetail.textContent = 'Fill in the grid below to see your next lesson here.';
+      ttNextDetail.textContent = 'Connect EduPage to fill it in automatically.';
       return;
     }
     if (result.state === 'none-today' || result.state === 'done-today') {
@@ -10468,236 +9899,481 @@
 
   function highlightCurrentPeriodCells() {
     Object.keys(ttCellEls).forEach(function(k) {
-      ttCellEls[k].classList.remove('tt-slot-now', 'tt-slot-next');
+      ttCellEls[k].classList.remove('tt-now', 'tt-next');
     });
     /* The grid can be showing a preview of the other week -- only paint the
        live now/next highlight when that preview matches the real week. */
     if (ttViewWeek !== currentRealWeekLetter()) return;
     var result = computeNextLesson();
     if (result.state !== 'now' && result.state !== 'next') return;
-    var todayCode = JS_DAY_TO_CODE[new Date().getDay()];
-    var dayIdx = timetable.days.indexOf(todayCode);
+    var dayIdx = timetable.days.indexOf(JS_DAY_TO_CODE[new Date().getDay()]);
     if (dayIdx === -1) return;
-    var cellEl = ttCellEls[ttKey(dayIdx, result.idx)];
-    if (cellEl) cellEl.classList.add(result.state === 'now' ? 'tt-slot-now' : 'tt-slot-next');
+    var raw = ttKey(dayIdx, result.idx);
+    var el = ttCellEls[ttCoverMap[raw] || raw];
+    if (el) el.classList.add(result.state === 'now' ? 'tt-now' : 'tt-next');
   }
 
-  function applySubjectChipStyle(subjectEl, cell, color) {
-    if (color) {
-      subjectEl.style.background = 'rgba(' + hexToRgbTriplet(color) + ', 0.22)';
-      subjectEl.style.color = color;
-      cell.classList.add('tt-slot-colored');
-    } else {
-      subjectEl.style.background = '';
-      subjectEl.style.color = '';
-      cell.classList.remove('tt-slot-colored');
+  /* ---------- Timetable rendering ----------
+     Week view: one CSS-grid cell per lesson, placed by period row and day
+     column, a lesson that spans several periods is one tall cell. Day view:
+     the same data as a list for one weekday. Synced data is read-only; tapping
+     a lesson opens a details sheet, and Edit mode (menu) unlocks changes. */
+  var ttWrap = document.getElementById('ttWrap');
+  var ttDayList = document.getElementById('ttDayList');
+  var ttDayTabs = document.getElementById('ttDayTabs');
+  var ttGridScroll = document.getElementById('ttGridScroll');
+  var ttViewWeekBtn = document.getElementById('ttViewWeekBtn');
+  var ttViewDayBtn = document.getElementById('ttViewDayBtn');
+  var ttSheet = document.getElementById('ttSheet');
+  var ttSheetBody = document.getElementById('ttSheetBody');
+  var sheetBackdrop = document.getElementById('sheetBackdrop');
+  var TT_AUTO_COLORS = ['#e6dcff', '#d6ecff', '#ffe0ea', '#d9f3df', '#fff0c9', '#ffe1d2', '#e1e6ff', '#f3dcff', '#d3f4ee', '#efe9c9'];
+
+  function ttEl(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  function ttHasContent(e) { return !!(e && (ttPlainText(e.subject) || e.free)); }
+  function ttPeriodNum(i) { var p = timetable.periods[i]; return (p && p.num !== undefined && p.num !== '') ? String(p.num) : String(i + 1); }
+
+  function ttColorFor(entry) {
+    if (entry.color) return entry.color;
+    var seed = (ttPlainText(entry.short || entry.subject) || 'x').toLowerCase();
+    var hash = 0;
+    for (var i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+    return TT_AUTO_COLORS[hash % TT_AUTO_COLORS.length];
+  }
+
+  function ttShortLabel(entry) {
+    var s = (entry.short || '').trim();
+    if (s) return s;
+    var name = ttPlainText(entry.subject);
+    if (name.length <= 6) return name;
+    var words = name.split(/\s+/).filter(Boolean);
+    if (words.length > 1) return words.map(function(w) { return w.charAt(0); }).join('').slice(0, 4).toUpperCase();
+    return name.slice(0, 5);
+  }
+
+  function ttSpanFor(cellsMap, dIdx, pIdx, entry) {
+    var span = Math.max(1, entry.span || 1);
+    var maxSpan = timetable.periods.length - pIdx;
+    for (var q = pIdx + 1; q < timetable.periods.length; q++) {
+      if (ttHasContent(cellsMap[ttKey(dIdx, q)])) { maxSpan = q - pIdx; break; }
     }
+    return Math.max(1, Math.min(span, maxSpan));
+  }
+
+  function ttTimeRange(pIdx, span) {
+    var last = Math.min(pIdx + span - 1, timetable.periods.length - 1);
+    var a = timetable.periods[pIdx], b = timetable.periods[last];
+    return (a && a.start ? a.start : '') + (b && b.end ? '–' + b.end : '');
+  }
+
+  function gridPlace(el, row, col, span) {
+    el.style.gridRow = span > 1 ? (row + ' / span ' + span) : String(row);
+    el.style.gridColumn = String(col);
   }
 
   function renderTimetable() {
-    ttGrid.innerHTML = '';
+    var dayMode = ttViewMode === 'day';
+    ttWrap.classList.toggle('tt-editing', ttEditMode);
+    ttGridScroll.style.display = dayMode ? 'none' : '';
+    ttDayList.style.display = dayMode ? 'block' : 'none';
+    ttDayTabs.style.display = dayMode ? 'flex' : 'none';
+    ttViewWeekBtn.classList.toggle('active', !dayMode);
+    ttViewDayBtn.classList.toggle('active', dayMode);
     ttCellEls = {};
-    ttGrid.style.setProperty('--tt-cols', timetable.days.length);
-
-    var cellsMap = ttCellsForWeek(ttViewWeek);
-    var todayCode = JS_DAY_TO_CODE[new Date().getDay()];
-
-    var corner = document.createElement('div');
-    corner.className = 'tt-cell tt-corner';
-    ttGrid.appendChild(corner);
-
-    timetable.days.forEach(function(day) {
-      var head = document.createElement('div');
-      head.className = 'tt-cell tt-daycell' + (day === todayCode ? ' tt-today' : '');
-      head.textContent = DAY_FULL_NAMES[day] || day;
-      ttGrid.appendChild(head);
-    });
-
-    timetable.periods.forEach(function(period, pIdx) {
-      var timeCell = document.createElement('div');
-      timeCell.className = 'tt-cell tt-timecell';
-
-      var startEl = document.createElement('span');
-      startEl.className = 'tt-time-part';
-      startEl.contentEditable = 'true';
-      startEl.textContent = period.start;
-      startEl.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
-      startEl.addEventListener('blur', function() {
-        period.start = startEl.textContent.trim();
-        saveWorkspace();
-        updateNextLessonBanner();
-        highlightCurrentPeriodCells();
-      });
-
-      var sep = document.createElement('span');
-      sep.className = 'tt-time-sep';
-      sep.textContent = '–';
-
-      var endEl = document.createElement('span');
-      endEl.className = 'tt-time-part';
-      endEl.contentEditable = 'true';
-      endEl.textContent = period.end;
-      endEl.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
-      endEl.addEventListener('blur', function() {
-        period.end = endEl.textContent.trim();
-        saveWorkspace();
-        updateNextLessonBanner();
-        highlightCurrentPeriodCells();
-      });
-
-      timeCell.appendChild(startEl);
-      timeCell.appendChild(sep);
-      timeCell.appendChild(endEl);
-      ttGrid.appendChild(timeCell);
-
-      timetable.days.forEach(function(day, dIdx) {
-        var key = ttKey(dIdx, pIdx);
-        var entry = cellsMap[key] || {};
-
-        var cell = document.createElement('div');
-        cell.className = 'tt-cell tt-slot';
-        if (entry.free) cell.classList.add('tt-is-free');
-        if (entry.cancelled) cell.classList.add('tt-is-cancelled');
-        if (entry.substituted) cell.classList.add('tt-is-substituted');
-        ttCellEls[key] = cell;
-
-        var fieldsWrap = document.createElement('div');
-        fieldsWrap.className = 'tt-fields';
-
-        var subjectEl = document.createElement('div');
-        subjectEl.className = 'tt-subject';
-        subjectEl.contentEditable = 'true';
-        subjectEl.setAttribute('data-placeholder', 'Subject');
-        subjectEl.setAttribute('data-tt-key', key);
-        subjectEl.innerHTML = entry.subject || '';
-        applySubjectChipStyle(subjectEl, cell, entry.color);
-        subjectEl.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
-        subjectEl.addEventListener('pointerup', function() { ttSaveSelectionFor(subjectEl); });
-        subjectEl.addEventListener('keyup', function() { ttSaveSelectionFor(subjectEl); });
-        subjectEl.addEventListener('input', function() {
-          entry.subject = subjectEl.innerHTML;
-          cellsMap[key] = entry;
-          saveWorkspace();
-          updateNextLessonBanner();
-        });
-
-        var panel = document.createElement('div');
-        panel.className = 'tt-swatches';
-
-        function pickColor(c) {
-          entry.color = c;
-          cellsMap[key] = entry;
-          applySubjectChipStyle(subjectEl, cell, c);
-          dot.style.background = c || 'rgba(255,255,255,0.25)';
-          panel.classList.remove('open');
-          cell.classList.remove('tt-swatches-open');
-          saveWorkspace();
-        }
-
-        TIMETABLE_COLORS.forEach(function(c) {
-          var sw = document.createElement('button');
-          sw.className = 'tt-swatch';
-          sw.style.background = c;
-          sw.addEventListener('click', function(e) { e.stopPropagation(); pickColor(c); });
-          panel.appendChild(sw);
-        });
-        var noneSw = document.createElement('button');
-        noneSw.className = 'tt-swatch none';
-        noneSw.title = 'No color';
-        noneSw.addEventListener('click', function(e) { e.stopPropagation(); pickColor(null); });
-        panel.appendChild(noneSw);
-
-        var dot = document.createElement('button');
-        dot.className = 'tt-dot';
-        dot.style.background = entry.color || 'rgba(255,255,255,0.25)';
-        dot.title = 'Color';
-        dot.addEventListener('click', function(e) {
-          e.stopPropagation();
-          var isOpen = panel.classList.contains('open');
-          document.querySelectorAll('.tt-swatches.open').forEach(function(p) { p.classList.remove('open'); });
-          document.querySelectorAll('.tt-swatches-open').forEach(function(c) { c.classList.remove('tt-swatches-open'); });
-          panel.classList.toggle('open', !isOpen);
-          cell.classList.toggle('tt-swatches-open', !isOpen);
-        });
-
-        var freeBtn = document.createElement('button');
-        freeBtn.className = 'tt-free-btn' + (entry.free ? ' active' : '');
-        freeBtn.textContent = entry.free ? 'Free ✓' : 'Mark free';
-        freeBtn.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
-        freeBtn.addEventListener('click', function(e) {
-          e.stopPropagation();
-          entry.free = !entry.free;
-          cellsMap[key] = entry;
-          cell.classList.toggle('tt-is-free', entry.free);
-          freeBtn.classList.toggle('active', entry.free);
-          freeBtn.textContent = entry.free ? 'Free ✓' : 'Mark free';
-          saveWorkspace();
-          updateNextLessonBanner();
-          highlightCurrentPeriodCells();
-        });
-
-        var roomEl = document.createElement('div');
-        roomEl.className = 'tt-room';
-        roomEl.contentEditable = 'true';
-        roomEl.setAttribute('data-placeholder', 'Room');
-        roomEl.textContent = entry.room || '';
-        roomEl.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
-        roomEl.addEventListener('blur', function() {
-          entry.room = roomEl.textContent.trim();
-          cellsMap[key] = entry;
-          saveWorkspace();
-          updateNextLessonBanner();
-        });
-
-        var teacherEl = document.createElement('div');
-        teacherEl.className = 'tt-teacher';
-        teacherEl.contentEditable = 'true';
-        teacherEl.setAttribute('data-placeholder', 'Teacher');
-        teacherEl.textContent = entry.teacher || '';
-        teacherEl.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
-        teacherEl.addEventListener('blur', function() {
-          entry.teacher = teacherEl.textContent.trim();
-          cellsMap[key] = entry;
-          saveWorkspace();
-          updateNextLessonBanner();
-        });
-
-        fieldsWrap.appendChild(subjectEl);
-        fieldsWrap.appendChild(roomEl);
-        fieldsWrap.appendChild(teacherEl);
-
-        var freeLabel = document.createElement('div');
-        freeLabel.className = 'tt-free-label';
-        freeLabel.textContent = 'Free';
-
-        var cancelledLabel = document.createElement('div');
-        cancelledLabel.className = 'tt-cancelled-label';
-        cancelledLabel.textContent = 'Cancelled';
-
-        var substitutedLabel = document.createElement('div');
-        substitutedLabel.className = 'tt-substituted-label';
-        substitutedLabel.textContent = 'Substitution?';
-
-        cell.appendChild(dot);
-        cell.appendChild(panel);
-        cell.appendChild(freeBtn);
-        cell.appendChild(fieldsWrap);
-        cell.appendChild(freeLabel);
-        cell.appendChild(cancelledLabel);
-        cell.appendChild(substitutedLabel);
-        ttGrid.appendChild(cell);
-      });
-    });
-
+    ttCoverMap = {};
+    if (dayMode) renderTimetableDay(); else renderTimetableWeek();
     updateNextLessonBanner();
     highlightCurrentPeriodCells();
   }
 
-  document.addEventListener('pointerdown', function(e) {
-    if (!e.target.closest('.tt-slot')) {
-      document.querySelectorAll('.tt-swatches.open').forEach(function(p) { p.classList.remove('open'); });
-      document.querySelectorAll('.tt-swatches-open').forEach(function(c) { c.classList.remove('tt-swatches-open'); });
+  /* Periods before the first and after the last lesson of the whole
+     timetable (both weeks) are hidden, so an unused period 0 or 8 doesn't
+     eat vertical space on a phone. Edit mode always shows every period. */
+  function ttVisibleRange() {
+    var nP = timetable.periods.length;
+    if (ttEditMode) return { from: 0, to: nP - 1 };
+    var from = -1, to = -1;
+    [timetable.cells, timetable.cellsB].forEach(function(m) {
+      Object.keys(m || {}).forEach(function(k) {
+        if (!ttHasContent(m[k])) return;
+        var parts = k.split('-');
+        var p = parseInt(parts[1], 10);
+        var last = p + Math.max(1, m[k].span || 1) - 1;
+        if (from === -1 || p < from) from = p;
+        if (last > to) to = last;
+      });
+    });
+    if (from === -1) return { from: 0, to: nP - 1 };
+    return { from: from, to: Math.min(to, nP - 1) };
+  }
+
+  function renderTimetableWeek() {
+    var cellsMap = ttCellsForWeek(ttViewWeek);
+    var todayCode = JS_DAY_TO_CODE[new Date().getDay()];
+    var nP = timetable.periods.length;
+    var range = ttVisibleRange();
+    ttGrid.innerHTML = '';
+    ttGrid.style.setProperty('--tt-cols', timetable.days.length);
+    ttGrid.style.gridTemplateRows = 'auto repeat(' + (range.to - range.from + 1) + ', minmax(var(--tt-row-h), auto))';
+
+    var corner = ttEl('div', 'tt-corner');
+    gridPlace(corner, 1, 1);
+    ttGrid.appendChild(corner);
+
+    timetable.days.forEach(function(day, dIdx) {
+      var head = ttEl('div', 'tt-dayhead' + (day === todayCode ? ' tt-today' : ''));
+      head.appendChild(ttEl('span', 'tt-dh-short', day));
+      head.appendChild(ttEl('span', 'tt-dh-full', DAY_FULL_NAMES[day] || day));
+      gridPlace(head, 1, dIdx + 2);
+      ttGrid.appendChild(head);
+    });
+
+    timetable.periods.forEach(function(period, pIdx) {
+      if (pIdx < range.from || pIdx > range.to) return;
+      var timeCell = ttEditMode ? ttEl('button', 'tt-time tt-time-edit') : ttEl('div', 'tt-time');
+      if (ttEditMode) { timeCell.type = 'button'; timeCell.setAttribute('aria-label', 'Edit period ' + ttPeriodNum(pIdx)); timeCell.addEventListener('click', function() { ttShowPeriodEdit(pIdx); }); }
+      timeCell.appendChild(ttEl('span', 'tt-time-num', ttPeriodNum(pIdx)));
+      timeCell.appendChild(ttEl('span', 'tt-time-start', period.start || ''));
+      timeCell.appendChild(ttEl('span', 'tt-time-end', period.end || ''));
+      gridPlace(timeCell, pIdx - range.from + 2, 1);
+      ttGrid.appendChild(timeCell);
+    });
+
+    var covered = {};
+    timetable.days.forEach(function(day, dIdx) {
+      for (var pIdx = range.from; pIdx <= range.to; pIdx++) {
+        var key = ttKey(dIdx, pIdx);
+        if (covered[key]) continue;
+        var entry = cellsMap[key];
+        if (ttHasContent(entry)) {
+          var span = ttSpanFor(cellsMap, dIdx, pIdx, entry);
+          for (var k = 1; k < span; k++) { covered[ttKey(dIdx, pIdx + k)] = true; ttCoverMap[ttKey(dIdx, pIdx + k)] = key; }
+          var el = ttBuildLesson(entry, dIdx, pIdx, span);
+          gridPlace(el, pIdx - range.from + 2, dIdx + 2, Math.min(span, range.to - pIdx + 1));
+          ttCellEls[key] = el;
+          ttGrid.appendChild(el);
+        } else {
+          var empty = ttEditMode ? ttEl('button', 'tt-empty tt-add', '+') : ttEl('div', 'tt-empty');
+          if (ttEditMode) {
+            empty.type = 'button';
+            empty.setAttribute('aria-label', 'Add lesson, ' + (DAY_FULL_NAMES[day] || day) + ' period ' + ttPeriodNum(pIdx));
+            (function(d, p) { empty.addEventListener('click', function() { ttShowLessonEdit(d, p); }); })(dIdx, pIdx);
+          }
+          gridPlace(empty, pIdx - range.from + 2, dIdx + 2);
+          ttGrid.appendChild(empty);
+        }
+      }
+    });
+  }
+
+  function ttBuildLesson(entry, dIdx, pIdx, span) {
+    var el = ttEl('button', 'tt-lesson');
+    el.type = 'button';
+    el.style.setProperty('--lc', ttColorFor(entry));
+    var name = ttPlainText(entry.subject);
+    if (entry.free && !name) {
+      el.classList.add('tt-free');
+      el.appendChild(ttEl('span', 'tt-l-short', 'Free'));
+    } else {
+      el.appendChild(ttEl('span', 'tt-l-short', ttShortLabel(entry)));
+      el.appendChild(ttEl('span', 'tt-l-full', name));
+      if (entry.room) el.appendChild(ttEl('span', 'tt-l-room', entry.room));
+      if (entry.free) el.classList.add('tt-free');
     }
+    if (entry.cancelled) { el.classList.add('tt-cancelled'); el.appendChild(ttEl('span', 'tt-l-badge', 'Cancelled')); }
+    var dayName = DAY_FULL_NAMES[timetable.days[dIdx]] || timetable.days[dIdx];
+    el.setAttribute('aria-label', (name || 'Free') + ', ' + dayName + ', period ' + ttPeriodNum(pIdx) + ', ' + ttTimeRange(pIdx, span) + (entry.room ? ', room ' + entry.room : '') + (entry.cancelled ? ', cancelled' : ''));
+    el.addEventListener('click', function() { ttOpenLesson(dIdx, pIdx); });
+    return el;
+  }
+
+  function renderTimetableDay() {
+    var cellsMap = ttCellsForWeek(ttViewWeek);
+    var todayCode = JS_DAY_TO_CODE[new Date().getDay()];
+    if (ttDayIdx === null || ttDayIdx >= timetable.days.length) {
+      var t = timetable.days.indexOf(todayCode);
+      ttDayIdx = t === -1 ? 0 : t;
+    }
+    ttDayTabs.innerHTML = '';
+    timetable.days.forEach(function(day, dIdx) {
+      var tab = ttEl('button', 'tt-daytab' + (dIdx === ttDayIdx ? ' active' : '') + (day === todayCode ? ' tt-today' : ''), day);
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', dIdx === ttDayIdx ? 'true' : 'false');
+      tab.setAttribute('aria-label', DAY_FULL_NAMES[day] || day);
+      tab.addEventListener('click', function() { ttDayIdx = dIdx; renderTimetable(); });
+      ttDayTabs.appendChild(tab);
+    });
+
+    ttDayList.innerHTML = '';
+    var nP = timetable.periods.length;
+    var first = -1, last = -1;
+    for (var p = 0; p < nP; p++) {
+      if (ttHasContent(cellsMap[ttKey(ttDayIdx, p)])) { if (first === -1) first = p; last = p; }
+    }
+    if (first === -1) {
+      ttDayList.appendChild(ttEl('div', 'tt-day-empty', 'No lessons this day.'));
+      return;
+    }
+    var skip = {};
+    for (var pIdx = first; pIdx < nP; pIdx++) {
+      if (skip[pIdx]) continue;
+      var entry = cellsMap[ttKey(ttDayIdx, pIdx)];
+      var row = ttEl('div', 'tt-drow');
+      var span = 1;
+      if (ttHasContent(entry)) {
+        span = ttSpanFor(cellsMap, ttDayIdx, pIdx, entry);
+        for (var k = 1; k < span; k++) { skip[pIdx + k] = true; ttCoverMap[ttKey(ttDayIdx, pIdx + k)] = ttKey(ttDayIdx, pIdx); }
+      } else if (pIdx > last) { break; }
+      var time = ttEl('div', 'tt-dtime');
+      time.appendChild(ttEl('b', null, ttPeriodNum(pIdx)));
+      time.appendChild(ttEl('span', null, ttTimeRange(pIdx, span)));
+      row.appendChild(time);
+      if (ttHasContent(entry)) {
+        var card = ttEl('button', 'tt-dcard');
+        card.type = 'button';
+        card.style.setProperty('--lc', ttColorFor(entry));
+        var name = ttPlainText(entry.subject);
+        card.appendChild(ttEl('span', 'tt-dname', name || 'Free period'));
+        var bits = [];
+        if (entry.room) bits.push(entry.room);
+        if (entry.teacher) bits.push(entry.teacher);
+        if (entry.group) bits.push(entry.group);
+        if (bits.length) card.appendChild(ttEl('span', 'tt-dmeta', bits.join(' · ')));
+        if (entry.free && !name) card.classList.add('tt-free');
+        if (entry.cancelled) { card.classList.add('tt-cancelled'); card.appendChild(ttEl('span', 'tt-l-badge', 'Cancelled')); }
+        (function(p2) { card.addEventListener('click', function() { ttOpenLesson(ttDayIdx, p2); }); })(pIdx);
+        ttCellEls[ttKey(ttDayIdx, pIdx)] = card;
+        row.appendChild(card);
+      } else {
+        var gap = ttEditMode ? ttEl('button', 'tt-dgap tt-add', '+ Add lesson') : ttEl('div', 'tt-dgap', 'Free period');
+        if (ttEditMode) { gap.type = 'button'; (function(p2) { gap.addEventListener('click', function() { ttShowLessonEdit(ttDayIdx, p2); }); })(pIdx); }
+        row.appendChild(gap);
+      }
+      ttDayList.appendChild(row);
+    }
+  }
+
+  /* ---------- Sheets (lesson details / edit / period edit) ---------- */
+  function closeSheets() {
+    Array.prototype.forEach.call(document.querySelectorAll('.sheet.open'), function(sh) { sh.classList.remove('open'); });
+    sheetBackdrop.classList.remove('open');
+  }
+  function openSheet(el) {
+    closeSheets();
+    el.classList.add('open');
+    sheetBackdrop.classList.add('open');
+  }
+  sheetBackdrop.addEventListener('click', closeSheets);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sheet-close]'), function(b) { b.addEventListener('click', closeSheets); });
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && sheetBackdrop.classList.contains('open')) closeSheets(); });
+
+  function ttSheetRow(label, value) {
+    if (!value) return null;
+    var r = ttEl('div', 'sheet-kv');
+    r.appendChild(ttEl('span', 'sheet-k', label));
+    r.appendChild(ttEl('span', 'sheet-v', value));
+    return r;
+  }
+
+  function ttOpenLesson(dIdx, pIdx) {
+    var entry = ttCellsForWeek(ttViewWeek)[ttKey(dIdx, pIdx)];
+    if (ttHasContent(entry)) ttShowLessonDetail(dIdx, pIdx);
+    else if (ttEditMode) ttShowLessonEdit(dIdx, pIdx);
+  }
+
+  function ttShowLessonDetail(dIdx, pIdx) {
+    var cellsMap = ttCellsForWeek(ttViewWeek);
+    var entry = cellsMap[ttKey(dIdx, pIdx)] || {};
+    var span = ttSpanFor(cellsMap, dIdx, pIdx, entry);
+    var dayName = DAY_FULL_NAMES[timetable.days[dIdx]] || timetable.days[dIdx];
+    ttSheetBody.innerHTML = '';
+    var head = ttEl('div', 'sheet-lesson-head');
+    head.style.setProperty('--lc', ttColorFor(entry));
+    head.appendChild(ttEl('h2', 'sheet-h', ttPlainText(entry.subject) || 'Free period'));
+    head.appendChild(ttEl('div', 'sheet-sub', dayName + ' · period ' + ttPeriodNum(pIdx) + (span > 1 ? '–' + ttPeriodNum(Math.min(pIdx + span - 1, timetable.periods.length - 1)) : '') + ' · ' + ttTimeRange(pIdx, span)));
+    ttSheetBody.appendChild(head);
+    [ttSheetRow('Room', entry.room), ttSheetRow('Teacher', entry.teacher), ttSheetRow('Group', entry.group), ttSheetRow('Status', entry.cancelled ? 'Cancelled' : '')].forEach(function(r) { if (r) ttSheetBody.appendChild(r); });
+    var actions = ttEl('div', 'sheet-actions');
+    var edit = ttEl('button', 'btn btn-secondary', 'Edit');
+    edit.type = 'button';
+    edit.addEventListener('click', function() { ttShowLessonEdit(dIdx, pIdx); });
+    var close = ttEl('button', 'btn', 'Close');
+    close.type = 'button';
+    close.addEventListener('click', closeSheets);
+    actions.appendChild(edit);
+    actions.appendChild(close);
+    ttSheetBody.appendChild(actions);
+    openSheet(ttSheet);
+  }
+
+  function ttField(label, input) {
+    var wrap = ttEl('label', 'sheet-field');
+    wrap.appendChild(ttEl('span', 'sheet-label', label));
+    wrap.appendChild(input);
+    return wrap;
+  }
+  function ttInput(type, value, cls) {
+    var i = document.createElement('input');
+    i.type = type;
+    i.value = value || '';
+    i.className = 'sheet-input' + (cls ? ' ' + cls : '');
+    return i;
+  }
+
+  function ttShowLessonEdit(dIdx, pIdx) {
+    var cellsMap = ttCellsForWeek(ttViewWeek);
+    var key = ttKey(dIdx, pIdx);
+    var entry = cellsMap[key] || {};
+    var chosenColor = entry.color || null;
+    ttSheetBody.innerHTML = '';
+    var dayName = DAY_FULL_NAMES[timetable.days[dIdx]] || timetable.days[dIdx];
+    ttSheetBody.appendChild(ttEl('h2', 'sheet-h', ttHasContent(entry) ? 'Edit lesson' : 'Add lesson'));
+    ttSheetBody.appendChild(ttEl('div', 'sheet-sub', dayName + ' · period ' + ttPeriodNum(pIdx)));
+    var subject = ttInput('text', ttPlainText(entry.subject));
+    var room = ttInput('text', entry.room);
+    var teacher = ttInput('text', entry.teacher);
+    var group = ttInput('text', entry.group);
+    var spanIn = ttInput('number', String(entry.span || 1));
+    spanIn.min = '1';
+    spanIn.max = String(timetable.periods.length - pIdx);
+    ttSheetBody.appendChild(ttField('Subject', subject));
+    ttSheetBody.appendChild(ttField('Room', room));
+    ttSheetBody.appendChild(ttField('Teacher', teacher));
+    ttSheetBody.appendChild(ttField('Group', group));
+    ttSheetBody.appendChild(ttField('Periods long', spanIn));
+    var freeRow = ttEl('label', 'sheet-check');
+    var free = document.createElement('input');
+    free.type = 'checkbox';
+    free.checked = !!entry.free;
+    freeRow.appendChild(free);
+    freeRow.appendChild(ttEl('span', null, 'Free period'));
+    ttSheetBody.appendChild(freeRow);
+
+    var sw = ttEl('div', 'sheet-swatches');
+    function paintSwatches() {
+      Array.prototype.forEach.call(sw.children, function(b) { b.classList.toggle('on', (b.getAttribute('data-c') || '') === (chosenColor || '')); });
+    }
+    TIMETABLE_COLORS.concat(['']).forEach(function(c) {
+      var b = ttEl('button', 'sheet-swatch' + (c ? '' : ' none'));
+      b.type = 'button';
+      b.setAttribute('data-c', c);
+      b.setAttribute('aria-label', c ? 'Color ' + c : 'Automatic color');
+      if (c) b.style.background = c;
+      b.addEventListener('click', function() { chosenColor = c || null; paintSwatches(); });
+      sw.appendChild(b);
+    });
+    paintSwatches();
+    ttSheetBody.appendChild(ttEl('span', 'sheet-label', 'Color'));
+    ttSheetBody.appendChild(sw);
+
+    var actions = ttEl('div', 'sheet-actions');
+    var save = ttEl('button', 'btn', 'Save');
+    save.type = 'button';
+    save.addEventListener('click', function() {
+      var name = subject.value.trim();
+      if (!name && !free.checked) { delete cellsMap[key]; }
+      else {
+        var next = {
+          subject: escapeHtmlForSearch(name),
+          room: room.value.trim(),
+          teacher: teacher.value.trim(),
+          group: group.value.trim(),
+          free: free.checked,
+          cancelled: !!entry.cancelled
+        };
+        var sp = Math.max(1, Math.min(parseInt(spanIn.value, 10) || 1, timetable.periods.length - pIdx));
+        if (sp > 1) next.span = sp;
+        if (entry.short && ttPlainText(entry.subject) === name) next.short = entry.short;
+        if (chosenColor) next.color = chosenColor;
+        cellsMap[key] = next;
+      }
+      saveWorkspace();
+      pushTimetableToNative();
+      closeSheets();
+      renderTimetable();
+    });
+    var clear = ttEl('button', 'btn btn-secondary', 'Clear');
+    clear.type = 'button';
+    clear.addEventListener('click', function() {
+      delete cellsMap[key];
+      saveWorkspace();
+      pushTimetableToNative();
+      closeSheets();
+      renderTimetable();
+    });
+    var cancel = ttEl('button', 'btn btn-secondary', 'Cancel');
+    cancel.type = 'button';
+    cancel.addEventListener('click', closeSheets);
+    actions.appendChild(save);
+    if (ttHasContent(entry)) actions.appendChild(clear);
+    actions.appendChild(cancel);
+    ttSheetBody.appendChild(actions);
+    openSheet(ttSheet);
+  }
+
+  function ttShowPeriodEdit(pIdx) {
+    var period = timetable.periods[pIdx];
+    ttSheetBody.innerHTML = '';
+    ttSheetBody.appendChild(ttEl('h2', 'sheet-h', 'Edit period'));
+    var num = ttInput('text', ttPeriodNum(pIdx));
+    var start = ttInput('time', period.start);
+    var end = ttInput('time', period.end);
+    ttSheetBody.appendChild(ttField('Number / name', num));
+    ttSheetBody.appendChild(ttField('Starts', start));
+    ttSheetBody.appendChild(ttField('Ends', end));
+    var actions = ttEl('div', 'sheet-actions');
+    var save = ttEl('button', 'btn', 'Save');
+    save.type = 'button';
+    save.addEventListener('click', function() {
+      period.num = num.value.trim();
+      period.start = start.value;
+      period.end = end.value;
+      saveWorkspace();
+      pushTimetableToNative();
+      closeSheets();
+      renderTimetable();
+    });
+    var cancel = ttEl('button', 'btn btn-secondary', 'Cancel');
+    cancel.type = 'button';
+    cancel.addEventListener('click', closeSheets);
+    actions.appendChild(save);
+    actions.appendChild(cancel);
+    ttSheetBody.appendChild(actions);
+    openSheet(ttSheet);
+  }
+
+  ttViewWeekBtn.addEventListener('click', function() { ttViewMode = 'week'; try { localStorage.setItem(VIEW_MODE_KEY, 'week'); } catch (err) {} renderTimetable(); });
+  ttViewDayBtn.addEventListener('click', function() { ttViewMode = 'day'; try { localStorage.setItem(VIEW_MODE_KEY, 'day'); } catch (err) {} renderTimetable(); });
+
+  /* Options menu */
+  var ttMenuBtn = document.getElementById('ttMenuBtn');
+  var ttMenu = document.getElementById('ttMenu');
+  var ttEditToggle = document.getElementById('ttEditToggle');
+  ttMenuBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    var open = !ttMenu.classList.contains('open');
+    ttMenu.classList.toggle('open', open);
+    ttMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  ttMenu.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
+  document.addEventListener('pointerdown', function(e) {
+    if (!e.target.closest('#ttMenuWrap')) ttMenu.classList.remove('open');
+  });
+  ttMenu.addEventListener('click', function(e) {
+    if (e.target.closest('.add-menu-item')) ttMenu.classList.remove('open');
+  });
+  ttEditToggle.addEventListener('click', function() {
+    ttEditMode = !ttEditMode;
+    ttEditToggle.textContent = ttEditMode ? 'Done editing' : 'Edit timetable';
+    ttMenu.classList.remove('open');
+    renderTimetable();
   });
 
   ttAddPeriodBtn.addEventListener('click', function() {
@@ -10865,24 +10541,17 @@
       });
   }
 
+  var ttCalendarSheet = document.getElementById('ttCalendarSheet');
   ttCalendarBtn.addEventListener('click', function(e) {
     e.stopPropagation();
-    var wasOpen = ttCalendarPanel.classList.contains('open');
-    if (!wasOpen) {
-      termStartInput.value = termSettings.startDate || '';
-      termEndInput.value = termSettings.endDate || '';
-      ttRotationToggle.checked = timetable.rotation.enabled;
-      ttAnchorRow.style.display = timetable.rotation.enabled ? 'flex' : 'none';
-      ttAnchorDateInput.value = timetable.rotation.anchorDate || '';
-      renderTermExceptions();
-    }
-    ttCalendarPanel.classList.toggle('open', !wasOpen);
+    termStartInput.value = termSettings.startDate || '';
+    termEndInput.value = termSettings.endDate || '';
+    ttRotationToggle.checked = timetable.rotation.enabled;
+    ttAnchorRow.style.display = timetable.rotation.enabled ? 'flex' : 'none';
+    ttAnchorDateInput.value = timetable.rotation.anchorDate || '';
+    renderTermExceptions();
+    openSheet(ttCalendarSheet);
   });
-
-  document.addEventListener('pointerdown', function(e) {
-    if (!e.target.closest('#ttCalendarWrap')) ttCalendarPanel.classList.remove('open');
-  });
-  ttCalendarPanel.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
 
   termStartInput.addEventListener('change', function() {
     termSettings.startDate = termStartInput.value;
@@ -10904,41 +10573,45 @@
     saveWorkspace();
   });
 
-  /* ---------- EduPage sync (unofficial, via a user-deployed relay) ----------
-     EduPage has no public API and no CORS, so this calls a small Cloudflare
-     Worker (see edupage-relay/) that the user deploys themselves; it does the
-     actual login/scrape and returns a plain {date: [{start,end,subject,room,
-     teacher}]} map. The relay URL/subdomain/username are convenience-only
-     (saved locally, not sensitive); the password is only ever sent to the
-     user's own relay for this one request, never stored. Fetches this week
-     and next week in one call so it can tell, by comparing the two, whether
-     the school actually runs an alternating Week A/B schedule. */
-  var EDUPAGE_PREFS_KEY = 'claude_workspace_edupage_prefs_v1';
+  /* ---------- EduPage connection (log in once per device) ----------
+     Logging in happens once, on the relay: it verifies the login with EduPage,
+     keeps the password encrypted on its side, and hands this device a random
+     token. After that the relay keeps the timetable fresh in the cloud and
+     every device just reads the cached result with that token -- the password
+     is never stored in the browser. */
+  var EDU_CONN_KEY = 'notesino_edupage_v2';
+  var EDU_META_KEY = 'notesino_edupage_meta_v1';
+  var EDU_RELAY_HINT_KEY = 'notesino_relay_hint_v1';
+  var LEGACY_EDU_KEY = 'claude_workspace_edupage_prefs_v1';
+
+  var ttSyncChip = document.getElementById('ttSyncChip');
+  var ttSyncNote = document.getElementById('ttSyncNote');
   var ttEdupageBtn = document.getElementById('ttEdupageBtn');
-  var ttEdupagePanel = document.getElementById('ttEdupagePanel');
+  var ttEdupageSheet = document.getElementById('ttEdupageSheet');
+  var eduConnectView = document.getElementById('eduConnectView');
+  var eduConnectedView = document.getElementById('eduConnectedView');
+  var eduConnectStatus = document.getElementById('eduConnectStatus');
+  var eduSyncStatus = document.getElementById('eduSyncStatus');
+  var eduAccount = document.getElementById('eduAccount');
+  var eduDiag = document.getElementById('eduDiag');
+  var eduWeekRow = document.getElementById('eduWeekRow');
+  var eduThisWeekA = document.getElementById('eduThisWeekA');
+  var eduThisWeekB = document.getElementById('eduThisWeekB');
   var edupageRelayInput = document.getElementById('edupageRelayInput');
   var edupageSubdomainInput = document.getElementById('edupageSubdomainInput');
   var edupageUsernameInput = document.getElementById('edupageUsernameInput');
   var edupagePasswordInput = document.getElementById('edupagePasswordInput');
+  var edupageConnectBtn = document.getElementById('edupageConnectBtn');
   var edupageSyncBtn = document.getElementById('edupageSyncBtn');
-  var edupageStatusEl = document.getElementById('edupageStatus');
+  var edupageDisconnectBtn = document.getElementById('edupageDisconnectBtn');
+  var eduBusy = false;
+  var eduLastWeeks = null;
 
-  function loadEdupagePrefs() {
-    try {
-      var raw = localStorage.getItem(EDUPAGE_PREFS_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch (err) { return {}; }
-  }
-  function saveEdupagePrefs(prefs) {
-    try { localStorage.setItem(EDUPAGE_PREFS_KEY, JSON.stringify(prefs)); } catch (err) {}
-  }
+  function isoDateLocal(d) { return d.getFullYear() + '-' + icsPad(d.getMonth() + 1) + '-' + icsPad(d.getDate()); }
 
-  /* Pulls out just the "https://host..." part of whatever's in the Relay
-     URL field, so a label accidentally pasted in front of it (seen once:
-     "Edupage - relay : https://...") can't turn every request after that
-     into an invalid URL -- fetch() throws a bare "Failed to fetch" for
-     that, with no hint it was the URL itself at fault. Also strips a
-     trailing slash so callers can always just append a path. */
+  /* Keeps only the "https://host..." part of whatever was typed/pasted, so a
+     stray label in front of the URL can't turn every request into an
+     invalid URL (fetch() reports that as a bare "Failed to fetch"). */
   function sanitizeRelayUrl(raw) {
     var s = (raw || '').trim();
     var m = s.match(/https?:\/\/.*/);
@@ -10946,359 +10619,387 @@
     return s.replace(/\/+$/, '');
   }
 
-  ttEdupageBtn.addEventListener('click', function(e) {
-    e.stopPropagation();
-    var wasOpen = ttEdupagePanel.classList.contains('open');
-    if (!wasOpen) {
-      var prefs = loadEdupagePrefs();
-      edupageRelayInput.value = sanitizeRelayUrl(prefs.relayUrl || '');
-      edupageSubdomainInput.value = prefs.subdomain || '';
-      edupageUsernameInput.value = prefs.username || '';
-      edupagePasswordInput.value = prefs.password || '';
-      edupageStatusEl.textContent = '';
-      edupageStatusEl.className = 'tt-edupage-status';
-      edupageAutoToggle.checked = !!prefs.autoRefreshEnabled;
-      edupageAutoStatusEl.textContent = '';
-      edupageAutoStatusEl.className = 'tt-edupage-status';
-    }
-    ttEdupagePanel.classList.toggle('open', !wasOpen);
-  });
+  function loadEduConn() {
+    try {
+      var c = JSON.parse(localStorage.getItem(EDU_CONN_KEY) || 'null');
+      return c && c.token && c.relayUrl ? c : null;
+    } catch (err) { return null; }
+  }
+  function saveEduConn(c) { try { localStorage.setItem(EDU_CONN_KEY, JSON.stringify(c)); } catch (err) {} }
+  function clearEduConn() { try { localStorage.removeItem(EDU_CONN_KEY); } catch (err) {} }
+  function loadEduMeta() { try { return JSON.parse(localStorage.getItem(EDU_META_KEY) || 'null') || {}; } catch (err) { return {}; } }
+  function saveEduMeta(m) { try { localStorage.setItem(EDU_META_KEY, JSON.stringify(m)); } catch (err) {} }
 
-  document.addEventListener('pointerdown', function(e) {
-    if (!e.target.closest('#ttEdupageWrap')) ttEdupagePanel.classList.remove('open');
-  });
-  ttEdupagePanel.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
+  /* The old panel kept the password in localStorage. Drop it (and keep just
+     the relay URL, so the connect form can be pre-filled). */
+  (function migrateLegacyEduPrefs() {
+    try {
+      var raw = localStorage.getItem(LEGACY_EDU_KEY);
+      if (!raw) return;
+      var old = JSON.parse(raw);
+      if (old && old.relayUrl && !localStorage.getItem(EDU_RELAY_HINT_KEY)) {
+        localStorage.setItem(EDU_RELAY_HINT_KEY, sanitizeRelayUrl(old.relayUrl));
+      }
+      localStorage.removeItem(LEGACY_EDU_KEY);
+    } catch (err) {}
+  })();
 
-  function edupageSetStatus(text, kind) {
-    edupageStatusEl.textContent = text;
-    edupageStatusEl.className = 'tt-edupage-status' + (kind ? ' ' + kind : '');
+  function eduKnownRelay() {
+    var conn = loadEduConn();
+    if (conn) return conn.relayUrl;
+    try { return localStorage.getItem(EDU_RELAY_HINT_KEY) || ''; } catch (err) { return ''; }
   }
 
-  function isoDateLocal(d) { return d.getFullYear() + '-' + icsPad(d.getMonth() + 1) + '-' + icsPad(d.getDate()); }
-
-  function sortLessonsByStart(list) {
-    return (list || []).slice().sort(function(a, b) { return (a.start || '').localeCompare(b.start || ''); });
+  var EDU_STEP_TEXT = {
+    'bad-credentials': 'EduPage rejected that username or password.',
+    'login-rejected': 'EduPage rejected that username or password.',
+    'captcha-required': 'EduPage is asking for a captcha. Log in once on the EduPage website, then try again.',
+    'two-factor-required': 'This account has two-factor login, which the relay cannot complete.',
+    'unauthorized': 'This device is signed out. Connect EduPage again.',
+    'request-fields': 'Enter your school subdomain, username and password.'
+  };
+  function eduErrorText(err) {
+    var step = err && err.step;
+    if (step && EDU_STEP_TEXT[step]) return EDU_STEP_TEXT[step];
+    var msg = (err && err.message) ? err.message : String(err);
+    return step ? (msg + ' (' + step + ')') : msg;
   }
 
-  /* Period slots are matched by the lesson's OWN START TIME, not by its
-     position in the day's (gap-compressed) lesson list and not by exact
-     (start,end) pair equality. Ordinal position broke on real schools where
-     different days skip different periods -- a day missing an early lesson
-     shifts every later one up by a row relative to other days, since
-     EduPage's own list only contains actual lessons, no placeholders for
-     free periods. Exact-pair equality broke similarly whenever a period's
-     END time varied slightly (e.g. a double period) even though its START
-     lined up fine. Matching purely by start time, with one canonical row
-     per distinct start seen anywhere this week/next, fixes both: a lesson
-     always lands in the row for its own real time, and a day's gap just
-     leaves that one row empty for that day without disturbing any other. */
-  function applyEdupageSyncResult(daysMap, thisMonday, nextMonday, rawCountsMap) {
-    daysMap = daysMap || {};
-    rawCountsMap = rawCountsMap || {};
-    var weekA = {}, weekB = {};
-    var rawCountsA = [], rawCountsB = [];
-    // When a day shows 0 kept lessons, note in brackets how many raw items
-    // EduPage actually sent for that day before any filtering -- "0(raw 0)"
-    // means EduPage itself sent nothing for that day; "0(raw 3)" would mean
-    // items came back but every one got filtered out here, pointing at a
-    // filtering bug instead of an upstream/EduPage-side gap.
-    function countLabel(dayCode, isoKey, list) {
-      var kept = list ? list.length : null;
-      if (kept) return dayCode + ':' + kept;
-      var preFilter = rawCountsMap[isoKey];
-      if (kept === 0 && preFilter !== undefined && preFilter !== kept) return dayCode + ':0(raw ' + preFilter + ')';
-      return dayCode + ':' + (kept === null ? 'none' : kept);
-    }
-    timetable.days.forEach(function(dayCode, dIdx) {
-      var jsWeekday = JS_DAY_TO_CODE.indexOf(dayCode);
-      if (jsWeekday === -1) return;
-      var offset = (jsWeekday === 0) ? 6 : jsWeekday - 1;
-      var dateA = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() + offset);
-      var dateB = new Date(nextMonday.getFullYear(), nextMonday.getMonth(), nextMonday.getDate() + offset);
-      var isoA = isoDateLocal(dateA), isoB = isoDateLocal(dateB);
-      var rawA = daysMap[isoA];
-      var rawB = daysMap[isoB];
-      rawCountsA.push(countLabel(dayCode, isoA, rawA));
-      rawCountsB.push(countLabel(dayCode, isoB, rawB));
-      weekA[dIdx] = sortLessonsByStart(rawA);
-      weekB[dIdx] = sortLessonsByStart(rawB);
+  async function eduApi(path, opts) {
+    opts = opts || {};
+    var conn = loadEduConn();
+    if (!conn) { var e0 = new Error('Not connected'); e0.step = 'unauthorized'; throw e0; }
+    var headers = { 'Authorization': 'Bearer ' + conn.token };
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    var res = await fetch(conn.relayUrl + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
     });
+    var data = await res.json().catch(function() { return null; });
+    if (res.status === 401) {
+      clearEduConn();
+      refreshSyncChip();
+      var e1 = new Error('This device is signed out.');
+      e1.step = 'unauthorized';
+      throw e1;
+    }
+    if (!res.ok || !data || data.ok === false) {
+      var e2 = new Error((data && data.error) || ('The relay answered with an error (' + res.status + ').'));
+      e2.step = data && data.step;
+      throw e2;
+    }
+    return data;
+  }
 
-    // Union of every distinct start time seen anywhere -> one canonical row each.
-    var startSet = {};
-    Object.keys(weekA).forEach(function(dIdx) {
-      weekA[dIdx].concat(weekB[dIdx] || []).forEach(function(lesson) {
-        if (lesson && lesson.start) startSet[lesson.start] = true;
+  function eduFormatTime(ts) {
+    var d = new Date(ts);
+    var hm = icsPad(d.getHours()) + ':' + icsPad(d.getMinutes());
+    return d.toDateString() === new Date().toDateString() ? hm : (d.getDate() + '.' + (d.getMonth() + 1) + '. ' + hm);
+  }
+
+  function refreshSyncChip(state) {
+    var conn = loadEduConn();
+    var meta = loadEduMeta();
+    ttSyncChip.classList.remove('off', 'busy', 'error');
+    if (!conn) {
+      ttSyncChip.classList.add('off');
+      ttSyncChip.textContent = 'Connect EduPage';
+      return;
+    }
+    if (state === 'busy') { ttSyncChip.classList.add('busy'); ttSyncChip.textContent = 'Syncing…'; return; }
+    if (state === 'error') { ttSyncChip.classList.add('error'); ttSyncChip.textContent = 'Sync failed · retry'; return; }
+    ttSyncChip.textContent = meta.updatedAt ? ('↻ Synced ' + eduFormatTime(meta.updatedAt)) : '↻ Sync';
+  }
+
+  function showSyncNote(text) {
+    ttSyncNote.textContent = text || '';
+    ttSyncNote.style.display = text ? 'block' : 'none';
+  }
+
+  /* Week A/B: the letter of any Monday follows from one stored anchor date
+     (kept across syncs, so A stays A), not from which week happens to be
+     "this week" when a sync runs. */
+  function ttLetterForMonday(monday) {
+    var anchor = parseLocalDate(timetable.rotation.anchorDate);
+    if (!anchor) return 'A';
+    var diff = Math.round((startOfWeekMonday(monday) - startOfWeekMonday(anchor)) / (7 * 86400000));
+    return (((diff % 2) + 2) % 2) === 0 ? 'A' : 'B';
+  }
+
+  function eduJoinUnique(a, b, sep) {
+    if (!b) return a;
+    if (!a) return b;
+    return a.split(sep).indexOf(b) === -1 ? a + sep + b : a;
+  }
+
+  function applyServerTimetable(data) {
+    var periods = (data.periods || []).map(function(p) { return { num: String(p.num), start: p.start || '', end: p.end || '' }; });
+    if (!periods.length || !data.weeks || !data.weeks.w1) return 'EduPage returned no timetable.';
+
+    var oldColors = {};
+    [timetable.cells, timetable.cellsB].forEach(function(m) {
+      Object.keys(m || {}).forEach(function(k) {
+        var c = m[k];
+        var n = c && c.color ? ttPlainText(c.subject).toLowerCase() : '';
+        if (n) oldColors[n] = c.color;
       });
     });
-    var startsSorted = Object.keys(startSet).sort(function(a, b) {
-      return (parseHHMM(a) || 0) - (parseHHMM(b) || 0);
-    });
-    var periodCount = Math.min(startsSorted.length, 14);
-    if (!periodCount) return 'EduPage returned no lessons for this week or next -- nothing to sync.';
 
-    var startToIndex = {};
-    startsSorted.slice(0, periodCount).forEach(function(s, i) { startToIndex[s] = i; });
+    var days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    ['Sat', 'Sun'].forEach(function(c) { if (timetable.days.indexOf(c) !== -1) days.push(c); });
+    timetable.days = days;
+    timetable.periods = periods;
+    if (!timetable.rotation.anchorDate) timetable.rotation.anchorDate = data.weeks.w1;
 
-    // Row label's end time: the most common end seen for lessons at that start.
-    var periods = startsSorted.slice(0, periodCount).map(function(s) {
-      var endCounts = {};
-      Object.keys(weekA).forEach(function(dIdx) {
-        weekA[dIdx].concat(weekB[dIdx] || []).forEach(function(lesson) {
-          if (lesson && lesson.start === s && lesson.end) endCounts[lesson.end] = (endCounts[lesson.end] || 0) + 1;
+    var w1 = parseLocalDate(data.weeks.w1);
+    var w2 = new Date(w1.getFullYear(), w1.getMonth(), w1.getDate() + 7);
+    var maps = { A: {}, B: {} };
+    var firstLetter = ttLetterForMonday(w1);
+    var lessonCount = 0;
+    [w1, w2].forEach(function(monday) {
+      var map = maps[ttLetterForMonday(monday)];
+      for (var off = 0; off < 7; off++) {
+        var dIdx = days.indexOf(DAY_ORDER[off]);
+        if (dIdx === -1) continue;
+        var iso = isoDateLocal(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + off));
+        (data.days[iso] || []).forEach(function(l) {
+          var key = ttKey(dIdx, l.periodIdx);
+          var cur = map[key];
+          if (!cur) {
+            cur = { subject: escapeHtmlForSearch(l.subject || ''), short: l.short || '', room: l.room || '', teacher: l.teacher || '', group: l.group || '', free: false, cancelled: !!l.cancelled };
+            if (l.span > 1) cur.span = l.span;
+            map[key] = cur;
+            if (monday === w1) lessonCount++;
+          } else {
+            cur.subject = eduJoinUnique(cur.subject, escapeHtmlForSearch(l.subject || ''), ' / ');
+            cur.short = eduJoinUnique(cur.short, l.short || '', '/');
+            cur.room = eduJoinUnique(cur.room, l.room || '', ', ');
+            cur.teacher = eduJoinUnique(cur.teacher, l.teacher || '', ', ');
+            cur.group = eduJoinUnique(cur.group, l.group || '', ', ');
+            cur.cancelled = cur.cancelled && !!l.cancelled;
+            if (l.span > (cur.span || 1)) cur.span = l.span;
+          }
         });
-      });
-      var bestEnd = '', bestCount = 0;
-      Object.keys(endCounts).sort().forEach(function(e) {
-        if (endCounts[e] > bestCount) { bestCount = endCounts[e]; bestEnd = e; }
-      });
-      return { start: s, end: bestEnd };
-    });
-
-    function mergeAtSameStart(list) {
-      // Two lessons can legitimately share a start (split groups) -- combine
-      // rather than silently dropping one.
-      var byStart = {};
-      var order = [];
-      list.forEach(function(lesson) {
-        if (!lesson || startToIndex[lesson.start] === undefined) return;
-        var k = lesson.start;
-        if (!byStart[k]) { byStart[k] = { subject: [], room: [], teacher: [], cancelled: true }; order.push(k); }
-        var g = byStart[k];
-        if (lesson.subject && g.subject.indexOf(lesson.subject) === -1) g.subject.push(lesson.subject);
-        if (lesson.room && g.room.indexOf(lesson.room) === -1) g.room.push(lesson.room);
-        if (lesson.teacher && g.teacher.indexOf(lesson.teacher) === -1) g.teacher.push(lesson.teacher);
-        g.cancelled = g.cancelled && !!lesson.cancelled; // only "cancelled" if every group's section is
-      });
-      return order.map(function(k) {
-        var g = byStart[k];
-        return { pIdx: startToIndex[k], subject: g.subject.join(' / '), room: g.room.join(' / '), teacher: g.teacher.join(' / '), cancelled: g.cancelled };
-      });
-    }
-
-    var newCellsA = {}, newCellsB = {};
-    var anyDifference = false, lessonCount = 0;
-    var subjectAtKeyA = {}, subjectAtKeyB = {};
-
-    Object.keys(weekA).forEach(function(dIdxStr) {
-      var dIdx = Number(dIdxStr);
-      mergeAtSameStart(weekA[dIdx]).forEach(function(g) {
-        var key = ttKey(dIdx, g.pIdx);
-        newCellsA[key] = { subject: escapeHtmlForSearch(g.subject), room: g.room, teacher: g.teacher, free: false, cancelled: g.cancelled };
-        subjectAtKeyA[key] = g.subject;
-        lessonCount++;
-      });
-      mergeAtSameStart((weekB[dIdx] || [])).forEach(function(g) {
-        var key = ttKey(dIdx, g.pIdx);
-        newCellsB[key] = { subject: escapeHtmlForSearch(g.subject), room: g.room, teacher: g.teacher, free: false, cancelled: g.cancelled };
-        subjectAtKeyB[key] = g.subject;
-      });
-    });
-
-    Object.keys(weekA).forEach(function(dIdxStr) {
-      var dIdx = Number(dIdxStr);
-      for (var i = 0; i < periodCount; i++) {
-        var key = ttKey(dIdx, i);
-        if ((subjectAtKeyA[key] || '') !== (subjectAtKeyB[key] || '')) anyDifference = true;
       }
     });
 
-    timetable.periods = periods;
-    timetable.cells = newCellsA;
+    var anyDifference = false;
+    var seen = {};
+    Object.keys(maps.A).concat(Object.keys(maps.B)).forEach(function(k) {
+      if (seen[k]) return;
+      seen[k] = true;
+      var a = maps.A[k], b = maps.B[k];
+      if (ttPlainText(a && a.subject) !== ttPlainText(b && b.subject)) anyDifference = true;
+    });
+
+    [maps.A, maps.B].forEach(function(m) {
+      Object.keys(m).forEach(function(k) {
+        var n = ttPlainText(m[k].subject).toLowerCase();
+        if (oldColors[n]) m[k].color = oldColors[n];
+      });
+    });
+
     if (anyDifference) {
-      timetable.cellsB = newCellsB;
+      timetable.cells = maps.A;
+      timetable.cellsB = maps.B;
       timetable.rotation.enabled = true;
-      timetable.rotation.anchorDate = isoDateLocal(thisMonday);
     } else {
+      timetable.cells = maps[firstLetter];
       timetable.cellsB = {};
       timetable.rotation.enabled = false;
-      timetable.rotation.anchorDate = '';
     }
 
+    eduLastWeeks = { w1: data.weeks.w1, firstLetter: firstLetter };
     ttViewWeek = currentRealWeekLetter();
     refreshWeekToggleUI();
     renderTimetable();
     saveWorkspace();
     pushTimetableToNative();
-
-    return 'Synced ' + lessonCount + ' lesson' + (lessonCount === 1 ? '' : 's') +
-      (anyDifference ? ' across an alternating Week A/B schedule.' : '.') +
-      ' [raw this week: ' + rawCountsA.join(' ') + ' | raw next week: ' + rawCountsB.join(' ') + ']';
+    return 'Synced ' + lessonCount + ' lessons this week' + (anyDifference ? ', alternating Week A/B' : '') + '.';
   }
 
-  /* One relay request per week rather than a single combined 2-week span --
-     EduPage's day-plan endpoint has been observed to not actually return
-     week-2 data when asked for a 14-day range in one go (its scraped
-     per-request tokens appear to be scoped to a single week). */
-  function fetchEdupageWeek(relayUrl, subdomain, username, password, weekStart) {
-    var weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
-    return fetch(relayUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        subdomain: subdomain,
-        username: username,
-        password: password,
-        dateFrom: isoDateLocal(weekStart),
-        dateTo: isoDateLocal(weekEnd)
-      })
-    }).then(function(res) {
-      return res.json().catch(function() { return null; }).then(function(data) { return { ok: res.ok, data: data }; });
-    });
+  function eduDiagText(data) {
+    var lines = [];
+    var d = data.diag || {};
+    lines.push('Periods: ' + (data.periods ? data.periods.length : 0) + ' (' + (d.periodSource || '?') + ')');
+    if (data.weeks) lines.push('Weeks: ' + data.weeks.w1 + ' and the following week');
+    var counts = d.rawCounts || {};
+    var keys = Object.keys(counts).sort();
+    if (keys.length) lines.push('Raw items per day: ' + keys.map(function(k) { return k.slice(5) + '=' + counts[k]; }).join(' '));
+    var failed = Object.keys(data.failedDays || {});
+    if (failed.length) lines.push('Could not fetch: ' + failed.map(function(k) { return k + ' (' + data.failedDays[k].step + ')'; }).join(', '));
+    if (d.dbiKeys) lines.push('EduPage data keys: ' + d.dbiKeys.join(', '));
+    return lines.join('\n');
   }
 
-  edupageSyncBtn.addEventListener('click', function() {
-    var relayUrl = sanitizeRelayUrl(edupageRelayInput.value);
-    edupageRelayInput.value = relayUrl;
-    var subdomain = edupageSubdomainInput.value.trim();
-    var username = edupageUsernameInput.value.trim();
-    var password = edupagePasswordInput.value;
-
-    if (!relayUrl || !subdomain || !username || !password) {
-      edupageSetStatus('Fill in the relay URL, subdomain, username and password.', 'error');
+  function refreshEduSheet() {
+    var conn = loadEduConn();
+    eduConnectView.style.display = conn ? 'none' : 'block';
+    eduConnectedView.style.display = conn ? 'block' : 'none';
+    if (!conn) {
+      edupageRelayInput.value = eduKnownRelay();
+      document.getElementById('eduRelayRow').style.display = edupageRelayInput.value ? 'none' : 'block';
+      edupageSubdomainInput.value = loadEduMeta().subdomain || '';
+      edupageUsernameInput.value = loadEduMeta().username || '';
+      edupagePasswordInput.value = '';
+      eduConnectStatus.textContent = '';
+      eduConnectStatus.className = 'sheet-status';
       return;
     }
+    var meta = loadEduMeta();
+    eduAccount.textContent = conn.username + ' · ' + conn.subdomain + '.edupage.org' + (meta.updatedAt ? ' · synced ' + eduFormatTime(meta.updatedAt) : '');
+    eduDiag.textContent = meta.diagText || 'No sync yet.';
+    var showWeeks = timetable.rotation.enabled && eduLastWeeks;
+    eduWeekRow.style.display = showWeeks ? 'flex' : 'none';
+    if (showWeeks) {
+      var dd = parseLocalDate(eduLastWeeks.w1);
+      eduWeekRow.querySelector('.sheet-label-inline').textContent = 'Week of ' + dd.getDate() + '.' + (dd.getMonth() + 1) + '. is';
+      eduThisWeekA.classList.toggle('active', eduLastWeeks.firstLetter === 'A');
+      eduThisWeekB.classList.toggle('active', eduLastWeeks.firstLetter === 'B');
+    }
+  }
 
-    // Remembered locally on this device only, per the user's explicit choice
-    // to trade the earlier "never stored" default for not re-typing this
-    // every time -- never sent anywhere except this same relay request.
-    saveEdupagePrefs({ relayUrl: relayUrl, subdomain: subdomain, username: username, password: password });
-
-    var thisMonday = startOfWeekMonday(new Date());
-    var nextMonday = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() + 7);
-
-    edupageSyncBtn.disabled = true;
-    edupageSetStatus('Syncing with EduPage…', '');
-
-    Promise.all([
-      fetchEdupageWeek(relayUrl, subdomain, username, password, thisMonday),
-      fetchEdupageWeek(relayUrl, subdomain, username, password, nextMonday)
-    ])
-      .then(function(results) {
-        var failed = results.filter(function(r) { return !r.ok || !r.data || r.data.ok === false; });
-        if (failed.length) {
-          var data = failed[0].data;
-          var step = data && data.step ? (' (' + data.step + ')') : '';
-          var errMsg = (data && data.error) || 'The relay did not respond as expected.';
-          edupageSetStatus('Sync failed' + step + ': ' + errMsg, 'error');
+  async function eduSync(mode) {
+    if (eduBusy || !loadEduConn()) return;
+    eduBusy = true;
+    refreshSyncChip('busy');
+    eduSyncStatus.textContent = '';
+    eduSyncStatus.className = 'sheet-status';
+    try {
+      var data = mode === 'refresh' ? await eduApi('/timetable/refresh', { method: 'POST', body: {} }) : await eduApi('/timetable');
+      if (data.pending) {
+        showSyncNote('Your timetable is being fetched for the first time…');
+      } else {
+        var summary = applyServerTimetable(data);
+        var conn = loadEduConn();
+        saveEduMeta({ updatedAt: data.updatedAt || Date.now(), diagText: eduDiagText(data), summary: summary, subdomain: conn.subdomain, username: conn.username });
+        var failed = Object.keys(data.failedDays || {});
+        showSyncNote(failed.length ? ('Could not fetch ' + failed.length + ' day(s) from EduPage — tap to retry.') : '');
+        eduSyncStatus.textContent = summary;
+        eduSyncStatus.className = 'sheet-status ok';
+        if (mode !== 'refresh' && data.updatedAt && Date.now() - data.updatedAt > 30 * 60 * 1000) {
+          eduBusy = false;
+          setTimeout(function() { eduSync('refresh'); }, 0);
           return;
         }
-        var mergedDays = {};
-        var mergedRawCounts = {};
-        var failedDates = [];
-        results.forEach(function(r) {
-          var days = r.data.days || {};
-          Object.keys(days).forEach(function(k) { mergedDays[k] = days[k]; });
-          var rawCounts = r.data.rawCounts || {};
-          Object.keys(rawCounts).forEach(function(k) { mergedRawCounts[k] = rawCounts[k]; });
-          var failedDays = r.data.failedDays || {};
-          Object.keys(failedDays).forEach(function(k) { failedDates.push(k + ' (' + failedDays[k].step + ')'); });
-        });
-        var summary = applyEdupageSyncResult(mergedDays, thisMonday, nextMonday, mergedRawCounts);
-        if (failedDates.length) summary += ' Could not fetch: ' + failedDates.join(', ') + ' -- try syncing again.';
-        edupageSetStatus(summary, 'ok');
-      })
-      .catch(function(err) {
-        edupageSetStatus('Could not reach the relay: ' + (err && err.message ? err.message : err), 'error');
-      })
-      .then(function() { edupageSyncBtn.disabled = false; });
-  });
-
-  /* Auto-refresh: opt-in trade-off the user explicitly chose -- stores an
-     encrypted copy of the EduPage login on the relay (see
-     edupage-relay/README.md's "3. EduPage auto-refresh") so its Cron
-     Trigger can re-check the timetable on its own and push a notification
-     on change, without the app needing to be open. Shares the same sync
-     code as Notifications, since that's the group the relay pushes to. */
-  var edupageAutoToggle = document.getElementById('edupageAutoToggle');
-  var edupageAutoStatusEl = document.getElementById('edupageAutoStatus');
-
-  function edupageAutoSetStatus(text, kind) {
-    edupageAutoStatusEl.textContent = text;
-    edupageAutoStatusEl.className = 'tt-edupage-status' + (kind ? ' ' + kind : '');
+      }
+      refreshSyncChip();
+    } catch (err) {
+      showSyncNote('EduPage sync failed: ' + eduErrorText(err));
+      eduSyncStatus.textContent = eduErrorText(err);
+      eduSyncStatus.className = 'sheet-status error';
+      refreshSyncChip(loadEduConn() ? 'error' : undefined);
+    } finally {
+      eduBusy = false;
+      refreshEduSheet();
+    }
   }
 
-  function ensureSyncCode() {
-    var code = (notifySyncCodeInput.value || loadNotifyPrefs().syncCode || '').trim().toUpperCase();
-    if (code) return code;
-    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    code = '';
-    for (var i = 0; i < 8; i++) code += chars[Math.floor(Math.random() * chars.length)];
-    notifySyncCodeInput.value = code;
-    saveNotifyPrefs({ syncCode: code });
-    return code;
-  }
+  function eduDelay(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
 
-  edupageAutoToggle.addEventListener('change', function() {
+  edupageConnectBtn.closest('form').addEventListener('submit', async function(e) {
+    e.preventDefault();
     var relayUrl = sanitizeRelayUrl(edupageRelayInput.value);
-    edupageRelayInput.value = relayUrl;
-    var subdomain = edupageSubdomainInput.value.trim();
+    var subdomain = edupageSubdomainInput.value.trim().toLowerCase();
     var username = edupageUsernameInput.value.trim();
     var password = edupagePasswordInput.value;
-    var syncCode = ensureSyncCode();
-
-    if (!edupageAutoToggle.checked) {
-      edupageAutoToggle.disabled = true;
-      fetch(relayUrl + '/edupage/auto', {
+    if (!relayUrl) { document.getElementById('eduRelayRow').style.display = 'block'; }
+    if (!relayUrl || !subdomain || !username || !password) {
+      eduConnectStatus.textContent = !relayUrl ? 'Enter the relay URL.' : 'Enter your school subdomain, username and password.';
+      eduConnectStatus.className = 'sheet-status error';
+      return;
+    }
+    edupageConnectBtn.disabled = true;
+    eduConnectStatus.className = 'sheet-status';
+    eduConnectStatus.textContent = 'Logging in to EduPage…';
+    try {
+      var res = await fetch(relayUrl + '/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ syncCode: syncCode, enabled: false })
-      })
-        .then(function() {
-          saveEdupagePrefs(Object.assign({}, loadEdupagePrefs(), { autoRefreshEnabled: false }));
-          edupageAutoSetStatus('Auto-refresh turned off; stored login deleted from the relay.', 'ok');
-        })
-        .catch(function(err) { edupageAutoSetStatus('Could not reach the relay: ' + (err && err.message ? err.message : err), 'error'); })
-        .then(function() { edupageAutoToggle.disabled = false; });
-      return;
+        body: JSON.stringify({ subdomain: subdomain, username: username, password: password, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || '') })
+      });
+      var data = await res.json().catch(function() { return null; });
+      if (!res.ok || !data || data.ok === false) {
+        var ex = new Error((data && data.error) || ('The relay answered with an error (' + res.status + ').'));
+        ex.step = data && data.step;
+        throw ex;
+      }
+      edupagePasswordInput.value = '';
+      saveEduConn({ relayUrl: relayUrl, token: data.token, subdomain: subdomain, username: username, connectedAt: Date.now() });
+      try { localStorage.setItem(EDU_RELAY_HINT_KEY, relayUrl); } catch (err) {}
+      saveEduMeta({ subdomain: subdomain, username: username });
+      refreshSyncChip('busy');
+      eduConnectStatus.textContent = 'Connected. Fetching your timetable…';
+      var ready = null;
+      for (var i = 0; i < 20 && !ready; i++) {
+        await eduDelay(i === 0 ? 1200 : 2500);
+        var t = await eduApi('/timetable');
+        if (!t.pending) ready = t;
+      }
+      refreshEduSheet();
+      if (!ready) {
+        eduSyncStatus.textContent = 'Still fetching — it will appear here shortly.';
+        refreshSyncChip();
+        return;
+      }
+      eduBusy = false;
+      await eduSync('cache');
+      closeSheets();
+    } catch (err) {
+      eduConnectStatus.textContent = eduErrorText(err);
+      eduConnectStatus.className = 'sheet-status error';
+      refreshSyncChip();
+    } finally {
+      edupageConnectBtn.disabled = false;
     }
-
-    if (!relayUrl || !subdomain || !username || !password) {
-      edupageAutoToggle.checked = false;
-      edupageAutoSetStatus('Fill in the relay URL, subdomain, username and password above first.', 'error');
-      return;
-    }
-    saveNotifyPrefs({ relayUrl: relayUrl });
-    saveEdupagePrefs(Object.assign({}, loadEdupagePrefs(), { relayUrl: relayUrl, subdomain: subdomain, username: username, password: password }));
-    edupageAutoToggle.disabled = true;
-    edupageAutoSetStatus('Saving…', '');
-    fetch(relayUrl + '/edupage/auto', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ syncCode: syncCode, subdomain: subdomain, username: username, password: password })
-    })
-      .then(function(res) { return res.json().catch(function() { return null; }).then(function(data) { return { ok: res.ok, data: data }; }); })
-      .then(function(result) {
-        if (!result.ok || !result.data || result.data.ok === false) {
-          edupageAutoToggle.checked = false;
-          edupageAutoSetStatus('Could not enable auto-refresh: ' + ((result.data && result.data.error) || 'unexpected response'), 'error');
-          return;
-        }
-        saveEdupagePrefs(Object.assign({}, loadEdupagePrefs(), { autoRefreshEnabled: true }));
-        edupageAutoSetStatus('Auto-refresh is on — it will re-check EduPage every ~10 minutes, even with the app closed.', 'ok');
-      })
-      .catch(function(err) {
-        edupageAutoToggle.checked = false;
-        edupageAutoSetStatus('Could not reach the relay: ' + (err && err.message ? err.message : err), 'error');
-      })
-      .then(function() { edupageAutoToggle.disabled = false; });
   });
 
-  /* On open/every ~10 min, pick up whatever the relay's cron last cached --
-     this is what makes the timetable feel "live" without a manual Sync tap. */
-  function fetchCachedEdupageData() {
-    var prefs = loadEdupagePrefs();
-    var relayUrl = (prefs.relayUrl || '').replace(/\/+$/, '');
-    var syncCode = (loadNotifyPrefs().syncCode || '').trim().toUpperCase();
-    if (!prefs.autoRefreshEnabled || !relayUrl || !syncCode) return;
-    var thisMonday = startOfWeekMonday(new Date());
-    var nextMonday = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() + 7);
-    fetch(relayUrl + '/edupage/cached?syncCode=' + encodeURIComponent(syncCode))
-      .then(function(res) { return res.json(); })
-      .then(function(data) {
-        if (data && data.ok && data.days) applyEdupageSyncResult(data.days, thisMonday, nextMonday);
-      })
-      .catch(function() {});
+  edupageSyncBtn.addEventListener('click', function() { eduSync('refresh'); });
+  document.getElementById('eduCopyWidgetBtn').addEventListener('click', function() {
+    var conn = loadEduConn();
+    if (!conn) return;
+    var code = btoa(JSON.stringify({ r: conn.relayUrl, t: conn.token }));
+    function done(ok) {
+      eduSyncStatus.textContent = ok ? 'Widget code copied.' : 'Could not copy automatically -- select the code below and copy it.';
+      eduSyncStatus.className = 'sheet-status' + (ok ? ' ok' : ' error');
+      if (!ok) eduDiag.textContent = code;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(function() { done(true); }, function() { done(false); });
+    else done(false);
+  });
+  edupageDisconnectBtn.addEventListener('click', async function() {
+    try { await eduApi('/auth/logout', { method: 'POST', body: {} }); } catch (err) {}
+    clearEduConn();
+    saveEduMeta({});
+    showSyncNote('');
+    refreshSyncChip();
+    refreshEduSheet();
+  });
+  function eduSetThisWeek(letter) {
+    if (!eduLastWeeks) return;
+    var w1 = parseLocalDate(eduLastWeeks.w1);
+    timetable.rotation.anchorDate = isoDateLocal(letter === 'A' ? w1 : new Date(w1.getFullYear(), w1.getMonth(), w1.getDate() - 7));
+    eduSync('cache');
+  }
+  eduThisWeekA.addEventListener('click', function() { eduSetThisWeek('A'); });
+  eduThisWeekB.addEventListener('click', function() { eduSetThisWeek('B'); });
+
+  ttSyncChip.addEventListener('click', function() {
+    if (!loadEduConn()) { refreshEduSheet(); openSheet(ttEdupageSheet); return; }
+    eduSync('refresh');
+  });
+  ttSyncNote.addEventListener('click', function() { eduSync('refresh'); });
+  ttEdupageBtn.addEventListener('click', function() { refreshEduSheet(); openSheet(ttEdupageSheet); });
+
+  function eduInit() {
+    refreshSyncChip();
+    if (loadEduConn()) eduSync('cache');
+    setInterval(function() { if (loadEduConn() && !document.hidden) eduSync('cache'); }, 10 * 60 * 1000);
+    document.addEventListener('visibilitychange', function() {
+      var meta = loadEduMeta();
+      if (!document.hidden && loadEduConn() && (!meta.updatedAt || Date.now() - meta.updatedAt > 5 * 60 * 1000)) eduSync('cache');
+    });
   }
 
   var ICS_DAY_CODE = { Mon: 'MO', Tue: 'TU', Wed: 'WE', Thu: 'TH', Fri: 'FR', Sat: 'SA', Sun: 'SU' };
@@ -12714,7 +12415,10 @@
     if (!wasOpen) {
       var prefs = loadNotifyPrefs();
       notifyEnabledToggle.checked = !!prefs.enabled;
-      notifyRelayInput.value = prefs.relayUrl || loadEdupagePrefs().relayUrl || '';
+      notifyRelayInput.value = prefs.relayUrl || eduKnownRelay();
+      var connected = !!loadEduConn();
+      document.getElementById('notifyLegacyFields').style.display = connected ? 'none' : 'block';
+      document.getElementById('notifyConnectedHint').style.display = connected ? 'block' : 'none';
       notifySyncCodeInput.value = prefs.syncCode || '';
       setNotifyStatus('', '');
     }
@@ -12730,36 +12434,55 @@
     saveNotifyPrefs({ syncCode: code });
   });
 
-  async function syncNotificationItemsNow() {
+  /* Push goes through the connected EduPage account (device token) when
+     there is one; the old relay-URL + sync-code pair is only a fallback for
+     devices that aren't connected. */
+  function notifyTarget() {
+    var conn = loadEduConn();
+    if (conn) return { relayUrl: conn.relayUrl, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + conn.token }, extra: {} };
     var prefs = loadNotifyPrefs();
-    if (!prefs.enabled || !prefs.relayUrl || !prefs.syncCode) return;
+    if (!prefs.relayUrl || !prefs.syncCode) return null;
+    return { relayUrl: prefs.relayUrl, headers: { 'Content-Type': 'application/json' }, extra: { syncCode: prefs.syncCode } };
+  }
+
+  async function syncNotificationItemsNow() {
+    if (!loadNotifyPrefs().enabled) return;
+    var target = notifyTarget();
+    if (!target) return;
     try {
-      await fetch(prefs.relayUrl + '/push/sync', {
+      await fetch(target.relayUrl + '/push/sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ syncCode: prefs.syncCode, items: computeNotificationItems() })
+        headers: target.headers,
+        body: JSON.stringify(Object.assign({ items: computeNotificationItems() }, target.extra))
       });
     } catch (err) {}
   }
 
   async function applyNotifySettings(showStatus) {
-    var relayUrl = notifyRelayInput.value.trim().replace(/\/+$/, '');
-    var syncCode = notifySyncCodeInput.value.trim().toUpperCase();
     var enabled = notifyEnabledToggle.checked;
-    saveNotifyPrefs({ enabled: enabled, relayUrl: relayUrl, syncCode: syncCode });
+    if (!loadEduConn()) {
+      saveNotifyPrefs({
+        enabled: enabled,
+        relayUrl: sanitizeRelayUrl(notifyRelayInput.value),
+        syncCode: notifySyncCodeInput.value.trim().toUpperCase()
+      });
+    } else {
+      saveNotifyPrefs({ enabled: enabled });
+    }
     if (!enabled) return;
-    if (!relayUrl || !syncCode) {
-      if (showStatus) setNotifyStatus('Enter a relay URL and a sync code first.', 'error');
+    var target = notifyTarget();
+    if (!target) {
+      if (showStatus) setNotifyStatus('Connect EduPage first (Timetable tab), or enter a relay URL and a sync code.', 'error');
       notifyEnabledToggle.checked = false;
       saveNotifyPrefs({ enabled: false });
       return;
     }
     try {
       var subscription = await subscribeToPush();
-      await fetch(relayUrl + '/push/subscribe', {
+      await fetch(target.relayUrl + '/push/subscribe', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ syncCode: syncCode, subscription: subscription })
+        headers: target.headers,
+        body: JSON.stringify(Object.assign({ subscription: subscription }, target.extra))
       });
       await syncNotificationItemsNow();
       if (showStatus) setNotifyStatus('Notifications are on for this device.', 'ok');
@@ -12771,17 +12494,19 @@
   }
 
   notifyEnabledToggle.addEventListener('change', function() { applyNotifySettings(true); });
-  notifyRelayInput.addEventListener('change', function() { saveNotifyPrefs({ relayUrl: notifyRelayInput.value.trim().replace(/\/+$/, '') }); });
+  notifyRelayInput.addEventListener('change', function() { saveNotifyPrefs({ relayUrl: sanitizeRelayUrl(notifyRelayInput.value) }); });
   notifySyncCodeInput.addEventListener('change', function() { saveNotifyPrefs({ syncCode: notifySyncCodeInput.value.trim().toUpperCase() }); });
 
   notifyTestBtn.addEventListener('click', async function() {
-    var relayUrl = notifyRelayInput.value.trim().replace(/\/+$/, '');
-    var syncCode = notifySyncCodeInput.value.trim().toUpperCase();
-    if (!relayUrl || !syncCode) { setNotifyStatus('Enter a relay URL and a sync code first.', 'error'); return; }
+    if (!loadEduConn()) {
+      saveNotifyPrefs({ relayUrl: sanitizeRelayUrl(notifyRelayInput.value), syncCode: notifySyncCodeInput.value.trim().toUpperCase() });
+    }
+    var target = notifyTarget();
+    if (!target) { setNotifyStatus('Connect EduPage first, or enter a relay URL and a sync code.', 'error'); return; }
     setNotifyStatus('Sending test notification…', '');
     try {
-      var res = await fetch(relayUrl + '/push/test', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ syncCode: syncCode })
+      var res = await fetch(target.relayUrl + '/push/test', {
+        method: 'POST', headers: target.headers, body: JSON.stringify(target.extra)
       });
       var data = await res.json().catch(function() { return null; });
       if (!res.ok || !data || data.ok === false) throw new Error((data && data.error) || 'Test failed.');
@@ -12792,7 +12517,6 @@
   });
 
   setInterval(syncNotificationItemsNow, 2 * 60 * 1000);
-  setInterval(fetchCachedEdupageData, 10 * 60 * 1000);
 
   var restored;
   withStateRestoreGuard(function() {
@@ -12810,7 +12534,19 @@
     notifySyncCodeInput.value = loadNotifyPrefs().syncCode || '';
     applyNotifySettings(false);
   }
-  fetchCachedEdupageData();
+  eduInit();
+  try {
+    var lastTab = localStorage.getItem(LAST_TAB_KEY);
+    if (lastTab && lastTab !== 'board') openSectionWindow(lastTab);
+  } catch (err) {}
+  document.getElementById('moreFitBtn').addEventListener('click', function() {
+    moreMenu.classList.remove('open');
+    zoomToFitCanvas();
+  });
+  document.getElementById('moreShareBtn').addEventListener('click', function() {
+    moreMenu.classList.remove('open');
+    document.getElementById('shareBtn').click();
+  });
   /* Baseline checkpoint so the very first local edit has something to
      undo back to. For a fresh install this gets set again (to the same
      thing) a moment later when the starter note's saveWorkspace() call

@@ -160,14 +160,23 @@ class TimetableStore {
                 String color = (cell != null && cell.has("color") && !cell.isNull("color"))
                         ? cell.optString("color", null) : null;
 
+                // A lesson can span several periods (stored once, at its first
+                // period): show its real end time and skip the periods it covers.
+                int span = cell != null ? Math.max(1, cell.optInt("span", 1)) : 1;
+                int lastIdx = Math.min(periods.length() - 1, p + span - 1);
+                JSONObject lastPeriod = periods.optJSONObject(lastIdx);
+                String end = lastPeriod != null ? lastPeriod.optString("end", "") : period.optString("end", "");
+                if (cell != null && cell.optBoolean("cancelled", false)) subject = subject + " (cancelled)";
+
                 out.add(new Period(
                         period.optString("start", ""),
-                        period.optString("end", ""),
+                        end,
                         subject,
                         room,
                         teacher,
                         color,
                         free));
+                p = lastIdx;
             }
         } catch (JSONException e) {
             // Corrupt/old data: show nothing rather than crash the widget.

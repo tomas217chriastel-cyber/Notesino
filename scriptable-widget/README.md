@@ -1,49 +1,31 @@
-# Notesino Lock Screen widget (Scriptable)
+# Notesino Lock Screen widget (iPhone, Scriptable)
 
-A small script that shows today's current/next lesson on an iPhone's
-Lock Screen (iOS 16+) or Home Screen, using the same EduPage relay the
-Notesino app itself talks to. No Xcode, no App Store submission, no
-developer account -- just the free Scriptable app.
+Shows today's current/next lesson on an iPhone Lock Screen (iOS 16+) or Home
+Screen. It reads the timetable your Notesino relay keeps up to date in the
+cloud, using a device token -- **no EduPage password is stored in the widget**.
 
-## Setup
+iOS only allows Lock Screen widgets from a real app, so this uses the free
+**Scriptable** app as the host (the Notesino web app itself can't create one).
 
-1. Install **[Scriptable](https://apps.apple.com/app/scriptable/id1405459188)**
-   from the App Store (free).
-2. Open Scriptable, tap **+** (new script), delete the placeholder
-   content, and paste in the whole contents of `Notesino Timetable.js`.
-3. Tap the script's name at the top and rename it to `Notesino Timetable`.
-4. Tap the **▶ (play)** button to run it manually once. It will ask
-   for four things and save them in this device's Keychain (not
-   iCloud, not the script file itself, so they aren't synced or
-   readable by anyone else):
-   - **Relay URL** -- the `https://....workers.dev` URL from deploying
-     `edupage-relay/` (see its own README).
-   - **School subdomain** -- the part before `.edupage.org`.
-   - **Username** / **Password** -- the same EduPage login the app uses.
-5. It should show a preview of the widget. If it shows an error
-   instead, the message names which step failed, same as the app's
-   own EduPage Sync panel.
-6. Add it to your Lock Screen: long-press the Lock Screen → **Customize**
-   → tap a widget slot under the clock → **Add Widget** → **Scriptable**
-   → pick the rectangular size → in the widget's own settings, set
-   **Script** to `Notesino Timetable` and **When Interacting** to
-   **Run Script**.
+## Setup (once)
 
-You can also add it as an ordinary Home Screen widget the same way,
-or run it again manually any time to reconfigure (it'll ask whether
-you want to replace your saved login).
+1. Install **Scriptable** from the App Store.
+2. In Scriptable tap **+**, paste the contents of `Notesino Timetable.js`, and
+   name the script `Notesino Timetable`.
+3. In Notesino: **Timetable -> menu -> EduPage account... -> Copy widget code**
+   (you must be connected to EduPage there).
+4. In Scriptable press **play** on the script and paste the code when asked.
+5. Lock Screen -> **Customize** -> tap a widget slot -> **Scriptable** -> pick
+   the rectangular widget -> choose the script `Notesino Timetable`.
 
 ## Notes
 
-- iOS decides exactly when to refresh Lock Screen widgets; this
-  script only hints that 15 minutes is a reasonable refresh interval.
-  It won't update second-by-second.
-- Lock Screen widgets render in a single system tint color -- the
-  "NOW"/"NEXT" label and room text will not show their own colors
-  there, only on a Home Screen widget.
-- This has not been tested against the real Scriptable runtime from
-  this session (no access to it here) -- it mirrors the exact
-  request/response shape already verified working in the relay and
-  the main app's own sync panel. If it errors, the message it shows
-  is the same kind of step name the app's sync panel gives (e.g.
-  `bad-credentials`), so it can be debugged the same way.
+- iOS decides when to refresh Lock Screen widgets (about every 15 minutes at
+  best); it never updates second by second.
+- Lock Screen widgets use one system tint, so the colors only show on a Home
+  Screen widget.
+- To switch accounts or re-pair, run the script in Scriptable and choose
+  "Paste new code". Disconnecting the device in Notesino makes the widget show
+  an error until you do.
+- Android has no true lock-screen widgets; the Notesino Android app provides a
+  home-screen widget instead (see `android/README.md`).

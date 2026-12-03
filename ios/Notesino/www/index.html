@@ -11061,6 +11061,8 @@
   var EDU_CONN_KEY = 'notesino_edupage_v2';
   var EDU_META_KEY = 'notesino_edupage_meta_v1';
   var EDU_RELAY_HINT_KEY = 'notesino_relay_hint_v1';
+  /* The relay this app is deployed with, so nobody has to type an address. */
+  var EDU_DEFAULT_RELAY = 'https://notesino-edupage-relay.tomas217-notes.workers.dev';
   var LEGACY_EDU_KEY = 'claude_workspace_edupage_prefs_v1';
 
   var ttSyncChip = document.getElementById('ttSyncChip');
@@ -11126,7 +11128,7 @@
   function eduKnownRelay() {
     var conn = loadEduConn();
     if (conn) return conn.relayUrl;
-    try { return localStorage.getItem(EDU_RELAY_HINT_KEY) || ''; } catch (err) { return ''; }
+    try { return localStorage.getItem(EDU_RELAY_HINT_KEY) || EDU_DEFAULT_RELAY; } catch (err) { return EDU_DEFAULT_RELAY; }
   }
 
   var EDU_STEP_TEXT = {

@@ -9,9 +9,11 @@ name: Deploy EduPage Relay
 # Workers" template, then add it as a repository secret named
 # CLOUDFLARE_API_TOKEN (Settings -> Secrets and variables -> Actions -> New
 # repository secret). The KV namespace id in wrangler.toml and any Worker
-# secrets (VAPID_PRIVATE_KEY_JWK, CRED_ENCRYPTION_KEY) you already set with
-# `wrangler secret put` stay configured on Cloudflare's side; this workflow
-# only redeploys the code, it doesn't touch those.
+# secrets (VAPID_PRIVATE_KEY_JWK) you already set with `wrangler secret put`
+# stay configured on Cloudflare's side. The one secret this workflow does
+# manage is CRED_KEY_V2, the key that encrypts stored EduPage logins: it is
+# generated here, once, straight into Cloudflare (never printed or stored
+# anywhere else), so nobody has to paste a key by hand any more.
 
 on:
   push:
@@ -38,4 +40,8 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           workingDirectory: edupage-relay
+          preCommands: |
+            if ! npx wrangler secret list 2>/dev/null | grep -q '"CRED_KEY_V2"'; then
+              openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | npx wrangler secret put CRED_KEY_V2
+            fi
           command: deploy

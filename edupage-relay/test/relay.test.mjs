@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import worker from '../worker.js';
+
+const BASE = 'https://testschool.edupage.org';
+const dbi = {
+  subjects: { s1: { name: 'Matematika', short: 'MAT' }, s2: { name: 'Odborný výcvik', short: 'OVY' } },
+  classrooms: { c1: { short: 'D1 204' } },
+  teachers: { t1: { firstname: 'Miroslav', lastname: 'Slotta' } },
+  periods: {
+    '1': { id: '1', short: '1', starttime: '08:00', endtime: '08:45' },
+    '2': { id: '2', short: '2', starttime: '08:55', endtime: '09:40' },
+    '3': { id: '3', short: '3', starttime: '09:45', endtime: '10:30' }
+  }
+};
+const lessonFor = date => {
+  const dow = new Date(date + 'T00:00:00Z').getUTCDay();
+  if (dow === 2) return []; // a free Tuesday
+  return [
+    { subjectid: 's1', classroomids: ['c1'], teacherids: ['t1'], starttime: '08:00', endtime: '08:45', uniperiod: '1', durationperiods: 1, groupnames: ['1. Sk'] },
+    { subjectid: 's2', classroomids: [], teacherids: [], starttime: '08:55', endtime: '10:30', uniperiod: '2', durationperiods: 2 },
+    { type: '', starttime: '10:45', endtime: '11:30' } // blank filler -> dropped
+  ];
+};
+
+let loginCalls = 0, gcalls = 0, failLogin = false;
+globalThis.fetch = async (url, opts = {}) => {
+  url = String(url);
+  const text = (t, status = 200) => new Response(t, { status });
+  if (url.endsWith('/login/?cmd=MainLogin')) return text('');
+  if (url.includes('akcia=getToken')) return text('eqz:' + btoa(JSON.stringify({ token: 'tok' })));
+  if (url.includes('akcia=login')) {
+    loginCalls++;
+    if (failLogin) return text('eqz:' + btoa(JSON.stringify({ err: { error_id: 'bad' } })));
+    return text('eqz:' + btoa(JSON.stringify({ redirectUrl: '/user/' })));
+  }
+  if (url === BASE + '/user/') return text('userhome(' + JSON.stringify({ userid: 'Student1', dbi }) + ');\nx);\ny');
+  if (url.includes('/dashboard/eb.php')) return text('x?gpid=5&z gsh=abc" end');
+  if (url.endsWith('/gcall')) {
+    gcalls++;
+    const body = new URLSearchParams(opts.body);
+    const date = body.get('date');
+    return text('junk Student1",' + JSON.stringify({ dates: { [date]: { plan: lessonFor(date) } } }));
+  }
+  throw new Error('unexpected fetch ' + url);
+};
+
+const kv = new Map();
+const env = {
+  CRED_KEY_V2: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url'),
+  PUSH_KV: {
+    get: async k => kv.has(k) ? kv.get(k) : null,
+    put: async (k, v) => { kv.set(k, v); },
+    delete: async k => { kv.delete(k); },
+    list: async ({ prefix }) => ({ keys: [...kv.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true })
+  }
+};
+const pending = [];
+const ctx = { waitUntil: p => pending.push(p) };
+const call = async (path, { method = 'GET', body, token } = {}) => {
+  const headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await worker.fetch(new Request('https://relay.test' + path, { method, headers, body: body ? JSON.stringify(body) : undefined }), env, ctx);
+  return { status: res.status, data: await res.json() };
+};
+
+// unauthenticated
+assert.equal((await call('/timetable')).status, 401);
+
+// bad credentials are rejected without creating an account
+failLogin = true;
+let r = await call('/auth/login', { method: 'POST', body: { subdomain: 'testschool', username: 'kid', password: 'x' } });
+assert.equal(r.data.ok, false);
+assert.equal([...kv.keys()].filter(k => k.startsWith('acct:')).length, 0);
+failLogin = false;
+
+// login once -> token; initial sync runs in the background
+r = await call('/auth/login', { method: 'POST', body: { subdomain: 'testschool', username: 'kid', password: 'secret-pw', tz: 'Europe/Bratislava' } });
+assert.equal(r.data.ok, true);
+const token = r.data.token;
+await Promise.all(pending);
+const stored = [...kv.entries()].find(([k]) => k.startsWith('acct:'))[1];
+assert.ok(!stored.includes('secret-pw'), 'password must not be stored in clear');
+assert.ok(!stored.includes(token.split('.')[1]), 'device secret must not be stored in clear');
+
+r = await call('/timetable', { token });
+assert.equal(r.data.ok, true);
+assert.equal(r.data.pending, undefined);
+assert.equal(r.data.periods.length, 3);
+assert.equal(r.data.diag.periodSource, 'edupage');
+const w1 = r.data.weeks.w1;
+const monday = r.data.days[w1];
+assert.equal(monday.length, 2, 'blank filler dropped');
+assert.equal(monday[0].short, 'MAT');
+assert.equal(monday[0].group, '1. Sk');
+assert.equal(monday[1].span, 2);
+const tuesday = new Date(Date.parse(w1 + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+assert.deepEqual(r.data.days[tuesday], [], 'free Tuesday is a synced empty day');
+assert.equal(Object.keys(r.data.days).length, 10, 'two weeks of weekdays');
+assert.equal(r.data.snapshot, undefined);
+
+// a second device logs in again -> same account, two devices
+const loginsBefore = loginCalls;
+r = await call('/auth/login', { method: 'POST', body: { subdomain: 'testschool', username: 'kid', password: 'secret-pw' } });
+assert.equal(r.data.accountId, token.split('.')[0]);
+await Promise.all(pending);
+const token2 = r.data.token;
+assert.equal((await call('/auth/me', { token: token2 })).data.devices, 2);
+assert.equal((await call('/auth/me', { token })).data.ok, true);
+
+// forged token
+assert.equal((await call('/timetable', { token: token.split('.')[0] + '.' + 'A'.repeat(43) })).status, 401);
+
+// refresh cooldown returns the cache without another login
+const before = loginCalls;
+r = await call('/timetable/refresh', { method: 'POST', token });
+assert.equal(r.data.cached, true);
+assert.equal(loginCalls, before);
+
+// cron path refreshes the account (cache is old enough once we age it)
+const ck = [...kv.keys()].find(k => k.startsWith('cache:'));
+const aged = JSON.parse(kv.get(ck)); aged.updatedAt = 1; kv.set(ck, JSON.stringify(aged));
+const b2 = loginCalls;
+await worker.scheduled({}, env, ctx);
+await Promise.all(pending);
+assert.equal(loginCalls, b2 + 1);
+assert.ok(JSON.parse(kv.get(ck)).updatedAt > 1000);
+
+// refresh (after aging) works and is not cached
+const aged2 = JSON.parse(kv.get(ck)); aged2.updatedAt = 1; kv.set(ck, JSON.stringify(aged2));
+r = await call('/timetable/refresh', { method: 'POST', token });
+assert.equal(r.data.ok, true);
+assert.equal(r.data.cached, undefined);
+
+// logout removes this device only; last device removes the account
+await call('/auth/logout', { method: 'POST', token });
+assert.equal((await call('/timetable', { token })).status, 401);
+assert.equal((await call('/timetable', { token: token2 })).data.ok, true);
+await call('/auth/logout', { method: 'POST', token: token2 });
+assert.equal([...kv.keys()].filter(k => k.startsWith('acct:') || k.startsWith('cache:')).length, 0);
+
+// v1 root endpoint still answers with the old shape
+r = await call('/', { method: 'POST', body: { subdomain: 'testschool', username: 'kid', password: 'x', dateFrom: '2026-11-23', dateTo: '2026-11-23' } });
+assert.equal(r.data.ok, true);
+assert.equal(r.data.days['2026-11-23'].length, 2);
+
+console.log('relay tests passed (gcalls:', gcalls + ')');

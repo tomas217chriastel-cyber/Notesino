@@ -54,6 +54,8 @@
  * secret; see README.md for exact commands.
  */
 
+import { buildTimetableModel } from './timetable-model.mjs';
+
 const ALLOWED_ORIGIN = '*'; // tighten to your Notesino origin if you want to lock this down
 
 /* Public half of your VAPID key pair -- safe to be public (it's also
@@ -65,8 +67,8 @@ const VAPID_PUBLIC_KEY = 'REPLACE_WITH_YOUR_VAPID_PUBLIC_KEY';
 
 function withCors(res) {
   res.headers.set('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
-  res.headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.headers.set('Access-Control-Allow-Headers', 'Content-Type');
+  res.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   return res;
 }
 
@@ -282,7 +284,7 @@ async function loginToEdupage({ subdomain, username, password }) {
   return { jar, base, userId, dbi };
 }
 
-async function fetchTimetableRange({ jar, base, userId, dbi, dateFrom, dateTo }) {
+async function fetchTimetableRange({ jar, base, userId, dbi, dateFrom, dateTo, keepRaw }) {
   let res = await jarFetch(jar, base + '/dashboard/eb.php?mode=ttday');
   const ebHtml = await res.text();
   let gpidRaw, gsh;
@@ -324,6 +326,10 @@ async function fetchTimetableRange({ jar, base, userId, dbi, dateFrom, dateTo })
   function subjectName(id) {
     const s = dbi.subjects && dbi.subjects[String(id)];
     return s ? (s.name || s.short || '') : '';
+  }
+  function subjectShort(id) {
+    const s = dbi.subjects && dbi.subjects[String(id)];
+    return s ? (s.short || s.name || '') : '';
   }
   function classroomName(id) {
     const c = dbi.classrooms && dbi.classrooms[String(id)];
@@ -368,16 +374,23 @@ async function fetchTimetableRange({ jar, base, userId, dbi, dateFrom, dateTo })
       // actual cancellation of a named lesson) isn't a real lesson -- skip
       // it so it reads as an ordinary empty period, not a phantom cancelled one.
       if (!subject && !room && !teacher && !cancelled) continue;
-      lessons.push({
+      const shortSubject = subjIds.map(subjectShort).filter(Boolean).join(', ');
+      const group = Array.isArray(item.groupnames) ? item.groupnames.filter(Boolean).join(', ') : '';
+      const lesson = {
         start: fixTime(item.starttime || ''),
         end: fixTime(item.endtime || ''),
         subject,
+        short: shortSubject,
         room,
         teacher,
+        group,
+        periodId: item.uniperiod !== undefined && item.uniperiod !== null ? String(item.uniperiod) : (item.period !== undefined && item.period !== null ? String(item.period) : ''),
+        duration: Number(item.durationperiods) || 0,
         free: false,
-        cancelled,
-        raw: item
-      });
+        cancelled
+      };
+      if (keepRaw) lesson.raw = item;
+      lessons.push(lesson);
     }
     lessons.sort((a, b) => (a.start || '').localeCompare(b.start || ''));
     days[dateKey] = lessons;
@@ -403,50 +416,48 @@ function enumerateDates(dateFromStr, dateToStr) {
   return out;
 }
 
-/* A day coming back with zero lessons has been seen even for a day the
-   user confirms has real classes -- with each day now its own isolated
-   request, that doesn't match the "EduPage truncates wide ranges" cause
-   this function was built for, and looks instead like an occasional bad
-   gpid/gsh handshake for that one request (14 rapid logins-worth of
-   token churn against the same session), which can also throw outright
-   (e.g. a malformed gcall response) rather than just come back empty.
-   Both attempts are caught here -- a day that keeps failing is reported
-   as a per-day error, not thrown, so it can't abort every other day's
-   already-fetched data (see fetchTimetableRangeByDay). */
-async function fetchDayWithRetry(session, dateKey) {
-  try {
-    var result = await fetchTimetableRange({ ...session, dateFrom: dateKey, dateTo: dateKey });
-    if (result.days[dateKey] && result.days[dateKey].length) return result;
-  } catch (e) {
-    result = null;
-  }
-  try {
-    var retry = await fetchTimetableRange({ ...session, dateFrom: dateKey, dateTo: dateKey });
-    return retry;
-  } catch (e) {
-    if (result) return result; // first attempt at least resolved (even if empty) -- use that over a hard error
-    return { days: {}, error: { step: (e && e.step) || 'unknown', message: (e && e.message) || String(e) } };
-  }
+/* Days are fetched a few at a time (each one is its own gpid/gsh + gcall pair,
+   see above for why a multi-day range can't be trusted), skipping Sat/Sun
+   unless asked, then every day that came back empty or failed is retried once
+   on its own, sequentially. That retry both covers a transient bad handshake
+   and keeps a free weekday from looking like a failure. A day that still
+   fails is reported in `failedDays` instead of aborting the others. */
+function isWeekendDate(dateKey) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return dow === 0 || dow === 6;
 }
 
-/* One bad day (a transient parse/token failure on that single request)
-   used to throw and abort the entire multi-day sync, discarding every
-   other day that had already succeeded -- confirmed in practice: a
-   failure on one day wiped out a sync that otherwise had real data for
-   the rest of the week. Each day is now isolated: a day that still fails
-   after its retry is simply left out of `days` (and named in
-   `failedDays`) instead of failing the whole request. */
-async function fetchTimetableRangeByDay(session, dateFrom, dateTo) {
+async function fetchTimetableRangeByDay(session, dateFrom, dateTo, opts = {}) {
+  const all = enumerateDates(dateFrom, dateTo);
+  const dates = opts.weekend ? all : all.filter(d => !isWeekendDate(d));
   const days = {};
   const failedDays = {};
   const rawCounts = {};
-  for (const dateKey of enumerateDates(dateFrom, dateTo)) {
-    const result = await fetchDayWithRetry(session, dateKey);
-    if (result.error) failedDays[dateKey] = result.error;
-    else {
-      Object.assign(days, result.days);
-      Object.assign(rawCounts, result.rawCounts);
+  const keepRaw = !!opts.keepRaw;
+
+  async function fetchOne(dateKey) {
+    const r = await fetchTimetableRange({ ...session, dateFrom: dateKey, dateTo: dateKey, keepRaw });
+    days[dateKey] = r.days[dateKey] || [];
+    rawCounts[dateKey] = r.rawCounts[dateKey] || 0;
+    delete failedDays[dateKey];
+  }
+
+  const queue = dates.slice();
+  async function pool() {
+    while (queue.length) {
+      const dateKey = queue.shift();
+      try { await fetchOne(dateKey); }
+      catch (e) { failedDays[dateKey] = { step: (e && e.step) || 'unknown', message: (e && e.message) || String(e) }; }
     }
+  }
+  const width = Math.max(1, Math.min(opts.concurrency || 3, dates.length));
+  await Promise.all(Array.from({ length: width }, pool));
+
+  for (const dateKey of dates) {
+    if (days[dateKey] && days[dateKey].length) continue;
+    try { await fetchOne(dateKey); }
+    catch (e) { failedDays[dateKey] = { step: (e && e.step) || 'unknown', message: (e && e.message) || String(e) }; }
   }
   return { ok: true, days, failedDays, rawCounts };
 }
@@ -526,7 +537,8 @@ async function handlePushSubscribe(request, env) {
   if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
   let body;
   try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
-  const { syncCode, subscription } = body || {};
+  const { subscription } = body || {};
+  const syncCode = await resolveSyncCode(request, env, body);
   if (!syncCode || !subscription || !subscription.endpoint || !subscription.keys) {
     return withCors(json({ ok: false, error: 'Missing syncCode or subscription' }, 400));
   }
@@ -541,7 +553,8 @@ async function handlePushSync(request, env) {
   if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
   let body;
   try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
-  const { syncCode, items } = body || {};
+  const { items } = body || {};
+  const syncCode = await resolveSyncCode(request, env, body);
   if (!syncCode || !Array.isArray(items)) {
     return withCors(json({ ok: false, error: 'Missing syncCode or items' }, 400));
   }
@@ -565,7 +578,7 @@ async function handlePushTest(request, env) {
   }
   let body;
   try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
-  const { syncCode } = body || {};
+  const syncCode = await resolveSyncCode(request, env, body);
   if (!syncCode) return withCors(json({ ok: false, error: 'Missing syncCode' }, 400));
   const group = await loadGroup(env, syncCode);
   if (!group.subscriptions.length) {
@@ -622,8 +635,13 @@ async function hkdfExpandOneBlock(prk, info, length) {
    re-entering their login every time. Password is AES-GCM encrypted with a
    key only this Worker holds (CRED_ENCRYPTION_KEY secret); nobody else
    (including Notesino's authors) can read it. */
+function credKeySecret(env) { return env.CRED_KEY_V2 || env.CRED_ENCRYPTION_KEY || ''; }
+
 async function importCredKey(env) {
-  const raw = b64urlDecode(env.CRED_ENCRYPTION_KEY);
+  const secret = credKeySecret(env);
+  if (!secret) throw new Error('This Worker has no credential encryption key yet -- redeploy it (the deploy workflow creates one automatically).');
+  const raw = b64urlDecode(secret);
+  if (raw.length !== 32) throw new Error('The credential key secret has the wrong length (' + (raw.length * 8) + ' bits, need 256).');
   return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
 }
 
@@ -657,7 +675,7 @@ async function handleEdupageAutoSave(request, env) {
     return withCors(json({ ok: true, enabled: false }, 200));
   }
 
-  if (!env.CRED_ENCRYPTION_KEY) {
+  if (!credKeySecret(env)) {
     return withCors(json({ ok: false, error: 'This Worker has no CRED_ENCRYPTION_KEY set up yet -- see README.md.' }, 500));
   }
   if (!subdomain || !username || !password) {
@@ -712,7 +730,7 @@ function snapshotForCompare(days) {
    it doesn't wipe out that group's last-known-good cache, and doesn't stop
    the sweep from reaching the remaining groups. */
 async function refreshAutoGroups(env) {
-  if (!env.CRED_ENCRYPTION_KEY) return;
+  if (!credKeySecret(env)) return;
   const now = new Date();
   const thisMonday = mondayOfWeekUTC(now);
   const week1From = isoDateUTC(thisMonday), week1To = isoDateUTC(addDaysUTC(thisMonday, 6));
@@ -852,8 +870,253 @@ async function sweepAndSendPushes(env) {
   } while (cursor);
 }
 
+/* ---------- v2: accounts, device tokens, cached timetable ----------
+   One EduPage login per device: /auth/login verifies the login for real, keeps
+   the password AES-GCM encrypted, and hands back a random device token (only
+   its SHA-256 is stored). The cron and /timetable/refresh sync the timetable
+   server-side into a cache every device reads with a single GET. */
+const DEFAULT_TZ = 'Europe/Bratislava';
+const REFRESH_COOLDOWN_MS = 30 * 1000;
+const MAX_DEVICES = 10;
+
+async function sha256Hex(str) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function acctKey(id) { return 'acct:' + id; }
+function cacheKey(id) { return 'cache:' + id; }
+
+async function loadAcct(env, id) {
+  const raw = await env.PUSH_KV.get(acctKey(id));
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+async function saveAcct(env, id, acct) { await env.PUSH_KV.put(acctKey(id), JSON.stringify(acct)); }
+async function loadCache(env, id) {
+  const raw = await env.PUSH_KV.get(cacheKey(id));
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+
+/* Returns { id, acct, hash } for a valid "Authorization: Bearer <id>.<secret>"
+   header, otherwise null. */
+async function authenticate(request, env) {
+  const h = request.headers.get('Authorization') || '';
+  const m = /^Bearer\s+([0-9a-f]{24})\.([A-Za-z0-9_-]{20,})$/.exec(h);
+  if (!m) return null;
+  const acct = await loadAcct(env, m[1]);
+  if (!acct || !Array.isArray(acct.devices)) return null;
+  const hash = await sha256Hex(m[2]);
+  return acct.devices.some(d => d.h === hash) ? { id: m[1], acct, hash } : null;
+}
+
+/* Push endpoints accept either a v2 device token (the account id is the
+   group) or, for older clients, an explicit syncCode. */
+async function resolveSyncCode(request, env, body) {
+  const auth = await authenticate(request, env);
+  if (auth) return auth.id;
+  return body && body.syncCode ? body.syncCode : null;
+}
+
+function validTimeZone(tz) {
+  try { new Intl.DateTimeFormat('en-CA', { timeZone: tz }); return true; } catch (e) { return false; }
+}
+
+/* This week and next week in the account's own time zone. On Sat/Sun the
+   coming Monday counts as "this week" -- the week that's about to start is
+   the one that matters. */
+function weekWindow(tz, now = new Date()) {
+  const parts = {};
+  for (const p of new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now)) parts[p.type] = p.value;
+  const base = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day));
+  const dow = new Date(base).getUTCDay();
+  let toMonday = dow === 0 ? -6 : 1 - dow;
+  if (dow === 0 || dow === 6) toMonday += 7;
+  const fmt = ms => {
+    const d = new Date(ms);
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  };
+  const day = 86400000;
+  const m1 = base + toMonday * day;
+  const m2 = m1 + 7 * day;
+  return { w1From: fmt(m1), w1To: fmt(m1 + 6 * day), w2From: fmt(m2), w2To: fmt(m2 + 6 * day) };
+}
+
+function snapshotModel(model) {
+  const out = {};
+  for (const date of Object.keys(model.days).sort()) {
+    out[date] = model.days[date].map(l => [l.periodIdx, l.span, l.subject, l.room, l.teacher, l.group, l.cancelled ? 1 : 0].join('|'));
+  }
+  return JSON.stringify([model.periods.map(p => p.num + p.start + p.end), out]);
+}
+
+/* Fetches this week + next week with an already-logged-in session and stores
+   the shaped result. If nothing at all could be fetched, the previous cache is
+   kept and only its status fields change, so one bad run never wipes data. */
+async function syncWithSession(env, id, acct, session) {
+  const win = weekWindow(acct.tz || DEFAULT_TZ);
+  const w1 = await fetchTimetableRangeByDay(session, win.w1From, win.w1To);
+  const w2 = await fetchTimetableRangeByDay(session, win.w2From, win.w2To);
+  const days = Object.assign({}, w1.days, w2.days);
+  const failedDays = Object.assign({}, w1.failedDays, w2.failedDays);
+  const previous = await loadCache(env, id);
+
+  if (!Object.keys(days).length) {
+    const kept = previous || {};
+    kept.ok = !!previous;
+    kept.lastError = { at: Date.now(), failedDays };
+    await env.PUSH_KV.put(cacheKey(id), JSON.stringify(kept));
+    throw new StepError('sync-empty', 'EduPage returned no data for any day (' + Object.keys(failedDays).length + ' failed).');
+  }
+
+  const model = buildTimetableModel(session.dbi, days);
+  const snapshot = snapshotModel(model);
+  const cache = {
+    ok: true,
+    periods: model.periods,
+    days: model.days,
+    weeks: { w1: win.w1From, w2: win.w2From },
+    failedDays,
+    updatedAt: Date.now(),
+    changedAt: previous && previous.snapshot === snapshot ? previous.changedAt : Date.now(),
+    snapshot,
+    diag: {
+      periodSource: model.inferred ? 'inferred' : 'edupage',
+      periodCount: model.periods.length,
+      dbiKeys: Object.keys(session.dbi || {}).slice(0, 40),
+      rawCounts: Object.assign({}, w1.rawCounts, w2.rawCounts)
+    }
+  };
+  await env.PUSH_KV.put(cacheKey(id), JSON.stringify(cache));
+  return { cache, changed: !!previous && previous.snapshot !== snapshot };
+}
+
+async function refreshAccount(env, id, acct) {
+  const password = await decryptCredential(env, acct.encPassword);
+  const session = await loginToEdupage({ subdomain: acct.subdomain, username: acct.username, password });
+  return syncWithSession(env, id, acct, session);
+}
+
+function publicCache(cache) {
+  if (!cache) return { ok: true, pending: true };
+  const { snapshot, ...rest } = cache;
+  return rest;
+}
+
+async function handleAuthLogin(request, env, ctx) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  let body;
+  try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, step: 'request-body', error: 'Invalid JSON body' }, 400)); }
+  const subdomain = String((body && body.subdomain) || '').trim().toLowerCase();
+  const username = String((body && body.username) || '').trim();
+  const password = String((body && body.password) || '');
+  if (!/^[a-z0-9-]{1,60}$/.test(subdomain) || !username || !password) {
+    return withCors(json({ ok: false, step: 'request-fields', error: 'Enter your school subdomain, username and password.' }, 400));
+  }
+  const tz = body && validTimeZone(body.tz) ? body.tz : DEFAULT_TZ;
+  const label = String((body && body.label) || '').slice(0, 40);
+
+  const session = await loginToEdupage({ subdomain, username, password });
+  const id = (await sha256Hex(subdomain + ':' + username.toLowerCase())).slice(0, 24);
+  const secret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+
+  const prev = (await loadAcct(env, id)) || { devices: [] };
+  const devices = (prev.devices || []).concat([{ h: await sha256Hex(secret), label, createdAt: Date.now() }]).slice(-MAX_DEVICES);
+  const acct = {
+    subdomain, username, tz,
+    encPassword: await encryptCredential(env, password),
+    devices,
+    updatedAt: Date.now()
+  };
+  await saveAcct(env, id, acct);
+  if (ctx && ctx.waitUntil) ctx.waitUntil(syncWithSession(env, id, acct, session).catch(() => {}));
+  return withCors(json({ ok: true, token: id + '.' + secret, accountId: id, subdomain, username }, 200));
+}
+
+async function handleAuthMe(request, env) {
+  const auth = await authenticate(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
+  return withCors(json({ ok: true, subdomain: auth.acct.subdomain, username: auth.acct.username, devices: auth.acct.devices.length }, 200));
+}
+
+async function handleAuthLogout(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticate(request, env);
+  if (!auth) return withCors(json({ ok: true }, 200));
+  auth.acct.devices = auth.acct.devices.filter(d => d.h !== auth.hash);
+  if (auth.acct.devices.length) {
+    await saveAcct(env, auth.id, auth.acct);
+  } else {
+    await env.PUSH_KV.delete(acctKey(auth.id));
+    await env.PUSH_KV.delete(cacheKey(auth.id));
+  }
+  return withCors(json({ ok: true }, 200));
+}
+
+async function handleTimetableGet(request, env) {
+  const auth = await authenticate(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
+  return withCors(json(publicCache(await loadCache(env, auth.id)), 200));
+}
+
+async function handleTimetableRefresh(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticate(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
+  const existing = await loadCache(env, auth.id);
+  if (existing && existing.updatedAt && Date.now() - existing.updatedAt < REFRESH_COOLDOWN_MS) {
+    return withCors(json(Object.assign(publicCache(existing), { cached: true }), 200));
+  }
+  try {
+    const { cache } = await refreshAccount(env, auth.id, auth.acct);
+    return withCors(json(publicCache(cache), 200));
+  } catch (err) {
+    const step = err && err.step ? err.step : 'unknown';
+    if (step === 'bad-credentials' || step === 'login-rejected') {
+      auth.acct.needsRelogin = true;
+      await saveAcct(env, auth.id, auth.acct);
+    }
+    return withCors(json({ ok: false, step, error: (err && err.message) || String(err) }, 502));
+  }
+}
+
+/* Cron: one account per tick (oldest cache first) -- each sync is ~25
+   sub-requests and a Worker invocation is limited to 50. */
+async function refreshAccounts(env) {
+  if (!credKeySecret(env)) return;
+  let oldest = null;
+  let cursor;
+  do {
+    const listed = await env.PUSH_KV.list({ prefix: 'acct:', cursor });
+    for (const key of listed.keys) {
+      const id = key.name.slice('acct:'.length);
+      const acct = await loadAcct(env, id);
+      if (!acct || acct.needsRelogin) continue;
+      const cache = await loadCache(env, id);
+      const at = cache && cache.updatedAt ? cache.updatedAt : 0;
+      if (!oldest || at < oldest.at) oldest = { id, acct, at };
+    }
+    cursor = listed.list_complete ? undefined : listed.cursor;
+  } while (cursor);
+  if (!oldest) return;
+  try {
+    const { changed } = await refreshAccount(env, oldest.id, oldest.acct);
+    if (changed) {
+      const group = await loadGroup(env, oldest.id);
+      if (group.subscriptions.length) {
+        await sendToAll(env, group.subscriptions, { title: 'Notesino', body: "Your timetable changed — open the app to see what's new." });
+      }
+    }
+  } catch (err) {
+    if (err && (err.step === 'bad-credentials' || err.step === 'login-rejected')) {
+      oldest.acct.needsRelogin = true;
+      await saveAcct(env, oldest.id, oldest.acct);
+    }
+  }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') return withCors(new Response(null, { status: 204 }));
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
 
@@ -864,6 +1127,11 @@ export default {
     // did not respond as expected." Catching it here means the client
     // always gets back real JSON with the actual error message instead.
     try {
+      if (path === '/auth/login') return await handleAuthLogin(request, env, ctx);
+      if (path === '/auth/me') return await handleAuthMe(request, env);
+      if (path === '/auth/logout') return await handleAuthLogout(request, env);
+      if (path === '/timetable') return await handleTimetableGet(request, env);
+      if (path === '/timetable/refresh') return await handleTimetableRefresh(request, env);
       if (path === '/push/subscribe') return await handlePushSubscribe(request, env);
       if (path === '/push/sync') return await handlePushSync(request, env);
       if (path === '/push/test') return await handlePushTest(request, env);
@@ -872,12 +1140,13 @@ export default {
 
       return await handleEdupageSync(request);
     } catch (err) {
+      const step = err && err.step ? err.step : 'worker-exception';
       const message = (err && err.message) || String(err);
-      return withCors(json({ ok: false, step: 'worker-exception', error: message }, 500));
+      return withCors(json({ ok: false, step, error: message }, err && err.step ? 502 : 500));
     }
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(sweepAndSendPushes(env));
-    ctx.waitUntil(refreshAutoGroups(env));
+    ctx.waitUntil(refreshAccounts(env));
   }
 };

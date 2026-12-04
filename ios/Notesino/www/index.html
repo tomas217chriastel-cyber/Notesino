@@ -3854,7 +3854,6 @@
         <button class="add-menu-item" id="exportWorkspaceBtn">Export Workspace&hellip;</button>
         <button class="add-menu-item" id="importWorkspaceBtn">Import Workspace&hellip;</button>
         <div class="add-menu-divider"></div>
-        <button class="add-menu-item phone-only" id="moreShareBtn">Share board&hellip;</button>
         <button class="add-menu-item phone-only" id="moreAccountBtn">Account&hellip;</button>
         <button class="add-menu-item phone-only" id="moreSettingsBtn">Settings&hellip;</button>
         <div class="add-menu-divider" id="snapshotsDivider" style="display:none;"></div>
@@ -13434,10 +13433,6 @@
   document.getElementById('moreFitBtn').addEventListener('click', function() {
     moreMenu.classList.remove('open');
     zoomToFitCanvas();
-  });
-  document.getElementById('moreShareBtn').addEventListener('click', function() {
-    moreMenu.classList.remove('open');
-    document.getElementById('shareBtn').click();
   });
   /* Baseline checkpoint so the very first local edit has something to
      undo back to. For a fresh install this gets set again (to the same

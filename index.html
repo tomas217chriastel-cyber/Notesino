@@ -4746,6 +4746,13 @@
   }
   .tt-dcard { position: relative; overflow: hidden; }
 
+
+  /* Day view: the lesson in progress becomes the hero card. */
+  .tt-dcard.tt-now { padding: 18px 16px 16px; outline: 7px solid rgba(124, 58, 237, 0.13); outline-offset: 0; border-radius: 18px; }
+  .tt-dcard.tt-now .tt-dname { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+  .tt-dcard.tt-now .tt-dmeta { font-size: 14px; opacity: 0.85; }
+  .tt-prog-track { margin-top: 12px; height: 6px; border-radius: 3px; background: rgba(36, 24, 66, 0.14); overflow: hidden; }
+  .tt-prog-track > span { display: block; height: 100%; width: var(--p, 0%); border-radius: 3px; background: var(--accent-solid); transition: width 1s linear; }
   @keyframes mo-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
   @keyframes mo-sheet-pop { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } to { opacity: 1; transform: translate(-50%, -50%); } }
   @keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -10407,7 +10414,8 @@
     Object.keys(ttCellEls).forEach(function(k) {
       ttCellEls[k].classList.remove('tt-now', 'tt-next');
     });
-    Array.prototype.forEach.call(document.querySelectorAll('.tt-prog'), function(p) { p.remove(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tt-prog, .tt-prog-track'), function(p) { p.remove(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tt-dcard[data-base-meta]'), function(c) { var m = c.querySelector('.tt-dmeta'); if (m && !c.classList.contains('tt-now')) { if (c.dataset.baseMeta) m.textContent = c.dataset.baseMeta; else m.remove(); delete c.dataset.baseMeta; } });
     /* The grid can be showing a preview of the other week -- only paint the
        live now/next highlight when that preview matches the real week. */
     if (ttViewWeek !== currentRealWeekLetter()) return;
@@ -10431,10 +10439,24 @@
         var s = toMin(a && a.start), e = toMin(b && b.end), n = new Date();
         var nowMin = n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60;
         if (s !== null && e !== null && e > s) {
-          var bar = document.createElement('span');
-          bar.className = 'tt-prog';
-          bar.style.setProperty('--p', Math.max(4, Math.min(100, (nowMin - s) / (e - s) * 100)).toFixed(1) + '%');
-          el.appendChild(bar);
+          var pct = Math.max(4, Math.min(100, (nowMin - s) / (e - s) * 100)).toFixed(1) + '%';
+          if (el.classList.contains('tt-dcard')) {
+            /* Day view: the lesson in progress grows into a full card -- bigger title,
+               "ends in N min" and a progress track inside it. */
+            var left = Math.max(0, Math.ceil(e - nowMin));
+            var meta = el.querySelector('.tt-dmeta');
+            if (!meta) { meta = document.createElement('span'); meta.className = 'tt-dmeta'; el.insertBefore(meta, el.querySelector('.tt-l-badge')); }
+            if (el.dataset.baseMeta === undefined) el.dataset.baseMeta = meta.textContent;
+            meta.textContent = (el.dataset.baseMeta ? el.dataset.baseMeta + ' · ' : '') + 'ends in ' + (left >= 90 ? Math.floor(left / 60) + ' h ' + (left % 60) + ' min' : left + ' min');
+            var track = document.createElement('div'); track.className = 'tt-prog-track';
+            var fill = document.createElement('span'); fill.style.setProperty('--p', pct); track.appendChild(fill);
+            el.appendChild(track);
+          } else {
+            var bar = document.createElement('span');
+            bar.className = 'tt-prog';
+            bar.style.setProperty('--p', pct);
+            el.appendChild(bar);
+          }
         }
       }
     }

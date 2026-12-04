@@ -33,7 +33,7 @@ globalThis.fetch = async (url, opts = {}) => {
     if (failLogin) return text('eqz:' + btoa(JSON.stringify({ err: { error_id: 'bad' } })));
     return text('eqz:' + btoa(JSON.stringify({ redirectUrl: '/user/' })));
   }
-  if (url === BASE + '/user/') return text('userhome(' + JSON.stringify({ userid: 'Student1', dbi }) + ');\nx);\ny');
+  if (url === BASE + '/user/') return text('userhome(' + JSON.stringify({ userid: 'Student1', dbi, userProps: { '14': { doneMaxCas: '2026-12-03 10:00:00' } } }) + ');\nx);\ny');
   if (url.startsWith('https://oauth2.googleapis.com/tokeninfo')) {
     return url.includes('good-token-aaaaaaaaaaaaaaaa') ? text(JSON.stringify({ aud: 'client-123', sub: '999', scope: 'x' })) : text('{}', 400);
   }
@@ -43,7 +43,8 @@ globalThis.fetch = async (url, opts = {}) => {
   if (url.includes('/timeline/') && url.includes('akcia=getData')) {
     return text(JSON.stringify({ timelineItems: [
       { timelineid: '11', typ: 'sprava', cas_pridania: '2026-12-01 10:00:00', vlastnik_meno: 'Mgr. Test', data: JSON.stringify({ messageContent: '<p>Exkurzia bude <b>15. 12.</b> na 3. hodine.</p>' }), text: 'x' },
-      { timelineid: '12', typ: 'homework', text: 'ignored' },
+      { timelineid: '12', typ: 'homework', text: 'Cvičenia 4 a 5 na strane 32', cas_udalosti: '2026-12-10 00:00:00', cas_pridania: '2026-12-02 12:00:00', data: JSON.stringify({ predmetid: 's1', popis: '<p>Prosím aj <b>zošit</b>.</p>' }) },
+      { timelineid: '14', typ: 'homework', text: 'Hotová úloha', cas_udalosti: '2026-12-09 00:00:00' },
       { timelineid: '13', typ: 'sprava', removed: '1', text: 'gone' }
     ] }));
   }
@@ -118,6 +119,9 @@ r = await call('/messages', { token });
 assert.equal(r.data.messages.length, 1);
 assert.equal(r.data.messages[0].text, 'Exkurzia bude 15. 12. na 3. hodine.');
 assert.equal(r.data.messages[0].from, 'Mgr. Test');
+assert.equal(r.data.homework.length, 2);
+const hw = r.data.homework.find(h => h.id === '12');
+assert.equal(hw.title, 'Cvičenia 4 a 5 na strane 32'); assert.equal(hw.due, '2026-12-10 00:00:00'); assert.equal(hw.subject, 'Matematika'); assert.equal(hw.text, 'Prosím aj zošit.'); assert.equal(hw.done, false); assert.equal(r.data.homework.find(h => h.id === '14').done, true);
 
 // a second device logs in again -> same account, two devices
 const loginsBefore = loginCalls;

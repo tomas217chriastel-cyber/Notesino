@@ -3887,6 +3887,8 @@
   .rm-item.past { opacity: 0.5; }
   .rm-item { flex-wrap: wrap; }
   .rm-msg { flex-basis: 100%; margin-top: 4px; padding: 10px 12px; border-radius: 12px; background: rgba(var(--accent-rgb), 0.07); border: 1px solid rgba(var(--accent-rgb), 0.16); }
+  .rm-tag { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; vertical-align: 1px; }
+  .rm-tag.hw { background: rgba(var(--accent-rgb), 0.14); color: var(--accent-solid); }
   .rm-msg-head { font-size: 12px; font-weight: 700; color: rgba(var(--ink-rgb), 0.72); margin-bottom: 6px; }
   .rm-msg-text { font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-solid); }
 
@@ -11425,6 +11427,7 @@
     if (keys.length) lines.push('Raw items per day: ' + keys.map(function(k) { return k.slice(5) + '=' + counts[k]; }).join(' '));
     var failed = Object.keys(data.failedDays || {});
     if (failed.length) lines.push('Could not fetch: ' + failed.map(function(k) { return k + ' (' + data.failedDays[k].step + ')'; }).join(', '));
+    if (d.messages && d.messages.homework !== undefined) lines.push('Homework: ' + d.messages.homework + (d.messages.hwKeys ? ' (fields: ' + d.messages.hwKeys + ')' : ''));
     if (d.messages) lines.push('Messages: ' + (d.messages.count !== undefined ? d.messages.count + ' via ' + (d.messages.source || '?') : 'failed') + (d.messages.error ? ' (' + d.messages.error + ')' : ''));
     if (d.dbiKeys) lines.push('EduPage data keys: ' + d.dbiKeys.join(', '));
     return lines.join('\n');
@@ -11504,6 +11507,7 @@
      Each message is handled once (a reminder you delete stays deleted). */
   var MSG_SEEN_KEY = 'notesino_edu_msgs_seen_v1';
   var MSG_STAT_KEY = 'notesino_edu_msgs_stat_v1';
+  var HW_SEEN_KEY = 'notesino_edu_hw_seen_v1';
   var msgBusy = false;
   function loadSeenMsgs() { try { return JSON.parse(localStorage.getItem(MSG_SEEN_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function setMsgStatus(text) { var el = document.getElementById('setMsgStatus'); if (el) el.textContent = text; }
@@ -11530,13 +11534,34 @@
           added++;
         });
       });
+      /* Homework: one reminder per assignment, marked as homework, the evening
+         before it is due. Done on EduPage -> its reminder goes away. */
+      var hwSeen = syncLoad(HW_SEEN_KEY), hwAdded = 0, hwOpen = 0;
+      var todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+      (data.homework || []).forEach(function(h) {
+        var rid = 'hw-' + h.id, exists = window.NotesinoReminders.has(rid);
+        if (h.done) { if (exists) window.NotesinoReminders.removeAuto(rid); hwSeen[h.id] = 1; return; }
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(h.due || '');
+        if (!m) return;
+        var due = new Date(+m[1], +m[2] - 1, +m[3]);
+        if (due < todayStart) return;
+        if (!exists && hwSeen[h.id]) return; // deleted on purpose, stays deleted
+        var start = new Date(due.getFullYear(), due.getMonth(), due.getDate() - 1, 17, 0);
+        if (start.getTime() < Date.now()) start = new Date(due.getFullYear(), due.getMonth(), due.getDate(), 7, 0);
+        if (start.getTime() < Date.now()) start = new Date(Date.now() + 60000);
+        var body = [h.title, h.text].filter(Boolean).join('\n\n');
+        window.NotesinoReminders.upsertAuto(rid, (h.subject ? h.subject + ' – ' : '') + h.title, start.getTime(), { allDay: false, kind: 'homework', due: due.getTime(), msg: { from: h.from || '', at: h.at || '', text: body } });
+        hwSeen[h.id] = 1; hwOpen++;
+        if (!exists) hwAdded++;
+      });
+      syncStore(HW_SEEN_KEY, hwSeen);
       var keys = Object.keys(seen);
       if (keys.length > 300) keys.sort(function(a, b) { return seen[a] - seen[b]; }).slice(0, keys.length - 300).forEach(function(k) { delete seen[k]; });
       try { localStorage.setItem(MSG_SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
       if (window.NotesinoSyncSoon) window.NotesinoSyncSoon();
-      var stat = { at: Date.now(), total: (data.messages || []).length, fresh: fresh, added: added };
+      var stat = { at: Date.now(), total: (data.messages || []).length, fresh: fresh, added: added, hw: hwOpen, hwAdded: hwAdded };
       try { localStorage.setItem(MSG_STAT_KEY, JSON.stringify(stat)); } catch (e) {}
-      if (added) { showToast('Added ' + added + ' reminder' + (added === 1 ? '' : 's') + ' from school messages'); syncNotificationItemsNow(); }
+      if (added || hwAdded) { showToast('Added ' + (added + hwAdded) + ' reminder' + (added + hwAdded === 1 ? '' : 's') + ' from EduPage'); syncNotificationItemsNow(); }
       refreshMsgStatus();
     } catch (err) {
       setMsgStatus('Could not read messages: ' + eduErrorText(err));
@@ -11548,7 +11573,7 @@
     try { stat = JSON.parse(localStorage.getItem(MSG_STAT_KEY) || 'null'); } catch (e) {}
     if (!loadEduConn()) { setMsgStatus('Connect EduPage first'); return; }
     if (!stat) { setMsgStatus('Not checked yet'); return; }
-    setMsgStatus('Checked ' + eduFormatTime(stat.at) + ' · ' + stat.total + ' message' + (stat.total === 1 ? '' : 's') + (stat.fresh ? ', ' + stat.added + ' reminder' + (stat.added === 1 ? '' : 's') + ' added' : ', nothing new'));
+    setMsgStatus('Checked ' + eduFormatTime(stat.at) + ' · ' + stat.total + ' message' + (stat.total === 1 ? '' : 's') + (stat.fresh ? ', ' + stat.added + ' reminder' + (stat.added === 1 ? '' : 's') + ' added' : ', nothing new') + (stat.hw !== undefined ? ' · ' + stat.hw + ' homework' : ''));
   }
 
   var toastEl = null, toastTimer = null;
@@ -13290,6 +13315,7 @@
     docs.reminders = lsGet(REMINDERS_STORE_KEY) || '[]';
     var st = lsGet(SETTINGS_KEY); if (st) docs.settings = st;
     var seen = lsGet(MSG_SEEN_KEY); if (seen) docs.edumsgs = seen;
+    var hws = lsGet(HW_SEEN_KEY); if (hws) docs.edu_hw = hws;
     docs.manifest = syncManifestDoc();
     boardsManifest.boards.forEach(function(b) {
       if (b.room) return;
@@ -13356,6 +13382,7 @@
       applyCursor(); applyMotionAndTags(); refreshSettingsUi(); return true;
     }
     if (key === 'edumsgs') { try { localStorage.setItem(MSG_SEEN_KEY, d); } catch (e) {} return true; }
+    if (key === 'edu_hw') { try { localStorage.setItem(HW_SEEN_KEY, d); } catch (e) {} return true; }
     if (key === 'manifest') {
       var remote; try { remote = JSON.parse(d); } catch (e) { return false; }
       if (!remote || !Array.isArray(remote.boards) || !remote.boards.length) return false;
@@ -13475,7 +13502,7 @@
           if (syncApplyDoc(k, text)) {
             applied++;
             var nowLocal = k.indexOf('board:') === 0 && k.slice(6) === boardsManifest.activeBoardId ? lsGet(STORAGE_KEY) : null;
-            var stored = nowLocal !== null ? nowLocal : (k === 'reminders' ? lsGet(REMINDERS_STORE_KEY) : k === 'settings' ? lsGet(SETTINGS_KEY) : k === 'edumsgs' ? lsGet(MSG_SEEN_KEY) : k === 'manifest' ? syncManifestDoc() : lsGet(boardStorageKey(k.slice(6))));
+            var stored = nowLocal !== null ? nowLocal : (k === 'reminders' ? lsGet(REMINDERS_STORE_KEY) : k === 'settings' ? lsGet(SETTINGS_KEY) : k === 'edumsgs' ? lsGet(MSG_SEEN_KEY) : k === 'edu_hw' ? lsGet(HW_SEEN_KEY) : k === 'manifest' ? syncManifestDoc() : lsGet(boardStorageKey(k.slice(6))));
             meta[k] = { h: syncHash(stored === null || stored === undefined ? text : stored), t: doc.t };
             mod[k] = doc.t;
           } else deferred++;
@@ -14309,9 +14336,11 @@
       var base = idx === -1 ? { id: id, created: Date.now() } : reminders[idx];
       var next = Object.assign({}, base, {
         id: id, title: title, start: startMs, allDay: !!(meta && meta.allDay),
-        duration: base.duration || DEFAULT_DURATION, rrule: null, sent: false,
+        duration: base.duration || DEFAULT_DURATION, rrule: null, sent: idx !== -1 && base.start === startMs ? !!base.sent : false,
         source: 'auto', subjectId: (meta && meta.subjectId) || null,
-        msg: (meta && meta.msg) || base.msg || null
+        msg: (meta && meta.msg) || base.msg || null,
+        kind: (meta && meta.kind) || base.kind || null,
+        due: (meta && meta.due) || base.due || null
       });
       if (idx === -1) reminders.push(next); else reminders[idx] = next;
       save();
@@ -14319,6 +14348,7 @@
     },
     /* Reminders made from an EduPage message keep the whole message so it can
        be read from the reminder itself; also fills in ones made earlier. */
+    has: function(id) { return reminders.some(function(r) { return r.id === id; }); },
     reload: function() {
       try { reminders = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') || []; } catch (e) { reminders = []; }
       renderList();
@@ -14430,13 +14460,19 @@
       var past = !rem.rrule && endOf(rem).getTime() < now;
       var item = el('div', 'rm-item' + (past ? ' past' : ''));
       var main = el('div', 'rm-item-main');
-      main.appendChild(el('div', 'rm-item-title', rem.title));
-      main.appendChild(el('div', 'rm-item-when', whenText(rem)));
+      var ttl = el('div', 'rm-item-title');
+      if (rem.kind === 'homework') ttl.appendChild(el('span', 'rm-tag hw', 'Homework'));
+      ttl.appendChild(document.createTextNode(rem.title));
+      main.appendChild(ttl);
+      var dueTxt = '';
+      if (rem.kind === 'homework' && rem.due) { var dd = new Date(rem.due); dueTxt = 'Due ' + DAY_SHORT[dd.getDay()] + ' ' + dd.getDate() + ' ' + MONTH_SHORT[dd.getMonth()] + ' · reminder '; }
+      main.appendChild(el('div', 'rm-item-when', dueTxt + whenText(rem)));
       item.appendChild(main);
       var actions = el('div', 'rm-item-actions');
       if (rem.msg && rem.msg.text) {
         var open = openMsgs[rem.id];
-        var msgBtn = el('button', 'tt-btn rm-msg-btn', open ? 'Hide message' : 'Show message');
+        var noun = rem.kind === 'homework' ? 'details' : 'message';
+        var msgBtn = el('button', 'tt-btn rm-msg-btn', (open ? 'Hide ' : 'Show ') + noun);
         msgBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         msgBtn.addEventListener('click', function() { openMsgs[rem.id] = !openMsgs[rem.id]; renderList(); });
         actions.appendChild(msgBtn);

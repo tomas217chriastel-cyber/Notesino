@@ -282,7 +282,7 @@ async function loginToEdupage({ subdomain, username, password }) {
   const dbi = (data && data.dbi) || {};
   if (!userId) throw new StepError('userid-missing', 'Logged in, but could not find the account id.');
 
-  return { jar, base, userId, dbi, items: Array.isArray(data.items) ? data.items : (data.items && typeof data.items === 'object' ? Object.values(data.items) : []) };
+  return { jar, base, userId, dbi, userProps: (data.userProps && typeof data.userProps === 'object') ? data.userProps : {}, items: Array.isArray(data.items) ? data.items : (data.items && typeof data.items === 'object' ? Object.values(data.items) : []) };
 }
 
 async function fetchTimetableRange({ jar, base, userId, dbi, dateFrom, dateTo, keepRaw }) {
@@ -863,27 +863,79 @@ export function shapeMessages(items) {
   return out.slice(0, 40);
 }
 
-async function fetchMessages(session, tz) {
-  const diag = { source: '', count: 0, error: '' };
-  let items = null;
-  try {
-    const from = new Date(Date.now() - 45 * 86400000);
-    const dateFrom = from.getUTCFullYear() + '-' + String(from.getUTCMonth() + 1).padStart(2, '0') + '-' + String(from.getUTCDate()).padStart(2, '0');
-    const res = await jarFetch(session.jar, session.base + '/timeline/?module=todo&filterTab=&akcia=getData&filterTab=messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'datefrom=' + dateFrom
+/* Homework items (typ "homework"): cas_udalosti is the deadline day, text the
+   title, and userProps[id].doneMaxCas says the student ticked it off. EduPage
+   does not document the rest, so the subject is looked up defensively. */
+export function shapeHomework(items, userProps, dbi) {
+  const out = [];
+  const subjects = (dbi && dbi.subjects) || {};
+  for (const it of items || []) {
+    if (!it || typeof it !== 'object' || String(it.typ || '') !== 'homework' || String(it.removed || '') === '1') continue;
+    const id = String(it.timelineid || it.id || '');
+    if (!id) continue;
+    let data = it.data;
+    if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { data = null; } }
+    data = data && typeof data === 'object' ? data : {};
+    const title = plainText(it.text || data.nazov || data.name || '').slice(0, 300);
+    const body = plainText(data.popis || data.description || data.messageContent || '').slice(0, 1500);
+    const sid = data.predmetid || data.subjectid || data.subject || it.predmetid;
+    const subj = sid && subjects[sid] ? (subjects[sid].name || subjects[sid].short || '') : (typeof sid === 'string' && !/^\*?-?\d+$/.test(sid) ? sid : '');
+    const props = (userProps && userProps[id]) || {};
+    if (!title && !body) continue;
+    out.push({
+      id,
+      title: title || body.slice(0, 120),
+      text: body && body !== title ? body : '',
+      subject: String(subj || '').slice(0, 80),
+      due: String(it.cas_udalosti || '').slice(0, 19),
+      at: String(it.cas_pridania || it.timestamp || ''),
+      from: String(it.vlastnik_meno || '').slice(0, 80),
+      done: !!props.doneMaxCas
     });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const j = JSON.parse(await res.text());
-    const list = j && j.timelineItems;
-    items = Array.isArray(list) ? list : (list && typeof list === 'object' ? Object.values(list) : null);
-    if (items) diag.source = 'history';
+  }
+  out.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+  return out.slice(0, 60);
+}
+
+async function timelinePost(session, filterTab, dateFrom) {
+  const res = await jarFetch(session.jar, session.base + '/timeline/?module=todo&filterTab=&akcia=getData&filterTab=' + filterTab, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'datefrom=' + dateFrom
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = JSON.parse(await res.text());
+  const list = j && j.timelineItems;
+  const items = Array.isArray(list) ? list : (list && typeof list === 'object' ? Object.values(list) : null);
+  return { items, props: (j && j.timelineUserProps && typeof j.timelineUserProps === 'object') ? j.timelineUserProps : {} };
+}
+
+async function fetchMessages(session, tz) {
+  const diag = { source: '', count: 0, error: '', homework: 0, hwKeys: '' };
+  const from = new Date(Date.now() - 45 * 86400000);
+  const dateFrom = from.getUTCFullYear() + '-' + String(from.getUTCMonth() + 1).padStart(2, '0') + '-' + String(from.getUTCDate()).padStart(2, '0');
+  const byId = new Map();
+  const add = list => { for (const it of list || []) { const k = String((it && (it.timelineid || it.id)) || ''); if (k && !byId.has(k)) byId.set(k, it); } };
+  let props = Object.assign({}, session.userProps || {});
+  try {
+    const r = await timelinePost(session, 'messages', dateFrom);
+    if (r.items) { add(r.items); diag.source = 'history'; Object.assign(props, r.props); }
   } catch (e) { diag.error = String((e && e.message) || e).slice(0, 120); }
-  if (!items) { items = session.items || []; diag.source = 'items'; }
-  const messages = shapeMessages(items);
+  add(session.items || []);
+  if (!diag.source) diag.source = 'items';
+  // homework is not part of the "messages" tab; ask for it too when the login page had none
+  const hasHw = () => Array.from(byId.values()).some(it => it && it.typ === 'homework');
+  if (!hasHw()) {
+    try { const r = await timelinePost(session, 'homework', dateFrom); if (r.items) { add(r.items); Object.assign(props, r.props); diag.source += '+homework'; } } catch (e) { /* optional */ }
+  }
+  const all = Array.from(byId.values());
+  const messages = shapeMessages(all);
+  const homework = shapeHomework(all, props, session.dbi);
   diag.count = messages.length;
-  return { messages, diag };
+  diag.homework = homework.length;
+  const sample = all.find(it => it && it.typ === 'homework');
+  if (sample) { let d = sample.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } } diag.hwKeys = Object.keys(sample).concat(d && typeof d === 'object' ? Object.keys(d).map(k => 'data.' + k) : []).slice(0, 40).join(',').slice(0, 400); }
+  return { messages, homework, diag };
 }
 
 /* Fetches this week + next week with an already-logged-in session and stores
@@ -926,7 +978,7 @@ async function syncWithSession(env, id, acct, session) {
   try {
     const m = await fetchMessages(session, acct.tz || DEFAULT_TZ);
     cache.diag.messages = m.diag;
-    await env.PUSH_KV.put(msgsKey(id), JSON.stringify({ updatedAt: Date.now(), messages: m.messages }));
+    await env.PUSH_KV.put(msgsKey(id), JSON.stringify({ updatedAt: Date.now(), messages: m.messages, homework: m.homework }));
   } catch (e) { cache.diag.messages = { error: String((e && e.message) || e).slice(0, 120) }; }
   await env.PUSH_KV.put(cacheKey(id), JSON.stringify(cache));
   return { cache, changed: !!previous && previous.snapshot !== snapshot };
@@ -1411,7 +1463,7 @@ async function handleMessagesGet(request, env) {
   const raw = await env.PUSH_KV.get(msgsKey(auth.id));
   let data = null;
   try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = null; }
-  return withCors(json({ ok: true, updatedAt: data ? data.updatedAt : 0, messages: data ? data.messages : [] }, 200));
+  return withCors(json({ ok: true, updatedAt: data ? data.updatedAt : 0, messages: data ? data.messages : [], homework: data && data.homework ? data.homework : [] }, 200));
 }
 
 async function handleTimetableRefresh(request, env) {

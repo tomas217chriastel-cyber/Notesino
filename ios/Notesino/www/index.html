@@ -4792,6 +4792,8 @@
   .gcal-ev:first-child { border-top: none; }
   .gcal-when { width: 92px; flex-shrink: 0; color: rgba(var(--ink-rgb), 0.65); font-size: 12.5px; }
   .gcal-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .gcal-dup { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: rgba(var(--accent-rgb), 0.14); color: var(--accent-solid); font-size: 11px; font-weight: 800; }
+  .gcal-fix { margin-top: 10px; }
   .gcal-empty { font-size: 13px; color: rgba(var(--ink-rgb), 0.65); padding: 4px 0; }
 
   /* ---------- Calm touch behaviour ----------
@@ -11809,12 +11811,16 @@
       if (!d) return;
       var key = ev.recurringEventId || null;
       if (key && byKey[key]) { byKey[key].days[d.getDay()] = true; byKey[key].count++; return; }
-      var g = { ev: ev, d: d, timed: !!ev.start.dateTime, repeats: !!key, days: {}, count: 1 };
+      /* the very same event added more than once collapses into one line */
+      var dupKey = key ? null : 'dup:' + (ev.summary || '') + '|' + s0;
+      if (dupKey && byKey[dupKey]) { byKey[dupKey].copies.push(ev); return; }
+      var g = { ev: ev, d: d, timed: !!ev.start.dateTime, repeats: !!key, days: {}, count: 1, copies: [ev] };
       g.days[d.getDay()] = true;
-      if (key) byKey[key] = g;
+      if (key) byKey[key] = g; else byKey[dupKey] = g;
       groups.push(g);
     });
     groups.sort(function(a, b) { return a.d - b.d; });
+    gcalDupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return c.description === 'Added from Notesino'; }); }).map(function(g) { return g.copies; });
     groups.forEach(function(g) {
       var row = document.createElement('div'); row.className = 'gcal-ev';
       var d = g.d, t = g.timed ? icsPad(d.getHours()) + ':' + icsPad(d.getMinutes()) : '';
@@ -11829,8 +11835,20 @@
       }
       var when = document.createElement('span'); when.className = 'gcal-when'; when.textContent = label;
       var title = document.createElement('span'); title.className = 'gcal-title'; title.textContent = g.ev.summary || '(no title)';
+      if (!g.repeats && g.copies.length > 1) { var badge = document.createElement('span'); badge.className = 'gcal-dup'; badge.textContent = '×' + g.copies.length; badge.title = 'This event is in your calendar ' + g.copies.length + ' times'; title.appendChild(badge); }
       row.appendChild(when); row.appendChild(title); list.appendChild(row);
     });
+    var extra = gcalDupes.reduce(function(n, c) { return n + c.length - 1; }, 0);
+    if (extra) {
+      var fix = document.createElement('button'); fix.type = 'button'; fix.className = 'tt-btn gcal-fix';
+      fix.textContent = 'Remove ' + extra + ' extra cop' + (extra === 1 ? 'y' : 'ies');
+      fix.addEventListener('click', function() {
+        if (!window.confirm('Delete ' + extra + ' duplicate event' + (extra === 1 ? '' : 's') + ' from your Google Calendar? One copy of each stays. Only events added by Notesino are touched.')) return;
+        fix.disabled = true; fix.textContent = 'Removing…';
+        window.NotesinoCalendar.removeDuplicates().then(function(n) { showToast('Removed ' + n + ' duplicate' + (n === 1 ? '' : 's')); }).catch(function(err) { showToast(err.message); });
+      });
+      list.appendChild(fix);
+    }
   }
   document.getElementById('gcalRefreshBtn').addEventListener('click', function() {
     gcalLoad(true).catch(function() {});
@@ -11840,16 +11858,53 @@
   window.NotesinoCalendar = {
     connected: function() { var u = loadUser(); return !!(u && u.calendar); },
     insert: async function(rem) {
-      var tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
-      var start = new Date(rem.start), end = new Date(rem.allDay ? rem.start + 86400000 : rem.start + (rem.rrule ? 15 : (rem.duration || 60)) * 60000);
-      var ymd = function(d) { return d.getFullYear() + '-' + icsPad(d.getMonth() + 1) + '-' + icsPad(d.getDate()); };
-      var body = { summary: rem.title, description: 'Added from Notesino', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
-      if (rem.allDay) { body.start = { date: ymd(start) }; body.end = { date: ymd(end) }; }
-      else { body.start = { dateTime: start.toISOString(), timeZone: tz }; body.end = { dateTime: end.toISOString(), timeZone: tz }; }
-      try { await gcalApi('/calendars/primary/events', { method: 'POST', body: JSON.stringify(body) }, true); gcalLoad(false).catch(function() {}); return true; }
-      catch (err) { showToast(err.message); return false; }
+      /* Safe to tap twice: one request at a time per reminder, and the event
+         id is derived from the reminder, so Google refuses a second copy. */
+      if (gcalInflight[rem.id]) return gcalInflight[rem.id];
+      var run = (async function() {
+        var tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
+        var start = new Date(rem.start), end = new Date(rem.allDay ? rem.start + 86400000 : rem.start + (rem.rrule ? 15 : (rem.duration || 60)) * 60000);
+        var ymd = function(d) { return d.getFullYear() + '-' + icsPad(d.getMonth() + 1) + '-' + icsPad(d.getDate()); };
+        var body = { id: gcalEventId(rem), summary: rem.title, description: 'Added from Notesino', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
+        if (rem.allDay) { body.start = { date: ymd(start) }; body.end = { date: ymd(end) }; }
+        else { body.start = { dateTime: start.toISOString(), timeZone: tz }; body.end = { dateTime: end.toISOString(), timeZone: tz }; }
+        try {
+          try { await gcalApi('/calendars/primary/events', { method: 'POST', body: JSON.stringify(body) }, true); }
+          catch (err) {
+            if (!/already exists|identifier/i.test(err.message)) throw err;
+            /* it is already in the calendar (or was deleted there): make sure it is back and up to date */
+            var patch = Object.assign({}, body); delete patch.id; patch.status = 'confirmed';
+            await gcalApi('/calendars/primary/events/' + body.id, { method: 'PATCH', body: JSON.stringify(patch) }, true);
+          }
+          gcalLoad(false).catch(function() {});
+          return true;
+        } catch (err) { showToast(err.message); return false; }
+      })();
+      gcalInflight[rem.id] = run;
+      run.then(function() { delete gcalInflight[rem.id]; }, function() { delete gcalInflight[rem.id]; });
+      return run;
+    },
+    /* Copies of one Notesino-made event (same title and time) -- for tidying up. */
+    removeDuplicates: async function() {
+      var removed = 0;
+      for (var i = 0; i < gcalDupes.length; i++) {
+        for (var j = 1; j < gcalDupes[i].length; j++) {
+          await gcalApi('/calendars/primary/events/' + gcalDupes[i][j].id, { method: 'DELETE' }, true).catch(function() {});
+          removed++;
+        }
+      }
+      await gcalLoad(false).catch(function() {});
+      return removed;
     }
   };
+  var gcalInflight = {};
+  var gcalDupes = [];
+  /* Google event ids may only use 0-9 and a-v (base32hex), 5+ characters. */
+  function gcalEventId(rem) {
+    var str = rem.id + '|' + rem.start, h1 = 5381, h2 = 52711;
+    for (var i = 0; i < str.length; i++) { h1 = ((h1 << 5) + h1 + str.charCodeAt(i)) | 0; h2 = ((h2 << 5) ^ h2 ^ str.charCodeAt(i)) | 0; }
+    return 'ns' + (h1 >>> 0).toString(32) + (h2 >>> 0).toString(32) + (str.length).toString(32);
+  }
 
   refreshAccountUi();
   if (loadUser()) setTimeout(function() { gPrepare(userRelay()).catch(function() {}); }, 1500);
@@ -14488,10 +14543,12 @@
       calBtn.title = rem.sent ? 'Already sent. Click to open it again.' : 'Open Google Calendar with this event filled in. Tap Save there.';
       calBtn.addEventListener('click', function() {
         var api = window.NotesinoCalendar;
+        if (calBtn.disabled) return;
         if (api && api.connected() && !rem.sent) {
+          calBtn.disabled = true; calBtn.textContent = 'Adding…';
           api.insert(rem).then(function(ok) {
             if (ok) { rem.sent = true; save(); renderList(); }
-            else openExternal(googleUrl(rem));
+            else { calBtn.disabled = false; openExternal(googleUrl(rem)); renderList(); }
           });
           return;
         }

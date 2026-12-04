@@ -174,6 +174,32 @@ const gid = gtoken.split('.')[0];
 assert.equal((await call('/users?ids=' + gid, { token: gtoken })).data.users[gid].name, 'Jana Nováková');
 assert.ok(!(await call('/users?ids=' + gid, { token: gtoken })).data.users[gid].email, 'email not shared');
 assert.equal((await call('/profile/google', { method: 'POST', body: { accessToken: 'good-token-aaaaaaaaaaaaaaaa' } })).data.firstTime, false);
+
+// cloud sync documents: versions, conflicts, delete
+r = await call('/me/sync/push', { method: 'POST', token: gtoken, body: { docs: { reminders: { d: '[1]', base: 0 }, 'board:a': { d: '{"x":1}', base: 0 }, 'bad key!': { d: 'x', base: 0 } } } });
+assert.equal(r.data.results.reminders.ok, true); assert.equal(r.data.results['bad key!'].ok, false);
+const t1 = r.data.results.reminders.t;
+r = await call('/me/sync/push', { method: 'POST', token: gtoken, body: { docs: { reminders: { d: '[2]', base: 0 } } } });
+assert.equal(r.data.results.reminders.conflict, true, 'stale base is a conflict');
+r = await call('/me/sync/push', { method: 'POST', token: gtoken, body: { docs: { reminders: { d: '[2]', base: t1 } } } });
+assert.ok(r.data.results.reminders.t > t1);
+r = await call('/me/sync', { token: gtoken }); assert.deepEqual(Object.keys(r.data.docs).sort(), ['board:a', 'reminders']);
+r = await call('/me/sync/pull', { method: 'POST', token: gtoken, body: { keys: ['reminders', 'nope'] } });
+assert.equal(r.data.docs.reminders.d, '[2]'); assert.equal(r.data.docs.nope, undefined);
+assert.equal((await call('/me/sync', {})).status, 401);
+r = await call('/me/sync/push', { method: 'POST', token: gtoken, body: { docs: { 'board:a': { deleted: true } } } });
+assert.equal((await call('/me/sync', { token: gtoken })).data.docs['board:a'], undefined);
+// EduPage link: a second device gets its own token, no password involved
+assert.equal((await call('/me/edupage/device', { method: 'POST', token: gtoken, body: {} })).data.linked, false);
+r = await call('/auth/login', { method: 'POST', body: { subdomain: 'testschool', username: 'kid2', password: 'pw' } });
+await Promise.all(pending);
+assert.equal((await call('/me/edupage/link', { method: 'POST', token: gtoken, body: { eduToken: 'f'.repeat(24) + '.' + 'A'.repeat(30) } })).status, 400);
+r = await call('/me/edupage/link', { method: 'POST', token: gtoken, body: { eduToken: (await call('/auth/login', { method: 'POST', body: { subdomain: 'testschool', username: 'kid2', password: 'pw' } })).data.token } });
+await Promise.all(pending);
+assert.equal(r.data.username, 'kid2');
+r = await call('/me/edupage/device', { method: 'POST', token: gtoken, body: { label: 'Laptop' } });
+assert.equal(r.data.linked, true); assert.ok(!JSON.stringify(r.data).includes('pw'));
+assert.equal((await call('/timetable', { token: r.data.token })).data.ok, true, 'new device token works for EduPage');
 await call('/me/logout', { method: 'POST', token: gtoken });
 assert.equal((await call('/me', { token: gtoken })).status, 401);
 

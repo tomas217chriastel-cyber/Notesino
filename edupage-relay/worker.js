@@ -1289,6 +1289,122 @@ async function handleRooms(request, env, path) {
   return withCors(json(info.ok ? { ok: true, title: info.title, ownerName: info.ownerName, mine: info.owner === auth.id } : { ok: false, step: 'room-not-found', error: 'That shared board does not exist any more.' }, info.ok ? 200 : 404));
 }
 
+/* ---------- Cloud sync for a Google account ----------
+   A person's data is kept as small named documents (reminders, settings, each
+   board, ...). Every document has its own version (t, the server time of the
+   last write); a write must quote the version it was based on, so a stale
+   device is told about the conflict instead of silently overwriting newer
+   work. EduPage access is never copied: a new device signed in with the same
+   Google account is simply given its own device token for the linked EduPage
+   account (the password stays encrypted on the relay). */
+const SYNC_KEY_RE = /^[a-z0-9:_-]{1,70}$/;
+const SYNC_MAX_DOC = 6 * 1024 * 1024;
+const SYNC_MAX_TOTAL = 24 * 1024 * 1024;
+const SYNC_MAX_DOCS = 80;
+function syncDocKey(id, key) { return 'ud:' + id + ':' + key; }
+function syncIndexKey(id) { return 'udx:' + id; }
+async function loadSyncIndex(env, id) {
+  const raw = await env.PUSH_KV.get(syncIndexKey(id));
+  if (!raw) return {};
+  try { return JSON.parse(raw) || {}; } catch (e) { return {}; }
+}
+
+async function handleSyncIndex(request, env) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  return withCors(json({ ok: true, docs: await loadSyncIndex(env, auth.id) }, 200));
+}
+
+async function handleSyncPull(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  let body; try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
+  const keys = (Array.isArray(body && body.keys) ? body.keys : []).filter(k => SYNC_KEY_RE.test(k)).slice(0, SYNC_MAX_DOCS);
+  const index = await loadSyncIndex(env, auth.id);
+  const docs = {};
+  for (const k of keys) {
+    if (!index[k]) continue;
+    const raw = await env.PUSH_KV.get(syncDocKey(auth.id, k));
+    if (raw) { try { const d = JSON.parse(raw); docs[k] = { d: d.d, t: index[k].t }; } catch (e) {} }
+  }
+  return withCors(json({ ok: true, docs }, 200));
+}
+
+async function handleSyncPush(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  let body; try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
+  const input = (body && body.docs && typeof body.docs === 'object') ? body.docs : {};
+  const index = await loadSyncIndex(env, auth.id);
+  const results = {};
+  let total = Object.values(index).reduce((a, x) => a + (x.size || 0), 0);
+  let changed = false;
+  for (const key of Object.keys(input).slice(0, SYNC_MAX_DOCS)) {
+    const doc = input[key];
+    if (!SYNC_KEY_RE.test(key) || !doc) { results[key] = { ok: false, error: 'bad-key' }; continue; }
+    if (doc.deleted) {
+      if (index[key]) { await env.PUSH_KV.delete(syncDocKey(auth.id, key)); total -= index[key].size || 0; delete index[key]; changed = true; }
+      results[key] = { ok: true, deleted: true };
+      continue;
+    }
+    if (typeof doc.d !== 'string') { results[key] = { ok: false, error: 'bad-doc' }; continue; }
+    const cur = index[key];
+    if ((cur ? cur.t : 0) !== (Number(doc.base) || 0)) { results[key] = { ok: false, conflict: true, t: cur ? cur.t : 0 }; continue; }
+    if (doc.d.length > SYNC_MAX_DOC) { results[key] = { ok: false, error: 'too-large' }; continue; }
+    if (!cur && Object.keys(index).length >= SYNC_MAX_DOCS) { results[key] = { ok: false, error: 'too-many' }; continue; }
+    if (total - (cur ? cur.size || 0 : 0) + doc.d.length > SYNC_MAX_TOTAL) { results[key] = { ok: false, error: 'quota' }; continue; }
+    const t = Math.max(Date.now(), (cur ? cur.t : 0) + 1);
+    await env.PUSH_KV.put(syncDocKey(auth.id, key), JSON.stringify({ d: doc.d }));
+    total += doc.d.length - (cur ? cur.size || 0 : 0);
+    index[key] = { t, size: doc.d.length };
+    results[key] = { ok: true, t };
+    changed = true;
+  }
+  if (changed) await env.PUSH_KV.put(syncIndexKey(auth.id), JSON.stringify(index));
+  return withCors(json({ ok: true, results }, 200));
+}
+
+/* The EduPage account linked to this Google account. */
+async function handleEduLink(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  let body; try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
+  const m = /^([0-9a-f]{24})\.([A-Za-z0-9_-]{20,})$/.exec(String((body && body.eduToken) || ''));
+  const acct = m ? await loadAcct(env, m[1]) : null;
+  const hash = m ? await sha256Hex(m[2]) : '';
+  if (!acct || !Array.isArray(acct.devices) || !acct.devices.some(d => d.h === hash)) {
+    return withCors(json({ ok: false, step: 'edu-token', error: 'That EduPage connection is no longer valid on this relay.' }, 400));
+  }
+  auth.user.eduAccountId = m[1];
+  await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
+  return withCors(json({ ok: true, subdomain: acct.subdomain, username: acct.username }, 200));
+}
+
+async function handleEduDevice(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const eduId = auth.user.eduAccountId;
+  const acct = eduId ? await loadAcct(env, eduId) : null;
+  if (!acct) return withCors(json({ ok: true, linked: false }, 200));
+  let body = {}; try { body = await request.json(); } catch (e) {}
+  const secret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const label = String((body && body.label) || '').slice(0, 40);
+  acct.devices = (acct.devices || []).concat([{ h: await sha256Hex(secret), label, createdAt: Date.now() }]).slice(-MAX_DEVICES);
+  await saveAcct(env, eduId, acct);
+  return withCors(json({ ok: true, linked: true, token: eduId + '.' + secret, subdomain: acct.subdomain, username: acct.username }, 200));
+}
+
+async function handleEduStatus(request, env) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const acct = auth.user.eduAccountId ? await loadAcct(env, auth.user.eduAccountId) : null;
+  return withCors(json({ ok: true, linked: !!acct, subdomain: acct ? acct.subdomain : '', username: acct ? acct.username : '' }, 200));
+}
+
 async function handleMessagesGet(request, env) {
   const auth = await authenticate(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
@@ -1371,6 +1487,12 @@ export default {
       if (path === '/auth/logout') return await handleAuthLogout(request, env);
       if (path === '/timetable') return await handleTimetableGet(request, env);
       if (path === '/rooms' || path.startsWith('/rooms/')) return await handleRooms(request, env, path);
+      if (path === '/me/sync') return await handleSyncIndex(request, env);
+      if (path === '/me/sync/pull') return await handleSyncPull(request, env);
+      if (path === '/me/sync/push') return await handleSyncPush(request, env);
+      if (path === '/me/edupage/link') return await handleEduLink(request, env);
+      if (path === '/me/edupage/device') return await handleEduDevice(request, env);
+      if (path === '/me/edupage') return await handleEduStatus(request, env);
       if (path === '/config') return handleConfig(env);
       if (path === '/profile/google') return await handleGoogleLogin(request, env);
       if (path === '/me') return await handleMe(request, env);

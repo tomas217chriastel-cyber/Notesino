@@ -45,8 +45,15 @@ globalThis.fetch = async (url, opts = {}) => {
       { timelineid: '11', typ: 'sprava', cas_pridania: '2026-12-01 10:00:00', vlastnik_meno: 'Mgr. Test', data: JSON.stringify({ messageContent: '<p>Exkurzia bude <b>15. 12.</b> na 3. hodine.</p>' }), text: 'x' },
       { timelineid: '12', typ: 'homework', text: 'Cvičenia 4 a 5 na strane 32', cas_udalosti: '2026-12-10 00:00:00', cas_pridania: '2026-12-02 12:00:00', data: JSON.stringify({ predmetid: 's1', popis: '<p>Prosím aj <b>zošit</b>.</p>' }) },
       { timelineid: '14', typ: 'homework', text: 'Hotová úloha', cas_udalosti: '2026-12-09 00:00:00' },
+      { timelineid: '21', typ: 'bexam', text: 'Písomka z derivácií', cas_udalosti: '2026-12-11 00:00:00', data: JSON.stringify({ predmetid: 's1' }) },
       { timelineid: '13', typ: 'sprava', removed: '1', text: 'gone' }
     ] }));
+  }
+  if (url.endsWith('/znamky/')) {
+    return text('<script>$j(function(){ $j("#x").znamkyStudentViewer(' + JSON.stringify({
+      vsetkyZnamky: [{ udalostid: '501', data: '1 (pekne)', datum: '2026-11-20 10:00:00' }, { udalostid: '502', data: '18', datum: '2026-11-25 10:00:00' }, { udalostid: '503', data: '3', datum: '2026-11-26 10:00:00' }],
+      vsetkyUdalosti: { edupage: { '501': { p_meno: 'Písomka', PredmetID: 's1', p_typ_udalosti: '1', p_vaha: '20', priemer: '2.1' }, '502': { p_meno: 'Projekt', PredmetID: 's1', p_typ_udalosti: '2', p_vaha: '20' }, '503': { p_meno: 'Ústne', PredmetID: 'vsetky', p_typ_udalosti: '1' } } }
+    }) + ');\r\n\t\t});\r\n\t\t</script>');
   }
   if (url.includes('/dashboard/eb.php')) return text('x?gpid=5&z gsh=abc" end');
   if (url.endsWith('/gcall')) {
@@ -120,6 +127,11 @@ assert.equal(r.data.messages.length, 1);
 assert.equal(r.data.messages[0].text, 'Exkurzia bude 15. 12. na 3. hodine.');
 assert.equal(r.data.messages[0].from, 'Mgr. Test');
 assert.equal(r.data.homework.length, 2);
+assert.equal(r.data.tests.length, 1); assert.equal(r.data.tests[0].subject, 'Matematika'); assert.equal(r.data.tests[0].kind, 'Test'); assert.equal(r.data.tests[0].date, '2026-12-11 00:00:00');
+const gr = (await call('/grades', { token })).data.grades;
+assert.equal(gr.length, 2, 'whole-school "vsetky" event skipped');
+const g1 = gr.find(g => g.title === 'Písomka'); assert.equal(g1.value, '1'); assert.equal(g1.num, 1); assert.equal(g1.comment, 'pekne'); assert.equal(g1.weight, 1); assert.equal(g1.classAvg, 2.1); assert.equal(g1.subject, 'Matematika');
+const g2 = gr.find(g => g.title === 'Projekt'); assert.equal(g2.max, 20); assert.equal(g2.percent, 90); assert.equal(g2.weight, null);
 const hw = r.data.homework.find(h => h.id === '12');
 assert.equal(hw.title, 'Cvičenia 4 a 5 na strane 32'); assert.equal(hw.due, '2026-12-10 00:00:00'); assert.equal(hw.subject, 'Matematika'); assert.equal(hw.text, 'Prosím aj zošit.'); assert.equal(hw.done, false); assert.equal(r.data.homework.find(h => h.id === '14').done, true);
 

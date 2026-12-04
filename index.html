@@ -3613,6 +3613,30 @@
   .zoom-hud button:hover { background: rgba(var(--accent-rgb), 0.1); }
   .zoom-hud .zoom-pct { font-size: 12.5px; min-width: 52px; font-variant-numeric: tabular-nums; }
 
+
+  /* ---------- Grades, tests, subject colours ---------- */
+  .rm-tag.test { background: rgba(225, 29, 72, 0.12); color: #be123c; }
+  .rm-item.has-subj .rm-face, .rm-item.has-subj:not(.rm-flip) { border-left: 5px solid color-mix(in srgb, var(--sc), #6d28d9 22%); }
+  .td-grades { background: rgba(224, 242, 254, 0.85); }
+  .td-hw { border-left: 5px solid color-mix(in srgb, var(--sc, transparent), #6d28d9 22%); }
+  .td-test::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--sc), #6d28d9 22%); margin-right: 6px; vertical-align: 1px; }
+  .gr-test { display: flex; gap: 12px; align-items: baseline; padding: 9px 12px; margin-bottom: 6px; border-radius: 12px; background: color-mix(in srgb, var(--sc) 45%, #fff); font-size: 14px; }
+  .gr-test-day { flex-shrink: 0; font-weight: 800; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .gr-subj { border-radius: 14px; margin-bottom: 8px; background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.08); overflow: hidden; }
+  .gr-subj summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 11px 13px; cursor: pointer; font-size: 14.5px; }
+  .gr-subj summary::-webkit-details-marker { display: none; }
+  .gr-dot { width: 12px; height: 12px; border-radius: 4px; background: color-mix(in srgb, var(--sc), #6d28d9 22%); flex-shrink: 0; }
+  .gr-name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gr-count { font-size: 12px; color: rgba(var(--ink-rgb), 0.6); }
+  .gr-avg { min-width: 44px; text-align: center; padding: 3px 8px; border-radius: 9px; font-weight: 800; background: color-mix(in srgb, var(--sc) 55%, #fff); font-variant-numeric: tabular-nums; }
+  .gr-row { display: flex; gap: 12px; align-items: center; padding: 8px 13px; border-top: 1px solid rgba(var(--ink-rgb), 0.06); }
+  .gr-val { flex-shrink: 0; min-width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-weight: 800; background: rgba(var(--ink-rgb), 0.06); padding: 0 6px; }
+  .gr-val.g1 { background: #dcfce7; color: #166534; } .gr-val.g2 { background: #ecfccb; color: #3f6212; } .gr-val.g3 { background: #fef9c3; color: #854d0e; }
+  .gr-val.g4 { background: #ffedd5; color: #9a3412; } .gr-val.g5 { background: #fee2e2; color: #991b1b; }
+  .gr-mid { display: grid; min-width: 0; }
+  .gr-title { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gr-meta { font-size: 12px; color: rgba(var(--ink-rgb), 0.7); }
+
   /* ---------- Calm touch behaviour ----------
      Nothing on the app surface can be accidentally highlighted, dragged,
      long-press-menued or pinch-zoomed; only places meant for typing (and the
@@ -8684,6 +8708,7 @@
     ttViewDayBtn.classList.toggle('active', dayMode);
     ttCellEls = {};
     ttCoverMap = {};
+    subjColorCache = null;
     if (dayMode) renderTimetableDay(); else renderTimetableWeek();
     updateNextLessonBanner();
     highlightCurrentPeriodCells();
@@ -8890,6 +8915,141 @@
     }
   }
 
+  /* ---------- Subject colour everywhere ----------
+     One colour per subject, taken from the timetable (the same colour its
+     lessons have), used for homework, tests, grades and the Today board. */
+  var subjColorCache = null;
+  function subjectColor(name) {
+    if (!name) return '';
+    if (!subjColorCache) {
+      subjColorCache = {};
+      [timetable.cells, timetable.cellsB].forEach(function(m) {
+        Object.keys(m || {}).forEach(function(k) {
+          var e = m[k];
+          if (!ttHasContent(e) || e.free) return;
+          var c = ttColorFor(e), n = ttPlainText(e.subject).trim().toLowerCase(), sh = String(e.short || '').trim().toLowerCase();
+          if (n && !subjColorCache[n]) subjColorCache[n] = c;
+          if (sh && !subjColorCache[sh]) subjColorCache[sh] = c;
+        });
+      });
+    }
+    var key = String(name).trim().toLowerCase();
+    return subjColorCache[key] || ttColorFor({ subject: name });
+  }
+
+  /* ---------- Grades and tests (from EduPage) ---------- */
+  var GRADES_KEY = 'notesino_edu_grades_v1';
+  var TESTS_KEY = 'notesino_edu_tests_v1';
+  var TEST_SEEN_KEY = 'notesino_edu_tests_seen_v1';
+  function loadGrades() { try { return JSON.parse(localStorage.getItem(GRADES_KEY) || 'null') || { grades: [] }; } catch (e) { return { grades: [] }; } }
+  function loadTests() { try { return JSON.parse(localStorage.getItem(TESTS_KEY) || '[]') || []; } catch (e) { return []; } }
+  function gradeCounts(g) { return g.num != null && (g.type === '1' || (!g.type && g.num >= 1 && g.num <= 5)) && g.weight !== 0; }
+  function gradeAverage(list) {
+    var sum = 0, w = 0;
+    list.forEach(function(g) { if (!gradeCounts(g)) return; var k = g.weight == null ? 1 : g.weight; sum += g.num * k; w += k; });
+    return w ? sum / w : null;
+  }
+  function fmtAvg(a) { return a == null ? '–' : (Math.round(a * 100) / 100).toFixed(2).replace(/\.?0+$/, ''); }
+  function avgLabel(list) {
+    var a = gradeAverage(list); if (a != null) return fmtAvg(a);
+    var ps = list.filter(function(g) { return g.percent != null; });
+    if (!ps.length) return '–';
+    return Math.round(ps.reduce(function(t, g) { return t + g.percent; }, 0) / ps.length) + ' %';
+  }
+  function gradeBySubject() {
+    var by = {};
+    loadGrades().grades.forEach(function(g) { var k = g.subject || g.short || 'Other'; (by[k] = by[k] || []).push(g); });
+    return by;
+  }
+  function parseEduDate(s) { var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null; }
+
+  async function eduReadGrades() {
+    try {
+      var data = await eduApi('/grades');
+      try { localStorage.setItem(GRADES_KEY, JSON.stringify({ updatedAt: data.updatedAt || Date.now(), grades: data.grades || [] })); } catch (e) {}
+      if (openSection === 'today') renderToday();
+    } catch (err) {}
+  }
+
+  /* Tests become reminders the evening before, marked as tests. */
+  function applyTests(tests) {
+    try { localStorage.setItem(TESTS_KEY, JSON.stringify(tests || [])); } catch (e) {}
+    if (!window.NotesinoReminders) return 0;
+    var seen = syncLoad(TEST_SEEN_KEY), added = 0;
+    var todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+    (tests || []).forEach(function(t) {
+      var day = parseEduDate(t.date);
+      var rid = 'test-' + t.id, exists = window.NotesinoReminders.has(rid);
+      if (!day || day < todayStart) return;
+      if (!exists && seen[t.id]) return;
+      var due = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+      var start = new Date(due.getFullYear(), due.getMonth(), due.getDate() - 1, 17, 0);
+      if (start.getTime() < Date.now()) start = new Date(due.getFullYear(), due.getMonth(), due.getDate(), 7, 0);
+      if (start.getTime() < Date.now()) start = new Date(Date.now() + 60000);
+      window.NotesinoReminders.upsertAuto(rid, (t.subject ? t.subject + ' – ' : '') + t.title, start.getTime(),
+        { allDay: false, kind: 'test', testKind: t.kind || 'Test', subject: t.subject || '', due: due.getTime(), msg: { from: t.from || '', at: t.date || '', text: t.title } });
+      seen[t.id] = 1;
+      if (!exists) added++;
+    });
+    syncStore(TEST_SEEN_KEY, seen);
+    return added;
+  }
+
+  function openGradesSheet() {
+    ttSheetBody.innerHTML = '';
+    var by = gradeBySubject(), names = Object.keys(by).sort(function(a, b) { return a.localeCompare(b); });
+    var all = loadGrades().grades;
+    var head = ttEl('div', 'sheet-lesson-head');
+    head.style.setProperty('--lc', '#ebe4ff');
+    head.appendChild(ttEl('h2', 'sheet-h', 'Grades'));
+    head.appendChild(ttEl('div', 'sheet-sub', all.length ? 'Average ' + fmtAvg(gradeAverage(all)) + ' · ' + all.length + ' grade' + (all.length === 1 ? '' : 's') : 'No grades yet'));
+    ttSheetBody.appendChild(head);
+    var upcoming = loadTests().filter(function(t) { var d = parseEduDate(t.date); return d && d >= new Date(new Date().setHours(0, 0, 0, 0)); }).slice(0, 5);
+    if (upcoming.length) {
+      ttSheetBody.appendChild(ttEl('h3', 'sheet-h3', 'Coming tests'));
+      upcoming.forEach(function(t) {
+        var d = parseEduDate(t.date), row = ttEl('div', 'gr-test');
+        row.style.setProperty('--sc', subjectColor(t.subject) || '#fde2e8');
+        row.appendChild(ttEl('span', 'gr-test-day', DAY_FULL_NAMES[JS_DAY_TO_CODE[d.getDay()]].slice(0, 3) + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'));
+        var tx = ttEl('span', 'gr-test-t'); tx.appendChild(ttEl('b', null, t.subject || t.kind)); tx.appendChild(document.createTextNode(' ' + t.title));
+        row.appendChild(tx); ttSheetBody.appendChild(row);
+      });
+    }
+    if (names.length) ttSheetBody.appendChild(ttEl('h3', 'sheet-h3', 'By subject'));
+    names.forEach(function(n) {
+      var list = by[n];
+      var det = document.createElement('details'); det.className = 'gr-subj';
+      det.style.setProperty('--sc', subjectColor(n) || '#ebe4ff');
+      var sum = document.createElement('summary');
+      sum.appendChild(ttEl('span', 'gr-dot'));
+      sum.appendChild(ttEl('span', 'gr-name', n));
+      sum.appendChild(ttEl('span', 'gr-count', list.length + '×'));
+      sum.appendChild(ttEl('span', 'gr-avg', avgLabel(list)));
+      det.appendChild(sum);
+      list.forEach(function(g) {
+        var row = ttEl('div', 'gr-row');
+        var v = ttEl('span', 'gr-val' + (g.num != null && g.type === '1' ? ' g' + Math.round(g.num) : ''), g.value || '–');
+        row.appendChild(v);
+        var mid = ttEl('span', 'gr-mid');
+        mid.appendChild(ttEl('span', 'gr-title', g.title || 'Grade'));
+        var d = parseEduDate(g.date), bits = [];
+        if (d) bits.push(d.getDate() + '.' + (d.getMonth() + 1) + '.');
+        if (g.percent != null) bits.push(g.percent + ' %');
+        if (g.weight != null && g.weight !== 1) bits.push('weight ' + g.weight);
+        if (g.classAvg != null) bits.push('class ' + fmtAvg(g.classAvg));
+        if (g.comment) bits.push(g.comment);
+        mid.appendChild(ttEl('span', 'gr-meta', bits.join(' · ')));
+        row.appendChild(mid);
+        det.appendChild(row);
+      });
+      ttSheetBody.appendChild(det);
+    });
+    if (!names.length) ttSheetBody.appendChild(ttEl('p', 'sheet-p', loadEduConn() ? 'Your grades appear here after the next EduPage sync.' : 'Connect EduPage to see your grades.'));
+    var actions = ttEl('div', 'sheet-actions'); var close = ttEl('button', 'btn', 'Close'); close.type = 'button'; close.addEventListener('click', closeSheets);
+    actions.appendChild(close); ttSheetBody.appendChild(actions);
+    openSheet(ttSheet);
+  }
+
   /* ---------- Today: the home dashboard ----------
      A bento board of what matters right now: the lesson in progress (or the
      next one), what comes after it, homework, upcoming reminders, a pinned
@@ -9081,6 +9241,7 @@
       var d0 = new Date(hw[0].due || hw[0].start);
       var dd = Math.round((new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
       hwT.appendChild(ttEl('span', 'td-small', hw[0].title.slice(0, 40) + ' · due ' + (dd <= 0 ? 'today' : dd === 1 ? 'tomorrow' : TD_DOW[d0.getDay()])));
+      if (hw[0].subject) hwT.style.setProperty('--sc', subjectColor(hw[0].subject));
     } else hwT.appendChild(ttEl('span', 'td-small', 'Nothing due'));
     grid.appendChild(hwT);
 
@@ -9094,7 +9255,7 @@
     upc.forEach(function(x, i) {
       var row = ttEl('span', 'td-row');
       var nm = ttEl('span', 'td-row-name');
-      var dot = ttEl('span', 'td-dot'); dot.style.background = palette[i % palette.length];
+      var dot = ttEl('span', 'td-dot'); dot.style.background = (x.r.subject && subjectColor(x.r.subject)) || palette[i % palette.length];
       nm.appendChild(dot); nm.appendChild(document.createTextNode(x.r.title));
       row.appendChild(nm);
       row.appendChild(ttEl('span', 'td-row-time', tdWhen(x.at) + (x.r.rrule ? ' ↻' : '')));
@@ -9109,12 +9270,28 @@
       var txt0 = (noteEls[ni].textContent || '').trim();
       if (txt0) note = { html: noteEls[ni].innerHTML, color: noteEls[ni].closest('.note').style.getPropertyValue('--note-accent') || '' };
     }
-    var noteT = tdTile('td-note', 'Pinned note', function() { openSectionWindow('board'); });
+    var noteT = tdTile('td-note td-wide', 'Pinned note', function() { openSectionWindow('board'); });
     if (note) {
       noteT.style.setProperty('--tc', note.color || '#dff3e4');
       noteT.appendChild(ttEl('span', 'td-clip', htmlToPlainText(note.html).trim().slice(0, 90)));
     } else noteT.appendChild(ttEl('span', 'td-small', 'No notes yet. Tap to write one.'));
     grid.appendChild(noteT);
+
+    /* grades + next test */
+    var allGrades = loadGrades().grades;
+    var grT = tdTile('td-grades', 'Grades', openGradesSheet);
+    grT.appendChild(ttEl('span', 'td-big', allGrades.length ? fmtAvg(gradeAverage(allGrades)) : '–'));
+    var nextTest = loadTests().filter(function(t) { var d = parseEduDate(t.date); return d && d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()); })[0];
+    if (nextTest) {
+      var td0 = parseEduDate(nextTest.date);
+      var tl = ttEl('span', 'td-small td-test'); tl.style.setProperty('--sc', subjectColor(nextTest.subject) || '#fde2e8');
+      tl.textContent = 'Test ' + TD_DOW[td0.getDay()] + ' · ' + (nextTest.subject || nextTest.title);
+      grT.appendChild(tl);
+    } else if (allGrades[0]) {
+      var lg = allGrades[0];
+      grT.appendChild(ttEl('span', 'td-small', 'Latest ' + (lg.short || lg.subject) + ' ' + lg.value + (lg.title ? ' · ' + lg.title : '')));
+    } else grT.appendChild(ttEl('span', 'td-small', loadEduConn() ? 'No grades yet' : 'Connect EduPage'));
+    grid.appendChild(grT);
 
     /* latest school message */
     var msg = null;
@@ -9129,6 +9306,7 @@
 
   setInterval(function() { if (openSection === 'today' && !document.hidden) renderToday(); }, 30000);
   document.addEventListener('visibilitychange', function() { if (!document.hidden && openSection === 'today') renderToday(); });
+  window.NotesinoSubjectColor = subjectColor;
   window.NotesinoOnRemindersRender = function() { if (openSection === 'today') renderToday(); };
 
   /* ---------- Sheets (lesson details / edit / period edit) ---------- */
@@ -9830,6 +10008,8 @@
     if (keys.length) lines.push('Raw items per day: ' + keys.map(function(k) { return k.slice(5) + '=' + counts[k]; }).join(' '));
     var failed = Object.keys(data.failedDays || {});
     if (failed.length) lines.push('Could not fetch: ' + failed.map(function(k) { return k + ' (' + data.failedDays[k].step + ')'; }).join(', '));
+    if (d.grades) lines.push('Grades: ' + (d.grades.count !== undefined ? d.grades.count : 'failed') + (d.grades.error ? ' (' + d.grades.error + ')' : ''));
+    if (d.messages && d.messages.tests !== undefined) lines.push('Tests: ' + d.messages.tests);
     if (d.messages && d.messages.homework !== undefined) lines.push('Homework: ' + d.messages.homework + (d.messages.hwKeys ? ' (fields: ' + d.messages.hwKeys + ')' : ''));
     if (d.messages) lines.push('Messages: ' + (d.messages.count !== undefined ? d.messages.count + ' via ' + (d.messages.source || '?') : 'failed') + (d.messages.error ? ' (' + d.messages.error + ')' : ''));
     if (d.dbiKeys) lines.push('EduPage data keys: ' + d.dbiKeys.join(', '));
@@ -9954,11 +10134,14 @@
         if (start.getTime() < Date.now()) start = new Date(due.getFullYear(), due.getMonth(), due.getDate(), 7, 0);
         if (start.getTime() < Date.now()) start = new Date(Date.now() + 60000);
         var body = [h.title, h.text].filter(Boolean).join('\n\n');
-        window.NotesinoReminders.upsertAuto(rid, (h.subject ? h.subject + ' – ' : '') + h.title, start.getTime(), { allDay: false, kind: 'homework', due: due.getTime(), msg: { from: h.from || '', at: h.at || '', text: body } });
+        window.NotesinoReminders.upsertAuto(rid, (h.subject ? h.subject + ' – ' : '') + h.title, start.getTime(), { allDay: false, kind: 'homework', subject: h.subject || '', due: due.getTime(), msg: { from: h.from || '', at: h.at || '', text: body } });
         hwSeen[h.id] = 1; hwOpen++;
         if (!exists) hwAdded++;
       });
       syncStore(HW_SEEN_KEY, hwSeen);
+      var testAdded = applyTests(data.tests || []);
+      hwAdded += testAdded;
+      eduReadGrades();
       var keys = Object.keys(seen);
       if (keys.length > 300) keys.sort(function(a, b) { return seen[a] - seen[b]; }).slice(0, keys.length - 300).forEach(function(k) { delete seen[k]; });
       try { localStorage.setItem(MSG_SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
@@ -11775,6 +11958,7 @@
     var st = lsGet(SETTINGS_KEY); if (st) docs.settings = st;
     var seen = lsGet(MSG_SEEN_KEY); if (seen) docs.edumsgs = seen;
     var hws = lsGet(HW_SEEN_KEY); if (hws) docs.edu_hw = hws;
+    var tss = lsGet(TEST_SEEN_KEY); if (tss) docs.edu_tests = tss;
     docs.manifest = syncManifestDoc();
     boardsManifest.boards.forEach(function(b) {
       if (b.room) return;
@@ -11842,6 +12026,7 @@
     }
     if (key === 'edumsgs') { try { localStorage.setItem(MSG_SEEN_KEY, d); } catch (e) {} return true; }
     if (key === 'edu_hw') { try { localStorage.setItem(HW_SEEN_KEY, d); } catch (e) {} return true; }
+    if (key === 'edu_tests') { try { localStorage.setItem(TEST_SEEN_KEY, d); } catch (e) {} return true; }
     if (key === 'manifest') {
       var remote; try { remote = JSON.parse(d); } catch (e) { return false; }
       if (!remote || !Array.isArray(remote.boards) || !remote.boards.length) return false;
@@ -11961,7 +12146,7 @@
           if (syncApplyDoc(k, text)) {
             applied++;
             var nowLocal = k.indexOf('board:') === 0 && k.slice(6) === boardsManifest.activeBoardId ? lsGet(STORAGE_KEY) : null;
-            var stored = nowLocal !== null ? nowLocal : (k === 'reminders' ? lsGet(REMINDERS_STORE_KEY) : k === 'settings' ? lsGet(SETTINGS_KEY) : k === 'edumsgs' ? lsGet(MSG_SEEN_KEY) : k === 'edu_hw' ? lsGet(HW_SEEN_KEY) : k === 'manifest' ? syncManifestDoc() : lsGet(boardStorageKey(k.slice(6))));
+            var stored = nowLocal !== null ? nowLocal : (k === 'reminders' ? lsGet(REMINDERS_STORE_KEY) : k === 'settings' ? lsGet(SETTINGS_KEY) : k === 'edumsgs' ? lsGet(MSG_SEEN_KEY) : k === 'edu_hw' ? lsGet(HW_SEEN_KEY) : k === 'edu_tests' ? lsGet(TEST_SEEN_KEY) : k === 'manifest' ? syncManifestDoc() : lsGet(boardStorageKey(k.slice(6))));
             meta[k] = { h: syncHash(stored === null || stored === undefined ? text : stored), t: doc.t };
             mod[k] = doc.t;
           } else deferred++;
@@ -12796,6 +12981,8 @@
         source: 'auto', subjectId: (meta && meta.subjectId) || null,
         msg: (meta && meta.msg) || base.msg || null,
         kind: (meta && meta.kind) || base.kind || null,
+        subject: (meta && meta.subject) || base.subject || null,
+        testKind: (meta && meta.testKind) || base.testKind || null,
         due: (meta && meta.due) || base.due || null
       });
       if (idx === -1) reminders.push(next); else reminders[idx] = next;
@@ -12922,17 +13109,18 @@
       var main = el('div', 'rm-item-main');
       var ttl = el('div', 'rm-item-title');
       if (rem.kind === 'homework') ttl.appendChild(el('span', 'rm-tag hw', 'Homework'));
+      if (rem.kind === 'test') ttl.appendChild(el('span', 'rm-tag test', rem.testKind || 'Test'));
       ttl.appendChild(document.createTextNode(rem.title));
       main.appendChild(ttl);
       var dueTxt = '';
-      if (rem.kind === 'homework' && rem.due) { var dd = new Date(rem.due); dueTxt = 'Due ' + DAY_SHORT[dd.getDay()] + ' ' + dd.getDate() + ' ' + MONTH_SHORT[dd.getMonth()] + ' · reminder '; }
+      if ((rem.kind === 'homework' || rem.kind === 'test') && rem.due) { var dd = new Date(rem.due); dueTxt = (rem.kind === 'test' ? 'On ' : 'Due ') + DAY_SHORT[dd.getDay()] + ' ' + dd.getDate() + ' ' + MONTH_SHORT[dd.getMonth()] + ' · reminder '; }
       main.appendChild(el('div', 'rm-item-when', dueTxt + whenText(rem)));
       item.appendChild(main);
       var actions = el('div', 'rm-item-actions');
       var flipBack = null;
       if (rem.msg && rem.msg.text) {
         /* The card turns over to show the whole message / homework details. */
-        var noun = rem.kind === 'homework' ? 'details' : 'message';
+        var noun = rem.kind === 'homework' || rem.kind === 'test' ? 'details' : 'message';
         var msgBtn = el('button', 'tt-btn rm-msg-btn', 'Show ' + noun);
         msgBtn.setAttribute('aria-expanded', openMsgs[rem.id] ? 'true' : 'false');
         actions.appendChild(msgBtn);
@@ -12988,6 +13176,8 @@
         if (openMsgs[rem.id]) item.classList.add('flipped');
         flipBack.setAttribute('aria-hidden', openMsgs[rem.id] ? 'false' : 'true');
       }
+      var sc = rem.subject && window.NotesinoSubjectColor ? window.NotesinoSubjectColor(rem.subject) : '';
+      if (sc) { item.classList.add('has-subj'); item.style.setProperty('--sc', sc); }
       listEl.appendChild(item);
     });
   }

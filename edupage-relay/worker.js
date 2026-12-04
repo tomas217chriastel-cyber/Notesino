@@ -931,11 +931,13 @@ async function fetchMessages(session, tz) {
   const all = Array.from(byId.values());
   const messages = shapeMessages(all);
   const homework = shapeHomework(all, props, session.dbi);
+  const tests = shapeTests(all, session.dbi);
+  diag.tests = tests.length;
   diag.count = messages.length;
   diag.homework = homework.length;
   const sample = all.find(it => it && it.typ === 'homework');
   if (sample) { let d = sample.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } } diag.hwKeys = Object.keys(sample).concat(d && typeof d === 'object' ? Object.keys(d).map(k => 'data.' + k) : []).slice(0, 40).join(',').slice(0, 400); }
-  return { messages, homework, diag };
+  return { messages, homework, tests, diag };
 }
 
 /* Fetches this week + next week with an already-logged-in session and stores
@@ -978,8 +980,13 @@ async function syncWithSession(env, id, acct, session) {
   try {
     const m = await fetchMessages(session, acct.tz || DEFAULT_TZ);
     cache.diag.messages = m.diag;
-    await env.PUSH_KV.put(msgsKey(id), JSON.stringify({ updatedAt: Date.now(), messages: m.messages, homework: m.homework }));
+    await env.PUSH_KV.put(msgsKey(id), JSON.stringify({ updatedAt: Date.now(), messages: m.messages, homework: m.homework, tests: m.tests }));
   } catch (e) { cache.diag.messages = { error: String((e && e.message) || e).slice(0, 120) }; }
+  try {
+    const grades = await fetchGrades(session);
+    cache.diag.grades = { count: grades.length };
+    await env.PUSH_KV.put(gradesKey(id), JSON.stringify({ updatedAt: Date.now(), grades }));
+  } catch (e) { cache.diag.grades = { error: String((e && e.message) || e).slice(0, 120) }; }
   await env.PUSH_KV.put(cacheKey(id), JSON.stringify(cache));
   return { cache, changed: !!previous && previous.snapshot !== snapshot };
 }
@@ -1043,6 +1050,7 @@ async function handleAuthLogout(request, env) {
     await env.PUSH_KV.delete(acctKey(auth.id));
     await env.PUSH_KV.delete(cacheKey(auth.id));
     await env.PUSH_KV.delete(msgsKey(auth.id));
+    await env.PUSH_KV.delete(gradesKey(auth.id));
   }
   return withCors(json({ ok: true }, 200));
 }
@@ -1550,13 +1558,94 @@ async function handleWidgetToken(request, env) {
   return withCors(json({ ok: true, token: auth.id + '.' + secret }, 200));
 }
 
+/* ---------- Grades and tests ----------
+   Grades: the /znamky/ page embeds `.znamkyStudentViewer({...})`; vsetkyZnamky
+   holds the grades and vsetkyUdalosti.edupage the details of each graded
+   event (title p_meno, subject PredmetID, type p_typ_udalosti, weight p_vaha).
+   Tests: timeline items whose typ is one of EduPage's exam kinds; cas_udalosti
+   is taken as the test date (the community client names that field as the
+   event day, which EduPage does not document). */
+const TEST_TYPES = { bexam: 'Test', sexam: 'Short test', oexam: 'Oral exam', rexam: 'Paper', pexam: 'Project', testing: 'Test' };
+
+export function shapeGrades(data, dbi) {
+  const out = [];
+  const list = data && Array.isArray(data.vsetkyZnamky) ? data.vsetkyZnamky : [];
+  const details = (data && data.vsetkyUdalosti && data.vsetkyUdalosti.edupage) || {};
+  const subjects = (dbi && dbi.subjects) || {};
+  for (const g of list) {
+    const ev = String((g && g.udalostid) || '');
+    const d = ev && details[ev];
+    if (!d) continue;
+    const sid = d.PredmetID;
+    if (!sid || sid === 'vsetky') continue;
+    const sub = subjects[sid] || {};
+    const raw = String(g.data == null ? '' : g.data);
+    const cut = raw.indexOf(' (');
+    const value = (cut === -1 ? raw : raw.slice(0, cut)).trim();
+    const comment = cut === -1 ? '' : raw.slice(cut + 2).replace(/\)\s*$/, '');
+    const type = String(d.p_typ_udalosti || '');
+    const num = /^\d+(?:[.,]\d+)?$/.test(value) ? Number(value.replace(',', '.')) : null;
+    const max = type === '2' ? Number(d.p_vaha) || null : type === '3' ? Number(d.p_vaha_body) || null : null;
+    const weight = type === '2' ? null : (d.p_vaha != null && d.p_vaha !== '' ? Number(d.p_vaha) / 20 : null);
+    out.push({
+      id: ev + ':' + (g.datum || ''),
+      subjectId: String(sid), subject: String(sub.name || sub.short || ''), short: String(sub.short || ''),
+      title: String(d.p_meno || '').slice(0, 120), value: value.slice(0, 12), num, comment: comment.slice(0, 160),
+      type, max, weight, percent: num != null && max ? Math.round(num / max * 1000) / 10 : null,
+      date: String(g.datum || '').slice(0, 19), classAvg: d.priemer != null && d.priemer !== '' ? Number(d.priemer) : null
+    });
+  }
+  out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return out.slice(0, 300);
+}
+
+export function shapeTests(items, dbi) {
+  const out = [];
+  const subjects = (dbi && dbi.subjects) || {};
+  for (const it of items || []) {
+    if (!it || typeof it !== 'object' || !TEST_TYPES[it.typ] || String(it.removed || '') === '1') continue;
+    const id = String(it.timelineid || it.id || '');
+    if (!id) continue;
+    let data = it.data;
+    if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { data = null; } }
+    data = data && typeof data === 'object' ? data : {};
+    const sid = data.predmetid || data.subjectid || data.PredmetID;
+    const sub = sid && subjects[sid] ? subjects[sid] : null;
+    const title = plainText(it.text || data.nazov || data.name || '').slice(0, 200);
+    if (!title) continue;
+    out.push({ id, kind: TEST_TYPES[it.typ], title, subject: sub ? String(sub.name || sub.short || '') : '', date: String(it.cas_udalosti || '').slice(0, 19), from: String(it.vlastnik_meno || '').slice(0, 80) });
+  }
+  out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return out.slice(0, 60);
+}
+
+async function fetchGrades(session) {
+  const res = await jarFetch(session.jar, session.base + '/znamky/');
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const html = await res.text();
+  const at = html.indexOf('.znamkyStudentViewer(');
+  if (at === -1) throw new Error('grades block not found');
+  const raw = extractBalancedJsonObject(html, at);
+  if (!raw) throw new Error('grades block not readable');
+  return shapeGrades(JSON.parse(raw), session.dbi);
+}
+function gradesKey(id) { return 'grades:' + id; }
+
+async function handleGradesGet(request, env) {
+  const auth = await authenticate(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
+  const raw = await env.PUSH_KV.get(gradesKey(auth.id));
+  let data = null; try { data = raw ? JSON.parse(raw) : null; } catch (e) {}
+  return withCors(json({ ok: true, updatedAt: data ? data.updatedAt : 0, grades: data ? data.grades : [] }, 200));
+}
+
 async function handleMessagesGet(request, env) {
   const auth = await authenticate(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
   const raw = await env.PUSH_KV.get(msgsKey(auth.id));
   let data = null;
   try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = null; }
-  return withCors(json({ ok: true, updatedAt: data ? data.updatedAt : 0, messages: data ? data.messages : [], homework: data && data.homework ? data.homework : [] }, 200));
+  return withCors(json({ ok: true, updatedAt: data ? data.updatedAt : 0, messages: data ? data.messages : [], homework: data && data.homework ? data.homework : [], tests: data && data.tests ? data.tests : [] }, 200));
 }
 
 async function handleTimetableRefresh(request, env) {
@@ -1646,6 +1735,7 @@ export default {
       if (path === '/me/logout') return await handleMeLogout(request, env);
       if (path === '/users') return await handleUsers(request, env);
       if (path === '/messages') return await handleMessagesGet(request, env);
+      if (path === '/grades') return await handleGradesGet(request, env);
       if (path === '/timetable/refresh') return await handleTimetableRefresh(request, env);
       if (path === '/push/subscribe') return await handlePushSubscribe(request, env);
       if (path === '/push/sync') return await handlePushSync(request, env);

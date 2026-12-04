@@ -68,7 +68,7 @@ const VAPID_PUBLIC_KEY = 'REPLACE_WITH_YOUR_VAPID_PUBLIC_KEY';
 
 function withCors(res) {
   res.headers.set('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
-  res.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   return res;
 }
@@ -1090,7 +1090,7 @@ function publicProfile(id, user) {
 }
 
 function handleConfig(env) {
-  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google', 'rooms'] }, 200));
+  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google', 'rooms', 'photos'] }, 200));
 }
 
 async function handleGoogleLogin(request, env) {
@@ -1163,7 +1163,7 @@ async function handleUsers(request, env) {
    per-item operations (last write wins, ordered by the room). The room keeps
    the board so friends can join later or after everyone left. Anyone who holds
    the room link and is signed in can edit -- that is the point of the feature. */
-const ROOM_KINDS = new Set(['note', 'sticky', 'line', 'table', 'checklist', 'connections']);
+const ROOM_KINDS = new Set(['note', 'sticky', 'line', 'table', 'checklist', 'connections', 'folder']);
 const ROOM_MAX_ITEMS = 3000;
 const ROOM_MAX_ITEM_BYTES = 60000;
 const ROOM_ID_RE = /^[a-z0-9]{16}$/;
@@ -1276,11 +1276,19 @@ export class Room {
       r.n += msg.ops.length;
       this.rate.set(me.c, r);
       if (r.n > 400) return;
-      const applied = [];
+      const applied = [], refused = [];
+      const meta = await this.meta();
+      const isOwner = !!(meta && meta.owner === me.id);
+      const batchIds = new Set();
+      for (const op of msg.ops) if (op && op.k === 'folder' && op.d && Array.isArray(op.d.photos)) for (const ph of op.d.photos) if (ph && ph.id) batchIds.add(ph.id);
       for (const op of msg.ops.slice(0, 250)) {
         if (!op || typeof op.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(op.id)) continue;
         const key = 'i:' + op.id;
         if (op.d === null) {
+          if (!isOwner) {
+            const was = await this.ctx.storage.get(key);
+            if (was && was.k === 'folder') { refused.push({ id: op.id, k: was.k, d: was.d, v: was.v }); continue; }
+          }
           await this.ctx.storage.delete(key);
           applied.push({ id: op.id, d: null, v: now });
           continue;
@@ -1288,6 +1296,7 @@ export class Room {
         if (!ROOM_KINDS.has(op.k) || typeof op.d !== 'object') continue;
         if (JSON.stringify(op.d).length > ROOM_MAX_ITEM_BYTES) continue;
         const prev = await this.ctx.storage.get(key);
+        if (op.k === 'folder' && !isOwner && prev && prev.k === 'folder' && !folderKeepsPhotos(prev.d, op.d, batchIds)) { refused.push({ id: op.id, k: prev.k, d: prev.d, v: prev.v }); continue; }
         if (!prev) {
           const count = (await this.ctx.storage.list({ prefix: 'i:', limit: ROOM_MAX_ITEMS + 1 })).size;
           if (count >= ROOM_MAX_ITEMS) continue;
@@ -1296,6 +1305,7 @@ export class Room {
         await this.ctx.storage.put(key, { k: op.k, d: op.d, v });
         applied.push({ id: op.id, k: op.k, d: op.d, v });
       }
+      if (refused.length) { try { ws.send(JSON.stringify({ t: 'ops', by: '', c: '', refused: true, ops: refused })); } catch (e) {} }
       if (applied.length) {
         this.broadcast({ t: 'ops', by: me.id, c: me.c, ops: applied }, ws);
         try { ws.send(JSON.stringify({ t: 'ack', ids: applied.map(a => a.id) })); } catch (e) {}
@@ -1308,6 +1318,104 @@ export class Room {
     this.broadcast({ t: 'peers', peers: this.peers() });
   }
   async webSocketError(ws) { await this.webSocketClose(ws); }
+}
+
+/* ---------- Photos for board folders ----------
+   Learning-material photos live in a SQLite Durable Object, spread over 32
+   shards by photo id. The client shrinks each photo (about 1600 px, under
+   1.5 MB) and makes a small thumbnail, and picks the id itself so it can work
+   offline and upload later. Photos are read by any signed-in Notesino user
+   who has the id (ids are random and only appear on boards you can see);
+   a photo can be deleted by whoever uploaded it, or by the owner of the shared
+   board it was uploaded to. */
+/* A visitor may add, rename and move photos (a move is one batch that takes a
+   photo out of one folder and puts it in another), but not remove them. */
+export function folderKeepsPhotos(prev, next, batchIds) {
+  const ids = new Set(((next && next.photos) || []).map(p => p && p.id));
+  return ((prev && prev.photos) || []).every(p => !p || ids.has(p.id) || (batchIds && batchIds.has(p.id)));
+}
+const PHOTO_ID_RE = /^[A-Za-z0-9_-]{20,40}$/;
+const PHOTO_MAX = 1600 * 1024, THUMB_MAX = 160 * 1024;
+const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+function vaultStub(env, id) { return env.PHOTOS.get(env.PHOTOS.idFromName('v' + (id.charCodeAt(0) % 32))); }
+
+export class Vault {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, by TEXT, room TEXT, at INTEGER, type TEXT, full BLOB, thumb BLOB)');
+  }
+  row(id) { const r = this.sql.exec('SELECT id, by, room, at, type FROM photos WHERE id = ?', id).toArray(); return r[0] || null; }
+  async fetch(request) {
+    const url = new URL(request.url), id = url.searchParams.get('id') || '';
+    if (url.pathname === '/meta') { const r = this.row(id); return Response.json(r ? { ok: true, by: r.by, room: r.room } : { ok: false }, { status: r ? 200 : 404 }); }
+    if (url.pathname === '/put' && request.method === 'POST') {
+      const by = url.searchParams.get('by'), room = url.searchParams.get('room') || '';
+      const r = this.row(id);
+      if (r && r.by !== by) return Response.json({ ok: false, error: 'taken' }, { status: 409 });
+      const form = await request.formData();
+      const full = form.get('full'), thumb = form.get('thumb');
+      const fb = new Uint8Array(await full.arrayBuffer()), tb = thumb && typeof thumb !== 'string' ? new Uint8Array(await thumb.arrayBuffer()) : null;
+      this.sql.exec('INSERT OR REPLACE INTO photos (id, by, room, at, type, full, thumb) VALUES (?, ?, ?, ?, ?, ?, ?)', id, by, room, Date.now(), full.type || 'image/jpeg', fb, tb);
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === '/get') {
+      const col = url.searchParams.get('size') === 'thumb' ? 'COALESCE(thumb, full)' : 'full';
+      const r = this.sql.exec('SELECT type, ' + col + ' AS b FROM photos WHERE id = ?', id).toArray()[0];
+      if (!r) return new Response('Not found', { status: 404 });
+      return new Response(r.b, { headers: { 'Content-Type': url.searchParams.get('size') === 'thumb' ? 'image/jpeg' : r.type } });
+    }
+    if (url.pathname === '/delete' && request.method === 'POST') { this.sql.exec('DELETE FROM photos WHERE id = ?', id); return Response.json({ ok: true }); }
+    return new Response('Not found', { status: 404 });
+  }
+}
+
+async function handlePhotos(request, env, path) {
+  if (!env.PHOTOS) return withCors(json({ ok: false, step: 'photos-unavailable', error: 'Photo storage is not enabled on this relay yet.' }, 503));
+  const m = /^\/photos\/([A-Za-z0-9_-]{20,40})$/.exec(path);
+  if (!m) return withCors(json({ ok: false, error: 'Not found' }, 404));
+  const id = m[1];
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Sign in with Google to use photos.' }, 401));
+  const stub = vaultStub(env, id);
+  const q = 'https://vault/?id=' + encodeURIComponent(id);
+  if (request.method === 'GET') {
+    const size = new URL(request.url).searchParams.get('size') === 'thumb' ? 'thumb' : 'full';
+    const res = await stub.fetch(q.replace('/?', '/get?') + '&size=' + size);
+    if (!res.ok) return withCors(json({ ok: false, step: 'not-found', error: 'Photo not found.' }, 404));
+    const out = new Response(res.body, { headers: { 'Content-Type': res.headers.get('Content-Type') || 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' } });
+    return withCors(out);
+  }
+  if (request.method === 'PUT' || request.method === 'POST') {
+    let form;
+    try { form = await request.formData(); } catch (e) { return withCors(json({ ok: false, error: 'Send the photo as form data.' }, 400)); }
+    const full = form.get('full'), thumb = form.get('thumb'), room = String(form.get('room') || '');
+    if (!full || typeof full === 'string') return withCors(json({ ok: false, error: 'No photo in the upload.' }, 400));
+    if (!PHOTO_TYPES.has(full.type)) return withCors(json({ ok: false, error: 'Only JPEG, PNG or WebP photos.' }, 415));
+    if (full.size > PHOTO_MAX || (thumb && typeof thumb !== 'string' && thumb.size > THUMB_MAX)) return withCors(json({ ok: false, error: 'That photo is too large.' }, 413));
+    if (room) {
+      if (!/^[a-z0-9]{16}$/.test(room) || !env.ROOM) return withCors(json({ ok: false, error: 'Unknown shared board.' }, 400));
+      const info = await roomStub(env, room).fetch('https://room/info');
+      if (!info.ok) return withCors(json({ ok: false, error: 'That shared board does not exist any more.' }, 404));
+    }
+    const fd = new FormData(); fd.append('full', full); if (thumb && typeof thumb !== 'string') fd.append('thumb', thumb);
+    const res = await stub.fetch(q.replace('/?', '/put?') + '&by=' + encodeURIComponent(auth.id) + '&room=' + encodeURIComponent(room), { method: 'POST', body: fd });
+    if (res.status === 409) return withCors(json({ ok: false, error: 'That photo id belongs to someone else.' }, 409));
+    return withCors(json({ ok: res.ok, id }, res.ok ? 200 : 500));
+  }
+  if (request.method === 'DELETE') {
+    const meta = await (await stub.fetch(q.replace('/?', '/meta?'))).json().catch(() => ({ ok: false }));
+    if (!meta.ok) return withCors(json({ ok: true, id }, 200));
+    let allowed = meta.by === auth.id;
+    if (!allowed && meta.room && env.ROOM) {
+      const info = await (await roomStub(env, meta.room).fetch('https://room/info')).json().catch(() => ({}));
+      allowed = !!(info.ok && info.owner === auth.id);
+    }
+    if (!allowed) return withCors(json({ ok: false, step: 'forbidden', error: 'Only the board owner or the person who added it can delete this photo.' }, 403));
+    await stub.fetch(q.replace('/?', '/delete?'), { method: 'POST' });
+    return withCors(json({ ok: true, id }, 200));
+  }
+  return withCors(json({ ok: false, error: 'Use GET, PUT or DELETE.' }, 405));
 }
 
 const ROOM_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -1721,6 +1829,7 @@ export default {
       if (path === '/auth/logout') return await handleAuthLogout(request, env);
       if (path === '/timetable') return await handleTimetableGet(request, env);
       if (path === '/rooms' || path.startsWith('/rooms/')) return await handleRooms(request, env, path);
+      if (path.startsWith('/photos/')) return await handlePhotos(request, env, path);
       if (path === '/widget') return await handleWidget(request, env);
       if (path === '/me/widget-token') return await handleWidgetToken(request, env);
       if (path === '/me/sync') return await handleSyncIndex(request, env);

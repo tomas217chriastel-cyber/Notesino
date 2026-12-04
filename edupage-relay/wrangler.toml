@@ -13,6 +13,14 @@ crons = ["*/10 * * * *"]
 name = "ROOM"
 class_name = "Room"
 
+[[durable_objects.bindings]]
+name = "PHOTOS"
+class_name = "Vault"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Vault"]

@@ -204,6 +204,17 @@ assert.equal(r.data.username, 'kid2');
 r = await call('/me/edupage/device', { method: 'POST', token: gtoken, body: { label: 'Laptop' } });
 assert.equal(r.data.linked, true); assert.ok(!JSON.stringify(r.data).includes('pw'));
 assert.equal((await call('/timetable', { token: r.data.token })).data.ok, true, 'new device token works for EduPage');
+
+// widget: own token, now/next from the linked EduPage cache, reminders from sync
+r = await call('/me/widget-token', { method: 'POST', token: gtoken, body: {} });
+const wtoken = r.data.token; assert.ok(wtoken && wtoken !== gtoken);
+await call('/me/sync/push', { method: 'POST', token: gtoken, body: { docs: { reminders: { d: JSON.stringify([{ id: 'a', title: 'Zinc', start: Date.now() - 864e5 + 3600e3, rrule: 'FREQ=DAILY' }, { id: 'hw-1', title: 'Cvičenia', kind: 'homework', start: Date.now() + 3600e3, due: Date.now() + 864e5 }]), base: (await call('/me/sync', { token: gtoken })).data.docs.reminders.t } } } });
+r = await call('/widget', { token: wtoken });
+assert.equal(r.data.ok, true); assert.equal(r.data.reminders[0].title, 'Zinc'); assert.equal(r.data.reminders[0].repeats, true);
+assert.ok(r.data.reminders[0].at > Date.now() - 6 * 60000, 'repeating reminder rolled forward');
+assert.equal(r.data.homework[0].title, 'Cvičenia');
+assert.equal(typeof r.data.lessonsToday, 'number');
+assert.equal((await call('/widget', {})).status, 401);
 await call('/me/logout', { method: 'POST', token: gtoken });
 assert.equal((await call('/me', { token: gtoken })).status, 401);
 

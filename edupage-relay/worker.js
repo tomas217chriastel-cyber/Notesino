@@ -1457,6 +1457,99 @@ async function handleEduStatus(request, env) {
   return withCors(json({ ok: true, linked: !!acct, subdomain: acct ? acct.subdomain : '', username: acct ? acct.username : '' }, 200));
 }
 
+/* ---------- Widgets (iOS lock screen / home screen via Scriptable) ----------
+   One small read-only summary for a signed-in person: the lesson now and next
+   (from the linked EduPage account), open homework, upcoming reminders (from
+   account sync) and the latest school message. Widgets get their own device
+   token from POST /me/widget-token, so removing a widget never signs a phone out. */
+function tzParts(ts, tz) {
+  const parts = {};
+  for (const p of new Intl.DateTimeFormat('en-CA', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' }).formatToParts(new Date(ts))) parts[p.type] = p.value;
+  return { y: +parts.year, mo: +parts.month, d: +parts.day, h: +parts.hour % 24, mi: +parts.minute, wd: parts.weekday, date: parts.year + '-' + parts.month + '-' + parts.day };
+}
+function tzOffset(ts, tz) { const p = tzParts(ts, tz); return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - Math.floor(ts / 60000) * 60000; }
+const WD = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+export function nextOccurrence(rem, from, tz) {
+  const start = Number(rem.start) || 0;
+  if (!rem.rrule || start >= from) return start;
+  const sp = tzParts(start, tz);
+  let codes = WD;
+  const m = /BYDAY=([A-Z,]+)/.exec(rem.rrule);
+  if (rem.rrule !== 'FREQ=DAILY') codes = m ? m[1].split(',') : [WD[new Date(Date.UTC(sp.y, sp.mo - 1, sp.d)).getUTCDay()]];
+  const today = tzParts(from, tz);
+  for (let i = 0; i < 9; i++) {
+    const dayUtc = Date.UTC(today.y, today.mo - 1, today.d + i, sp.h, sp.mi);
+    const cand = dayUtc - tzOffset(dayUtc, tz);
+    const dow = new Date(Date.UTC(today.y, today.mo - 1, today.d + i)).getUTCDay();
+    if (codes.indexOf(WD[dow]) !== -1 && cand >= from) return cand;
+  }
+  return start;
+}
+function hhmm(ts, tz) { const p = tzParts(ts, tz); return String(p.h).padStart(2, '0') + ':' + String(p.mi).padStart(2, '0'); }
+function toMinutes(t) { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
+
+export function buildWidget({ now, tz, cache, reminders, message }) {
+  const out = { ok: true, tz, at: now, now: null, next: null, after: null, homework: [], reminders: [], message: null, lessonsToday: 0 };
+  const tp = tzParts(now, tz);
+  const nowMin = tp.h * 60 + tp.mi;
+  if (cache && cache.days) {
+    const list = (cache.days[tp.date] || []).filter(l => !l.cancelled && (l.subject || l.short));
+    out.lessonsToday = list.length;
+    const lesson = l => ({ subject: l.subject || l.short, short: l.short || l.subject, room: l.room || '', start: l.start, end: l.end });
+    const upcoming = [];
+    for (const l of list) {
+      const s = toMinutes(l.start), e = toMinutes(l.end);
+      if (s === null || e === null) continue;
+      if (nowMin >= s && nowMin < e) out.now = Object.assign(lesson(l), { minutesLeft: e - nowMin });
+      else if (s > nowMin) upcoming.push(lesson(l));
+    }
+    out.next = upcoming[0] || null;
+    out.after = upcoming[1] || null;
+    if (!out.now && !out.next) {
+      // first lesson of the next school day
+      for (let i = 1; i <= 7; i++) {
+        const dp = tzParts(now + i * 86400000, tz);
+        const l = (cache.days[dp.date] || []).filter(x => !x.cancelled && (x.subject || x.short))[0];
+        if (l) { out.nextDay = Object.assign(lesson(l), { day: dp.wd, date: dp.date }); break; }
+      }
+    }
+  }
+  const list = Array.isArray(reminders) ? reminders : [];
+  out.homework = list.filter(r => r && r.kind === 'homework').sort((a, b) => (a.due || a.start) - (b.due || b.start)).slice(0, 6)
+    .map(r => { const dp = tzParts(r.due || r.start, tz); return { title: String(r.title || '').slice(0, 80), due: dp.date, dueDay: dp.wd }; });
+  out.reminders = list.filter(r => r && r.kind !== 'homework').map(r => ({ r, at: nextOccurrence(r, now - 5 * 60000, tz) }))
+    .filter(x => x.at >= now - 5 * 60000).sort((a, b) => a.at - b.at).slice(0, 6)
+    .map(x => { const dp = tzParts(x.at, tz); return { title: String(x.r.title || '').slice(0, 80), at: x.at, time: hhmm(x.at, tz), today: dp.date === tp.date, day: dp.wd, repeats: !!x.r.rrule }; });
+  if (message) out.message = { from: String(message.from || '').slice(0, 60), text: String(message.text || '').slice(0, 300), at: message.at || '' };
+  return out;
+}
+
+async function handleWidget(request, env) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This widget is not connected any more. Copy a new widget code from Notesino.' }, 401));
+  const eduId = auth.user.eduAccountId;
+  const acct = eduId ? await loadAcct(env, eduId) : null;
+  const tz = (acct && acct.tz) || DEFAULT_TZ;
+  const cache = eduId ? await loadCache(env, eduId) : null;
+  let reminders = [];
+  try { const raw = await env.PUSH_KV.get(syncDocKey(auth.id, 'reminders')); if (raw) reminders = JSON.parse(JSON.parse(raw).d) || []; } catch (e) {}
+  let message = null;
+  try { const raw = eduId ? await env.PUSH_KV.get(msgsKey(eduId)) : null; if (raw) { const m = JSON.parse(raw); message = (m.messages || [])[0] || null; } } catch (e) {}
+  return withCors(json(buildWidget({ now: Date.now(), tz, cache, reminders, message }), 200));
+}
+
+async function handleWidgetToken(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const secret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const widgets = auth.user.devices.filter(d => d.label === 'Widget');
+  const others = auth.user.devices.filter(d => d.label !== 'Widget');
+  auth.user.devices = others.concat(widgets.slice(-2)).concat([{ h: await sha256Hex(secret), label: 'Widget', createdAt: Date.now() }]).slice(-(MAX_DEVICES + 3));
+  await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
+  return withCors(json({ ok: true, token: auth.id + '.' + secret }, 200));
+}
+
 async function handleMessagesGet(request, env) {
   const auth = await authenticate(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
@@ -1539,6 +1632,8 @@ export default {
       if (path === '/auth/logout') return await handleAuthLogout(request, env);
       if (path === '/timetable') return await handleTimetableGet(request, env);
       if (path === '/rooms' || path.startsWith('/rooms/')) return await handleRooms(request, env, path);
+      if (path === '/widget') return await handleWidget(request, env);
+      if (path === '/me/widget-token') return await handleWidgetToken(request, env);
       if (path === '/me/sync') return await handleSyncIndex(request, env);
       if (path === '/me/sync/pull') return await handleSyncPull(request, env);
       if (path === '/me/sync/push') return await handleSyncPush(request, env);

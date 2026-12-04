@@ -4721,10 +4721,14 @@
   .tab-pill.ready { opacity: 1; }
   .tabs-top .tab.active { background: transparent; }
   .tabs-bottom .tab-pill { height: 3px; border-radius: 0 0 3px 3px; background: var(--accent-solid); }
-  @keyframes mo-page-r { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
-  @keyframes mo-page-l { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
-  .notes-sub.glide-r.active { animation: mo-page-r 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .notes-sub.glide-l.active { animation: mo-page-l 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes mo-depth-in-r { from { opacity: 0; transform: perspective(1200px) translate3d(7%, 0, 50px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-depth-in-l { from { opacity: 0; transform: perspective(1200px) translate3d(-7%, 0, 50px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-depth-out-l { to { opacity: 0; transform: perspective(1200px) translate3d(-6%, 0, -140px); filter: blur(3px); } }
+  @keyframes mo-depth-out-r { to { opacity: 0; transform: perspective(1200px) translate3d(6%, 0, -140px); filter: blur(3px); } }
+  .notes-sub.glide-r.active { z-index: 1; animation: mo-depth-in-r 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .notes-sub.glide-l.active { z-index: 1; animation: mo-depth-in-l 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .notes-sub.leave-l, .notes-sub.leave-r { z-index: 0; pointer-events: none; animation: mo-depth-out-l 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  .notes-sub.leave-r { animation-name: mo-depth-out-r; }
 
   @keyframes mo-pop { from { opacity: 0; transform: scale(0.72) translateY(6px); } to { opacity: 1; transform: none; } }
   .tt-cascade .tt-lesson, .tt-cascade .tt-dcard {
@@ -4788,7 +4792,7 @@
   .account-name { font-size: 17px; font-weight: 800; }
   .account-mail { font-size: 13px; color: rgba(var(--ink-rgb), 0.65); }
   .welcome-art { display: flex; justify-content: center; margin: 4px 0 8px; }
-  .welcome-art .brand-mark { width: 52px; height: 52px; }
+  .welcome-art .hero3d { margin: -6px 0 -4px; }
   .welcome-h { text-align: center; }
   #welcomeSheet .sheet-p { text-align: center; }
   #welcomeSheet .btn { width: 100%; margin-top: 12px; }
@@ -4868,6 +4872,37 @@
     .tab-me .av { width: 22px; height: 22px; font-size: 10px; }
     #avatarBtn { display: none; }
   }
+
+
+  /* ---------- Flipping reminder cards ---------- */
+  .rm-item.rm-flip { display: block; padding: 0; border: 0; background: none; box-shadow: none; perspective: 1200px; }
+  .rm-flip-inner { display: grid; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .rm-flip.flipped .rm-flip-inner { transform: rotateY(180deg); }
+  .rm-face { grid-area: 1 / 1; -webkit-backface-visibility: hidden; backface-visibility: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0;
+    padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.1); box-shadow: var(--card-shadow); }
+  .rm-back { display: block; transform: rotateY(180deg); background: linear-gradient(145deg, rgba(var(--accent-rgb), 0.09), #fff 70%); }
+  .rm-back .rm-msg-text { max-height: 240px; overflow-y: auto; margin-bottom: 10px; }
+  .rm-flip:not(.flipped) .rm-back, .rm-flip.flipped .rm-front { pointer-events: none; }
+
+  /* ---------- 3D hero objects (glass stack, rings) ---------- */
+  .hero3d { position: relative; display: inline-grid; place-items: center; width: 150px; height: 130px; perspective: 700px; }
+  .hero3d > * { grid-area: 1 / 1; }
+  .h3-glow { width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(closest-side, rgba(167, 139, 250, 0.55), transparent); filter: blur(6px); animation: h3-pulse 5.5s ease-in-out infinite; }
+  .h3-obj { position: relative; width: 84px; height: 84px; transform-style: preserve-3d; transform: rotateX(calc(58deg + var(--ox, 0deg))) rotateZ(calc(-32deg + var(--oz, 0deg))); animation: h3-hover 5.5s ease-in-out infinite; transition: transform 0.25s ease-out; }
+  .h3-obj i { position: absolute; inset: 0; border-radius: 18px; border: 1.5px solid rgba(255, 255, 255, 0.9); background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(167, 139, 250, 0.4)); box-shadow: 0 16px 30px rgba(124, 58, 237, 0.22), inset 0 0 18px rgba(255, 255, 255, 0.5); }
+  .h3-obj i:nth-child(1) { background: linear-gradient(145deg, rgba(167, 139, 250, 0.6), rgba(124, 58, 237, 0.55)); }
+  .h3-obj i:nth-child(2) { transform: translateZ(18px); }
+  .h3-obj i:nth-child(3) { transform: translateZ(36px); }
+  .h3-obj i:nth-child(3)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 32px; height: 6px; margin: -3px 0 0 -16px; border-radius: 3px; background: #7c3aed; box-shadow: 0 10px 0 -1px rgba(124, 58, 237, 0.45), 0 -10px 0 -1px rgba(124, 58, 237, 0.45); }
+  @keyframes h3-hover { 50% { translate: 0 -8px; } }
+  @keyframes h3-pulse { 50% { transform: scale(1.12); opacity: 0.75; } }
+  .hero3d-sm { position: absolute; right: 6px; top: 50%; width: 96px; height: 96px; margin-top: -48px; pointer-events: none; transform: scale(0.72); }
+  .td-hero.td-rest { padding-right: 104px; }
+  .hero-rings { display: block; width: 74px; height: 74px; margin: 6px auto 12px; transform-style: preserve-3d; transform: rotateX(64deg); animation: h3-hover 5.5s ease-in-out infinite; position: relative; }
+  .hero-rings i { position: absolute; inset: 0; border-radius: 50%; border: 7px solid transparent; border-top-color: #7c3aed; border-right-color: #a78bfa; transform: translateZ(calc(var(--k) * 10px)); opacity: calc(1 - var(--k) * 0.2); animation: h3-spin 7s linear infinite; }
+  @keyframes h3-spin { to { rotate: 360deg; } }
+  .rm-empty { text-align: center; }
+  body.page-hidden .h3-obj, body.page-hidden .h3-glow, body.page-hidden .hero-rings, body.page-hidden .hero-rings i { animation-play-state: paused; }
 
   /* ---------- Calm touch behaviour ----------
      Nothing on the app surface can be accidentally highlighted, dragged,
@@ -5260,13 +5295,13 @@
           <button class="btn btn-secondary" id="eduCopyWidgetBtn" type="button">Copy widget code</button>
           <button class="btn btn-secondary" id="edupageDisconnectBtn" type="button">Disconnect this device</button>
         </div>
-        <p class="sheet-hint">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Android: install the Notesino app and add its widget &mdash; no code needed.</p>
+        <p class="sheet-hint">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Signed in with Google? Use Me &rarr; Widgets instead: that code also shows your reminders and homework. Android: install the Notesino app and add its widget &mdash; no code needed.</p>
         <details class="sheet-details"><summary>Sync details</summary><pre id="eduDiag"></pre></details>
       </div>
     </div>
     <div class="sheet" id="welcomeSheet" role="dialog" aria-modal="true" aria-label="Welcome">
       <div class="sheet-grip"></div>
-      <div class="welcome-art" aria-hidden="true"><span class="brand-mark"></span></div>
+      <div class="welcome-art" aria-hidden="true"><span class="hero3d" aria-hidden="true"><span class="h3-glow"></span><span class="h3-obj"><i></i><i></i><i></i></span></span></div>
       <h2 class="sheet-h welcome-h">Welcome to Notesino</h2>
       <p class="sheet-p">Sign in once to get your name and picture, share boards with friends and connect Google Calendar in the same step.</p>
       <label class="sheet-field" id="welcomeRelayRow" hidden><span class="sheet-label">Your relay address</span>
@@ -5299,6 +5334,10 @@
       <p class="sheet-hint" style="margin-top:0">Your boards, reminders, settings and EduPage link follow this Google account. Sign in on another device and they appear there.</p>
       <label class="sheet-switch"><span>Keep my data in sync</span><input type="checkbox" id="setCloudSync"></label>
       <div class="sheet-row"><span class="sheet-v" id="accountSyncStatus">Ready</span><button class="btn btn-secondary btn-small" id="accountSyncBtn" type="button">Sync now</button></div>
+      <h3 class="sheet-h3">Widgets</h3>
+      <p class="sheet-hint" style="margin-top:0">Lock Screen and Home Screen widgets on iPhone: a Today dashboard, your reminders, or just the timetable. Install the free Scriptable app, add the Notesino script (repo folder <code>scriptable-widget</code>), run it once and paste this code. In each widget's settings write <b>today</b>, <b>reminders</b> or <b>timetable</b> as the Parameter.</p>
+      <div class="sheet-row"><span class="sheet-v" id="widgetCodeStatus">One code works for all your widgets.</span><button class="btn btn-secondary btn-small" id="widgetCodeBtn" type="button">Copy widget code</button></div>
+      <input type="text" class="sheet-input allow-select" id="widgetCodeOut" readonly hidden aria-label="Widget code">
       <div class="sheet-status" id="accountStatus" role="status"></div>
       <div class="sheet-actions"><button class="btn btn-secondary" id="accountOutBtn" type="button">Sign out</button></div>
     </div>
@@ -5702,6 +5741,19 @@
     });
   })();
 
+
+  /* 3D hero objects lean toward a mouse pointer and pause while the app is hidden. */
+  document.addEventListener('visibilitychange', function() { document.body.classList.toggle('page-hidden', document.hidden); });
+  if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.addEventListener('pointermove', function(e) {
+      if (document.body.classList.contains('reduce-motion')) return;
+      var objs = document.querySelectorAll('.sheet.open .h3-obj, #sub-today.active .h3-obj');
+      if (!objs.length) return;
+      var x = e.clientX / window.innerWidth - 0.5, y = e.clientY / window.innerHeight - 0.5;
+      Array.prototype.forEach.call(objs, function(o) { o.style.setProperty('--oz', (x * 24).toFixed(1) + 'deg'); o.style.setProperty('--ox', (-y * 24).toFixed(1) + 'deg'); });
+    }, { passive: true });
+  }
+
   var TAB_ORDER = ['board', 'timetable', 'today', 'reminders'];
 
   /* Sliding highlight: one pill per tab bar, moved with a transform. */
@@ -5729,11 +5781,25 @@
     if (!notesSubs[key]) return;
     var prevKey = openSection;
     openSection = key;
+    /* Depth transition: the screen you leave drifts back and fades while the
+       new one arrives from slightly closer, sideways in the tab order. */
+    var toRight = TAB_ORDER.indexOf(key) > TAB_ORDER.indexOf(prevKey);
+    var calm = document.body.classList.contains('reduce-motion');
     Object.keys(notesSubs).forEach(function(k) {
       notesSubs[k].classList.remove('glide-l', 'glide-r');
-      notesSubs[k].classList.toggle('active', k === key);
+      if (k !== key && !(k === prevKey && !calm)) notesSubs[k].classList.remove('active', 'leave-l', 'leave-r');
     });
-    if (prevKey !== key) notesSubs[key].classList.add(TAB_ORDER.indexOf(key) > TAB_ORDER.indexOf(prevKey) ? 'glide-r' : 'glide-l');
+    notesSubs[key].classList.remove('leave-l', 'leave-r');
+    notesSubs[key].classList.add('active');
+    if (prevKey !== key && notesSubs[prevKey]) {
+      var leaving = notesSubs[prevKey];
+      notesSubs[key].classList.add(toRight ? 'glide-r' : 'glide-l');
+      if (!calm) {
+        leaving.classList.add(toRight ? 'leave-l' : 'leave-r');
+        clearTimeout(leaving.__leaveTimer);
+        leaving.__leaveTimer = setTimeout(function() { if (openSection !== prevKey) leaving.classList.remove('active', 'leave-l', 'leave-r'); }, 340);
+      }
+    }
     updateChromeForSection(key);
     positionTabPills();
     try { localStorage.setItem(LAST_TAB_KEY, key); } catch (err) {}
@@ -10991,6 +11057,10 @@
     } else {
       var ns = tdNextSchoolDay(now);
       hero = tdTile('td-hero td-wide td-soon', today.length ? 'Done for today' : 'No lessons today', ns ? function() { openSectionWindow('timetable'); } : null);
+      hero.classList.add('td-rest');
+      var deco = ttEl('span', 'hero3d hero3d-sm'); deco.setAttribute('aria-hidden', 'true');
+      deco.innerHTML = '<span class="h3-glow"></span><span class="h3-obj"><i></i><i></i><i></i></span>';
+      hero.appendChild(deco);
       hero.appendChild(ttEl('span', 'td-hero-name', today.length ? 'School is over' : 'Free day'));
       if (ns) hero.appendChild(ttEl('span', 'td-hero-meta', (ns.date.toDateString() === new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toDateString() ? 'Tomorrow' : DAY_FULL_NAMES[JS_DAY_TO_CODE[ns.date.getDay()]]) + ' starts with ' + ns.first.name + ' at ' + ns.first.start));
     }
@@ -12083,6 +12153,7 @@
     refreshAccountUi();
     setStatusText(accountStatus, '', '');
     gPrepare(userRelay()).catch(function() {});
+    prepareWidgetCode().catch(function() {});
     openSheet(accountSheet);
   }
   document.getElementById('avatarBtn').addEventListener('click', openAccount);
@@ -12101,7 +12172,44 @@
     if (u) fetch(u.relayUrl + '/me/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + u.token } }).catch(function() {});
     try { if (gAccess.token && window.google) google.accounts.oauth2.revoke(gAccess.token, function() {}); } catch (e) {}
     gAccess = { token: '', exp: 0 }; gcalState = { events: null, error: '' };
+    try { localStorage.removeItem(WIDGET_CODE_KEY); } catch (e) {}
     saveUser(null); refreshAccountUi(); closeSheets();
+  });
+
+
+  /* ---------- Widget code ----------
+     A widget gets its own token from the relay (so it can be revoked and never
+     signs a phone out). The code is fetched ahead of the tap, because iPhones
+     only allow copying straight from the tap itself. */
+  var WIDGET_CODE_KEY = 'notesino_widget_code_v1';
+  function widgetCodeCached() { try { return localStorage.getItem(WIDGET_CODE_KEY) || ''; } catch (e) { return ''; } }
+  function prepareWidgetCode() {
+    var u = loadUser();
+    if (!u || widgetCodeCached()) return Promise.resolve(widgetCodeCached());
+    return fetch(u.relayUrl + '/me/widget-token', { method: 'POST', headers: { 'Authorization': 'Bearer ' + u.token, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(function(r) { return r.json(); }).then(function(d) {
+        if (!d || !d.ok) throw new Error((d && d.error) || 'The relay did not answer.');
+        var code = btoa(JSON.stringify({ r: u.relayUrl, t: d.token, k: 'user' }));
+        try { localStorage.setItem(WIDGET_CODE_KEY, code); } catch (e) {}
+        return code;
+      });
+  }
+  function showWidgetCode(code, copied) {
+    var out = document.getElementById('widgetCodeOut');
+    var st = document.getElementById('widgetCodeStatus');
+    st.textContent = copied ? 'Copied. Paste it in Scriptable.' : 'Select the code below and copy it.';
+    out.value = code; out.hidden = copied;
+    if (!copied) { out.focus(); out.select(); }
+  }
+  document.getElementById('widgetCodeBtn').addEventListener('click', function() {
+    var code = widgetCodeCached();
+    if (code) {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(function() { showWidgetCode(code, true); }, function() { showWidgetCode(code, false); });
+      else showWidgetCode(code, false);
+      return;
+    }
+    document.getElementById('widgetCodeStatus').textContent = 'Getting your code…';
+    prepareWidgetCode().then(function(c) { showWidgetCode(c, false); }).catch(function(err) { document.getElementById('widgetCodeStatus').textContent = err.message; });
   });
 
   /* ----- Calendar ----- */
@@ -12314,7 +12422,7 @@
   document.getElementById('eduCopyWidgetBtn').addEventListener('click', function() {
     var conn = loadEduConn();
     if (!conn) return;
-    var code = btoa(JSON.stringify({ r: conn.relayUrl, t: conn.token }));
+    var code = (typeof widgetCodeCached === 'function' && widgetCodeCached()) || btoa(JSON.stringify({ r: conn.relayUrl, t: conn.token }));
     function done(ok) {
       eduSyncStatus.textContent = ok ? 'Widget code copied.' : 'Could not copy automatically -- select the code below and copy it.';
       eduSyncStatus.className = 'sheet-status' + (ok ? ' ok' : ' error');
@@ -14852,7 +14960,10 @@
     var now = Date.now();
     var sorted = reminders.slice().sort(function(a, b) { return nextOccurrence(a, now) - nextOccurrence(b, now); });
     if (!sorted.length) {
-      listEl.appendChild(el('div', 'rm-empty', 'No reminders yet. Type one above, e.g. "gym at 7pm Monday".'));
+      var empty = el('div', 'rm-empty');
+      empty.innerHTML = '<span class="hero-rings" aria-hidden="true"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i></span>';
+      empty.appendChild(el('div', null, 'No reminders yet. Type one above, e.g. "gym at 7pm Monday".'));
+      listEl.appendChild(empty);
       return;
     }
     sorted.forEach(function(rem) {
@@ -14868,20 +14979,29 @@
       main.appendChild(el('div', 'rm-item-when', dueTxt + whenText(rem)));
       item.appendChild(main);
       var actions = el('div', 'rm-item-actions');
+      var flipBack = null;
       if (rem.msg && rem.msg.text) {
-        var open = openMsgs[rem.id];
+        /* The card turns over to show the whole message / homework details. */
         var noun = rem.kind === 'homework' ? 'details' : 'message';
-        var msgBtn = el('button', 'tt-btn rm-msg-btn', (open ? 'Hide ' : 'Show ') + noun);
-        msgBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        msgBtn.addEventListener('click', function() { openMsgs[rem.id] = !openMsgs[rem.id]; renderList(); });
+        var msgBtn = el('button', 'tt-btn rm-msg-btn', 'Show ' + noun);
+        msgBtn.setAttribute('aria-expanded', openMsgs[rem.id] ? 'true' : 'false');
         actions.appendChild(msgBtn);
-        if (open) {
-          var box = el('div', 'rm-msg allow-select');
-          var head = [rem.msg.from, rem.msg.at ? rem.msg.at.slice(0, 16).replace('T', ' ') : ''].filter(Boolean).join(' · ');
-          if (head) box.appendChild(el('div', 'rm-msg-head', head));
-          box.appendChild(el('div', 'rm-msg-text', rem.msg.text));
-          item.appendChild(box);
-        }
+        flipBack = el('div', 'rm-face rm-back');
+        var head = [rem.msg.from, rem.msg.at ? rem.msg.at.slice(0, 16).replace('T', ' ') : ''].filter(Boolean).join(' · ');
+        if (head) flipBack.appendChild(el('div', 'rm-msg-head', head));
+        flipBack.appendChild(el('div', 'rm-msg-text allow-select', rem.msg.text));
+        var backBtn = el('button', 'tt-btn rm-back-btn', 'Turn back');
+        flipBack.appendChild(backBtn);
+        (function(itemEl, rid, btn, back) {
+          function setFlip(on) {
+            openMsgs[rid] = on;
+            itemEl.classList.toggle('flipped', on);
+            btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+            back.setAttribute('aria-hidden', on ? 'false' : 'true');
+          }
+          btn.addEventListener('click', function() { setFlip(true); });
+          back.querySelector('.rm-back-btn').addEventListener('click', function() { setFlip(false); });
+        })(item, rem.id, msgBtn, flipBack);
       }
       var calBtn = el('button', 'tt-btn rm-cal-btn' + (rem.sent ? ' sent' : ''), rem.sent ? '✓ In calendar' : (rem.rrule ? 'Add next to calendar' : 'Add to calendar'));
       calBtn.title = rem.sent ? 'Already sent. Click to open it again.' : 'Open Google Calendar with this event filled in. Tap Save there.';
@@ -14908,6 +15028,16 @@
       actions.appendChild(calBtn);
       actions.appendChild(del);
       item.appendChild(actions);
+      if (flipBack) {
+        var front = el('div', 'rm-face rm-front');
+        while (item.firstChild) front.appendChild(item.firstChild);
+        var inner = el('div', 'rm-flip-inner');
+        inner.appendChild(front); inner.appendChild(flipBack);
+        item.appendChild(inner);
+        item.classList.add('rm-flip');
+        if (openMsgs[rem.id]) item.classList.add('flipped');
+        flipBack.setAttribute('aria-hidden', openMsgs[rem.id] ? 'false' : 'true');
+      }
       listEl.appendChild(item);
     });
   }

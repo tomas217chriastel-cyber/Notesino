@@ -1,31 +1,19 @@
-# Notesino Lock Screen widget (iPhone, Scriptable)
+# Notesino widgets for iPhone (Scriptable)
 
-Shows today's current/next lesson on an iPhone Lock Screen (iOS 16+) or Home
-Screen. It reads the timetable your Notesino relay keeps up to date in the
-cloud, using a device token -- **no EduPage password is stored in the widget**.
+One script gives you three widgets for the Lock Screen and the Home Screen:
 
-iOS only allows Lock Screen widgets from a real app, so this uses the free
-**Scriptable** app as the host (the Notesino web app itself can't create one).
+| Parameter | Shows |
+|---|---|
+| `today` (default) | the lesson in progress and when it ends, what is next, homework count, the next reminder |
+| `reminders` | your upcoming reminders (repeating ones roll forward by themselves) and homework |
+| `timetable` | only when this lesson ends and what is next |
 
-## Setup (once)
+Lock Screen sizes: rectangular, inline (the line above the clock) and the small circle (minutes left, homework count or reminders left today). Home Screen: small, medium and large.
 
-1. Install **Scriptable** from the App Store.
-2. In Scriptable tap **+**, paste the contents of `Notesino Timetable.js`, and
-   name the script `Notesino Timetable`.
-3. In Notesino: **Timetable -> menu -> EduPage account... -> Copy widget code**
-   (you must be connected to EduPage there).
-4. In Scriptable press **play** on the script and paste the code when asked.
-5. Lock Screen -> **Customize** -> tap a widget slot -> **Scriptable** -> pick
-   the rectangular widget -> choose the script `Notesino Timetable`.
+## Set up
+1. Install **Scriptable** (free) from the App Store.
+2. In Scriptable tap **+**, paste `Notesino Timetable.js`, and name the script **Notesino**.
+3. In Notesino open **Me** (or your avatar) → **Widgets** → **Copy widget code**. Run the script once in Scriptable and paste the code.
+4. Long-press the Lock Screen → **Customize** → **Lock Screen** → tap the widget area → **Scriptable**. Add as many widgets as you like; tap each one and set **Script** = Notesino and **Parameter** = `today`, `reminders` or `timetable`.
 
-## Notes
-
-- iOS decides when to refresh Lock Screen widgets (about every 15 minutes at
-  best); it never updates second by second.
-- Lock Screen widgets use one system tint, so the colors only show on a Home
-  Screen widget.
-- To switch accounts or re-pair, run the script in Scriptable and choose
-  "Paste new code". Disconnecting the device in Notesino makes the widget show
-  an error until you do.
-- Android has no true lock-screen widgets; the Notesino Android app provides a
-  home-screen widget instead (see `android/README.md`).
+The code contains a widget-only token, never your EduPage password. Signing out in Notesino turns it off. Widgets refresh about every 10 minutes (iOS decides the exact moment). An older code copied from the EduPage sheet still works, but only for the timetable.

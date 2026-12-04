@@ -11757,7 +11757,7 @@
     if (!gReady) { try { await gPrepare(userRelay()); } catch (e) { gcalState.error = e.message; renderGcal(); throw e; } }
     try {
       var now = new Date(), until = new Date(Date.now() + 14 * 86400000);
-      var data = await gcalApi('/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=15&timeMin=' + encodeURIComponent(now.toISOString()) + '&timeMax=' + encodeURIComponent(until.toISOString()), {}, interactive);
+      var data = await gcalApi('/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=' + encodeURIComponent(now.toISOString()) + '&timeMax=' + encodeURIComponent(until.toISOString()), {}, interactive);
       gcalState = { events: data.items || [], error: '' };
     } catch (err) { gcalState.error = err.message; renderGcal(); throw err; }
     renderGcal();
@@ -11774,13 +11774,36 @@
       list.appendChild(b); return;
     }
     if (!gcalState.events.length) { var e0 = document.createElement('div'); e0.className = 'gcal-empty'; e0.textContent = 'Nothing in the next two weeks.'; list.appendChild(e0); return; }
+    /* A repeating event comes back as one entry per day; show it once, with
+       how often it repeats, so a daily "Zinc" is a single line. */
+    var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var groups = [], byKey = {};
     gcalState.events.forEach(function(ev) {
+      var s0 = ev.start && (ev.start.dateTime || ev.start.date);
+      var d = s0 ? new Date(s0) : null;
+      if (!d) return;
+      var key = ev.recurringEventId || null;
+      if (key && byKey[key]) { byKey[key].days[d.getDay()] = true; byKey[key].count++; return; }
+      var g = { ev: ev, d: d, timed: !!ev.start.dateTime, repeats: !!key, days: {}, count: 1 };
+      g.days[d.getDay()] = true;
+      if (key) byKey[key] = g;
+      groups.push(g);
+    });
+    groups.sort(function(a, b) { return a.d - b.d; });
+    groups.forEach(function(g) {
       var row = document.createElement('div'); row.className = 'gcal-ev';
-      var s = ev.start && (ev.start.dateTime || ev.start.date);
-      var d = s ? new Date(s) : null;
-      var when = document.createElement('span'); when.className = 'gcal-when';
-      when.textContent = d ? (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + (ev.start.dateTime ? ' ' + icsPad(d.getHours()) + ':' + icsPad(d.getMinutes()) : '')) : '';
-      var title = document.createElement('span'); title.className = 'gcal-title'; title.textContent = ev.summary || '(no title)';
+      var d = g.d, t = g.timed ? icsPad(d.getHours()) + ':' + icsPad(d.getMinutes()) : '';
+      var label;
+      if (g.repeats && g.count > 1) {
+        var n = Object.keys(g.days).length;
+        var wk = [1, 2, 3, 4, 5].every(function(x) { return g.days[x]; }) && !g.days[0] && !g.days[6];
+        var every = n === 7 ? 'Every day' : wk ? 'Every weekday' : 'Every ' + Object.keys(g.days).map(Number).sort(function(a, b) { return ((a + 6) % 7) - ((b + 6) % 7); }).map(function(x) { return DOW[x]; }).join(', ');
+        label = every + (t ? ' ' + t : '');
+      } else {
+        label = DOW[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + (t ? ' ' + t : '');
+      }
+      var when = document.createElement('span'); when.className = 'gcal-when'; when.textContent = label;
+      var title = document.createElement('span'); title.className = 'gcal-title'; title.textContent = g.ev.summary || '(no title)';
       row.appendChild(when); row.appendChild(title); list.appendChild(row);
     });
   }

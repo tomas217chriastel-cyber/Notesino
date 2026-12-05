@@ -1163,7 +1163,7 @@ async function handleUsers(request, env) {
    per-item operations (last write wins, ordered by the room). The room keeps
    the board so friends can join later or after everyone left. Anyone who holds
    the room link and is signed in can edit -- that is the point of the feature. */
-const ROOM_KINDS = new Set(['note', 'sticky', 'line', 'table', 'checklist', 'connections', 'folder', 'image']);
+const ROOM_KINDS = new Set(['note', 'sticky', 'line', 'table', 'checklist', 'connections', 'folder', 'image', 'page', 'block']);
 const ROOM_MAX_ITEMS = 3000;
 const ROOM_MAX_ITEM_BYTES = 60000;
 const ROOM_ID_RE = /^[a-z0-9]{16}$/;
@@ -1268,6 +1268,11 @@ export class Room {
       return;
     }
     if (msg.t === 'ping') { try { ws.send('{"t":"pong"}'); } catch (e) {} return; }
+    if (msg.t === 'focus') {
+      const b = typeof msg.b === 'string' && /^[A-Za-z0-9_-]{0,64}$/.test(msg.b) ? msg.b : '';
+      this.broadcast({ t: 'focus', by: me.id, c: me.c, b }, ws);
+      return;
+    }
 
     if (msg.t === 'ops' && Array.isArray(msg.ops)) {
       const now = Date.now();
@@ -1280,14 +1285,14 @@ export class Room {
       const meta = await this.meta();
       const isOwner = !!(meta && meta.owner === me.id);
       const batchIds = new Set();
-      for (const op of msg.ops) if (op && op.k === 'folder' && op.d && Array.isArray(op.d.photos)) for (const ph of op.d.photos) if (ph && ph.id) batchIds.add(ph.id);
+      for (const op of msg.ops) if (op && op.d && Array.isArray(op.d.photos)) for (const ph of op.d.photos) if (ph && ph.id) batchIds.add(ph.id);
       for (const op of msg.ops.slice(0, 250)) {
         if (!op || typeof op.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(op.id)) continue;
         const key = 'i:' + op.id;
         if (op.d === null) {
           if (!isOwner) {
             const was = await this.ctx.storage.get(key);
-            if (was && was.k === 'folder') { refused.push({ id: op.id, k: was.k, d: was.d, v: was.v }); continue; }
+            if (was && (was.k === 'folder' || (was.d && Array.isArray(was.d.photos) && was.d.photos.length))) { refused.push({ id: op.id, k: was.k, d: was.d, v: was.v }); continue; }
           }
           await this.ctx.storage.delete(key);
           applied.push({ id: op.id, d: null, v: now });
@@ -1296,7 +1301,7 @@ export class Room {
         if (!ROOM_KINDS.has(op.k) || typeof op.d !== 'object') continue;
         if (JSON.stringify(op.d).length > ROOM_MAX_ITEM_BYTES) continue;
         const prev = await this.ctx.storage.get(key);
-        if (op.k === 'folder' && !isOwner && prev && prev.k === 'folder' && !folderKeepsPhotos(prev.d, op.d, batchIds)) { refused.push({ id: op.id, k: prev.k, d: prev.d, v: prev.v }); continue; }
+        if (!isOwner && prev && prev.d && Array.isArray(prev.d.photos) && !folderKeepsPhotos(prev.d, op.d, batchIds)) { refused.push({ id: op.id, k: prev.k, d: prev.d, v: prev.v }); continue; }
         if (!prev) {
           const count = (await this.ctx.storage.list({ prefix: 'i:', limit: ROOM_MAX_ITEMS + 1 })).size;
           if (count >= ROOM_MAX_ITEMS) continue;
@@ -1335,7 +1340,7 @@ export function folderKeepsPhotos(prev, next, batchIds) {
   return ((prev && prev.photos) || []).every(p => !p || ids.has(p.id) || (batchIds && batchIds.has(p.id)));
 }
 const PHOTO_ID_RE = /^[A-Za-z0-9_-]{20,40}$/;
-const PHOTO_MAX = 1600 * 1024, THUMB_MAX = 160 * 1024;
+const PHOTO_MAX = 1900 * 1024, MID_MAX = 900 * 1024, THUMB_MAX = 160 * 1024;
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 function vaultStub(env, id) { return env.PHOTOS.get(env.PHOTOS.idFromName('v' + (id.charCodeAt(0) % 32))); }
 
@@ -1344,6 +1349,8 @@ export class Vault {
     this.ctx = ctx;
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, by TEXT, room TEXT, at INTEGER, type TEXT, full BLOB, thumb BLOB)');
+    // each size in its own row: a row may hold at most 2 MB
+    this.sql.exec('CREATE TABLE IF NOT EXISTS parts (id TEXT, size TEXT, type TEXT, data BLOB, PRIMARY KEY (id, size))');
   }
   row(id) { const r = this.sql.exec('SELECT id, by, room, at, type FROM photos WHERE id = ?', id).toArray(); return r[0] || null; }
   async fetch(request) {
@@ -1354,18 +1361,29 @@ export class Vault {
       const r = this.row(id);
       if (r && r.by !== by) return Response.json({ ok: false, error: 'taken' }, { status: 409 });
       const form = await request.formData();
-      const full = form.get('full'), thumb = form.get('thumb');
-      const fb = new Uint8Array(await full.arrayBuffer()), tb = thumb && typeof thumb !== 'string' ? new Uint8Array(await thumb.arrayBuffer()) : null;
-      this.sql.exec('INSERT OR REPLACE INTO photos (id, by, room, at, type, full, thumb) VALUES (?, ?, ?, ?, ?, ?, ?)', id, by, room, Date.now(), full.type || 'image/jpeg', fb, tb);
+      const full = form.get('full');
+      this.sql.exec('INSERT OR REPLACE INTO photos (id, by, room, at, type, full, thumb) VALUES (?, ?, ?, ?, ?, NULL, NULL)', id, by, room, Date.now(), full.type || 'image/jpeg');
+      for (const size of ['full', 'mid', 'thumb']) {
+        const f = form.get(size);
+        if (!f || typeof f === 'string') continue;
+        this.sql.exec('INSERT OR REPLACE INTO parts (id, size, type, data) VALUES (?, ?, ?, ?)', id, size, f.type || 'image/jpeg', new Uint8Array(await f.arrayBuffer()));
+      }
       return Response.json({ ok: true });
     }
     if (url.pathname === '/get') {
-      const col = url.searchParams.get('size') === 'thumb' ? 'COALESCE(thumb, full)' : 'full';
+      const want = url.searchParams.get('size');
+      const order = want === 'thumb' ? ['thumb', 'mid', 'full'] : want === 'mid' ? ['mid', 'full'] : ['full'];
+      for (const size of order) {
+        const p = this.sql.exec('SELECT type, data FROM parts WHERE id = ? AND size = ?', id, size).toArray()[0];
+        if (p) return new Response(p.data, { headers: { 'Content-Type': p.type } });
+      }
+      // photos stored before sizes had their own rows
+      const col = want === 'thumb' ? 'COALESCE(thumb, full)' : 'full';
       const r = this.sql.exec('SELECT type, ' + col + ' AS b FROM photos WHERE id = ?', id).toArray()[0];
-      if (!r) return new Response('Not found', { status: 404 });
-      return new Response(r.b, { headers: { 'Content-Type': url.searchParams.get('size') === 'thumb' ? 'image/jpeg' : r.type } });
+      if (!r || !r.b) return new Response('Not found', { status: 404 });
+      return new Response(r.b, { headers: { 'Content-Type': want === 'thumb' ? 'image/jpeg' : r.type } });
     }
-    if (url.pathname === '/delete' && request.method === 'POST') { this.sql.exec('DELETE FROM photos WHERE id = ?', id); return Response.json({ ok: true }); }
+    if (url.pathname === '/delete' && request.method === 'POST') { this.sql.exec('DELETE FROM photos WHERE id = ?', id); this.sql.exec('DELETE FROM parts WHERE id = ?', id); return Response.json({ ok: true }); }
     return new Response('Not found', { status: 404 });
   }
 }
@@ -1380,7 +1398,7 @@ async function handlePhotos(request, env, path) {
   const stub = vaultStub(env, id);
   const q = 'https://vault/?id=' + encodeURIComponent(id);
   if (request.method === 'GET') {
-    const size = new URL(request.url).searchParams.get('size') === 'thumb' ? 'thumb' : 'full';
+    const sz = new URL(request.url).searchParams.get('size'), size = sz === 'thumb' || sz === 'mid' ? sz : 'full';
     const res = await stub.fetch(q.replace('/?', '/get?') + '&size=' + size);
     if (!res.ok) return withCors(json({ ok: false, step: 'not-found', error: 'Photo not found.' }, 404));
     const out = new Response(res.body, { headers: { 'Content-Type': res.headers.get('Content-Type') || 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' } });
@@ -1389,16 +1407,17 @@ async function handlePhotos(request, env, path) {
   if (request.method === 'PUT' || request.method === 'POST') {
     let form;
     try { form = await request.formData(); } catch (e) { return withCors(json({ ok: false, error: 'Send the photo as form data.' }, 400)); }
-    const full = form.get('full'), thumb = form.get('thumb'), room = String(form.get('room') || '');
+    const full = form.get('full'), mid = form.get('mid'), thumb = form.get('thumb'), room = String(form.get('room') || '');
     if (!full || typeof full === 'string') return withCors(json({ ok: false, error: 'No photo in the upload.' }, 400));
-    if (!PHOTO_TYPES.has(full.type)) return withCors(json({ ok: false, error: 'Only JPEG, PNG or WebP photos.' }, 415));
-    if (full.size > PHOTO_MAX || (thumb && typeof thumb !== 'string' && thumb.size > THUMB_MAX)) return withCors(json({ ok: false, error: 'That photo is too large.' }, 413));
+    const isFile = (f) => f && typeof f !== 'string';
+    if (![full, mid, thumb].every(f => !isFile(f) || PHOTO_TYPES.has(f.type))) return withCors(json({ ok: false, error: 'Only JPEG, PNG or WebP photos.' }, 415));
+    if (full.size > PHOTO_MAX || (isFile(mid) && mid.size > MID_MAX) || (isFile(thumb) && thumb.size > THUMB_MAX)) return withCors(json({ ok: false, error: 'That photo is too large.' }, 413));
     if (room) {
       if (!/^[a-z0-9]{16}$/.test(room) || !env.ROOM) return withCors(json({ ok: false, error: 'Unknown shared board.' }, 400));
       const info = await roomStub(env, room).fetch('https://room/info');
       if (!info.ok) return withCors(json({ ok: false, error: 'That shared board does not exist any more.' }, 404));
     }
-    const fd = new FormData(); fd.append('full', full); if (thumb && typeof thumb !== 'string') fd.append('thumb', thumb);
+    const fd = new FormData(); fd.append('full', full); if (isFile(mid)) fd.append('mid', mid); if (isFile(thumb)) fd.append('thumb', thumb);
     const res = await stub.fetch(q.replace('/?', '/put?') + '&by=' + encodeURIComponent(auth.id) + '&room=' + encodeURIComponent(room), { method: 'POST', body: fd });
     if (res.status === 409) return withCors(json({ ok: false, error: 'That photo id belongs to someone else.' }, 409));
     return withCors(json({ ok: res.ok, id }, res.ok ? 200 : 500));

@@ -3808,7 +3808,6 @@
   .xm-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e5383b; color: #fff; font: 700 11px/18px Inter, -apple-system, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; }
   body:not([data-section="board"]) #eventBtn:not([hidden]) { margin-left: auto; }
   body:not([data-section="board"]) #eventBtn:not([hidden]) ~ #appearanceBtn { margin-left: 0; }
-  @media (max-width: 720px) { body[data-section="board"] #eventBtn { display: none; } }
 
   /* the gift */
   .xg-ov { position: fixed; inset: 0; z-index: 10050; display: grid; place-items: center; background: radial-gradient(70% 60% at 50% 55%, rgba(31, 74, 60, .97), rgba(10, 24, 32, .985)); color: #f4f1ea; touch-action: none; user-select: none; -webkit-user-select: none; opacity: 0; transition: opacity .25s; }
@@ -4106,6 +4105,9 @@
         <button class="add-menu-item" id="exportWorkspaceBtn">Export Workspace&hellip;</button>
         <button class="add-menu-item" id="importWorkspaceBtn">Import Workspace&hellip;</button>
         <div class="add-menu-divider"></div>
+        <button class="add-menu-item" id="moreProfileBtn">Profile&hellip;</button>
+        <button class="add-menu-item" id="moreFriendsBtn">Friends&hellip;</button>
+        <button class="add-menu-item" id="moreAdventBtn" hidden>Advent calendar&hellip;</button>
         <button class="add-menu-item phone-only" id="moreAccountBtn">Account&hellip;</button>
         <button class="add-menu-item phone-only" id="moreAppearanceBtn">Appearance&hellip;</button>
         <button class="add-menu-item phone-only" id="moreSettingsBtn">Settings&hellip;</button>
@@ -15458,7 +15460,7 @@
   function xaOpen() { xaRender(); openSheet(xaSheet); }
   function xmRefreshEvent() {
     var b = document.getElementById('eventBtn'); if (!b) return;
-    var ev = xmEvent(); b.hidden = !ev.active;
+    var ev = xmEvent(); b.hidden = !ev.active; document.getElementById('moreAdventBtn').hidden = !ev.active;
     var n = ev.active ? xmWaiting().length : 0, bd = document.getElementById('eventBadge');
     bd.hidden = !n; bd.textContent = String(n);
     b.setAttribute('aria-label', 'Advent calendar' + (n ? ', ' + n + (n === 1 ? ' gift' : ' gifts') + ' waiting' : ''));
@@ -15493,6 +15495,7 @@
   }
 
   document.getElementById('eventBtn').addEventListener('click', xaOpen);
+  [['moreProfileBtn', xpOpen], ['moreFriendsBtn', xfOpen], ['moreAdventBtn', xaOpen]].forEach(function(m) { document.getElementById(m[0]).addEventListener('click', function() { moreMenu.classList.remove('open'); m[1](); }); });
   document.getElementById('accountProfileBtn').addEventListener('click', xpOpen);
   document.getElementById('accountFriendsBtn').addEventListener('click', xfOpen);
   document.getElementById('shareBtn').addEventListener('click', function() { setTimeout(xfShareList, 0); });

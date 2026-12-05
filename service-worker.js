@@ -1,12 +1,12 @@
 /* Notesino service worker: makes the app installable and usable offline.
    Everything the app needs (markup/CSS/JS) lives in one index.html file
    with no build step, so the "app shell" here is just that file plus its
-   manifest and icons. Strategy is stale-while-revalidate for every GET
-   request: serve from cache immediately when available (so it works with
-   no network at all), while a fresh copy is fetched in the background and
-   cached for next time. Bump CACHE_NAME whenever the shell list below
+   manifest and icons. The app page itself is network-first (see the fetch
+   handler); everything else is stale-while-revalidate: served from cache
+   immediately when available, while a fresh copy is fetched in the
+   background and cached for next time. Bump CACHE_NAME whenever the shell list below
    changes, so old caches get cleaned up on activate. */
-var CACHE_NAME = 'notesino-cache-v38';
+var CACHE_NAME = 'notesino-cache-v39';
 var SHELL_URL = 'index.html';
 var APP_SHELL = [
   SHELL_URL,
@@ -89,6 +89,28 @@ self.addEventListener('fetch', function(event) {
      identical content under two keys. */
   var isNavigation = event.request.mode === 'navigate';
   var cacheKey = isNavigation ? SHELL_URL : event.request;
+
+  /* The app itself (navigations and index.html) is network-first: a new
+     release is used at once, and the cached copy is only for when there is
+     no network (or it takes longer than a few seconds). Serving the cached
+     page first meant a broken old release kept coming back after a fix. */
+  var isShell = isNavigation || /\/index\.html$/.test(new URL(event.request.url).pathname);
+  if (isShell) {
+    event.respondWith(new Promise(function(resolve) {
+      var done = false;
+      var fallback = function() { caches.match(SHELL_URL).then(function(c) { if (!done) { done = true; resolve(c || fetch(event.request)); } }); };
+      var timer = setTimeout(fallback, 4000);
+      fetch(event.request, { cache: 'no-store' }).then(function(response) {
+        if (response && response.ok) {
+          var copy = response.clone();
+          caches.open(CACHE_NAME).then(function(cache) { cache.put(SHELL_URL, copy); });
+          clearTimeout(timer);
+          if (!done) { done = true; resolve(response); }
+        } else { clearTimeout(timer); fallback(); }
+      }).catch(function() { clearTimeout(timer); fallback(); });
+    }));
+    return;
+  }
 
   event.respondWith(
     caches.match(cacheKey).then(function(cached) {

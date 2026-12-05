@@ -24,7 +24,14 @@
      manifest below. */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('service-worker.js').catch(function() {});
+      navigator.serviceWorker.register('service-worker.js').then(function(reg) { if (reg && reg.update) reg.update().catch(function() {}); }).catch(function() {});
+      /* a new release took over: load it once, so nobody stays on an old copy */
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', function() {
+        if (!hadController) return;
+        try { if (sessionStorage.getItem('notesino_sw_reloaded')) return; sessionStorage.setItem('notesino_sw_reloaded', '1'); } catch (e) {}
+        location.reload();
+      });
     });
   }
 </script>
@@ -11292,6 +11299,7 @@
 
   function flushSaveWorkspace() {
     saveTimer = null;
+    if (window.__notesinoLoadFailed) return;
     var state = collectState();
     var json = JSON.stringify(state);
     noteUndoCheckpoint(json);
@@ -13699,13 +13707,20 @@
   renderBoardSwitcher = function() { nbBaseRBS(); nbRenderSide(); };
 
   var restored;
-  withStateRestoreGuard(function() {
-    restored = loadWorkspace();
-    refreshWeekToggleUI();
-    renderTimetable();
-  });
+  try {
+    withStateRestoreGuard(function() {
+      restored = loadWorkspace();
+      refreshWeekToggleUI();
+      renderTimetable();
+    });
+  } catch (err) {
+    /* never save over data that could not be opened */
+    window.__notesinoLoadFailed = true;
+    if (window.console) console.error('Notesino: could not open saved data', err);
+  }
   initBoards();
-  nbInitView(); nbEnsureSubjectNotebooks(); nbRender();
+  try { nbInitView(); nbEnsureSubjectNotebooks(); nbRender(); } catch (err) { if (window.console) console.error('Notesino: notebook view failed', err); }
+  if (window.__notesinoLoadFailed) setTimeout(function() { showToast('Some saved notes could not be opened. Nothing was changed.'); }, 600);
   if (loadNotifyPrefs().enabled) {
     notifyEnabledToggle.checked = true;
     notifyRelayInput.value = loadNotifyPrefs().relayUrl || '';

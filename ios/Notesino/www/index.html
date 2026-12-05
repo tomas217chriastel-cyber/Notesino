@@ -11444,7 +11444,7 @@
 
     legacyState = { voiceMemos: state.voiceMemos, fileAttachments: state.fileAttachments, workspaceBg: state.workspaceBg, workspaceBgVideo: state.workspaceBgVideo, connections: state.connections };
 
-    nbLoad(state);
+    try { nbLoad(state); } catch (err) { if (window.console) console.error('Notesino: notebook load failed', err); NB.pages = NB.pages || []; NB.blocks = NB.blocks || []; }
 
     if (state.subjects && state.subjects.length) {
       subjects = state.subjects.map(function(s) { return { id: s.id, name: s.name, color: s.color, note: s.note || '' }; });
@@ -12782,27 +12782,40 @@
   function nbPlain(html) { var d = document.createElement('div'); d.innerHTML = nbClean(html); return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
 
   /* ----- turning an old free-form board into a first page, in reading order ----- */
+  function nbArr(x) { return Array.isArray(x) ? x : []; }
+  function nbTableRows(it) {
+    var grid = Array.isArray(it.grid) && it.grid.length ? it.grid : Array.isArray(it.rows) ? it.rows : Array.isArray(it.cells) ? it.cells : [];
+    var rows = grid.map(function(r) { return nbArr(r).map(function(c) { return nbClean(typeof c === 'string' ? c : (c && (c.html || c.text)) || ''); }); }).filter(function(r) { return r.length; });
+    if (!rows.length) {
+      var nr = Math.max(1, Math.min(30, parseInt(it.rows, 10) || 3)), nc = Math.max(1, Math.min(8, parseInt(it.cols, 10) || 3));
+      for (var i = 0; i < nr; i++) rows.push(new Array(nc).fill(''));
+    }
+    var width = rows.reduce(function(m, r) { return Math.max(m, r.length); }, 1);
+    return rows.map(function(r) { while (r.length < width) r.push(''); return r; });
+  }
   function nbMigrate(state, boardId) {
     var items = [];
-    var add = function(list, kind) { (list || []).forEach(function(it) { if (it) items.push({ k: kind, it: it, y: +it.y || 0, x: +it.x || 0 }); }); };
+    var add = function(list, kind) { nbArr(list).forEach(function(it) { if (it && typeof it === 'object') items.push({ k: kind, it: it, y: +it.y || 0, x: +it.x || 0 }); }); };
     add(state.textLines, 'line'); add(state.notes, 'note'); add(state.checklists, 'check'); add(state.tables, 'table');
     add(state.images, 'image'); add(state.folders, 'folder'); add(state.stickyCanvases, 'sticky');
     if (!items.length) return null;
     items.sort(function(a, b) { return Math.abs(a.y - b.y) < 60 ? a.x - b.x : a.y - b.y; });
     var pid = 'mp_' + boardId, blocks = [], o = 1, loose = [];
-    var push = function(b, src) { b.id = 'm_' + (src.linkId || (boardId + '_' + o)); b.pg = pid; b.o = o++; blocks.push(b); };
+    var push = function(b, src) { b.id = 'm_' + String(src.linkId || (boardId + '_' + o)).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60); b.pg = pid; b.o = o++; blocks.push(b); };
     items.forEach(function(e) {
       var it = e.it;
-      if (e.k === 'line') { var t = nbPlain(it.html || it.text || ''); if (t) push({ t: 'h2', html: nbClean(it.html || t) }, it); }
-      else if (e.k === 'note') { var h = it.html || ''; if (nbPlain(h)) push({ t: 'text', html: nbClean(h) }, it); }
-      else if (e.k === 'check') {
-        var its = (it.items || []).map(function(x) { return { id: nbId('i'), html: nbClean(x.html || x.text || ''), done: !!(x.done || x.checked) }; }).filter(function(x) { return nbPlain(x.html); });
-        if (its.length) push({ t: 'todo', items: its }, it);
-      } else if (e.k === 'table') {
-        var rows = (it.rows || it.cells || []).map(function(r) { return (r || []).map(function(c) { return nbClean(typeof c === 'string' ? c : (c && (c.html || c.text)) || ''); }); });
-        if (rows.length) push({ t: 'table', rows: rows }, it);
-      } else if (e.k === 'image' && it.ph) loose.push({ id: it.ph, name: 'Photo', at: Date.now() });
-      else if (e.k === 'folder' && (it.photos || []).length) push({ t: 'photos', name: it.name || 'Photos', sort: it.sort || 'az', photos: it.photos.slice() }, it);
+      try {
+        if (e.k === 'line') { var t = nbPlain(it.html || it.text || ''); if (t) push({ t: 'h2', html: nbClean(it.html || t) }, it); }
+        else if (e.k === 'note') { var h = typeof it.html === 'string' ? it.html : ''; if (nbPlain(h)) push({ t: 'text', html: nbClean(h) }, it); }
+        else if (e.k === 'check') {
+          var its = nbArr(it.items).map(function(x) { x = x || {}; return { id: nbId('i'), html: nbClean(x.html || x.text || ''), done: !!(x.done || x.checked) }; }).filter(function(x) { return nbPlain(x.html); });
+          if (its.length) push({ t: 'todo', items: its }, it);
+        } else if (e.k === 'table') {
+          var rows = nbTableRows(it);
+          if (rows.some(function(r) { return r.some(function(c) { return nbPlain(c); }); })) push({ t: 'table', rows: rows }, it);
+        } else if (e.k === 'image' && it.ph) loose.push({ id: it.ph, name: 'Photo', at: Date.now() });
+        else if (e.k === 'folder' && nbArr(it.photos).length) push({ t: 'photos', name: String(it.name || 'Photos'), sort: it.sort || 'az', photos: nbArr(it.photos).filter(function(p) { return p && p.id; }) }, it);
+      } catch (err) { if (window.console) console.warn('Notesino: could not move one item into the page', err); }
     });
     if (loose.length) push({ t: 'photos', name: 'Photos', sort: 'new', photos: loose }, { linkId: boardId + '_loose' });
     if (!blocks.length) return null;
@@ -12837,10 +12850,19 @@
     NB.pages = Array.isArray(state.pages) ? state.pages.filter(function(p) { return p && p.id; }) : [];
     NB.blocks = Array.isArray(state.blocks) ? state.blocks.filter(function(b) { return b && b.id && b.pg; }) : [];
     if (!NB.pages.length && !state.nbMigrated) {
-      var m = nbMigrate(state, bid);
-      if (m) { NB.pages = m.pages; NB.blocks = m.blocks; }
-      if (!state.pages) nbAdoptDataImages(state.images);
+      try {
+        var m = nbMigrate(state, bid);
+        if (m) { NB.pages = m.pages; NB.blocks = m.blocks; }
+        if (!state.pages) nbAdoptDataImages(state.images);
+      } catch (err) { if (window.console) console.warn('Notesino: could not turn this board into a page', err); NB.pages = []; NB.blocks = []; }
     }
+    /* anything malformed is dropped from view, never allowed to stop the app */
+    NB.blocks = NB.blocks.filter(function(b) {
+      if (b.t === 'table') { b.rows = nbArr(b.rows).map(nbArr); if (!b.rows.length) b.rows = [['', ''], ['', '']]; }
+      if (b.t === 'todo') b.items = nbArr(b.items).filter(function(i) { return i && typeof i === 'object'; });
+      if (b.t === 'photos') b.photos = nbArr(b.photos).filter(function(p) { return p && p.id; });
+      return typeof b.t === 'string';
+    });
     NB.migrated = true;
     NB.loadedFor = bid;
     var last = syncLoad(NB_LAST_KEY)[bid];

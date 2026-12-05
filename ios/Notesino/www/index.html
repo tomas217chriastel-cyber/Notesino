@@ -15319,7 +15319,7 @@
     var auto = function() { if (xg.busy || !q('.xg-reveal').hidden) return; var s = st.getBoundingClientRect(), y = s.height / 2 - 20; xgSlice({ x: s.width / 2 - 110, y: y - 30 + xg.cuts * 26 }, { x: s.width / 2 + 110, y: y + 12 + xg.cuts * 8 }); };
     st.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); auto(); } });
     q('.xg-open').addEventListener('click', function() { auto(); setTimeout(auto, 280); setTimeout(auto, 560); });
-    q('.xg-x').addEventListener('click', function() { xmState().snooze = xmTodayKey(); saveSettings(); xgClose(); });
+    q('.xg-x').addEventListener('click', function() { try { localStorage.setItem(XG_SNOOZE, xmTodayKey()); } catch (e) {} xgClose(); });
     q('.xg-done').addEventListener('click', xgClose);
     q('.xg-next').addEventListener('click', function() { var w = xmWaiting(); if (w.length) xgLoad(w[0]); else xgClose(); });
     q('.xg-use').addEventListener('click', function() { var r = xmRewardFor(xg.day); if (r) { xmUse(r, true); q('.xg-use').textContent = 'In use'; q('.xg-use').disabled = true; } });
@@ -15463,10 +15463,16 @@
     bd.hidden = !n; bd.textContent = String(n);
     b.setAttribute('aria-label', 'Advent calendar' + (n ? ', ' + n + (n === 1 ? ' gift' : ' gifts') + ' waiting' : ''));
   }
-  /* on opening the app: the oldest waiting gift, one after another */
+  /* on opening the app: the oldest waiting gift, one after another. It never
+     interrupts: once you have started typing or tapping, it waits behind the
+     gift button instead. "Later" is remembered on this device until tomorrow. */
+  var XG_SNOOZE = 'notesino_gift_snooze_v1', xmTouched = false;
+  ['pointerdown', 'keydown', 'wheel'].forEach(function(t) { window.addEventListener(t, function() { xmTouched = true; }, { capture: true, once: true }); });
   function xmMaybePopup(tries) {
-    var ev = xmEvent(); if (!ev.active || window.__notesinoLoadFailed) return;
-    var w = xmWaiting(), s = xmState(); if (!w.length || s.snooze === xmTodayKey()) return;
+    var ev = xmEvent(); if (!ev.active || window.__notesinoLoadFailed || xmTouched) return;
+    var snoozed = ''; try { snoozed = localStorage.getItem(XG_SNOOZE) || ''; } catch (e) {}
+    var w = xmWaiting(); if (!w.length || snoozed === xmTodayKey()) return;
+    var ae = document.activeElement; if (ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
     if (document.querySelector('.sheet.open') || document.querySelector('.subject-modal-overlay.show')) { if ((tries || 0) < 12) setTimeout(function() { xmMaybePopup((tries || 0) + 1); }, 5000); return; }
     xgOpenDay(w[0]);
   }

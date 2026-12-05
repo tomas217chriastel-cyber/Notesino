@@ -17,6 +17,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
+  /* Appearance: apply the dark theme (and its saved stylesheet) before the
+     first paint, so there is no white flash. */
+  (function() {
+    try {
+      var st = JSON.parse(localStorage.getItem('notesino_settings_v1') || '{}') || {};
+      var t = st.appearance && st.appearance.theme;
+      var dark = t === 'dark' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      if (dark) {
+        var c = JSON.parse(localStorage.getItem('notesino_dark_css_v1') || 'null');
+        if (c && c.css) { var s = document.createElement('style'); s.id = 'darkCss'; s.setAttribute('data-id', c.id); s.textContent = c.css; document.head.appendChild(s); }
+      }
+    } catch (e) {}
+  })();
   /* Registered as early as possible (but after load, so it never competes
      with the page's own first paint) so the app shell is cached on the
      very first visit — every visit after that works offline, including
@@ -3576,7 +3590,7 @@
   .nb-ed ol > li::marker { color: var(--nb-ink-accent); font-weight: 700; }
   .nb-ed li + li { margin-top: .15em; }
   .nb-todo-t { flex: 1; min-width: 0; padding: 1px 2px; }
-  .nb-todo-row.done .nb-todo-t { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--nb-ink-accent) 60%, transparent); text-decoration-thickness: 2px; color: #8b84a6; }
+  .nb-todo-row.done .nb-todo-t { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--nb-ink-accent) 60%, transparent); text-decoration-thickness: 2px; color: #6e6789; }
   .nb-tablewrap { overflow-x: auto; border-radius: 12px; border: 1px solid rgba(36, 24, 66, .12); margin: 6px 0 2px; -webkit-overflow-scrolling: touch; }
   .nb-table { border-collapse: collapse; width: 100%; font-size: .94em; background: #fff; }
   .nb-table th, .nb-table td { border-bottom: 1px solid rgba(36, 24, 66, .08); border-right: 1px solid rgba(36, 24, 66, .06); vertical-align: top; min-width: 110px; text-align: left; }
@@ -3604,9 +3618,9 @@
   .nb-ph-acts button:first-child { background: #7c3aed; color: #fff; border-color: #7c3aed; }
   .nb-ph-acts button:first-child:hover { color: #fff; filter: brightness(1.08); }
   .nb-hr hr { border: 0; border-top: 2px solid rgba(36, 24, 66, .1); margin: 14px 0; }
-  .nb-addrow { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; min-height: 44px; padding: 0 10px; border: 1px dashed rgba(36, 24, 66, .14); border-radius: 12px; background: none; font: 500 14px var(--nb-sans); color: #8b84a6; cursor: pointer; text-align: left; }
+  .nb-addrow { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; min-height: 44px; padding: 0 10px; border: 1px dashed rgba(36, 24, 66, .14); border-radius: 12px; background: none; font: 500 14px var(--nb-sans); color: #6e6789; cursor: pointer; text-align: left; }
   .nb-addrow span { font-size: 20px; color: #7c3aed; }
-  .nb-addrow em { font-style: normal; color: #a8a2bf; margin-left: auto; }
+  .nb-addrow em { font-style: normal; color: #736c8f; margin-left: auto; }
   .nb-addrow:hover { border-color: #a78bfa; color: #5b21b6; }
   .nb-pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 34px; font-family: var(--nb-sans); }
   .nb-pager-btn { display: grid; gap: 2px; text-align: left; border: 1px solid rgba(36, 24, 66, .1); background: #fff; border-radius: 14px; padding: 10px 14px; min-width: 0; max-width: 48%; cursor: pointer; color: inherit; font: inherit; }
@@ -3660,6 +3674,134 @@
   }
   @media (prefers-reduced-motion: reduce) { .nb-side, .nb-scrim, .nb-b { transition: none; } }
 
+  /* ===================== Appearance ===================== */
+  /* lesson card styles */
+  body[data-card="gradient"] .tt-lesson, body[data-card="gradient"] .tt-dcard, .ap-card-demo[data-card="gradient"] .tt-lesson.ap-mini-l {
+    background: linear-gradient(150deg, color-mix(in srgb, var(--lc, #eee) 52%, #fff) 0%, var(--lc, #eee) 52%, color-mix(in srgb, var(--lc, #eee) 84%, #4c1d95) 100%); box-shadow: none; }
+  body[data-card="flat"] .tt-lesson, body[data-card="flat"] .tt-dcard, .ap-card-demo[data-card="flat"] .tt-lesson.ap-mini-l { background: var(--lc, #eee); box-shadow: none; }
+  body[data-card="outline"] .tt-lesson, body[data-card="outline"] .tt-dcard, .ap-card-demo[data-card="outline"] .tt-lesson.ap-mini-l {
+    background: #fff; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--lc, #ddd) 62%, #6d28d9), inset 0 5px 0 0 color-mix(in srgb, var(--lc, #ddd) 62%, #6d28d9); }
+  body[data-card="outline"] .tt-dcard { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lc, #ddd) 62%, #6d28d9), inset 6px 0 0 0 color-mix(in srgb, var(--lc, #ddd) 62%, #6d28d9); }
+  body[data-card="glow"] .tt-lesson, body[data-card="glow"] .tt-dcard, .ap-card-demo[data-card="glow"] .tt-lesson.ap-mini-l {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--lc, #eee) 40%, #fff), var(--lc, #eee) 70%);
+    box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--lc, #eee) 70%, #6d28d9), inset 0 1px 0 rgba(255, 255, 255, .75); }
+  body[data-card] .tt-lesson.tt-free, body[data-card] .tt-dcard.tt-free { background: transparent; box-shadow: none; }
+  body[data-card] .tt-lesson.tt-cancelled, body[data-card] .tt-dcard.tt-cancelled { background: repeating-linear-gradient(135deg, #fde8e8 0 6px, #fff6f6 6px 12px); box-shadow: none; }
+  body[data-radius="round"] .tt-lesson { border-radius: 12px; } body[data-radius="round"] .tt-dcard { border-radius: 16px; }
+  body[data-radius="soft"] .tt-lesson { border-radius: 7px; } body[data-radius="soft"] .tt-dcard { border-radius: 10px; }
+  body[data-radius="square"] .tt-lesson, body[data-radius="square"] .tt-dcard { border-radius: 3px; }
+  body[data-density="compact"] .tt-grid { --tt-row-h: 40px !important; gap: 3px; }
+  body[data-density="compact"] .tt-lesson { padding: 3px 2px; }
+  body[data-density="compact"] .tt-l-short { font-size: 12px; }
+  body[data-density="compact"] .tt-dcard { padding: 8px 12px; min-height: 46px; }
+  body[data-density="compact"] .tt-drow { margin-bottom: 5px; }
+  body.tt-hide-room .tt-l-room { display: none; }
+  .tt-l-teacher { display: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; line-height: 1.1; opacity: .7; }
+  body.tt-show-teacher .tt-l-teacher { display: block; }
+  body.tt-hide-pnum .tt-time-num, body.tt-hide-pnum .tt-dtime b { display: none; }
+  .tt-agenda-day { font: 800 15px/1.2 "Poppins", sans-serif; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; color: var(--ink-solid); }
+  .tt-agenda-day:first-child { margin-top: 4px; }
+  .tt-agenda-day.tt-today::after { content: "Today"; font: 700 11px/1 -apple-system, sans-serif; color: #fff; background: var(--accent-solid); padding: 4px 8px; border-radius: 999px; }
+  /* sheet */
+  #appearanceSheet { max-height: min(88vh, 900px); }
+  .ap-hint { margin-top: -4px; }
+  .ap-preview { border-radius: 18px; padding: 14px; background: linear-gradient(160deg, #f6f2ff, #fff); border: 1px solid rgba(var(--ink-rgb), .08); margin-bottom: 6px; }
+  .ap-pgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ap-pday { text-align: center; font: 700 12px/1 -apple-system, sans-serif; color: rgba(var(--ink-rgb), .65); padding: 2px 0 4px; }
+  .ap-mini-l { min-height: 52px; }
+  .ap-preview.agenda { display: grid; gap: 6px; }
+  .ap-prow { display: flex; gap: 10px; align-items: stretch; }
+  .ap-ptime { width: 52px; display: grid; place-items: center; font-size: 11px; color: rgba(var(--ink-rgb), .65); text-align: center; }
+  .ap-ptime b { font-size: 15px; color: var(--ink-solid); }
+  .ap-pcard { flex: 1; cursor: default; }
+  .ap-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ap-theme { border: 2px solid transparent; border-radius: 16px; padding: 6px; background: rgba(var(--ink-rgb), .04); display: grid; gap: 6px; cursor: pointer; font: 600 13px -apple-system, sans-serif; color: var(--ink-solid); }
+  .ap-theme.on, .ap-card.on { border-color: var(--accent-solid); background: rgba(var(--accent-rgb), .08); }
+  .ap-theme-art { height: 58px; border-radius: 11px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 8px; }
+  .ap-theme-art i { border-radius: 5px; } .ap-theme-art i:first-child { grid-column: 1 / -1; }
+  .ap-theme-light .ap-theme-art { background: #f6f2ff; } .ap-theme-light .ap-theme-art i { background: #fff; box-shadow: inset 0 0 0 1px #e4dcf7; } .ap-theme-light .ap-theme-art i:first-child { background: #c4b5fd; }
+  .ap-theme-dark .ap-theme-art { background: #120d22; } .ap-theme-dark .ap-theme-art i { background: #241c3d; } .ap-theme-dark .ap-theme-art i:first-child { background: #7c3aed; }
+  .ap-theme-system .ap-theme-art { background: linear-gradient(115deg, #f6f2ff 50%, #120d22 50%); } .ap-theme-system .ap-theme-art i { background: rgba(124, 58, 237, .45); }
+  .ap-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ap-card { border: 2px solid transparent; border-radius: 16px; padding: 8px; background: rgba(var(--ink-rgb), .04); display: grid; gap: 4px; text-align: left; cursor: pointer; color: var(--ink-solid); font-family: -apple-system, sans-serif; }
+  .ap-card b { font-size: 14px; } .ap-card small { font-size: 12px; color: rgba(var(--ink-rgb), .7); }
+  .ap-card-demo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; }
+  .ap-card-demo .tt-lesson { min-height: 40px; border-radius: 9px; cursor: inherit; }
+  .ap-card-demo .tt-l-room, .ap-card-demo .tt-l-teacher { display: none; }
+  .ap-subj { border-radius: 14px; padding: 8px; background: rgba(var(--ink-rgb), .035); margin-bottom: 6px; }
+  .ap-subj-top { display: flex; gap: 8px; align-items: center; }
+  .ap-subj-dot, .ap-sw { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; border: 0; cursor: pointer; background: linear-gradient(150deg, color-mix(in srgb, var(--lc) 52%, #fff), var(--lc) 52%, color-mix(in srgb, var(--lc) 84%, #4c1d95)); box-shadow: inset 0 0 0 1.5px rgba(36, 24, 66, .16); }
+  .ap-subj-name, .ap-subj-short { min-width: 0; border: 1px solid rgba(var(--ink-rgb), .14); border-radius: 10px; padding: 8px 10px; font: 500 15px -apple-system, sans-serif; background: #fff; color: var(--ink-solid); }
+  .ap-subj-name { flex: 1; } .ap-subj-short { width: 76px; text-align: center; font-weight: 700; }
+  .ap-pal { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 2px 2px; align-items: center; }
+  .ap-sw { width: 30px; height: 30px; border-radius: 9px; }
+  .ap-sw.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-solid); }
+  .ap-sw-custom { -webkit-appearance: none; appearance: none; width: 34px; height: 34px; border: 0; padding: 0; border-radius: 10px; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171); cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(var(--ink-rgb), .12); }
+  .ap-sw-custom::-webkit-color-swatch-wrapper { padding: 6px; } .ap-sw-custom::-webkit-color-swatch { border: 2px solid #fff; border-radius: 6px; } .ap-sw-custom::-moz-color-swatch { border: 2px solid #fff; border-radius: 6px; }
+  .ap-reset { margin-left: auto; border: 1px solid rgba(var(--ink-rgb), .14); background: #fff; border-radius: 9px; padding: 6px 10px; font: 600 13px -apple-system, sans-serif; cursor: pointer; color: var(--ink-solid); }
+  .ap-future { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .ap-fut { position: relative; border-radius: 16px; padding: 10px; background: rgba(var(--ink-rgb), .035); display: grid; gap: 3px; font-family: -apple-system, sans-serif; color: var(--ink-solid); }
+  .ap-fut b { font-size: 14px; } .ap-fut small { font-size: 12px; color: rgba(var(--ink-rgb), .7); line-height: 1.35; }
+  .ap-fut em { position: absolute; top: 8px; right: 8px; font-style: normal; font-size: 10.5px; font-weight: 700; color: #5b21b6; background: #ede7ff; border-radius: 6px; padding: 2px 6px; }
+  .ap-fut-art { height: 56px; border-radius: 11px; overflow: hidden; display: block; margin-bottom: 4px; background: #f6f2ff; }
+  .fx-acc { display: flex; gap: 6px; align-items: center; justify-content: center; height: 100%; } .fx-acc i { width: 18px; height: 18px; border-radius: 50%; }
+  .fx-paper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; height: 100%; padding: 6px; } .fx-paper i { border-radius: 5px; background: #fff; }
+  .fx-paper .d { background: #fff radial-gradient(#c4b5fd 1px, transparent 1.4px) 0 0 / 8px 8px; } .fx-paper .l { background: #fff repeating-linear-gradient(transparent 0 7px, #ddd6fe 7px 8px); } .fx-paper .g { background: #fff linear-gradient(#ede9fe 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, #ede9fe 1px, transparent 1px) 0 0 / 8px 8px; }
+  .fx-wall { display: block; height: 100%; background: radial-gradient(circle at 20% 30%, #f9a8d4, transparent 55%), radial-gradient(circle at 80% 70%, #93c5fd, transparent 55%), linear-gradient(135deg, #c4b5fd, #fde68a); }
+  .fx-font { display: flex; justify-content: space-around; align-items: center; height: 100%; font-size: 22px; }
+  .fx-season { display: grid; grid-template-columns: repeat(3, 1fr); height: 100%; } .fx-season i:nth-child(1) { background: linear-gradient(#fdba74, #c2410c); } .fx-season i:nth-child(2) { background: linear-gradient(#e0f2fe, #93c5fd); } .fx-season i:nth-child(3) { background: linear-gradient(#ede9fe, #7c3aed); }
+  .fx-icon { display: flex; justify-content: space-around; align-items: center; height: 100%; } .fx-icon i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #a78bfa, #7c3aed); } .fx-icon i:nth-child(2) { background: #241842; } .fx-icon i:nth-child(3) { background: linear-gradient(135deg, #fde68a, #f472b6); }
+  #appearanceBtn { margin-left: 0; }
+  body:not([data-section="board"]) #appearanceBtn { margin-left: auto; }
+  body:not([data-section="board"]) #settingsBtn { margin-left: 0 !important; }
+  @media (max-width: 720px) { body[data-section="board"] #appearanceBtn { display: none; } }
+  /* reminder cards: short at rest, grow when turned; starred ones stand out */
+  .rm-flip-inner { position: relative; }
+  .rm-flip:not(.flipped) .rm-back, .rm-flip.flipped .rm-front { position: absolute; inset: 0; overflow: hidden; }
+  .rm-flip .rm-front .rm-item-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rm-back .rm-msg-text { max-height: min(60vh, 520px); }
+  .rm-star { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(var(--ink-rgb), .14); background: #fff; color: #8a83a6; font-size: 19px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+  .rm-star:hover { color: #d97706; border-color: #fbbf24; }
+  .rm-star.on { color: #fff; background: linear-gradient(135deg, #fbbf24, #f59e0b); border-color: #f59e0b; }
+  .rm-item.starred:not(.rm-flip), .rm-item.starred .rm-face { box-shadow: inset 0 0 0 2px #fbbf24, var(--card-shadow); background: linear-gradient(135deg, #fffbeb, #fff 60%); }
+  .rm-tag.star { background: #fef3c7; color: #92400e; }
+  /* night: subject colours made by the app (the rest is converted automatically) */
+  html[data-theme="dark"] body .tt-lesson, html[data-theme="dark"] body .tt-dcard, html[data-theme="dark"] body .ap-card-demo .tt-lesson.ap-mini-l {
+    background: linear-gradient(150deg, color-mix(in srgb, var(--lc, #c4b5fd) 34%, #1b1430), color-mix(in srgb, var(--lc, #c4b5fd) 20%, #120d22));
+    color: #fff; }
+  html[data-theme="dark"] body[data-card="flat"] .tt-lesson, html[data-theme="dark"] body[data-card="flat"] .tt-dcard, html[data-theme="dark"] body .ap-card-demo[data-card="flat"] .tt-lesson.ap-mini-l { background: color-mix(in srgb, var(--lc, #c4b5fd) 26%, #17112b); }
+  html[data-theme="dark"] body[data-card="outline"] .tt-lesson, html[data-theme="dark"] body[data-card="outline"] .tt-dcard, html[data-theme="dark"] body .ap-card-demo[data-card="outline"] .tt-lesson.ap-mini-l { background: #17112b; }
+  html[data-theme="dark"] body[data-card="glow"] .tt-lesson, html[data-theme="dark"] body[data-card="glow"] .tt-dcard, html[data-theme="dark"] body .ap-card-demo[data-card="glow"] .tt-lesson.ap-mini-l { box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--lc, #c4b5fd) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, .08); }
+  @supports (color: hsl(from red h s l)) {
+    html[data-theme="dark"] body .tt-lesson, html[data-theme="dark"] body .tt-dcard, html[data-theme="dark"] body .ap-card-demo .tt-lesson.ap-mini-l {
+      background: linear-gradient(150deg, hsl(from var(--lc, #c4b5fd) h calc(min(s, 80) * .55) 35%) 0%, hsl(from var(--lc, #c4b5fd) h calc(min(s, 80) * .5) 26%) 52%, hsl(from var(--lc, #c4b5fd) h calc(min(s, 80) * .45) 19%) 100%); }
+    html[data-theme="dark"] body[data-card="flat"] .tt-lesson, html[data-theme="dark"] body[data-card="flat"] .tt-dcard, html[data-theme="dark"] body .ap-card-demo[data-card="flat"] .tt-lesson.ap-mini-l { background: hsl(from var(--lc, #c4b5fd) h calc(min(s, 80) * .5) 26%); }
+    html[data-theme="dark"] body[data-card="outline"] .tt-lesson, html[data-theme="dark"] body[data-card="outline"] .tt-dcard, html[data-theme="dark"] body .ap-card-demo[data-card="outline"] .tt-lesson.ap-mini-l { background: #17112b; box-shadow: inset 0 0 0 2px hsl(from var(--lc, #c4b5fd) h calc(min(s, 80) * .8) 64%), inset 0 5px 0 0 hsl(from var(--lc, #c4b5fd) h calc(min(s, 80) * .8) 64%); }
+    html[data-theme="dark"] body[data-card="outline"] .tt-dcard { box-shadow: inset 0 0 0 1.5px hsl(from var(--lc, #c4b5fd) h calc(min(s, 80) * .8) 64%), inset 6px 0 0 0 hsl(from var(--lc, #c4b5fd) h calc(min(s, 80) * .8) 64%); }
+  }
+  html[data-theme="dark"] body .tt-lesson.tt-free, html[data-theme="dark"] body .tt-dcard.tt-free { background: transparent; color: rgba(236, 232, 255, .7); }
+  html[data-theme="dark"] body .tt-lesson.tt-cancelled, html[data-theme="dark"] body .tt-dcard.tt-cancelled { background: repeating-linear-gradient(135deg, #3a1520 0 6px, #2a1018 6px 12px); color: #fecaca; }
+  html[data-theme="dark"] body .tt-l-badge { color: #fca5a5; }
+  html[data-theme="dark"] body .sheet-lesson-head { background: linear-gradient(150deg, color-mix(in srgb, var(--lc, #c4b5fd) 30%, #1b1430), #17112b); }
+  html[data-theme="dark"] body .td-tile[style*="--tc"], html[data-theme="dark"] body .td-note { background: color-mix(in srgb, var(--tc, #dff3e4) 20%, #17112b); }
+  html[data-theme="dark"] body .nb-photos { background: color-mix(in srgb, var(--nb-accent, #ede7ff) 14%, #17112b); }
+  html[data-theme="dark"] body .nb-table th { background: color-mix(in srgb, var(--nb-accent, #ede7ff) 22%, #1b1430); }
+  html[data-theme="dark"] body .nb-paper { --nb-ink-accent: color-mix(in srgb, var(--nb-accent, #e6dcff) 38%, #8b5cf6); }
+  html[data-theme="dark"] body .nb-todo-row input { background-color: #17112b; border-color: color-mix(in srgb, var(--nb-ink-accent) 75%, #17112b); }
+  html[data-theme="dark"] body .nb-todo-row input:checked { background-color: var(--nb-ink-accent); border-color: var(--nb-ink-accent); }
+  html[data-theme="dark"] body .gr-test { background: color-mix(in srgb, var(--sc) 22%, #17112b); }
+  html[data-theme="dark"] body .gr-avg { background: color-mix(in srgb, var(--sc) 30%, #1b1430); }
+  html[data-theme="dark"] body .ap-subj-dot, html[data-theme="dark"] body .ap-sw { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .2); }
+  html[data-theme="dark"] body .ap-theme-light .ap-theme-art { background: #f6f2ff; }
+  html[data-theme="dark"] body .ap-theme-light .ap-theme-art i { background: #fff; }
+  html[data-theme="dark"] body .ap-theme-light .ap-theme-art i:first-child { background: #c4b5fd; }
+  html[data-theme="dark"] body .ap-theme-system .ap-theme-art { background: linear-gradient(115deg, #f6f2ff 50%, #120d22 50%); }
+  html[data-theme="dark"] body .rm-item.starred:not(.rm-flip), html[data-theme="dark"] body .rm-item.starred .rm-face { background: linear-gradient(135deg, #2b2210, #17112b 60%); }
+  html[data-theme="dark"] body .rm-star.on { color: #1c1406; }
+  html[data-theme="dark"] body img, html[data-theme="dark"] body video { color-scheme: light; }
+  html[data-theme="dark"] { color-scheme: dark; --accent-night: #b69cff; --accent-night-rgb: 182, 156, 255; }
+
+  .ap-open-row { width: 100%; margin: 4px 0 6px; }
   /* ---------- Calm touch behaviour ----------
      Nothing on the app surface can be accidentally highlighted, dragged,
      long-press-menued or pinch-zoomed; only places meant for typing (and the
@@ -3780,6 +3922,7 @@
         <button class="add-menu-item" id="importWorkspaceBtn">Import Workspace&hellip;</button>
         <div class="add-menu-divider"></div>
         <button class="add-menu-item phone-only" id="moreAccountBtn">Account&hellip;</button>
+        <button class="add-menu-item phone-only" id="moreAppearanceBtn">Appearance&hellip;</button>
         <button class="add-menu-item phone-only" id="moreSettingsBtn">Settings&hellip;</button>
         <div class="add-menu-divider" id="snapshotsDivider" style="display:none;"></div>
         <div class="theme-picker-label" id="snapshotsLabel" style="display:none;">Restore a Previous Version</div>
@@ -3789,6 +3932,9 @@
     <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;">
   </div>
     <button class="tb-btn avatar-btn" id="avatarBtn" aria-label="Account" title="Account"><span class="av" id="avatarBtnFace" aria-hidden="true"></span></button>
+    <button class="tb-btn" id="appearanceBtn" aria-label="Appearance" title="Appearance">
+      <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.3-4-7.7-9-7.7z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10.5" cy="7.2" r="1.2" fill="currentColor"/><circle cx="15" cy="7.6" r="1.2" fill="currentColor"/></svg>
+    </button>
     <button class="tb-btn" id="settingsBtn" aria-label="Settings" title="Settings">
       <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -4043,10 +4189,16 @@
       <div class="sheet-actions"><button class="btn btn-secondary" id="accountOutBtn" type="button">Sign out</button></div>
     </div>
 
+    <div class="sheet" id="appearanceSheet" role="dialog" aria-modal="true" aria-label="Appearance">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title-row"><h2 class="sheet-h">Appearance</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
+      <div id="apBody"></div>
+    </div>
     <div class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Settings">
       <div class="sheet-grip"></div>
       <div class="sheet-title-row"><h2 class="sheet-h">Settings</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
 
+      <button class="btn btn-secondary ap-open-row" id="setAppearanceBtn" type="button">Appearance: dark mode, colours, lesson cards</button>
       <h3 class="sheet-h3">Cursor</h3>
       <div class="cursor-swatches" id="cursorSwatches" role="radiogroup" aria-label="Cursor color"></div>
       <p class="sheet-hint" id="cursorHint">Shown on computers with a mouse.</p>
@@ -8720,7 +8872,7 @@
   var ttCoverMap = {};
   var ttEditMode = false;
   var SETTINGS_KEY = 'notesino_settings_v1';
-  var settings = { cursor: 'white', reduceMotion: false, defaultView: 'week', weekTags: true, calmMesh: true, msgReminders: true, cloudSync: true, startTab: 'today' };
+  var settings = { cursor: 'white', reduceMotion: false, defaultView: 'week', weekTags: true, calmMesh: true, msgReminders: true, cloudSync: true, startTab: 'today', appearance: null };
   try {
     var savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
     if (savedSettings) {
@@ -8986,6 +9138,7 @@
   function ttPeriodNum(i) { var p = timetable.periods[i]; return (p && p.num !== undefined && p.num !== '') ? String(p.num) : String(i + 1); }
 
   function ttColorFor(entry) {
+    var apo = apSubjFor(entry); if (apo && apo.color) return apo.color;
     if (entry.color) return entry.color;
     var seed = (ttPlainText(entry.short || entry.subject) || 'x').toLowerCase();
     var hash = 0;
@@ -8993,7 +9146,9 @@
     return TT_AUTO_COLORS[hash % TT_AUTO_COLORS.length];
   }
 
+  function ttDisplayName(entry) { var o = apSubjFor(entry); return (o && o.name) || ttPlainText(entry.subject); }
   function ttShortLabel(entry) {
+    var apo = apSubjFor(entry); if (apo && apo.short) return apo.short;
     var s = (entry.short || '').trim();
     if (s) return s;
     var name = ttPlainText(entry.subject);
@@ -9025,9 +9180,10 @@
 
   function renderTimetable() {
     var dayMode = ttViewMode === 'day';
+    var agenda = !dayMode && settings.appearance && settings.appearance.ttLayout === 'agenda' && !ttEditMode;
     ttWrap.classList.toggle('tt-editing', ttEditMode);
-    ttGridScroll.style.display = dayMode ? 'none' : '';
-    ttDayList.style.display = dayMode ? 'block' : 'none';
+    ttGridScroll.style.display = dayMode || agenda ? 'none' : '';
+    ttDayList.style.display = dayMode || agenda ? 'block' : 'none';
     ttDayTabs.style.display = dayMode ? 'flex' : 'none';
     ttViewWeekBtn.classList.toggle('active', !dayMode);
     ttViewDayBtn.classList.toggle('active', dayMode);
@@ -9035,7 +9191,7 @@
     ttCoverMap = {};
     subjColorCache = null;
     if (typeof NB !== 'undefined' && NB.ready) { clearTimeout(NB.subT); NB.subT = setTimeout(nbEnsureSubjectNotebooks, 300); }
-    if (dayMode) renderTimetableDay(); else renderTimetableWeek();
+    if (dayMode) renderTimetableDay(); else if (agenda) renderTimetableAgenda(); else renderTimetableWeek();
     updateNextLessonBanner();
     highlightCurrentPeriodCells();
     if (typeof openSection !== 'undefined' && openSection === 'today' && typeof renderToday === 'function') renderToday();
@@ -9162,8 +9318,9 @@
       el.appendChild(ttEl('span', 'tt-l-short', 'Free'));
     } else {
       el.appendChild(ttEl('span', 'tt-l-short', ttShortLabel(entry)));
-      el.appendChild(ttEl('span', 'tt-l-full', name));
+      el.appendChild(ttEl('span', 'tt-l-full', ttDisplayName(entry)));
       if (entry.room) el.appendChild(ttEl('span', 'tt-l-room', entry.room));
+      if (entry.teacher) el.appendChild(ttEl('span', 'tt-l-teacher', entry.teacher));
       if (entry.free) el.classList.add('tt-free');
     }
     if (entry.cancelled) { el.classList.add('tt-cancelled'); el.appendChild(ttEl('span', 'tt-l-badge', 'Cancelled')); }
@@ -9193,24 +9350,28 @@
     });
 
     ttDayList.innerHTML = '';
+    ttFillDay(ttDayIdx, ttDayList, cellsMap);
+  }
+
+  function ttFillDay(dIdx, container, cellsMap) {
     var nP = timetable.periods.length;
     var first = -1, last = -1;
     for (var p = 0; p < nP; p++) {
-      if (ttHasContent(cellsMap[ttKey(ttDayIdx, p)])) { if (first === -1) first = p; last = p; }
+      if (ttHasContent(cellsMap[ttKey(dIdx, p)])) { if (first === -1) first = p; last = p; }
     }
     if (first === -1) {
-      ttDayList.appendChild(ttEl('div', 'tt-day-empty', 'No lessons this day.'));
+      container.appendChild(ttEl('div', 'tt-day-empty', 'No lessons this day.'));
       return;
     }
     var skip = {};
     for (var pIdx = first; pIdx < nP; pIdx++) {
       if (skip[pIdx]) continue;
-      var entry = cellsMap[ttKey(ttDayIdx, pIdx)];
+      var entry = cellsMap[ttKey(dIdx, pIdx)];
       var row = ttEl('div', 'tt-drow');
       var span = 1;
       if (ttHasContent(entry)) {
-        span = ttSpanFor(cellsMap, ttDayIdx, pIdx, entry);
-        for (var k = 1; k < span; k++) { skip[pIdx + k] = true; ttCoverMap[ttKey(ttDayIdx, pIdx + k)] = ttKey(ttDayIdx, pIdx); }
+        span = ttSpanFor(cellsMap, dIdx, pIdx, entry);
+        for (var k = 1; k < span; k++) { skip[pIdx + k] = true; ttCoverMap[ttKey(dIdx, pIdx + k)] = ttKey(dIdx, pIdx); }
       } else if (pIdx > last) { break; }
       var time = ttEl('div', 'tt-dtime');
       time.appendChild(ttEl('b', null, ttPeriodNum(pIdx)));
@@ -9221,24 +9382,35 @@
         card.type = 'button';
         card.style.setProperty('--lc', ttColorFor(entry));
         var name = ttPlainText(entry.subject);
-        card.appendChild(ttEl('span', 'tt-dname', name || 'Free period'));
+        card.appendChild(ttEl('span', 'tt-dname', name ? ttDisplayName(entry) : 'Free period'));
         var bits = [];
-        if (entry.room) bits.push(entry.room);
+        if (entry.room && ap().showRoom) bits.push(entry.room);
         if (entry.teacher) bits.push(entry.teacher);
         if (entry.group) bits.push(entry.group);
         if (bits.length) card.appendChild(ttEl('span', 'tt-dmeta', bits.join(' · ')));
         if (entry.free && !name) card.classList.add('tt-free');
         if (entry.cancelled) { card.classList.add('tt-cancelled'); card.appendChild(ttEl('span', 'tt-l-badge', 'Cancelled')); }
-        (function(p2) { card.addEventListener('click', function() { ttOpenLesson(ttDayIdx, p2); }); })(pIdx);
-        ttCellEls[ttKey(ttDayIdx, pIdx)] = card;
+        (function(p2) { card.addEventListener('click', function() { ttOpenLesson(dIdx, p2); }); })(pIdx);
+        ttCellEls[ttKey(dIdx, pIdx)] = card;
         row.appendChild(card);
       } else {
         var gap = ttEditMode ? ttEl('button', 'tt-dgap tt-add', '+ Add lesson') : ttEl('div', 'tt-dgap', 'Free period');
-        if (ttEditMode) { gap.type = 'button'; (function(p2) { gap.addEventListener('click', function() { ttShowLessonEdit(ttDayIdx, p2); }); })(pIdx); }
+        if (ttEditMode) { gap.type = 'button'; (function(p2) { gap.addEventListener('click', function() { ttShowLessonEdit(dIdx, p2); }); })(pIdx); }
         row.appendChild(gap);
       }
-      ttDayList.appendChild(row);
+      container.appendChild(row);
     }
+  }
+
+  /* the whole week as one list, day after day */
+  function renderTimetableAgenda() {
+    var cellsMap = ttCellsForWeek(ttViewWeek), todayCode = JS_DAY_TO_CODE[new Date().getDay()];
+    ttDayList.innerHTML = '';
+    timetable.days.forEach(function(day, dIdx) {
+      var h = ttEl('h3', 'tt-agenda-day' + (day === todayCode ? ' tt-today' : ''), DAY_FULL_NAMES[day] || day);
+      ttDayList.appendChild(h);
+      ttFillDay(dIdx, ttDayList, cellsMap);
+    });
   }
 
   /* ---------- Subject colour everywhere ----------
@@ -12317,7 +12489,7 @@
     if (key === 'reminders') { try { localStorage.setItem(REMINDERS_STORE_KEY, d); } catch (e) {} if (window.NotesinoReminders && window.NotesinoReminders.reload) window.NotesinoReminders.reload(); return true; }
     if (key === 'settings') {
       try { localStorage.setItem(SETTINGS_KEY, d); Object.assign(settings, JSON.parse(d)); } catch (e) {}
-      applyCursor(); applyMotionAndTags(); refreshSettingsUi(); return true;
+      applyCursor(); applyMotionAndTags(); refreshSettingsUi(); if (typeof apApply === 'function') { apApply(); renderTimetable(); } return true;
     }
     if (key === 'edumsgs') { try { localStorage.setItem(MSG_SEEN_KEY, d); } catch (e) {} return true; }
     if (key === 'edu_hw') { try { localStorage.setItem(HW_SEEN_KEY, d); } catch (e) {} return true; }
@@ -13952,6 +14124,301 @@
     document.getElementById('setEduStatus').textContent = conn ? (conn.username + ' · ' + conn.subdomain + '.edupage.org') : 'Not connected';
   }
 
+  /* ===================== Appearance =====================
+     Theme (light, dark, follow the system), how lesson cards look (style,
+     corners, spacing, what they show), the timetable layout, and each
+     subject's colour and names. Saved in settings, so it follows your account. */
+  function apDefaults() { return { theme: 'light', card: 'gradient', radius: 'round', density: 'cozy', ttLayout: 'grid', showRoom: true, showTeacher: false, periodNum: true, subj: {} }; }
+  var AP_CARDS = [
+    { k: 'gradient', label: 'Gradient', hint: 'Soft gradient of the subject colour' },
+    { k: 'flat', label: 'Flat', hint: 'One calm colour' },
+    { k: 'outline', label: 'Outline', hint: 'White card, coloured edge' },
+    { k: 'glow', label: 'Glow', hint: 'Gradient with a coloured glow' }
+  ];
+  var AP_SWATCHES = ['#e6dcff', '#d6ecff', '#ffe0ea', '#d9f3df', '#fff0c9', '#ffe1d2', '#e1e6ff', '#f3dcff', '#d3f4ee', '#efe9c9',
+    '#c4b5fd', '#93c5fd', '#f9a8d4', '#86efac', '#fde68a', '#fdba74', '#a5b4fc', '#5eead4', '#fca5a5', '#cbd5e1'];
+  function ap() {
+    if (!settings.appearance || typeof settings.appearance !== 'object') settings.appearance = {};
+    var a = settings.appearance;
+    var D = apDefaults(); Object.keys(D).forEach(function(k) { if (a[k] === undefined) a[k] = D[k]; });
+    return a;
+  }
+  function apSlug(name) { return String(name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
+  function apSubjFor(entry) {
+    var a = settings.appearance; if (!a || !a.subj) return null;
+    var n = entry && (typeof entry === 'string' ? entry : ttPlainText(entry.subject));
+    return n ? a.subj[apSlug(n)] || null : null;
+  }
+  function apSave() { saveSettings(); apApply(); renderTimetable(); if (window.NotesinoReminders && window.NotesinoReminders.reload) window.NotesinoReminders.reload(); if (typeof nbRenderSide === 'function' && NB.ready) { nbRenderSide(); nbRenderPage(); } }
+  function apApply() {
+    var a = ap(), b = document.body;
+    b.setAttribute('data-card', a.card); b.setAttribute('data-radius', a.radius); b.setAttribute('data-density', a.density); b.setAttribute('data-ttlayout', a.ttLayout);
+    b.classList.toggle('tt-hide-room', !a.showRoom); b.classList.toggle('tt-show-teacher', !!a.showTeacher); b.classList.toggle('tt-hide-pnum', !a.periodNum);
+    apApplyTheme();
+  }
+
+  /* ----- dark mode -----
+     Every colour in the app's stylesheet is turned into its night version
+     once (light surfaces become deep, tinted ones; dark ink becomes light;
+     the subject's hue is kept), saved, and loaded before the first paint
+     next time, so there is no white flash. Subject colours set by the app
+     itself are handled by the hand-made rules further below. */
+  var DARK_KEY = 'notesino_dark_css_v1';
+  var apMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function apIsDark() { var t = ap().theme; return t === 'dark' || (t === 'system' && apMql && apMql.matches); }
+  function apApplyTheme() {
+    var dark = apIsDark();
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#120d22' : '#ffffff');
+    if (dark) darkEnsure();
+  }
+  if (apMql && apMql.addEventListener) apMql.addEventListener('change', function() { if (ap().theme === 'system') apApplyTheme(); });
+
+  function dkParse(c) {
+    c = c.trim().toLowerCase();
+    if (c === 'transparent') return null;
+    if (c === 'white') return [255, 255, 255, 1]; if (c === 'black') return [0, 0, 0, 1];
+    var m = /^#([0-9a-f]{3,8})$/.exec(c);
+    if (m) { var h = m[1]; if (h.length <= 4) h = h.split('').map(function(x) { return x + x; }).join(''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1]; }
+    m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/.exec(c);
+    if (m) { var al = m[4] === undefined ? 1 : /%$/.test(m[4]) ? parseFloat(m[4]) / 100 : parseFloat(m[4]); return [+m[1], +m[2], +m[3], al]; }
+    return null;
+  }
+  function dkHsl(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0; if (mx !== mn) { var d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+  function dkRgb(h, s, l) { if (!s) { var v = Math.round(l * 255); return [v, v, v]; } var q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; var f = function(t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; return [Math.round(f(h + 1 / 3) * 255), Math.round(f(h) * 255), Math.round(f(h - 1 / 3) * 255)]; }
+  function dkOut(rgb, a) { return a >= 1 ? 'rgb(' + rgb.join(', ') + ')' : 'rgba(' + rgb.join(', ') + ', ' + (Math.round(a * 1000) / 1000) + ')'; }
+  function dkBg(c) {
+    var h = dkHsl(c[0], c[1], c[2]), a = c[3];
+    if (h[1] < 0.08) { h[0] = 0.72; h[1] = 0.3; } // plain greys and white take the app's violet tint
+    if (a < 0.6) { // tints and veils
+      if (h[2] < 0.42) return dkOut([226, 220, 255], Math.min(0.5, a * 1.15));
+      return dkOut(dkRgb(h[0], h[1] * 0.6, 0.11 + (1 - h[2]) * 0.12), Math.min(0.92, a * 1.05));
+    }
+    if (h[2] >= 0.6) return dkOut(dkRgb(h[0], Math.min(h[1], 0.75) * 0.62, 0.1 + (1 - h[2]) * 0.38), a);
+    if (h[2] <= 0.3) return dkOut(dkRgb(h[0], h[1] * 0.8, Math.max(0.1, h[2] * 0.75 + 0.06)), a);
+    if (h[1] > 0.45) return dkOut([c[0], c[1], c[2]], a); // strong accent fills (buttons) stay
+    return dkOut(dkRgb(h[0], h[1] * 0.6, 0.2), a);
+  }
+  function dkFg(c) {
+    var h = dkHsl(c[0], c[1], c[2]), a = c[3];
+    if (h[2] > 0.62) return dkOut([c[0], c[1], c[2]], a); // already light (white on buttons)
+    if (h[1] > 0.4) return dkOut(dkRgb(h[0], Math.min(1, h[1] * 0.9), Math.max(0.74, 0.92 - h[2] * 0.25)), a);
+    return dkOut(dkRgb(h[0], h[1] * 0.5, 0.9 - h[2] * 0.12), a);
+  }
+  function dkBorder(c) {
+    var h = dkHsl(c[0], c[1], c[2]), a = c[3];
+    if (h[1] > 0.45 && h[2] > 0.3 && h[2] < 0.75) return dkOut(dkRgb(h[0], h[1], Math.max(0.62, h[2])), Math.min(1, a * 1.1)); // coloured edges keep their hue
+    if (h[2] >= 0.6) return dkOut([255, 255, 255], Math.min(0.16, 0.05 + a * 0.1)); // white/light hairlines become faint
+    return dkOut([226, 220, 255], Math.min(0.3, Math.max(0.1, a * 1.1)));
+  }
+  function dkShadow(c) { var h = dkHsl(c[0], c[1], c[2]); if (h[2] > 0.7) return dkOut([255, 255, 255], c[3] * 0.08); return dkOut([0, 0, 0], Math.min(0.65, c[3] * 1.9)); }
+  var DK_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|rgba?\([^()]*\)|\b(?:white|black)\b/g;
+  function dkMap(value, fn) { return value.replace(DK_COLOR_RE, function(m) { var c = dkParse(m); return c ? fn(c) : m; }); }
+  var DK_BG = /^(background|background-color|background-image)$/, DK_FG = /^(color|fill|stroke|caret-color|text-decoration-color|-webkit-text-fill-color|accent-color)$/,
+    DK_BD = /^(border|border-top|border-right|border-bottom|border-left|border-color|border-top-color|border-right-color|border-bottom-color|border-left-color|outline|outline-color|column-rule-color)$/;
+  function dkVarKind(name) {
+    if (/rgb$/.test(name)) return /accent/.test(name) ? 'keep' : /ink|text|fg/.test(name) ? 'fgTriple' : 'bgTriple';
+    if (/ink|text|fg|muted/.test(name)) return 'fg';
+    if (/shadow/.test(name)) return 'shadow';
+    if (/accent/.test(name)) return 'keep';
+    return 'bg';
+  }
+  /* Every colour declaration is written again (converted, or as it was) so
+     the night rules keep the original order between, say, a base rule and
+     its :checked or :hover state. */
+  function dkDecl(prop, value) {
+    if (/var\(--(lc|sc|c|tc|nb-accent|peer|item-rot|cz)\b/.test(value) && !/^--/.test(prop)) return (DK_BG.test(prop) || DK_FG.test(prop) || DK_BD.test(prop) || /shadow/.test(prop)) ? value : null;
+    if (/^--/.test(prop)) {
+      if (/border|line|edge|hair/.test(prop)) { var bv = dkMap(value.trim(), dkBorder); return bv === value.trim() ? null : bv; }
+      var kind = dkVarKind(prop), v = value.trim();
+      if (kind === 'keep') return null;
+      if (/^\d+\s*,\s*\d+\s*,\s*\d+$/.test(v)) { var t = v.split(',').map(function(x) { return +x; }); var o = kind === 'fgTriple' ? dkFg([t[0], t[1], t[2], 1]) : dkBg([t[0], t[1], t[2], 1]); var mm = /\((\d+), (\d+), (\d+)/.exec(o); return mm ? mm[1] + ', ' + mm[2] + ', ' + mm[3] : null; }
+      var out = dkMap(v, kind === 'fg' ? dkFg : kind === 'shadow' ? dkShadow : dkBg);
+      return out === v ? null : out;
+    }
+    var fn = DK_BG.test(prop) ? dkBg : DK_FG.test(prop) ? dkFg : DK_BD.test(prop) ? dkBorder : /shadow/.test(prop) ? dkShadow : null;
+    if (!fn) return null;
+    if (fn === dkFg || fn === dkBorder) value = value.replace(/var\(--accent-solid\)/g, 'var(--accent-night)').replace(/var\(--accent-rgb\)/g, 'var(--accent-night-rgb)');
+    return dkMap(value, fn);
+  }
+  function dkSelector(sel) {
+    return sel.split(',').map(function(s) {
+      s = s.trim();
+      if (/^(:root|html)\b/.test(s)) return s.replace(/^(:root|html)/, 'html[data-theme="dark"]');
+      return 'html[data-theme="dark"] ' + s;
+    }).join(', ');
+  }
+  function dkRules(rules) {
+    var out = '';
+    Array.prototype.forEach.call(rules, function(r) {
+      if (r.type === 1) {
+        var decls = '';
+        for (var i = 0; i < r.style.length; i++) {
+          var p = r.style[i], v = r.style.getPropertyValue(p); if (!v) continue;
+          var nv = dkDecl(p, v);
+          if (nv !== null) decls += p + ': ' + nv + (r.style.getPropertyPriority(p) ? ' !important' : '') + '; ';
+        }
+        if (decls && !/data-theme/.test(r.selectorText)) out += dkSelector(r.selectorText) + ' { ' + decls + '}\n';
+      } else if (r.type === 4 && r.cssRules) { var inner = dkRules(r.cssRules); if (inner) out += '@media ' + r.media.mediaText + ' {\n' + inner + '}\n'; }
+      else if (r.type === 12 && r.cssRules) { var inner2 = dkRules(r.cssRules); if (inner2) out += '@supports ' + r.conditionText + ' {\n' + inner2 + '}\n'; }
+    });
+    return out;
+  }
+  function dkBuildId() {
+    var n = 0; Array.prototype.forEach.call(document.querySelectorAll('style:not(#darkCss):not(#cursorStyle)'), function(s) { var t = s.textContent; n = (n * 31 + t.length + t.charCodeAt(t.length >> 1)) >>> 0; });
+    return 'd5-' + n;
+  }
+  var dkReady = false;
+  function darkEnsure() {
+    if (dkReady) return;
+    var id = dkBuildId(), styleEl = document.getElementById('darkCss');
+    if (styleEl && styleEl.getAttribute('data-id') === id) { dkReady = true; return; }
+    var css = '';
+    Array.prototype.forEach.call(document.styleSheets, function(sh) {
+      if (sh.ownerNode && (sh.ownerNode.id === 'darkCss' || sh.ownerNode.id === 'darkHand')) return;
+      var rules; try { rules = sh.cssRules; } catch (e) { return; }
+      if (rules) css += dkRules(rules);
+    });
+    if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'darkCss'; document.head.appendChild(styleEl); }
+    styleEl.textContent = css; styleEl.setAttribute('data-id', id);
+    var hand = document.getElementById('darkHand'); if (hand) document.head.appendChild(hand); // hand-made rules win
+    try { localStorage.setItem(DARK_KEY, JSON.stringify({ id: id, css: css })); } catch (e) {}
+    dkReady = true;
+  }
+
+  /* ----- the Appearance sheet ----- */
+  var apSheet = document.getElementById('appearanceSheet');
+  var apSample = [['Matematika', 'MAT', 'D1 204', 'Slotta'], ['Slovenský jazyk', 'SJL', 'D1 312', 'Kvasniaková'], ['Anglický jazyk', 'ANJ', 'D1 108', 'Magyar'], ['Fyzika', 'FYZ', 'Lab 1', 'Horváth'], ['Dejepis', 'DEJ', 'D2 15', 'Novák'], ['Biológia', 'BIO', 'D1 220', 'Kráľová']];
+  function apSubjects() {
+    var seen = {}, out = [];
+    [timetable.cells, timetable.cellsB].forEach(function(m) {
+      Object.keys(m || {}).forEach(function(k) {
+        var e = m[k]; if (!e || e.free) return;
+        var n = ttPlainText(e.subject || '').trim(); if (!n) return;
+        var sl = apSlug(n); if (seen[sl]) return; seen[sl] = 1;
+        out.push({ slug: sl, name: n, short: (e.short || '').trim(), entry: e });
+      });
+    });
+    return out.sort(function(a, b) { return a.name.localeCompare(b.name); });
+  }
+  function apPreviewLessons() {
+    var subs = apSubjects().slice(0, 6);
+    if (subs.length < 3) subs = apSample.map(function(s) { return { name: s[0], short: s[1], entry: { subject: s[0], short: s[1], room: s[2], teacher: s[3] } }; });
+    return subs.map(function(s) { return { e: s.entry, name: s.name }; });
+  }
+  function apMiniLesson(e, cls) {
+    var b = ttEl('span', 'tt-lesson ap-mini-l' + (cls ? ' ' + cls : ''));
+    b.style.setProperty('--lc', ttColorFor(e));
+    b.appendChild(ttEl('span', 'tt-l-short', ttShortLabel(e)));
+    if (e.room) b.appendChild(ttEl('span', 'tt-l-room', e.room));
+    if (e.teacher) b.appendChild(ttEl('span', 'tt-l-teacher', e.teacher));
+    return b;
+  }
+  function apRender() {
+    var a = ap(), body = document.getElementById('apBody'); if (!body) return;
+    body.innerHTML = '';
+    var sec = function(title, hint) { body.appendChild(ttEl('h3', 'sheet-h3', title)); if (hint) body.appendChild(ttEl('p', 'sheet-hint ap-hint', hint)); };
+    var seg = function(label, key, opts) {
+      var row = ttEl('div', 'sheet-row'); row.appendChild(ttEl('span', 'sheet-label-inline', label));
+      var g = ttEl('div', 'seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label);
+      opts.forEach(function(o) { var bt = ttEl('button', 'seg-btn' + (a[key] === o[0] ? ' active' : ''), o[1]); bt.type = 'button'; bt.setAttribute('aria-pressed', a[key] === o[0] ? 'true' : 'false'); bt.addEventListener('click', function() { a[key] = o[0]; apSave(); apRender(); }); g.appendChild(bt); });
+      row.appendChild(g); body.appendChild(row);
+    };
+    var sw = function(label, key) {
+      var l = ttEl('label', 'sheet-switch'); l.appendChild(ttEl('span', null, label));
+      var i = document.createElement('input'); i.type = 'checkbox'; i.checked = !!a[key]; i.addEventListener('change', function() { a[key] = i.checked; apSave(); apRender(); });
+      l.appendChild(i); body.appendChild(l);
+    };
+    /* live preview */
+    var pv = ttEl('div', 'ap-preview'); pv.setAttribute('aria-label', 'Preview of your timetable');
+    var lessons = apPreviewLessons();
+    if (a.ttLayout === 'agenda') {
+      pv.classList.add('agenda');
+      lessons.slice(0, 3).forEach(function(l, i) { var r = ttEl('div', 'ap-prow'); var t = ttEl('span', 'ap-ptime'); t.appendChild(ttEl('b', null, String(i + 1))); t.appendChild(document.createTextNode(['8:00', '8:55', '9:55'][i])); r.appendChild(t); var c = ttEl('span', 'tt-dcard ap-pcard'); c.style.setProperty('--lc', ttColorFor(l.e)); c.appendChild(ttEl('span', 'tt-dname', (apSubjFor(l.e) || {}).name || l.name)); c.appendChild(ttEl('span', 'tt-dmeta', [a.showRoom ? l.e.room : '', a.showTeacher ? l.e.teacher : ''].filter(Boolean).join(' · '))); r.appendChild(c); pv.appendChild(r); });
+    } else {
+      var g = ttEl('div', 'ap-pgrid');
+      ['Mon', 'Tue', 'Wed'].forEach(function(d) { g.appendChild(ttEl('span', 'ap-pday', d)); });
+      lessons.slice(0, 6).forEach(function(l, i) { g.appendChild(apMiniLesson(l.e, i === 4 ? 'tt-now' : '')); });
+      pv.appendChild(g);
+    }
+    body.appendChild(pv);
+
+    sec('Theme');
+    var th = ttEl('div', 'ap-themes');
+    [['light', 'Light'], ['dark', 'Dark'], ['system', 'Like my device']].forEach(function(o) {
+      var bt = ttEl('button', 'ap-theme ap-theme-' + o[0] + (a.theme === o[0] ? ' on' : '')); bt.type = 'button'; bt.setAttribute('aria-pressed', a.theme === o[0] ? 'true' : 'false');
+      bt.innerHTML = '<span class="ap-theme-art"><i></i><i></i><i></i></span><span class="ap-theme-l"></span>'; bt.querySelector('.ap-theme-l').textContent = o[1];
+      bt.addEventListener('click', function() { a.theme = o[0]; apSave(); apRender(); });
+      th.appendChild(bt);
+    });
+    body.appendChild(th);
+
+    sec('Lesson cards', 'How every lesson looks in the timetable.');
+    var cards = ttEl('div', 'ap-cards');
+    AP_CARDS.forEach(function(c) {
+      var bt = ttEl('button', 'ap-card' + (a.card === c.k ? ' on' : '')); bt.type = 'button'; bt.setAttribute('aria-pressed', a.card === c.k ? 'true' : 'false');
+      var demo = ttEl('span', 'ap-card-demo'); demo.setAttribute('data-card', c.k);
+      lessons.slice(0, 3).forEach(function(l) { demo.appendChild(apMiniLesson(l.e)); });
+      bt.appendChild(demo); bt.appendChild(ttEl('b', null, c.label)); bt.appendChild(ttEl('small', null, c.hint));
+      bt.addEventListener('click', function() { a.card = c.k; apSave(); apRender(); });
+      cards.appendChild(bt);
+    });
+    body.appendChild(cards);
+    seg('Corners', 'radius', [['round', 'Round'], ['soft', 'Soft'], ['square', 'Square']]);
+    seg('Spacing', 'density', [['cozy', 'Comfortable'], ['compact', 'Compact']]);
+
+    sec('Timetable');
+    seg('Layout', 'ttLayout', [['grid', 'Week grid'], ['agenda', 'Week list']]);
+    sw('Show the room', 'showRoom');
+    sw('Show the teacher', 'showTeacher');
+    sw('Show period numbers', 'periodNum');
+
+    sec('Subjects', 'Pick a colour, or rename a subject just for you. The timetable, homework, tests, grades and notebooks follow.');
+    var subs = apSubjects();
+    if (!subs.length) body.appendChild(ttEl('p', 'sheet-p', 'Your subjects appear here after the first EduPage sync or once you add lessons.'));
+    subs.forEach(function(s) {
+      var o = a.subj[s.slug] || {};
+      var row = ttEl('div', 'ap-subj');
+      var dot = ttEl('button', 'ap-subj-dot'); dot.type = 'button'; dot.setAttribute('aria-label', 'Colour of ' + s.name); dot.style.setProperty('--lc', ttColorFor(s.entry));
+      var nm = document.createElement('input'); nm.className = 'ap-subj-name'; nm.value = o.name || ''; nm.placeholder = s.name; nm.setAttribute('aria-label', 'Name for ' + s.name); nm.maxLength = 40;
+      var sh = document.createElement('input'); sh.className = 'ap-subj-short'; sh.value = o.short || ''; sh.placeholder = s.short || ttShortLabel(Object.assign({}, s.entry, { short: s.short })); sh.setAttribute('aria-label', 'Short name for ' + s.name); sh.maxLength = 6;
+      var upd = function(k, v) { var cur = a.subj[s.slug] || {}; if (v) cur[k] = v; else delete cur[k]; if (Object.keys(cur).length) a.subj[s.slug] = cur; else delete a.subj[s.slug]; };
+      nm.addEventListener('change', function() { upd('name', nm.value.trim()); apSave(); });
+      sh.addEventListener('change', function() { upd('short', sh.value.trim()); apSave(); });
+      var pal = ttEl('div', 'ap-pal'); pal.hidden = true;
+      AP_SWATCHES.forEach(function(c) { var p = ttEl('button', 'ap-sw' + (o.color === c ? ' on' : '')); p.type = 'button'; p.style.setProperty('--lc', c); p.setAttribute('aria-label', c); p.addEventListener('click', function() { upd('color', c); apSave(); apRender(); }); pal.appendChild(p); });
+      var custom = document.createElement('input'); custom.type = 'color'; custom.className = 'ap-sw-custom'; custom.value = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#c4b5fd'; custom.setAttribute('aria-label', 'Any colour');
+      custom.addEventListener('change', function() { upd('color', custom.value); apSave(); apRender(); });
+      pal.appendChild(custom);
+      var reset = ttEl('button', 'ap-reset', 'Reset'); reset.type = 'button'; reset.addEventListener('click', function() { delete a.subj[s.slug]; apSave(); apRender(); });
+      pal.appendChild(reset);
+      dot.addEventListener('click', function() { pal.hidden = !pal.hidden; });
+      var top = ttEl('div', 'ap-subj-top'); top.appendChild(dot); top.appendChild(nm); top.appendChild(sh);
+      row.appendChild(top); row.appendChild(pal); body.appendChild(row);
+    });
+
+    sec('Coming later', 'Ideas for this screen. Tell me which ones you want.');
+    var fut = ttEl('div', 'ap-future');
+    [
+      ['Accent colour', 'Swap purple for any colour across the app.', '<span class="fx-acc"><i style="background:#7c3aed"></i><i style="background:#0ea5e9"></i><i style="background:#e11d48"></i><i style="background:#16a34a"></i><i style="background:#f59e0b"></i></span>'],
+      ['Notebook paper', 'Plain, dotted, lined or squared pages.', '<span class="fx-paper"><i class="d"></i><i class="l"></i><i class="g"></i></span>'],
+      ['Wallpaper', 'Your own photo or a calm gradient behind the app.', '<span class="fx-wall"></span>'],
+      ['App font', 'Choose the font of the whole app, not just notes.', '<span class="fx-font"><b>Aa</b><b style="font-family:Georgia,serif">Aa</b><b style="font-family:\'Courier New\',monospace">Aa</b></span>'],
+      ['Seasonal themes', 'Autumn, winter and exam-season looks.', '<span class="fx-season"><i></i><i></i><i></i></span>'],
+      ['App icon', 'Different home-screen icons.', '<span class="fx-icon"><i></i><i></i><i></i></span>']
+    ].forEach(function(f) {
+      var t = ttEl('div', 'ap-fut'); t.innerHTML = '<span class="ap-fut-art">' + f[2] + '</span><b></b><small></small><em>Preview</em>';
+      t.querySelector(':scope > b').textContent = f[0]; t.querySelector(':scope > small').textContent = f[1];
+      fut.appendChild(t);
+    });
+    body.appendChild(fut);
+  }
+  function openAppearance() { apRender(); openSheet(apSheet); }
+  document.getElementById('appearanceBtn').addEventListener('click', openAppearance);
+  document.getElementById('moreAppearanceBtn').addEventListener('click', function() { moreMenu.classList.remove('open'); openAppearance(); });
+  document.getElementById('setAppearanceBtn').addEventListener('click', openAppearance);
+  apApply();
+
   function openSettings() {
     refreshSettingsUi();
     refreshNotifyPanel();
@@ -14475,7 +14942,7 @@
     if (window.NotesinoOnRemindersRender) setTimeout(window.NotesinoOnRemindersRender, 0);
     listEl.textContent = '';
     var now = Date.now();
-    var sorted = reminders.slice().sort(function(a, b) { return nextOccurrence(a, now) - nextOccurrence(b, now); });
+    var sorted = reminders.slice().sort(function(a, b) { return (b.starred ? 1 : 0) - (a.starred ? 1 : 0) || nextOccurrence(a, now) - nextOccurrence(b, now); });
     if (!sorted.length) {
       var empty = el('div', 'rm-empty');
       empty.innerHTML = '<span class="hero-rings" aria-hidden="true"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i></span>';
@@ -14485,7 +14952,7 @@
     }
     sorted.forEach(function(rem) {
       var past = !rem.rrule && endOf(rem).getTime() < now;
-      var item = el('div', 'rm-item' + (past ? ' past' : ''));
+      var item = el('div', 'rm-item' + (past ? ' past' : '') + (rem.starred ? ' starred' : ''));
       var main = el('div', 'rm-item-main');
       var ttl = el('div', 'rm-item-title');
       if (rem.kind === 'homework') ttl.appendChild(el('span', 'rm-tag hw', 'Homework'));
@@ -14497,6 +14964,11 @@
       main.appendChild(el('div', 'rm-item-when', dueTxt + whenText(rem)));
       item.appendChild(main);
       var actions = el('div', 'rm-item-actions');
+      var star = el('button', 'rm-star' + (rem.starred ? ' on' : ''), rem.starred ? '★' : '☆');
+      star.type = 'button'; star.setAttribute('aria-pressed', rem.starred ? 'true' : 'false');
+      star.setAttribute('aria-label', rem.starred ? 'Important. Tap to unmark' : 'Mark as important'); star.title = rem.starred ? 'Important' : 'Mark as important';
+      star.addEventListener('click', function() { rem.starred = !rem.starred; save(); renderList(); });
+      actions.appendChild(star);
       var flipBack = null;
       if (rem.msg && rem.msg.text) {
         /* The card turns over to show the whole message / homework details. */
@@ -14513,7 +14985,10 @@
         (function(itemEl, rid, btn, back) {
           function setFlip(on) {
             openMsgs[rid] = on;
+            var h0 = itemEl.offsetHeight;
             itemEl.classList.toggle('flipped', on);
+            var h1 = itemEl.offsetHeight;
+            if (h0 !== h1 && itemEl.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) itemEl.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
             btn.setAttribute('aria-expanded', on ? 'true' : 'false');
             back.setAttribute('aria-hidden', on ? 'false' : 'true');
           }

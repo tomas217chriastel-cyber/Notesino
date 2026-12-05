@@ -1090,7 +1090,7 @@ function publicProfile(id, user) {
 }
 
 function handleConfig(env) {
-  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google', 'rooms', 'photos'] }, 200));
+  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google', 'rooms', 'photos', 'profiles'] }, 200));
 }
 
 async function handleGoogleLogin(request, env) {
@@ -1144,6 +1144,188 @@ async function handleMeLogout(request, env) {
   return withCors(json({ ok: true }, 200));
 }
 
+/* ---------- Custom profiles ----------
+   A person's own profile (name, picture, banner, style picks, About me). The
+   text part is small JSON; the picture and banner image are stored apart and
+   served as images under a versioned URL, so <img> tags can cache them. Only
+   people who know the 24-character id can read a profile, the same id the
+   live rooms already share with collaborators. */
+const PROF_ID_RE = /^[0-9a-f]{24}$/;
+const PROF_AVATAR_MAX = 140000;
+const PROF_BANNER_MAX = 420000;
+const PROF_STATUSES = ['online', 'idle', 'dnd', 'invisible'];
+function profKey(id) { return 'uprof:' + id; }
+function cleanProfile(p) {
+  p = p && typeof p === 'object' ? p : {};
+  const s = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
+  const pick = v => /^[a-z0-9-]{0,24}$/.test(String(v || '')) ? String(v || '') : '';
+  const col = v => /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : '';
+  const b = p.banner && typeof p.banner === 'object' ? p.banner : {};
+  const bk = ['fx', 'color', 'image'].includes(b.k) ? b.k : 'fx';
+  return {
+    name: s(p.name, 40).trim(), handle: s(p.handle, 32).toLowerCase().replace(/[^a-z0-9._]/g, ''), pronouns: s(p.pronouns, 24), bio: s(p.bio, 300),
+    status: PROF_STATUSES.includes(p.status) ? p.status : 'online', statusText: s(p.statusText, 80),
+    theme: [col(Array.isArray(p.theme) && p.theme[0]), col(Array.isArray(p.theme) && p.theme[1])],
+    banner: { k: bk, v: bk === 'color' ? col(b.v) : pick(b.v) }, deco: pick(p.deco), effect: pick(p.effect), nameStyle: pick(p.nameStyle),
+    badges: (Array.isArray(p.badges) ? p.badges : []).map(pick).filter(Boolean).slice(0, 8)
+  };
+}
+function imageDataUrl(v, max) {
+  const m = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(v || ''));
+  return m && v.length <= max ? v : null;
+}
+const HANDLE_RE = /^[a-z0-9._]{3,32}$/;
+function handleKey(h) { return 'handle:' + h; }
+async function loadProfile(env, id) { try { return (await env.PUSH_KV.get(profKey(id), 'json')) || null; } catch (e) { return null; } }
+function profilePictureFor(id, prof, user) { return prof && prof.av ? '/avatar/' + id + '?v=' + prof.av : (user && user.picture) || ''; }
+
+async function handleMyProfile(request, env) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const prev = (await loadProfile(env, auth.id)) || {};
+  if (request.method === 'GET') return withCors(json({ ok: true, profile: publicCard(auth.id, prev, auth.user) }, 200));
+  if (request.method !== 'PUT') return withCors(json({ ok: false, error: 'Use PUT' }, 405));
+  let body;
+  try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, step: 'request-body', error: 'Invalid JSON body' }, 400)); }
+  const next = Object.assign(cleanProfile(body && body.profile), { av: prev.av || 0, bv: prev.bv || 0, updatedAt: Date.now() });
+  if (!body || !body.profile || body.profile.handle === undefined) next.handle = prev.handle || ''; // only change the username when it is sent
+  /* usernames are unique: claim the new one before letting go of the old one */
+  if (next.handle && next.handle !== prev.handle) {
+    if (!HANDLE_RE.test(next.handle)) return withCors(json({ ok: false, step: 'handle', error: 'Usernames are 3 to 32 letters, numbers, dots or underscores.' }, 400));
+    const owner = await env.PUSH_KV.get(handleKey(next.handle));
+    if (owner && owner !== auth.id) return withCors(json({ ok: false, step: 'handle-taken', error: 'That username is taken. Try another one.' }, 409));
+    await env.PUSH_KV.put(handleKey(next.handle), auth.id);
+  }
+  if (prev.handle && prev.handle !== next.handle) { const o = await env.PUSH_KV.get(handleKey(prev.handle)); if (o === auth.id) await env.PUSH_KV.delete(handleKey(prev.handle)); }
+  if (body && body.avatar !== undefined) {
+    if (body.avatar === '') { await env.PUSH_KV.delete('uav:' + auth.id); next.av = 0; }
+    else { const d = imageDataUrl(body.avatar, PROF_AVATAR_MAX); if (!d) return withCors(json({ ok: false, step: 'avatar', error: 'That picture is too big or not an image.' }, 400)); await env.PUSH_KV.put('uav:' + auth.id, d); next.av = Date.now(); }
+  }
+  if (body && body.bannerImage !== undefined) {
+    if (body.bannerImage === '') { await env.PUSH_KV.delete('uban:' + auth.id); next.bv = 0; }
+    else { const d = imageDataUrl(body.bannerImage, PROF_BANNER_MAX); if (!d) return withCors(json({ ok: false, step: 'banner', error: 'That banner is too big or not an image.' }, 400)); await env.PUSH_KV.put('uban:' + auth.id, d); next.bv = Date.now(); }
+  }
+  await env.PUSH_KV.put(profKey(auth.id), JSON.stringify(next));
+  return withCors(json({ ok: true, profile: publicCard(auth.id, next, auth.user) }, 200));
+}
+function publicCard(id, prof, user) {
+  const c = cleanProfile(prof || {});
+  c.id = id; c.googleName = (user && user.name) || '';
+  c.picture = profilePictureFor(id, prof, user);
+  c.bannerImage = prof && prof.bv ? '/banner/' + id + '?v=' + prof.bv : '';
+  c.since = (user && user.createdAt) || 0;
+  return c;
+}
+async function handleProfileGet(request, env, path) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const id = path.slice('/profile/'.length);
+  if (!PROF_ID_RE.test(id)) return withCors(json({ ok: false, error: 'Bad id' }, 400));
+  const user = await loadUser(env, id);
+  if (!user) return withCors(json({ ok: false, error: 'No such person' }, 404));
+  const prof = await loadProfile(env, id);
+  const card = publicCard(id, prof, user);
+  if (card.status === 'invisible') card.status = 'offline';
+  return withCors(json({ ok: true, profile: card }, 200));
+}
+async function handleProfileImage(env, kind, path) {
+  const id = path.split('/')[2] || '';
+  if (!PROF_ID_RE.test(id)) return new Response('Not found', { status: 404 });
+  const d = await env.PUSH_KV.get((kind === 'avatar' ? 'uav:' : 'uban:') + id);
+  const m = d && /^data:(image\/(?:webp|jpeg|png));base64,(.+)$/.exec(d);
+  if (!m) return new Response('Not found', { status: 404, headers: { 'Access-Control-Allow-Origin': '*' } });
+  const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+  return new Response(bin, { headers: { 'Content-Type': m[1], 'Cache-Control': 'public, max-age=31536000, immutable', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' } });
+}
+
+/* ---------- Friends ----------
+   Add someone by their username. A request waits until they accept; then
+   either of you can invite the other straight into a live notebook. The
+   invitation waits in their friends list until they join or dismiss it. */
+function friendsKey(id) { return 'friends:' + id; }
+async function loadFriends(env, id) {
+  const f = (await env.PUSH_KV.get(friendsKey(id), 'json').catch(() => null)) || {};
+  return { f: Array.isArray(f.f) ? f.f : [], in: Array.isArray(f.in) ? f.in : [], out: Array.isArray(f.out) ? f.out : [], inv: Array.isArray(f.inv) ? f.inv : [] };
+}
+async function saveFriends(env, id, f) { await env.PUSH_KV.put(friendsKey(id), JSON.stringify({ f: f.f.slice(0, 300), in: f.in.slice(-100), out: f.out.slice(-100), inv: f.inv.slice(-30) })); }
+async function personCard(env, id) {
+  const user = await loadUser(env, id);
+  if (!user) return null;
+  const prof = await loadProfile(env, id);
+  const c = cleanProfile(prof || {});
+  return { id, name: c.name || user.name || 'Friend', handle: c.handle, picture: profilePictureFor(id, prof, user), deco: c.deco, status: c.status === 'invisible' ? 'offline' : c.status, statusText: c.statusText };
+}
+async function handleFriends(request, env, path) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const me = auth.id;
+  if (path === '/users/find') {
+    const h = String(new URL(request.url).searchParams.get('u') || '').trim().toLowerCase().replace(/^@/, '');
+    if (!HANDLE_RE.test(h)) return withCors(json({ ok: false, step: 'not-found', error: 'No one has that username.' }, 404));
+    const id = await env.PUSH_KV.get(handleKey(h));
+    const card = id ? await personCard(env, id) : null;
+    if (!card) return withCors(json({ ok: false, step: 'not-found', error: 'No one has that username.' }, 404));
+    return withCors(json({ ok: true, user: card }, 200));
+  }
+  const mine = await loadFriends(env, me);
+  if (path === '/friends' && request.method === 'GET') {
+    const cards = async list => (await Promise.all(list.map(id => personCard(env, id)))).filter(Boolean);
+    const invFrom = await Promise.all(mine.inv.map(async v => Object.assign({}, v, { who: await personCard(env, v.from) })));
+    return withCors(json({ ok: true, friends: await cards(mine.f), incoming: await cards(mine.in.map(x => x.from)), outgoing: await cards(mine.out.map(x => x.to)), invites: invFrom.filter(v => v.who) }, 200));
+  }
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  let body = {};
+  try { body = await request.json(); } catch (e) {}
+  let other = String(body.id || '');
+  if (path === '/friends/request') {
+    const h = String(body.handle || '').trim().toLowerCase().replace(/^@/, '');
+    other = PROF_ID_RE.test(String(body.id || '')) ? String(body.id) : HANDLE_RE.test(h) ? (await env.PUSH_KV.get(handleKey(h))) || '' : '';
+    if (!other || !(await loadUser(env, other))) return withCors(json({ ok: false, step: 'not-found', error: 'No one has that username.' }, 404));
+    if (other === me) return withCors(json({ ok: false, step: 'self', error: 'That is your own username.' }, 400));
+    const theirs = await loadFriends(env, other);
+    if (mine.f.includes(other)) return withCors(json({ ok: true, state: 'friends' }, 200));
+    if (mine.in.some(x => x.from === other)) { // they already asked: this accepts
+      mine.in = mine.in.filter(x => x.from !== other); theirs.out = theirs.out.filter(x => x.to !== me);
+      mine.f.push(other); if (!theirs.f.includes(me)) theirs.f.push(me);
+      await saveFriends(env, me, mine); await saveFriends(env, other, theirs);
+      return withCors(json({ ok: true, state: 'friends' }, 200));
+    }
+    if (!mine.out.some(x => x.to === other)) mine.out.push({ to: other, at: Date.now() });
+    if (!theirs.in.some(x => x.from === me)) theirs.in.push({ from: me, at: Date.now() });
+    await saveFriends(env, me, mine); await saveFriends(env, other, theirs);
+    return withCors(json({ ok: true, state: 'sent' }, 200));
+  }
+  if (path === '/friends/invites/dismiss') {
+    const room = String(body.room || '');
+    mine.inv = mine.inv.filter(v => v.room !== room);
+    await saveFriends(env, me, mine);
+    return withCors(json({ ok: true }, 200));
+  }
+  if (!PROF_ID_RE.test(other)) return withCors(json({ ok: false, error: 'Bad id' }, 400));
+  const theirs = await loadFriends(env, other);
+  if (path === '/friends/accept') {
+    if (!mine.in.some(x => x.from === other)) return withCors(json({ ok: false, error: 'No request from them.' }, 404));
+    mine.in = mine.in.filter(x => x.from !== other); theirs.out = theirs.out.filter(x => x.to !== me);
+    if (!mine.f.includes(other)) mine.f.push(other); if (!theirs.f.includes(me)) theirs.f.push(me);
+  } else if (path === '/friends/decline') {
+    mine.in = mine.in.filter(x => x.from !== other); theirs.out = theirs.out.filter(x => x.to !== me);
+  } else if (path === '/friends/cancel') {
+    mine.out = mine.out.filter(x => x.to !== other); theirs.in = theirs.in.filter(x => x.from !== me);
+  } else if (path === '/friends/remove') {
+    mine.f = mine.f.filter(x => x !== other); theirs.f = theirs.f.filter(x => x !== me);
+  } else if (path === '/friends/invite') {
+    if (!mine.f.includes(other)) return withCors(json({ ok: false, step: 'not-friends', error: 'You can only invite friends.' }, 403));
+    const room = String(body.room || '');
+    if (!ROOM_ID_RE.test(room)) return withCors(json({ ok: false, error: 'Bad notebook' }, 400));
+    theirs.inv = theirs.inv.filter(v => !(v.room === room && v.from === me));
+    theirs.inv.push({ from: me, room, title: String(body.title || 'Notebook').slice(0, 60), at: Date.now() });
+    await saveFriends(env, other, theirs);
+    return withCors(json({ ok: true }, 200));
+  } else return withCors(json({ ok: false, error: 'Not found' }, 404));
+  await saveFriends(env, me, mine); await saveFriends(env, other, theirs);
+  return withCors(json({ ok: true }, 200));
+}
+
 /* Public name + picture of other people (for showing collaborators). */
 async function handleUsers(request, env) {
   const auth = await authenticateUser(request, env);
@@ -1192,11 +1374,17 @@ export class Room {
 
   async meta() { return (await this.ctx.storage.get('meta')) || null; }
 
+  /* what others in the room see of a person: their own profile name, picture and style picks */
+  peerLook(id, prof, user) {
+    const c = cleanProfile(prof || {});
+    return { name: (c.name || (user && user.name) || 'Friend').slice(0, 40), picture: profilePictureFor(id, prof, user).slice(0, 300), deco: c.deco, ns: c.nameStyle, st: c.status === 'invisible' ? '' : c.status };
+  }
+
   peers() {
     const out = {};
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
-      if (a && a.id) out[a.id] = { name: a.name, picture: a.picture, color: a.color };
+      if (a && a.id) out[a.id] = { name: a.name, picture: a.picture, color: a.color, deco: a.deco || '', ns: a.ns || '', st: a.st || '' };
     }
     return out;
   }
@@ -1251,12 +1439,13 @@ export class Room {
       const meta = await this.meta();
       if (!auth || !meta) { try { ws.send(JSON.stringify({ t: 'error', error: auth ? 'room-not-found' : 'unauthorized' })); ws.close(1008, 'unauthorized'); } catch (e) {} return; }
       // one connection per device is fine; the same person may have several
-      const att = { id: auth.id, name: auth.user.name || 'Friend', picture: auth.user.picture || '', color: colorForId(auth.id), c: crypto.randomUUID().slice(0, 8) };
+      const prof = await loadProfile(this.env, auth.id);
+      const att = Object.assign({ id: auth.id, color: colorForId(auth.id), c: crypto.randomUUID().slice(0, 8) }, this.peerLook(auth.id, prof, auth.user));
       ws.serializeAttachment(att);
       const items = {};
       const stored = await this.ctx.storage.list({ prefix: 'i:' });
       for (const [k, v] of stored) items[k.slice(2)] = v;
-      ws.send(JSON.stringify({ t: 'welcome', you: { id: att.id, c: att.c, name: att.name, picture: att.picture, color: att.color }, title: meta.title, owner: meta.owner, peers: this.peers(), items }));
+      ws.send(JSON.stringify({ t: 'welcome', you: { id: att.id, c: att.c, name: att.name, picture: att.picture, color: att.color, deco: att.deco, ns: att.ns }, title: meta.title, owner: meta.owner, peers: this.peers(), items }));
       this.broadcast({ t: 'peers', peers: this.peers() }, ws);
       return;
     }
@@ -1268,6 +1457,13 @@ export class Room {
       return;
     }
     if (msg.t === 'ping') { try { ws.send('{"t":"pong"}'); } catch (e) {} return; }
+    if (msg.t === 'profile') {
+      const user = await loadUser(this.env, me.id), prof = await loadProfile(this.env, me.id);
+      if (!user) return;
+      ws.serializeAttachment(Object.assign({}, me, this.peerLook(me.id, prof, user)));
+      this.broadcast({ t: 'peers', peers: this.peers() });
+      return;
+    }
     if (msg.t === 'focus') {
       const b = typeof msg.b === 'string' && /^[A-Za-z0-9_-]{0,64}$/.test(msg.b) ? msg.b : '';
       this.broadcast({ t: 'focus', by: me.id, c: me.c, b }, ws);
@@ -1857,6 +2053,11 @@ export default {
       if (path === '/me/edupage/link') return await handleEduLink(request, env);
       if (path === '/me/edupage/device') return await handleEduDevice(request, env);
       if (path === '/me/edupage') return await handleEduStatus(request, env);
+      if (path === '/me/profile') return await handleMyProfile(request, env);
+      if (path === '/users/find' || path === '/friends' || path.startsWith('/friends/')) return await handleFriends(request, env, path);
+      if (path.startsWith('/profile/') && path !== '/profile/google') return await handleProfileGet(request, env, path);
+      if (path.startsWith('/avatar/')) return await handleProfileImage(env, 'avatar', path);
+      if (path.startsWith('/banner/')) return await handleProfileImage(env, 'banner', path);
       if (path === '/config') return handleConfig(env);
       if (path === '/profile/google') return await handleGoogleLogin(request, env);
       if (path === '/me') return await handleMe(request, env);

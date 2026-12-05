@@ -1163,7 +1163,7 @@ async function handleUsers(request, env) {
    per-item operations (last write wins, ordered by the room). The room keeps
    the board so friends can join later or after everyone left. Anyone who holds
    the room link and is signed in can edit -- that is the point of the feature. */
-const ROOM_KINDS = new Set(['note', 'sticky', 'line', 'table', 'checklist', 'connections', 'folder']);
+const ROOM_KINDS = new Set(['note', 'sticky', 'line', 'table', 'checklist', 'connections', 'folder', 'image']);
 const ROOM_MAX_ITEMS = 3000;
 const ROOM_MAX_ITEM_BYTES = 60000;
 const ROOM_ID_RE = /^[a-z0-9]{16}$/;

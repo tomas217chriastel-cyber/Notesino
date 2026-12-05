@@ -2264,279 +2264,6 @@
     height: 26px;
     font-size: 13px;
   }
-  /* Mind-map connections: a small "+" dot on every canvas instance (note,
-     sticky canvas, table, text line, image) that can be dragged onto
-     another one's dot to draw a soft, swaying link between them. Dots and
-     lines live in an overlay above the instances (not inside them) so
-     they aren't clipped by each card's own rounded-corner overflow, and
-     so a dot/line stays reachable even under a stack of overlapping
-     cards. The overlay is a child of #notesLayer itself, so it pans and
-     zooms together with everything else on the infinite canvas for free. */
-  /* #notesLayer is deliberately a zero-size anchor point (0,0) for the
-     infinite pan/zoom canvas — its children are placed with pixel
-     left/top regardless of the parent's own box size, and the real
-     viewport clipping happens on the ancestor .canvas-viewport instead.
-     A percentage-based inset:0 here would inherit that same 0x0 size and
-     silently fail to paint any SVG content, so this overlay gets an
-     explicit large fixed box instead, anchored at the same (0,0) origin. */
-  /* Two independent layers, not one: connections-svg (the persisted
-     lines) sits at a LOW z-index -- just above the canvas, well below
-     every note/card's own z-index (topZ starts at 10, see below) -- so
-     any instance dragged over a line visually covers it, like a wire
-     running behind the cards on a corkboard. .link-overlay (the connect
-     dots + the live drag-preview line) stays at a high z-index so dots
-     remain reachable/clickable no matter what's underneath them. */
-  .connections-svg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100000px;
-    height: 100000px;
-    overflow: visible;
-    pointer-events: none;
-    z-index: 5;
-  }
-  .link-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100000px;
-    height: 100000px;
-    pointer-events: none;
-    z-index: 500;
-  }
-  .drag-preview-svg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100000px;
-    height: 100000px;
-    overflow: visible;
-  }
-  .link-path {
-    fill: none;
-    stroke: rgba(var(--ink-rgb), 0.55);
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    filter: drop-shadow(0 0 5px rgba(var(--ink-rgb), 0.35));
-    pointer-events: stroke;
-    cursor: pointer;
-  }
-  .link-path-hit {
-    fill: none;
-    stroke: transparent;
-    stroke-width: 20;
-    pointer-events: stroke;
-    cursor: pointer;
-  }
-  .link-path-hit:hover + .link-path {
-    stroke: #ff9bc7;
-    stroke-width: 2.8;
-    filter: drop-shadow(0 0 8px rgba(255, 123, 176, 0.65));
-  }
-  /* The live line drawn from the source dot to the pointer while a
-     connection drag is in progress -- marching-ants dash animation so
-     it visibly reads as "being dragged", distinct from a settled
-     connection's static sagging line. */
-  .link-drag-path {
-    fill: none;
-    stroke: #ff9bc7;
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-dasharray: 9 7;
-    filter: drop-shadow(0 0 6px rgba(255, 123, 176, 0.6));
-    animation: linkDragMarch 0.5s linear infinite;
-    display: none;
-  }
-  @keyframes linkDragMarch {
-    to { stroke-dashoffset: -32; }
-  }
-  /* A dot the drag is currently hovering over as a valid drop target. */
-  .connect-dot.link-target-hover {
-    transform: scale(1.35);
-    box-shadow: 0 0 0 4px rgba(255, 123, 176, 0.55), 0 2px 14px rgba(0, 0, 0, 0.5);
-  }
-  /* The small picker offered right after a connection is dragged into
-     place -- fixed-positioned near the drop point, independent of the
-     canvas's own pan/zoom (it's gone again in a few seconds either way,
-     so it doesn't need to track anything). */
-  .link-type-picker {
-    position: fixed;
-    z-index: 1000;
-    width: 220px;
-    padding: 12px;
-    border-radius: 14px;
-    background: rgba(var(--panel-rgb), 0.98);
-    border: 0.5px solid rgba(var(--ink-rgb), 0.18);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .link-type-picker-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: rgba(var(--ink-rgb), 0.65);
-  }
-  .link-type-preset-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .link-type-chip {
-    padding: 5px 10px;
-    border-radius: 999px;
-    border: 0.5px solid rgba(var(--ink-rgb), 0.25);
-    background: rgba(var(--ink-rgb), 0.08);
-    color: var(--ink-solid);
-    font-size: 11.5px;
-    cursor: pointer;
-    position: relative;
-  }
-  .link-type-chip[style*="--chip-color"] {
-    padding-left: 18px;
-  }
-  .link-type-chip[style*="--chip-color"]::before {
-    content: '';
-    position: absolute;
-    left: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--chip-color);
-  }
-  .link-type-chip:hover {
-    background: rgba(var(--ink-rgb), 0.18);
-  }
-  .link-type-custom-row input {
-    width: 100%;
-    font-size: 12.5px;
-    border-radius: 8px;
-    border: 0.5px solid rgba(var(--ink-rgb), 0.25);
-    background: rgba(var(--ink-rgb), 0.06);
-    color: var(--ink-solid);
-    padding: 6px 9px;
-  }
-  .link-type-color-row {
-    display: flex;
-    gap: 6px;
-  }
-  .link-type-swatch {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    cursor: pointer;
-    border: 1.5px solid transparent;
-  }
-  .link-type-swatch.selected,
-  .link-type-swatch:hover {
-    border-color: rgba(var(--ink-rgb), 0.7);
-  }
-  .link-type-add-btn,
-  .link-type-skip-btn {
-    width: 100%;
-    text-align: center;
-    padding: 7px;
-    border-radius: 9px;
-    border: none;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .link-type-add-btn {
-    background: rgba(var(--emphasis-rgb), 0.9);
-    color: var(--emphasis-text);
-  }
-  .link-type-skip-btn {
-    background: rgba(var(--ink-rgb), 0.08);
-    color: rgba(var(--ink-rgb), 0.7);
-  }
-  .link-type-skip-btn:hover {
-    background: rgba(var(--ink-rgb), 0.15);
-  }
-  /* The little floating tag that follows the cursor while hovering a
-     labeled connection line. */
-  .link-hover-tag {
-    position: fixed;
-    z-index: 1000;
-    padding: 4px 9px;
-    border-radius: 999px;
-    background: rgba(20, 20, 26, 0.92);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-    pointer-events: none;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-    border: 1.5px solid var(--tag-color, rgba(255, 255, 255, 0.5));
-    opacity: 0;
-    transition: opacity 0.1s ease;
-  }
-  .link-hover-tag.visible {
-    opacity: 1;
-  }
-  .connect-dot {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    margin-left: -10px;
-    margin-top: -10px;
-    border-radius: 50%;
-    background: var(--ink-solid);
-    color: var(--page-bg);
-    font-size: 14px;
-    font-weight: 800;
-    line-height: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: crosshair;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(var(--accent-rgb), 0.5);
-    pointer-events: auto;
-    touch-action: none;
-    user-select: none;
-    transition: box-shadow 0.15s ease;
-    animation: dot-breathe 3.2s ease-in-out infinite;
-  }
-  @keyframes dot-breathe {
-    0%, 100% { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(var(--accent-rgb), 0.5); }
-    50% { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 4px rgba(var(--accent-rgb), 0.22); }
-  }
-  @keyframes dot-wobble {
-    0%, 100% { transform: scale(1.25) rotate(0deg); }
-    25% { transform: scale(1.25) rotate(-12deg); }
-    75% { transform: scale(1.25) rotate(12deg); }
-  }
-  .connect-dot:hover,
-  .connect-dot.linking {
-    animation: dot-wobble 0.45s ease-in-out;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 0 3px rgb(var(--accent-rgb));
-  }
-  /* The dot itself stays small so it doesn't crowd tiny instances, but a
-     20px target is too fiddly to grab-and-drag precisely with a finger, so
-     touch devices get an invisible, much larger hit area around it (the
-     same "generous invisible hit zone" trick already used for the
-     connection lines themselves via .link-path-hit). The dot always sits
-     right on an instance's top-right corner, which is also where every
-     instance type's close button lives (6px in from that same corner) —
-     a symmetric hit area centered on the dot swallows that button
-     entirely. So this expands only up and to the right, away from the
-     card, and pulls in tight on the card-facing sides instead; the drag
-     gesture itself isn't limited to starting inside this box, it just
-     needs an easier first touch. */
-  body.touch-device .connect-dot::before {
-    content: '';
-    position: absolute;
-    top: -24px;
-    right: -24px;
-    bottom: 8px;
-    left: 8px;
-  }
-  body.linking-active {
-    cursor: crosshair;
-  }
   /* Reminders: quick natural-language notes -> calendar events
      (Google Calendar, which Notion Calendar shows and notifies for) --
      its own full-screen window, opened from the web launcher. */
@@ -4576,7 +4303,7 @@
     try { localStorage.setItem(LAST_TAB_KEY, key); } catch (err) {}
     if (key === 'today') renderToday();
     if (key === 'timetable') {
-      ttViewWeek = currentRealWeekLetter();
+      ttViewWeek = defaultViewWeekLetter();
       refreshWeekToggleUI();
       renderTimetable();
     }
@@ -4765,7 +4492,6 @@
     if (el.__isTextLine && typeof activeTextLineWrap !== 'undefined' && activeTextLineWrap === el) {
       deselectAllTextLines();
     }
-    purgeConnectionsFor(el.dataset.linkId);
     if (el.__cleanupListeners) el.__cleanupListeners();
     el.remove();
   }
@@ -5313,7 +5039,7 @@
     note.appendChild(resizeHandle);
 
     targetLayer.appendChild(note);
-    attachConnectDot(note, canvasLinkLayer, data && data.linkId);
+    giveItemId(note, data && data.linkId);
 
     setNoteColor(note, dot, color);
 
@@ -5460,7 +5186,6 @@
     closeBtn.addEventListener('click', function(e) {
       e.stopPropagation();
       if (note.classList.contains('pinned')) return;
-      purgeConnectionsFor(note.dataset.linkId);
       if (note.__cleanupListeners) note.__cleanupListeners();
       note.remove();
       saveWorkspace();
@@ -5510,7 +5235,7 @@
              changed — skip that one (nothing to measure or save). */
           if (roFirstFire) { roFirstFire = false; return; }
           updateNoteScale();
-          syncDotFor(note);
+          
           saveWorkspace();
         });
       });
@@ -5607,7 +5332,6 @@
     closeBtn.setAttribute('aria-label', 'Remove sticky canvas');
     closeBtn.addEventListener('click', function(e) {
       e.stopPropagation();
-      purgeConnectionsFor(card.dataset.linkId);
       if (card.__cleanupListeners) card.__cleanupListeners();
       card.remove();
       saveWorkspace();
@@ -5681,7 +5405,7 @@
     card.appendChild(resizeHandle);
 
     targetLayer.appendChild(card);
-    attachConnectDot(card, canvasLinkLayer, data && data.linkId);
+    giveItemId(card, data && data.linkId);
     setNoteColor(card, dot, color);
 
     /* ---- drawing logic, scoped to this card's own canvas ---- */
@@ -5857,7 +5581,7 @@
         scRaf = requestAnimationFrame(function() {
           scRaf = null;
           scResize(true);
-          syncDotFor(card);
+          
           if (scRoFirstFire) { scRoFirstFire = false; return; }
           saveWorkspace();
         });
@@ -5953,7 +5677,6 @@
     closeBtn.setAttribute('aria-label', 'Remove checklist');
     closeBtn.addEventListener('click', function(e) {
       e.stopPropagation();
-      purgeConnectionsFor(card.dataset.linkId);
       if (card.__cleanupListeners) card.__cleanupListeners();
       card.remove();
       saveWorkspace();
@@ -6078,7 +5801,7 @@
     card.appendChild(resizeHandle);
 
     targetLayer.appendChild(card);
-    attachConnectDot(card, canvasLinkLayer, data && data.linkId);
+    giveItemId(card, data && data.linkId);
     setNoteColor(card, dot, color);
 
     card.__getChecklistItems = function() {
@@ -6093,7 +5816,7 @@
     if (window.ResizeObserver) {
       var roFirstFire = true;
       var ro = new ResizeObserver(function() {
-        syncDotFor(card);
+        
         if (roFirstFire) { roFirstFire = false; return; }
         saveWorkspace();
       });
@@ -6237,7 +5960,6 @@
     closeBtn.innerHTML = '&times;';
     closeBtn.setAttribute('aria-label', 'Remove table');
     card.__deleteTable = function() {
-      purgeConnectionsFor(card.dataset.linkId);
       card.__cleanupListeners();
       card.remove();
       saveWorkspace();
@@ -6417,7 +6139,7 @@
     card.appendChild(resizeHandle);
 
     targetLayer.appendChild(card);
-    attachConnectDot(card, canvasLinkLayer, data && data.linkId);
+    giveItemId(card, data && data.linkId);
     setNoteColor(card, dot, color);
 
     card.addEventListener('pointerdown', function() {
@@ -6452,7 +6174,7 @@
         if (tblRaf) cancelAnimationFrame(tblRaf);
         tblRaf = requestAnimationFrame(function() {
           tblRaf = null;
-          syncDotFor(card);
+          
           if (tblRoFirstFire) { tblRoFirstFire = false; return; }
           saveWorkspace();
         });
@@ -6533,11 +6255,10 @@
     wrap.appendChild(handle);
     wrap.appendChild(resizeHandle);
     targetLayer.appendChild(wrap);
-    attachConnectDot(wrap, canvasLinkLayer, data && data.linkId);
+    giveItemId(wrap, data && data.linkId);
 
     wrap.__deleteTextLine = function() {
       if (activeTextLineWrap === wrap) deselectAllTextLines();
-      purgeConnectionsFor(wrap.dataset.linkId);
       wrap.__cleanupListeners();
       wrap.remove();
       saveWorkspace();
@@ -6551,19 +6272,11 @@
 
     el.addEventListener('input', function() {
       if (activeTextLineWrap === wrap) positionTlToolbar(wrap);
-      syncDotFor(wrap);
+      
       saveWorkspace();
     });
 
-    /* Typing (or the initial content on load) changes the wrap's own
-       auto-fit box size without going through drag/resize, which is the
-       other reason the connect-dot could end up looking "levitated" —
-       every other instance type already keeps its dot in sync this way
-       via its own ResizeObserver; text lines just never had one. */
-    if (window.ResizeObserver) {
-      var tlRo = new ResizeObserver(function() { syncDotFor(wrap); });
-      tlRo.observe(wrap);
-    }
+    var tlRo = null;
 
     makeDraggable(wrap, handle, function() {
       if (activeTextLineWrap === wrap) positionTlToolbar(wrap);
@@ -6609,7 +6322,7 @@
         var newScale = Math.max(0.5, Math.min(6, startScale + (dx + dy) / 2 / 120));
         wrap.style.setProperty('--tl-scale', newScale);
         positionTlToolbar(wrap);
-        syncDotFor(wrap);
+        
         e.preventDefault();
         e.stopPropagation();
       });
@@ -6775,7 +6488,7 @@
       }
       el.style.width = newW + 'px';
       el.style.height = newH + 'px';
-      syncDotFor(el);
+      
       e.preventDefault();
     });
 
@@ -6836,7 +6549,7 @@
           groupMembers.forEach(function(m) {
             m.el.style.left = (m.startLeft + dx) + 'px';
             m.el.style.top = (m.startTop + dy) + 'px';
-            syncDotFor(m.el);
+            
           });
         }
       } else {
@@ -6847,7 +6560,7 @@
         note.style.left = x + 'px';
         note.style.top = y + 'px';
       }
-      syncDotFor(note);
+      
       if (onMove) onMove();
       e.preventDefault();
     });
@@ -6886,7 +6599,7 @@
     return el && el.parentNode === layer ? el : null;
   }
   function btInteractive(t) {
-    return !!(t.closest && t.closest('button, select, input, label, a, textarea, .note-ctx-toolbar, .note-toolbar2, .connect-dot, .swatches, .fi-close, .fv-close, .tl-toolbar, .sc-toolbar, .table-row-btn, .table-col-btn'));
+    return !!(t.closest && t.closest('button, select, input, label, a, textarea, .note-ctx-toolbar, .note-toolbar2, .swatches, .fi-close, .fv-close, .tl-toolbar, .sc-toolbar, .table-row-btn, .table-col-btn'));
   }
   function btRot(el) { return parseFloat(el.style.rotate) || 0; }
   function btSetRot(el, deg) {
@@ -7065,7 +6778,7 @@
       var k = bt.knob, p = screenToCanvas(e.clientX, e.clientY);
       if (k.kind === 'scale') btApplyScale(k.el, k.size, Math.hypot(p.x - k.c.x, p.y - k.c.y) / k.d0, k.c);
       else btSetRot(k.el, btSnap(k.r0 + Math.atan2(p.y - k.c.y, p.x - k.c.x) * 180 / Math.PI - k.a0, e.shiftKey));
-      k.changed = true; syncDotFor(k.el); btPlaceFrame(); e.preventDefault();
+      k.changed = true; btPlaceFrame(); e.preventDefault();
       return;
     }
     if (!bt.g || !bt.ptrs[e.pointerId]) return;
@@ -7094,9 +6807,9 @@
       el.style.left = nl + 'px';
       el.style.top = nt + 'px';
       var ox = nl - g.l0, oy = nt - g.t0;
-      g.group.forEach(function(it) { it.el.style.left = (it.l + ox) + 'px'; it.el.style.top = (it.t + oy) + 'px'; syncDotFor(it.el); });
+      g.group.forEach(function(it) { it.el.style.left = (it.l + ox) + 'px'; it.el.style.top = (it.t + oy) + 'px'; });
     } else return;
-    syncDotFor(el); btPlaceFrame();
+    btPlaceFrame();
     e.preventDefault();
   }
 
@@ -7162,7 +6875,7 @@
       var el = create.apply(this, arguments);
       if (data && data.rot) {
         var target = (el && el.nodeType === 1) ? el : (data.linkId ? layer.querySelector('[data-link-id="' + data.linkId + '"]') : null);
-        if (target) { btSetRot(target, data.rot); syncDotFor(target); }
+        if (target) { btSetRot(target, data.rot); }
       }
       return el;
     };
@@ -7373,7 +7086,6 @@
       shortcutsModalOverlay.classList.remove('show');
       document.getElementById('shareModalOverlay').classList.remove('show');
       document.getElementById('boardModalOverlay').classList.remove('show');
-      closeConnectionPicker();
       if (activeTextLineWrap) deselectAllTextLines();
       document.querySelectorAll('.table-card.selected').forEach(function(t) { t.classList.remove('selected'); });
       if (multiSelected.length) clearMultiSelection();
@@ -7601,8 +7313,9 @@
     var imgClip = document.createElement('div');
     imgClip.className = 'img-clip';
     var img = document.createElement('img');
-    img.src = data.src;
     img.draggable = false;
+    if (data.ph) { fi.dataset.ph = data.ph; phShowInto(img, data.ph, false); phURL(data.ph, true).then(function(u) { if (u && img.dataset.ph === data.ph) img.src = u; }); }
+    else img.src = data.src;
     imgClip.appendChild(img);
     fi.appendChild(imgClip);
 
@@ -7612,7 +7325,7 @@
     closeBtn.setAttribute('aria-label', 'Remove image');
     closeBtn.addEventListener('click', function(e) {
       e.stopPropagation();
-      purgeConnectionsFor(fi.dataset.linkId);
+      if (fi.dataset.ph) phQueueDelete([fi.dataset.ph]);
       if (fi.__cleanupListeners) fi.__cleanupListeners();
       fi.remove();
       saveWorkspace();
@@ -7625,13 +7338,13 @@
     fi.appendChild(fiResizeHandle);
 
     layer.appendChild(fi);
-    attachConnectDot(fi, canvasLinkLayer, data && data.linkId);
+    giveItemId(fi, data && data.linkId);
     makeImageDraggable(fi);
     makeResizable(fi, fiResizeHandle);
     if (window.ResizeObserver) {
       var roFirstFire = true;
       var ro = new ResizeObserver(function() {
-        syncDotFor(fi);
+        
         if (roFirstFire) { roFirstFire = false; return; }
         saveWorkspace();
       });
@@ -7661,7 +7374,7 @@
       var p = screenToCanvas(e.clientX - offsetX, e.clientY - offsetY);
       fi.style.left = p.x + 'px';
       fi.style.top = p.y + 'px';
-      syncDotFor(fi);
+      
       e.preventDefault();
     });
 
@@ -7882,7 +7595,7 @@
       '<div class="fc-actions"><button type="button" class="fc-add" aria-label="Add photos"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="fc-open">Open</button></div></div>';
     if (data.pinned) el.classList.add('pinned');
     (targetLayer || layer).appendChild(el);
-    attachConnectDot(el, canvasLinkLayer, data.linkId);
+    giveItemId(el, data.linkId);
     if (data.rot) btSetRot(el, data.rot);
     el.querySelector('.fc-open').addEventListener('click', function(e) { e.stopPropagation(); openFolderView(el.dataset.linkId); });
     el.querySelector('.fc-add').addEventListener('click', function(e) { e.stopPropagation(); folderPickPhotos(el.dataset.linkId, false); });
@@ -7897,7 +7610,7 @@
       folderAddFiles(el.dataset.linkId, files);
     });
     if (window.ResizeObserver) {
-      var first = true, ro = new ResizeObserver(function() { syncDotFor(el); if (first) { first = false; return; } saveWorkspace(); });
+      var first = true, ro = new ResizeObserver(function() { if (first) { first = false; return; } saveWorkspace(); });
       ro.observe(el);
       el.__cleanupListeners = function() { ro.disconnect(); };
     }
@@ -8352,7 +8065,6 @@
     closeBtn.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
     closeBtn.addEventListener('click', function(e) {
       e.stopPropagation();
-      purgeConnectionsFor(fv.dataset.linkId);
       if (fv.__cleanupListeners) fv.__cleanupListeners();
       fv.remove();
       saveWorkspace();
@@ -8376,13 +8088,13 @@
     fv.appendChild(fvResizeHandle);
 
     layer.appendChild(fv);
-    attachConnectDot(fv, canvasLinkLayer, data && data.linkId);
+    giveItemId(fv, data && data.linkId);
     makeDraggable(fv, head);
     makeResizable(fv, fvResizeHandle, 160, 120);
     if (window.ResizeObserver) {
       var roFirstFire = true;
       var ro = new ResizeObserver(function() {
-        syncDotFor(fv);
+        
         if (roFirstFire) { roFirstFire = false; return; }
         saveWorkspace();
       });
@@ -8627,6 +8339,21 @@
      free-video card with native <video controls>. Any other file type
      (accept="image/*,video/*" already steers pickers away from these,
      but a drag-and-drop drop can still bypass that) is ignored. */
+  /* A photo put straight on the board is kept like folder photos: shrunk,
+     saved on this device and uploaded, so everyone on a shared board sees it. */
+  async function boardImageFromFile(file) {
+    try {
+      var prep = await phPrepare(file), id = phNewId(), b = activeBoard();
+      await phPut({ id: id, full: prep.full, thumb: prep.thumb, pending: true, room: b && b.room ? b.room.id : '' });
+      var w = 260, h = Math.round(260 * prep.h / Math.max(1, prep.w));
+      var pos = screenToCanvas(window.innerWidth / 2 - w / 2, window.innerHeight / 2 - h / 2);
+      createFreeImage({ ph: id, x: pos.x, y: pos.y, w: w, h: h });
+      document.getElementById('hint').style.display = 'none';
+      saveWorkspace();
+      phFlush();
+    } catch (e) { showToast('That photo could not be read'); }
+  }
+
   function handleMediaFile(file) {
     if (!file) return;
     var isImage = file.type.indexOf('image/') === 0;
@@ -8647,13 +8374,10 @@
         window.innerWidth / 2 - (isVideo ? 110 : 90),
         window.innerHeight / 2 - 90
       );
-      if (isVideo) {
-        createFreeVideo({ src: ev.target.result, x: pos.x, y: pos.y });
-      } else {
-        createFreeImage({ src: ev.target.result, x: pos.x, y: pos.y });
-      }
+      createFreeVideo({ src: ev.target.result, x: pos.x, y: pos.y });
       saveWorkspace();
     };
+    if (isImage) { boardImageFromFile(file); return; }
     reader.readAsDataURL(file);
   }
 
@@ -8714,480 +8438,13 @@
     hideOverlay();
   });
 
-  /* ---------- Mind-map connections between canvas instances ----------
-     Every note / sticky canvas / table / text line / image gets a small
-     "+" connect dot. Dragging from one dot to another draws a persistent,
-     gently swaying line between them (click a line to remove it). Dots
-     and lines live in an overlay above the instances and recompute their
-     position from the owner element's current layout box every animation
-     frame, so they automatically follow drags, resizes, and the infinite
-     canvas's own pan/zoom without any extra wiring at the call sites
-     that move/resize/zoom things. */
-  var SVG_NS = 'http://www.w3.org/2000/svg';
+  /* ---------- Item ids ----------
+     Every board item carries a stable id (data-link-id) used for saving,
+     undo, live sharing and selection. Lines connecting items were removed;
+     connections saved by older versions stay in the board data unchanged. */
   var linkIdSeq = 0;
   function nextLinkId() { return 'x' + (++linkIdSeq) + Math.random().toString(36).slice(2, 10); }
-
-  var canvasConnections = []; // [{a: linkId, b: linkId}]
-  var linkAnimT = 0;
-  var linkLoopRunning = false;
-  var activeLink = null; // in-progress drag from a dot, if any
-  var linkHoverDot = null; // the other dot currently under the pointer during a drag, if any
-  /* A plain click on a dot (press+release with no real movement) must
-     NOT create a connection to whatever happens to be under the cursor
-     at that exact pixel -- only an actual hold-and-drag past this many
-     CSS px counts as a deliberate "connect these two" gesture. */
-  var LINK_DRAG_THRESHOLD = 6;
-
-  function makeLinkLayer(root) {
-    /* svg (persisted lines) is appended directly to root as its own
-       sibling, not nested inside overlay -- it needs an independent,
-       LOW z-index (see .connections-svg) so notes/cards can visually
-       cover it, while overlay (dots + the live drag-preview line) stays
-       at a high z-index as a separate stacking layer above everything. */
-    var svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'connections-svg');
-    root.appendChild(svg);
-
-    var overlay = document.createElement('div');
-    overlay.className = 'link-overlay';
-    var dragSvg = document.createElementNS(SVG_NS, 'svg');
-    dragSvg.setAttribute('class', 'drag-preview-svg');
-    var dragPath = document.createElementNS(SVG_NS, 'path');
-    dragPath.setAttribute('class', 'link-drag-path');
-    dragSvg.appendChild(dragPath);
-    overlay.appendChild(dragSvg);
-    root.appendChild(overlay);
-
-    return { root: root, overlay: overlay, svg: svg, dragPath: dragPath, list: [], dotOwners: {}, pathEls: {} };
-  }
-
-  var canvasLinkLayer = makeLinkLayer(layer);
-
-  function connKey(a, b) { return a < b ? a + '|' + b : b + '|' + a; }
-
-  function cornerPoint(el) {
-    var x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
-    var r = parseFloat(el.style.rotate) || 0;
-    if (!r) return { x: x + w, y: y };
-    /* the top-right corner of a rotated item, turned around its centre */
-    var a = r * Math.PI / 180, cx = x + w / 2, cy = y + h / 2, dx = w / 2, dy = -h / 2;
-    return { x: cx + dx * Math.cos(a) - dy * Math.sin(a), y: cy + dx * Math.sin(a) + dy * Math.cos(a) };
-  }
-
-  /* Keeps one instance's own connect-dot glued to it immediately, without
-     the animation loop having to be running — called from drag/resize
-     moves and from each instance type's own ResizeObserver (content-driven
-     growth, e.g. typing into a note). If this instance is actually
-     connected to something, the loop is already running anyway and will
-     redraw the sagging line on the very next frame regardless. */
-  function syncDotFor(el) {
-    var id = el && el.dataset && el.dataset.linkId;
-    if (!id) return;
-    var owner = canvasLinkLayer.dotOwners[id];
-    if (!owner) return;
-    var p = cornerPoint(owner.el);
-    owner.dot.style.left = p.x + 'px';
-    owner.dot.style.top = p.y + 'px';
-  }
-
-  function sagPath(p1, p2, phaseSeed) {
-    var dx = p2.x - p1.x, dy = p2.y - p1.y;
-    var dist = Math.sqrt(dx * dx + dy * dy);
-    var sag = Math.min(90, dist * 0.22) + 10;
-    var sway = Math.sin(linkAnimT / 900 + phaseSeed * 1.7) * Math.min(10, 4 + dist * 0.02);
-    var midX = (p1.x + p2.x) / 2;
-    var midY = (p1.y + p2.y) / 2 + sag + sway;
-    return 'M ' + p1.x + ',' + p1.y + ' Q ' + midX + ',' + midY + ' ' + p2.x + ',' + p2.y;
-  }
-
-  function updateLinkLayer(linkLayer) {
-    Object.keys(linkLayer.dotOwners).forEach(function(id) {
-      var owner = linkLayer.dotOwners[id];
-      if (!owner.el.isConnected) { delete linkLayer.dotOwners[id]; return; }
-      var p = cornerPoint(owner.el);
-      owner.dot.style.left = p.x + 'px';
-      owner.dot.style.top = p.y + 'px';
-    });
-
-    linkLayer.list.forEach(function(c, i) {
-      var pair = linkLayer.pathEls[connKey(c.a, c.b)];
-      var ownerA = linkLayer.dotOwners[c.a];
-      var ownerB = linkLayer.dotOwners[c.b];
-      if (!pair || !ownerA || !ownerB) return;
-      var d = sagPath(cornerPoint(ownerA.el), cornerPoint(ownerB.el), i);
-      pair.visible.setAttribute('d', d);
-      pair.hit.setAttribute('d', d);
-    });
-
-    /* The live line following the pointer while a connection is being
-       dragged out from a dot -- drawn fresh every frame from the
-       source dot's (possibly still-moving) corner to wherever the
-       pointer currently is. */
-    if (activeLink && activeLink.linkLayer === linkLayer) {
-      var fromOwner = linkLayer.dotOwners[activeLink.fromId];
-      if (fromOwner) {
-        var dragD = sagPath(cornerPoint(fromOwner.el), { x: activeLink.x, y: activeLink.y }, 0);
-        linkLayer.dragPath.setAttribute('d', dragD);
-        linkLayer.dragPath.style.display = 'block';
-      }
-    } else {
-      linkLayer.dragPath.style.display = 'none';
-    }
-  }
-
-  function anyLinkActivity() {
-    /* NOT dotOwners.length — every instance on the canvas registers a dot
-       owner whether or not it's ever connected to anything, so gating on
-       that kept this rAF loop (and its per-frame layout reads of every
-       instance's box) running forever from the moment the first note
-       existed, on every device, even with zero connections. The sway
-       animation and live tracking only matter while a connection exists
-       or a new one is actively being dragged into place; drags/resizes of
-       unconnected instances keep their own dot in sync directly via
-       syncDotFor() instead of needing this loop at all. */
-    return !!activeLink || canvasLinkLayer.list.length > 0;
-  }
-
-  function tickLinks(ts) {
-    linkAnimT = ts || 0;
-    updateLinkLayer(canvasLinkLayer);
-    if (anyLinkActivity()) {
-      requestAnimationFrame(tickLinks);
-    } else {
-      linkLoopRunning = false;
-    }
-  }
-
-  function ensureLinkLoop() {
-    if (linkLoopRunning) return;
-    linkLoopRunning = true;
-    requestAnimationFrame(tickLinks);
-  }
-
-  function rebuildLinkPaths(linkLayer) {
-    linkLayer.svg.innerHTML = '';
-    linkLayer.pathEls = {};
-    linkLayer.list.forEach(function(c) {
-      var key = connKey(c.a, c.b);
-
-      /* A wide, invisible stroke gives a much easier click target than the
-         thin decorative line itself, since the line is a swaying curve. */
-      var hit = document.createElementNS(SVG_NS, 'path');
-      hit.setAttribute('class', 'link-path-hit');
-      hit.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
-      hit.addEventListener('click', function(e) {
-        e.stopPropagation();
-        linkLayer.list = linkLayer.list.filter(function(x) { return connKey(x.a, x.b) !== key; });
-        canvasConnections = linkLayer.list;
-        rebuildLinkPaths(linkLayer);
-        saveWorkspace();
-      });
-      var visible = document.createElementNS(SVG_NS, 'path');
-      visible.setAttribute('class', 'link-path');
-      if (c.color) visible.style.stroke = c.color;
-
-      if (c.label) {
-        /* visible renders on top of hit (later in DOM, same geometry
-           for the exact centerline pixels), so it needs the same hover
-           listeners too -- otherwise hovering precisely on the thin
-           decorative stroke itself (rather than the wide invisible
-           corridor around it) would miss the tag entirely. */
-        [hit, visible].forEach(function(pathEl) {
-          pathEl.addEventListener('pointerenter', function(e) { showLinkHoverTag(c.label, c.color, e.clientX, e.clientY); });
-          pathEl.addEventListener('pointermove', function(e) { moveLinkHoverTag(e.clientX, e.clientY); });
-          pathEl.addEventListener('pointerleave', hideLinkHoverTag);
-        });
-      }
-
-      linkLayer.svg.appendChild(hit);
-      linkLayer.svg.appendChild(visible);
-      linkLayer.pathEls[key] = { hit: hit, visible: visible };
-    });
-    ensureLinkLoop();
-  }
-
-  /* ---------- Connection labels/colors ----------
-     Offered once, right after a drag successfully lands on another dot
-     -- a small fixed-position picker near the drop point with a few
-     common relationship presets (each carrying its own default color),
-     a free-text label, and the same color palette used everywhere else
-     in the app for a manual override. Skipping leaves the connection
-     unlabeled with the default line color, same as before this existed. */
-  var CONNECTION_PRESETS = [
-    { label: 'Related to', color: null },
-    { label: 'Depends on', color: '#ffadad' },
-    { label: 'Blocks', color: '#ff6b6b' },
-    { label: 'Part of', color: '#a0e7e5' }
-  ];
-  var connectionPickerEl = null;
-  var linkHoverTagEl = null;
-
-  function closeConnectionPicker() {
-    if (connectionPickerEl) {
-      connectionPickerEl.remove();
-      connectionPickerEl = null;
-      document.removeEventListener('pointerdown', onConnectionPickerOutsideClick, true);
-    }
-  }
-
-  function onConnectionPickerOutsideClick(e) {
-    if (connectionPickerEl && !connectionPickerEl.contains(e.target)) closeConnectionPicker();
-  }
-
-  function openConnectionPicker(clientX, clientY, onChoose) {
-    closeConnectionPicker();
-
-    var panel = document.createElement('div');
-    panel.className = 'link-type-picker';
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'Label this connection');
-    panel.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
-
-    var labelEl = document.createElement('div');
-    labelEl.className = 'link-type-picker-label';
-    labelEl.textContent = 'Label this connection (optional)';
-    panel.appendChild(labelEl);
-
-    var presetRow = document.createElement('div');
-    presetRow.className = 'link-type-preset-row';
-    CONNECTION_PRESETS.forEach(function(preset) {
-      var chip = document.createElement('button');
-      chip.className = 'link-type-chip';
-      chip.textContent = preset.label;
-      if (preset.color) chip.style.setProperty('--chip-color', preset.color);
-      chip.addEventListener('click', function(e) {
-        e.stopPropagation();
-        onChoose(preset.label, preset.color);
-        closeConnectionPicker();
-      });
-      presetRow.appendChild(chip);
-    });
-    panel.appendChild(presetRow);
-
-    var customRow = document.createElement('div');
-    customRow.className = 'link-type-custom-row';
-    var input = document.createElement('input');
-    input.type = 'text';
-    input.placeholder = 'Custom label…';
-    input.maxLength = 30;
-    input.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') { e.preventDefault(); addBtn.click(); }
-    });
-    customRow.appendChild(input);
-    panel.appendChild(customRow);
-
-    var colorRow = document.createElement('div');
-    colorRow.className = 'link-type-color-row';
-    var chosenColor = null;
-    colors.forEach(function(c) {
-      var sw = document.createElement('button');
-      sw.className = 'link-type-swatch';
-      sw.style.background = c;
-      sw.setAttribute('aria-label', colorLabel(c));
-      sw.addEventListener('click', function(e) {
-        e.stopPropagation();
-        chosenColor = c;
-        Array.prototype.forEach.call(colorRow.children, function(s) { s.classList.remove('selected'); });
-        sw.classList.add('selected');
-      });
-      colorRow.appendChild(sw);
-    });
-    panel.appendChild(colorRow);
-
-    var addBtn = document.createElement('button');
-    addBtn.className = 'link-type-add-btn';
-    addBtn.textContent = 'Add';
-    addBtn.addEventListener('click', function(e) {
-      e.stopPropagation();
-      onChoose(input.value.trim(), chosenColor);
-      closeConnectionPicker();
-    });
-    panel.appendChild(addBtn);
-
-    var skipBtn = document.createElement('button');
-    skipBtn.className = 'link-type-skip-btn';
-    skipBtn.textContent = 'Skip';
-    skipBtn.addEventListener('click', function(e) {
-      e.stopPropagation();
-      onChoose('', null);
-      closeConnectionPicker();
-    });
-    panel.appendChild(skipBtn);
-
-    (document.querySelector('.stage') || document.body).appendChild(panel);
-    /* Keep the whole panel on-screen even when the drop point is near a
-       viewport edge (e.g. dropping near the right/bottom of the window). */
-    var pw = panel.offsetWidth, ph = panel.offsetHeight;
-    var left = Math.min(clientX, window.innerWidth - pw - 12);
-    var top = Math.min(clientY, window.innerHeight - ph - 12);
-    panel.style.left = Math.max(8, left) + 'px';
-    panel.style.top = Math.max(8, top) + 'px';
-
-    connectionPickerEl = panel;
-    setTimeout(function() { document.addEventListener('pointerdown', onConnectionPickerOutsideClick, true); }, 0);
-    /* On a phone, focusing here would pop the keyboard over the panel; the
-       person taps the field when they want to type. */
-    if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) input.focus();
-  }
-
-  function ensureLinkHoverTagEl() {
-    if (!linkHoverTagEl) {
-      linkHoverTagEl = document.createElement('div');
-      linkHoverTagEl.className = 'link-hover-tag';
-      document.body.appendChild(linkHoverTagEl);
-    }
-    return linkHoverTagEl;
-  }
-
-  function showLinkHoverTag(text, color, clientX, clientY) {
-    var el = ensureLinkHoverTagEl();
-    el.textContent = text;
-    el.style.setProperty('--tag-color', color || 'rgba(255, 255, 255, 0.5)');
-    el.style.left = (clientX + 14) + 'px';
-    el.style.top = (clientY - 12) + 'px';
-    el.classList.add('visible');
-  }
-
-  function moveLinkHoverTag(clientX, clientY) {
-    if (!linkHoverTagEl) return;
-    linkHoverTagEl.style.left = (clientX + 14) + 'px';
-    linkHoverTagEl.style.top = (clientY - 12) + 'px';
-  }
-
-  function hideLinkHoverTag() {
-    if (linkHoverTagEl) linkHoverTagEl.classList.remove('visible');
-  }
-
-  function resetLinkLayer(linkLayer) {
-    Object.keys(linkLayer.dotOwners).forEach(function(id) { linkLayer.dotOwners[id].dot.remove(); });
-    linkLayer.dotOwners = {};
-    linkLayer.list = [];
-    rebuildLinkPaths(linkLayer);
-  }
-
-  function attachConnectDot(el, linkLayer, existingId) {
-    var id = existingId || nextLinkId();
-    el.dataset.linkId = id;
-    var dot = document.createElement('div');
-    dot.className = 'connect-dot';
-    dot.textContent = '+';
-    dot.title = 'Drag to connect this to another instance';
-    dot.setAttribute('data-tip', 'Drag to connect');
-    dot.addEventListener('pointerdown', function(e) { startLinking(e, id, linkLayer, dot); });
-    linkLayer.overlay.appendChild(dot);
-    linkLayer.dotOwners[id] = { el: el, dot: dot };
-    ensureLinkLoop();
-    return dot;
-  }
-
-  function detachConnectDot(linkLayer, linkId) {
-    var owner = linkLayer.dotOwners[linkId];
-    if (owner) {
-      owner.dot.remove();
-      delete linkLayer.dotOwners[linkId];
-    }
-  }
-
-  function purgeConnectionsFor(linkId) {
-    if (!linkId) return;
-    canvasConnections = canvasConnections.filter(function(c) { return c.a !== linkId && c.b !== linkId; });
-    canvasLinkLayer.list = canvasConnections;
-    detachConnectDot(canvasLinkLayer, linkId);
-    rebuildLinkPaths(canvasLinkLayer);
-  }
-
-  function startLinking(e, fromId, linkLayer, dotEl) {
-    e.preventDefault();
-    e.stopPropagation();
-    dotEl.classList.add('linking');
-    document.body.classList.add('linking-active');
-
-    var rootRect = linkLayer.root.getBoundingClientRect();
-    activeLink = {
-      fromId: fromId,
-      linkLayer: linkLayer,
-      dotEl: dotEl,
-      x: e.clientX - rootRect.left + linkLayer.root.scrollLeft,
-      y: e.clientY - rootRect.top + linkLayer.root.scrollTop,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      moved: false
-    };
-
-    window.addEventListener('pointermove', onLinkPointerMove);
-    window.addEventListener('pointerup', onLinkPointerUp);
-    ensureLinkLoop();
-  }
-
-  function clearLinkHoverDot() {
-    if (linkHoverDot) {
-      linkHoverDot.classList.remove('link-target-hover');
-      linkHoverDot = null;
-    }
-  }
-
-  function onLinkPointerMove(e) {
-    if (!activeLink) return;
-    var rootRect = activeLink.linkLayer.root.getBoundingClientRect();
-    activeLink.x = e.clientX - rootRect.left + activeLink.linkLayer.root.scrollLeft;
-    activeLink.y = e.clientY - rootRect.top + activeLink.linkLayer.root.scrollTop;
-
-    if (!activeLink.moved) {
-      var dx = e.clientX - activeLink.startClientX, dy = e.clientY - activeLink.startClientY;
-      if (Math.hypot(dx, dy) > LINK_DRAG_THRESHOLD) activeLink.moved = true;
-    }
-
-    /* Highlight whichever other dot the pointer is currently over, so
-       it's obvious where releasing the button will connect to. */
-    var hoverEl = document.elementFromPoint(e.clientX, e.clientY);
-    var hoverDot = hoverEl && hoverEl.closest && hoverEl.closest('.connect-dot');
-    if (hoverDot === activeLink.dotEl) hoverDot = null;
-    if (hoverDot !== linkHoverDot) {
-      clearLinkHoverDot();
-      if (hoverDot) {
-        hoverDot.classList.add('link-target-hover');
-        linkHoverDot = hoverDot;
-      }
-    }
-  }
-
-  function onLinkPointerUp(e) {
-    if (!activeLink) return;
-    var link = activeLink;
-    window.removeEventListener('pointermove', onLinkPointerMove);
-    window.removeEventListener('pointerup', onLinkPointerUp);
-    link.dotEl.classList.remove('linking');
-    document.body.classList.remove('linking-active');
-    link.linkLayer.dragPath.style.display = 'none';
-    clearLinkHoverDot();
-    activeLink = null;
-
-    /* A press+release with no real drag away from the dot is a click,
-       not a connect gesture -- bail out before it can wire up two
-       instances the user only meant to tap near. */
-    if (!link.moved) return;
-
-    var targetDot = document.elementFromPoint(e.clientX, e.clientY);
-    targetDot = targetDot && targetDot.closest('.connect-dot');
-    if (!targetDot) return;
-
-    var toId = null;
-    Object.keys(link.linkLayer.dotOwners).forEach(function(id) {
-      if (link.linkLayer.dotOwners[id].dot === targetDot) toId = id;
-    });
-    if (!toId || toId === link.fromId) return;
-
-    var key = connKey(link.fromId, toId);
-    var exists = link.linkLayer.list.some(function(c) { return connKey(c.a, c.b) === key; });
-    if (exists) return;
-
-    openConnectionPicker(e.clientX, e.clientY, function(labelText, color) {
-      link.linkLayer.list.push({ a: link.fromId, b: toId, label: labelText || '', color: color || null });
-      canvasConnections = link.linkLayer.list;
-      rebuildLinkPaths(link.linkLayer);
-      saveWorkspace();
-    });
-  }
+  function giveItemId(el, existingId) { var id = existingId || nextLinkId(); el.dataset.linkId = id; return id; }
 
   /* ---------- Timetable ----------
      A weekly grid (days x periods) with subject/room/teacher per cell,
@@ -9289,6 +8546,8 @@
   }
 
   function currentRealWeekLetter() { return weekLetterForDate(new Date()); }
+  /* The week the timetable opens on: this week, or next week on Saturday and Sunday. */
+  function defaultViewWeekLetter() { var d = new Date(), w = d.getDay(); if (w === 6 || w === 0) d.setDate(d.getDate() + (w === 6 ? 2 : 1)); return weekLetterForDate(d); }
 
   function ttCellsForWeek(week) { return week === 'B' ? timetable.cellsB : timetable.cells; }
 
@@ -9939,7 +9198,7 @@
   }
 
   function tdOpenLesson(l) {
-    ttViewWeek = currentRealWeekLetter();
+    ttViewWeek = defaultViewWeekLetter();
     refreshWeekToggleUI();
     ttShowLessonDetail(l.dIdx, l.pIdx);
   }
@@ -10463,7 +9722,7 @@
   ttRotationToggle.addEventListener('change', function() {
     timetable.rotation.enabled = ttRotationToggle.checked;
     ttAnchorRow.style.display = ttRotationToggle.checked ? 'flex' : 'none';
-    ttViewWeek = currentRealWeekLetter();
+    ttViewWeek = defaultViewWeekLetter();
     refreshWeekToggleUI();
     renderTimetable();
     saveWorkspace();
@@ -10472,7 +9731,7 @@
 
   ttAnchorDateInput.addEventListener('change', function() {
     timetable.rotation.anchorDate = ttAnchorDateInput.value;
-    ttViewWeek = currentRealWeekLetter();
+    ttViewWeek = defaultViewWeekLetter();
     refreshWeekToggleUI();
     renderTimetable();
     saveWorkspace();
@@ -10824,7 +10083,7 @@
     }
 
     eduLastWeeks = { w1: data.weeks.w1, firstLetter: firstLetter };
-    ttViewWeek = currentRealWeekLetter();
+    ttViewWeek = defaultViewWeekLetter();
     refreshWeekToggleUI();
     renderTimetable();
     saveWorkspace();
@@ -11125,6 +10384,7 @@
     try { localStorage.setItem(EDU_RELAY_HINT_KEY, relay); localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
     refreshAccountUi();
     if (calendarOk) gcalLoad(false);
+    setTimeout(afterSignIn, 0);
     return data;
   }
 
@@ -11789,6 +11049,14 @@
     return out;
   }
 
+  function collectImages() {
+    return Array.prototype.map.call(layer.querySelectorAll('.free-image'), function(fi) {
+      var o = { x: parseFloat(fi.style.left) || 0, y: parseFloat(fi.style.top) || 0, w: fi.offsetWidth, h: fi.offsetHeight, linkId: fi.dataset.linkId };
+      if (fi.dataset.ph) o.ph = fi.dataset.ph; else o.src = fi.querySelector('img').src;
+      var r = btRot(fi); if (r) o.rot = r;
+      return o;
+    });
+  }
   function collectState() {
     var notes = collectNotesFrom(layer);
     var stickyCanvases = collectStickyCanvasesFrom(layer);
@@ -11796,16 +11064,7 @@
     var tables = collectTablesFrom(layer);
     var checklists = collectChecklistsFrom(layer);
 
-    var images = Array.prototype.map.call(layer.querySelectorAll('.free-image'), function(fi) {
-      return {
-        x: parseFloat(fi.style.left) || 0,
-        y: parseFloat(fi.style.top) || 0,
-        w: fi.offsetWidth,
-        h: fi.offsetHeight,
-        src: fi.querySelector('img').src,
-        linkId: fi.dataset.linkId
-      };
-    });
+    var images = collectImages();
 
     var folders = collectFolders();
     var videos = Array.prototype.map.call(layer.querySelectorAll('.free-video'), function(fv) {
@@ -11840,7 +11099,7 @@
       workspaceBgVideo: legacyState.workspaceBgVideo,
       subjects: subjectsOut,
       activeSubjectId: activeSubjectId,
-      connections: canvasConnections,
+      connections: legacyState.connections,
       timetable: timetable,
       termSettings: termSettings
     };
@@ -11987,8 +11246,6 @@
       }
     });
     deselectAllTextLines();
-    resetLinkLayer(canvasLinkLayer);
-    canvasConnections = [];
     subjects = [];
     subjectQuickNotes = {};
     activeSubjectId = null;
@@ -12000,7 +11257,7 @@
   function applyState(state) {
     if (!state) return false;
 
-    legacyState = { voiceMemos: state.voiceMemos, fileAttachments: state.fileAttachments, workspaceBg: state.workspaceBg, workspaceBgVideo: state.workspaceBgVideo };
+    legacyState = { voiceMemos: state.voiceMemos, fileAttachments: state.fileAttachments, workspaceBg: state.workspaceBg, workspaceBgVideo: state.workspaceBgVideo, connections: state.connections };
 
     if (state.notes && state.notes.length) {
       state.notes.forEach(function(n) { createNote(n, layer); });
@@ -12037,12 +11294,9 @@
       activeSubjectId = state.activeSubjectId;
     }
 
-    canvasConnections = Array.isArray(state.connections) ? state.connections : [];
-    canvasLinkLayer.list = canvasConnections;
-    rebuildLinkPaths(canvasLinkLayer);
 
     timetable = normalizeTimetable(state.timetable);
-    ttViewWeek = currentRealWeekLetter();
+    ttViewWeek = defaultViewWeekLetter();
     refreshWeekToggleUI();
     renderTimetable();
     termSettings = normalizeTermSettings(state.termSettings);
@@ -12358,7 +11612,7 @@
      - Your own workspace is never overwritten: joining a link creates a new
        board on your device and keeps it in sync.
      - Images, videos, voice memos and files are not shared in this version. */
-  var LIVE_KINDS = [['notes', 'note'], ['stickyCanvases', 'sticky'], ['textLines', 'line'], ['tables', 'table'], ['checklists', 'checklist'], ['folders', 'folder']];
+  var LIVE_KINDS = [['notes', 'note'], ['stickyCanvases', 'sticky'], ['textLines', 'line'], ['tables', 'table'], ['checklists', 'checklist'], ['folders', 'folder'], ['images', 'image']];
   var live = { ws: null, roomId: null, boardId: null, you: null, sent: {}, peers: {}, cursors: {}, status: 'off', retry: 0, timer: null, ping: null, applying: 0, deferred: {}, lastCur: 0, title: '', mine: false };
   var SYNCED_KEY = function(boardId) { return 'notesino_live_synced_' + boardId + '_v1'; };
 
@@ -12392,14 +11646,14 @@
     if (kind === 'table') return collectTablesFrom(layer);
     if (kind === 'checklist') return collectChecklistsFrom(layer);
     if (kind === 'folder') return collectFolders();
+    if (kind === 'image') return collectImages().filter(function(i) { return i.ph; });
     return [];
   }
   function liveSnapshot(state) {
     var map = {};
     LIVE_KINDS.forEach(function(pair) {
-      (state[pair[0]] || []).forEach(function(it) { if (it && it.linkId) map[it.linkId] = { k: pair[1], j: liveJson(it) }; });
+      (state[pair[0]] || []).forEach(function(it) { if (it && it.linkId && (pair[1] !== 'image' || it.ph)) map[it.linkId] = { k: pair[1], j: liveJson(it) }; });
     });
-    map.connections = { k: 'connections', j: liveJson({ list: state.connections || [] }) };
     return map;
   }
   function liveSend(obj) { if (live.ws && live.ws.readyState === 1) { live.ws.send(JSON.stringify(obj)); return true; } return false; }
@@ -12428,7 +11682,6 @@
   }
   function liveRemoveEl(el) {
     var id = el.dataset.linkId;
-    if (id) detachConnectDot(canvasLinkLayer, id);
     if (el.__cleanupListeners) el.__cleanupListeners();
     el.remove();
   }
@@ -12439,11 +11692,12 @@
     else if (kind === 'table') createTable(d, layer);
     else if (kind === 'checklist') createChecklistNote(d, layer);
     else if (kind === 'folder') createFolder(d, layer);
+    else if (kind === 'image' && d.ph) createFreeImage(d);
   }
   function liveAbsorb(id, kind) {
     /* After applying a remote item, remember how it reads locally so our own
        layout tweaks are not sent back as if they were edits. */
-    if (kind === 'connections') { live.sent[id] = liveJson({ list: canvasConnections }); return; }
+    if (kind === 'connections') return;
     var found = liveCollectKind(kind).filter(function(x) { return x.linkId === id; })[0];
     if (found) live.sent[id] = liveJson(found);
   }
@@ -12454,13 +11708,7 @@
       delete live.sent[id];
       return;
     }
-    if (kind === 'connections') {
-      canvasConnections = Array.isArray(d.list) ? d.list : [];
-      canvasLinkLayer.list = canvasConnections;
-      rebuildLinkPaths(canvasLinkLayer);
-      liveAbsorb(id, kind);
-      return;
-    }
+    if (kind === 'connections') return; // connections were removed; older rooms may still hold one
     var existing = liveFind(id);
     if (existing && liveBusy(existing)) { live.deferred[id] = { k: kind, d: d, tries: 0 }; return; }
     if (existing) liveRemoveEl(existing);
@@ -12502,7 +11750,6 @@
     });
     Object.keys(local).forEach(function(id) {
       if (remote[id]) return;
-      if (id === 'connections') { if (local[id].j !== liveJson({ list: [] })) uploads.push({ id: id, k: 'connections', d: JSON.parse(local[id].j) }); return; }
       if (synced[id]) ops.push({ id: id, k: local[id].k, d: null });          // someone deleted it while we were away
       else uploads.push({ id: id, k: local[id].k, d: JSON.parse(local[id].j) }); // new here, share it
     });
@@ -12741,6 +11988,13 @@
     if (!document.hidden && b && b.room && !live.ws) { live.retry = 0; liveConnect(b.id, b.room.id, b.room.title, b.room.mine); }
   });
 
+  /* Signing in from a share link joins that board straight away. */
+  function afterSignIn() {
+    var pending = ''; try { pending = localStorage.getItem('notesino_pending_room_v1') || ''; } catch (e) {}
+    if (pending) liveBoot(); else liveOnBoardChanged();
+    if (window.NotesinoSyncSoon) window.NotesinoSyncSoon();
+  }
+  window.__notesinoAfterSignIn = afterSignIn;
   /* Opening a share link (?room=...) joins it, signing in first if needed. */
   function liveBoot() {
     var joinId = '';
@@ -12876,7 +12130,11 @@
       if (!remote || !Array.isArray(remote.boards) || !remote.boards.length) return false;
       var keepRooms = {}; boardsManifest.boards.forEach(function(b) { if (b.room) keepRooms[b.id] = b.room; });
       var oldIds = boardsManifest.boards.map(function(b) { return b.id; });
+      var oldBoards = boardsManifest.boards.slice();
       boardsManifest.boards = remote.boards.map(function(b) { var o = { id: b.id, name: b.name }; if (b.subject) o.subject = b.subject; if (b.room || keepRooms[b.id]) o.room = b.room || keepRooms[b.id]; return o; });
+      /* shared boards joined on this device stay, even if the cloud list does not know them yet */
+      var localShared = oldBoards.filter(function(b) { return b.room && !boardsManifest.boards.some(function(x) { return x.id === b.id || (x.room && x.room.id === b.room.id); }); });
+      boardsManifest.boards = boardsManifest.boards.concat(localShared);
       oldIds.forEach(function(id) { if (!boardsManifest.boards.some(function(b) { return b.id === id; }) && id !== boardsManifest.activeBoardId) { try { localStorage.removeItem(boardStorageKey(id)); } catch (e) {} } });
       if (!boardsManifest.boards.some(function(b) { return b.id === boardsManifest.activeBoardId; })) {
         /* the board open here was removed on another device: fall back to the first one */

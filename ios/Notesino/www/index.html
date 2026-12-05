@@ -3200,6 +3200,7 @@
   #syncChoiceSheet .sheet-actions .btn { flex: none; width: 100%; min-height: 46px; }
   .live-dot.wait { background: #f5a524; }
   .share-link-input { flex: 1; min-width: 0; font-size: 13px; }
+  .share-link-input, .share-code-input { text-transform: none !important; letter-spacing: normal !important; }
   .peer-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
   .peer-row { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
   /* ---------- Account / avatars ---------- */
@@ -3515,7 +3516,28 @@
   .nb-b.flash { background: #fef9c3; }
   .nb-b.peer { box-shadow: -10px 0 0 -7px var(--peer); }
   .nb-peer-tag { position: absolute; right: -6px; top: -10px; color: #fff; font: 700 11px var(--nb-sans); padding: 1px 7px; border-radius: 7px; pointer-events: none; }
-  .nb-grip { position: absolute; left: -40px; top: 3px; width: 30px; height: 30px; border: 0; background: none; border-radius: 8px; color: #8b84a6; display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity .15s; }
+  .nb-grip { position: absolute; left: -40px; top: 3px; width: 30px; height: 30px; border: 0; background: none; border-radius: 8px; color: #8b84a6; display: grid; place-items: center; cursor: grab; opacity: 0; transition: opacity .15s; touch-action: none; }
+  .nb-blocks { position: relative; }
+  .nb-b.nb-dragging { z-index: 6; background: #fff; box-shadow: 0 14px 34px rgba(36, 24, 66, .2); cursor: grabbing; transition: none; }
+  .nb-b.nb-dragging > .nb-grip { opacity: 1; cursor: grabbing; }
+  body:has(.nb-dragging) { cursor: grabbing; }
+  .nb-drop { position: absolute; left: -6px; right: 0; height: 3px; border-radius: 3px; background: #7c3aed; pointer-events: none; z-index: 5; box-shadow: 0 0 0 3px rgba(124, 58, 237, .15); }
+  .nb-bm-row { display: flex; align-items: center; gap: 6px; padding: 2px; }
+  .nb-bm-transform { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 12px; border: 0; border-radius: 11px; background: #f3effe; color: #3b2a6b; font: 600 14px var(--nb-sans); cursor: pointer; }
+  .nb-bm-transform span { flex: 1; text-align: left; }
+  .nb-bm-transform .chev { transition: transform .2s; }
+  .nb-bm-transform[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .nb-bm-transform:hover { background: #ebe4ff; }
+  .nb-bm-transform:disabled { opacity: .4; cursor: default; }
+  .nb-bm-icon { width: 42px; height: 42px; border: 0; border-radius: 11px; background: #f6f4fb; color: #3f3a56; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
+  .nb-bm-icon:hover { background: #ede7ff; color: #5b21b6; }
+  .nb-bm-del { color: #dc2626; background: #fef2f2; }
+  .nb-bm-del:hover { background: #fee2e2; color: #b91c1c; }
+  .nb-bm-icon:disabled { opacity: .35; cursor: default; }
+  .nb-bm-list { display: grid; gap: 1px; padding-top: 6px; margin-top: 4px; border-top: 1px solid rgba(36, 24, 66, .08); }
+  .nb-bm-opt.on { background: #f3effe; }
+  .nb-bm-opt.on b::after { content: "  ✓"; color: #7c3aed; }
+  .nb-pop :focus-visible { outline: 2px solid #a78bfa; outline-offset: 1px; }
   .nb-b:hover > .nb-grip, .nb-b.focus > .nb-grip, .nb-grip:focus-visible { opacity: 1; }
   .nb-grip:hover { background: rgba(124, 58, 237, .1); color: #5b21b6; }
   .nb-ed { outline: none; min-height: 1.65em; padding: 3px 2px; word-break: break-word; -webkit-user-select: text; user-select: text; }
@@ -3538,9 +3560,23 @@
   .nb-h1 .nb-ed { font: 700 1.6em/1.25 var(--nb-title-font); letter-spacing: -.015em; margin-top: .55em; }
   .nb-h2 .nb-ed { font: 700 1.24em/1.3 var(--nb-title-font); margin-top: .35em; }
   .nb-todo-row { display: flex; gap: 10px; align-items: flex-start; }
-  .nb-todo-row input { width: 19px; height: 19px; margin: .32em 0 0; accent-color: #7c3aed; flex-shrink: 0; cursor: pointer; }
+  .nb-paper { --nb-ink-accent: color-mix(in srgb, var(--nb-accent, #e6dcff), #6d28d9 62%); }
+  .nb-todo-row input { -webkit-appearance: none; appearance: none; width: 21px; height: 21px; margin: .26em 0 0; flex-shrink: 0; cursor: pointer; border-radius: 7px; border: 2px solid color-mix(in srgb, var(--nb-ink-accent) 55%, #fff); background: #fff center / 14px no-repeat; transition: background-color .15s, border-color .15s, transform .12s; }
+  .nb-todo-row input:hover { border-color: var(--nb-ink-accent); }
+  .nb-todo-row input:active { transform: scale(.9); }
+  .nb-todo-row input:checked { background-color: var(--nb-ink-accent); border-color: var(--nb-ink-accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .nb-todo-row input:focus-visible { outline: 3px solid #c4b5fd; outline-offset: 2px; }
+  .nb-paper[data-font="hand"] .nb-todo-row input { border-radius: 5px 8px 6px 9px; }
+  .nb-ed ul { list-style: none; padding-left: 1.45em; }
+  .nb-ed ul > li { position: relative; }
+  .nb-ed ul > li::before { content: ""; position: absolute; left: -1em; top: .62em; width: .42em; height: .42em; border-radius: 50%; background: var(--nb-ink-accent); }
+  .nb-ed ul ul > li::before { background: transparent; box-shadow: inset 0 0 0 1.6px var(--nb-ink-accent); }
+  .nb-ed ul ul ul > li::before { border-radius: 2px; background: var(--nb-ink-accent); width: .36em; height: .36em; }
+  .nb-ed ol { padding-left: 1.6em; }
+  .nb-ed ol > li::marker { color: var(--nb-ink-accent); font-weight: 700; }
+  .nb-ed li + li { margin-top: .15em; }
   .nb-todo-t { flex: 1; min-width: 0; padding: 1px 2px; }
-  .nb-todo-row.done .nb-todo-t { text-decoration: line-through; color: #8b84a6; }
+  .nb-todo-row.done .nb-todo-t { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--nb-ink-accent) 60%, transparent); text-decoration-thickness: 2px; color: #8b84a6; }
   .nb-tablewrap { overflow-x: auto; border-radius: 12px; border: 1px solid rgba(36, 24, 66, .12); margin: 6px 0 2px; -webkit-overflow-scrolling: touch; }
   .nb-table { border-collapse: collapse; width: 100%; font-size: .94em; background: #fff; }
   .nb-table th, .nb-table td { border-bottom: 1px solid rgba(36, 24, 66, .08); border-right: 1px solid rgba(36, 24, 66, .06); vertical-align: top; min-width: 110px; text-align: left; }
@@ -4092,28 +4128,28 @@
 
   <div class="subject-modal-overlay" id="shareModalOverlay">
     <div class="subject-modal share-modal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
-      <div class="subject-modal-title" id="shareModalTitle">Share board</div>
+      <div class="subject-modal-title" id="shareModalTitle">Share notebook</div>
 
       <div class="share-section" id="roomInactiveView">
         <div id="shareSignedOut">
-          <div class="share-status" style="margin-top:0; margin-bottom:14px;">Sign in with Google to share a board. Friends see your name and picture and can edit with you, live.</div>
+          <div class="share-status" style="margin-top:0; margin-bottom:14px;">Sign in with Google to share a notebook. Friends see your name and picture and can write in it with you, live.</div>
           <button class="share-mini-btn primary" id="shareSignInBtn" style="width:100%; padding:12px;">Continue with Google</button>
         </div>
         <div id="shareSignedIn">
-          <div class="share-status" style="margin-top:0; margin-bottom:14px;">Share this board with friends. Anyone with the link can edit it with you, in real time. Images, videos, voice memos and files are not shared yet.</div>
+          <div class="share-status" style="margin-top:0; margin-bottom:14px;">Share this notebook with friends. Anyone with the link can write in it with you, in real time, photos included.</div>
           <button class="share-mini-btn primary" id="createRoomBtn" style="width:100%; padding:12px; margin-bottom:12px;">Create a share link</button>
           <div class="share-divider"></div>
-          <div class="subject-modal-label">Join a friend's board</div>
+          <div class="subject-modal-label">Join a friend's notebook</div>
           <div class="share-code-row">
             <input type="text" class="subject-modal-input share-code-input" id="enterShareCode" placeholder="Paste the link" autocapitalize="none" autocorrect="off" spellcheck="false">
             <button class="share-mini-btn primary" id="pullShareCode">Join</button>
           </div>
-          <div class="share-status" id="shareStatusTheirs">Joining adds the board next to yours. Nothing of yours is replaced.</div>
+          <div class="share-status" id="shareStatusTheirs">Joining adds the notebook next to yours. Nothing of yours is replaced.</div>
         </div>
       </div>
 
       <div class="share-section" id="roomActiveView" style="display:none;">
-        <div class="subject-modal-label">Live board &middot; <span id="shareActiveTitle"></span></div>
+        <div class="subject-modal-label">Live notebook &middot; <span id="shareActiveTitle"></span></div>
         <div class="share-code-row">
           <input type="text" class="subject-modal-input share-link-input" id="myShareCode" readonly aria-label="Share link">
           <button class="share-mini-btn" id="copyShareCode" title="Copy link">Copy</button>
@@ -11931,7 +11967,7 @@
       setStatus(shareStatusMine, s === 'on' ? 'Live. Everyone with the link sees your changes at once.' : s === 'connecting' ? 'Connecting…' : 'Offline. Reconnecting…', s === 'on' ? 'ok' : '');
       shareLinkInput.value = liveLink(live.roomId);
       document.getElementById('shareActiveTitle').textContent = live.title || (liveBoard() && liveBoard().name) || 'Shared board';
-      leaveRoomBtn.textContent = live.mine ? 'Stop sharing' : 'Leave board';
+      leaveRoomBtn.textContent = live.mine ? 'Stop sharing' : 'Leave notebook';
     }
   }
   function liveLink(id) { return location.origin + location.pathname + '?room=' + id; }
@@ -11970,7 +12006,7 @@
     ws.onmessage = function(ev) {
       var msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
       if (msg.t === 'welcome') onLiveWelcome(msg);
-      else if (msg.t === 'ops') { liveApply(msg.ops); if (msg.refused) showToast('Only the board owner can delete photos or folders'); if (msg.ops.some(function(o) { return o.k === 'folder' || o.d === null; })) setTimeout(folderAfterRemote, 30); }
+      else if (msg.t === 'ops') { liveApply(msg.ops); if (msg.refused) showToast('Only the notebook owner can delete photos'); if (msg.ops.some(function(o) { return o.k === 'folder' || o.d === null; })) setTimeout(folderAfterRemote, 30); }
       else if (msg.t === 'peers') {
         var before = Object.keys(live.peers);
         live.peers = msg.peers || {};
@@ -11982,7 +12018,7 @@
       else if (msg.t === 'focus') nbFocusFromPeer(msg.by, msg.c, msg.b);
       else if (msg.t === 'closed') { showToast('Sharing was stopped'); liveForget(); }
       else if (msg.t === 'error') {
-        if (msg.error === 'room-not-found') { showToast('That shared board no longer exists'); liveForget(); }
+        if (msg.error === 'room-not-found') { showToast('That shared notebook no longer exists'); liveForget(); }
         else { liveSetStatus('off'); }
       }
     };
@@ -12104,7 +12140,7 @@
       .catch(function() { shareLinkInput.select(); setStatus(shareStatusMine, 'Select and copy the link.', ''); });
   });
   if (!navigator.share) nativeShareBtn.style.display = 'none';
-  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Notesino', text: 'Edit this board with me in Notesino', url: shareLinkInput.value }).catch(function() {}); });
+  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Notesino', text: 'Write in this notebook with me in Notesino', url: shareLinkInput.value }).catch(function() {}); });
   leaveRoomBtn.addEventListener('click', liveLeave);
 
   /* ----- cursors ----- */
@@ -12983,9 +13019,9 @@
       more.addEventListener('click', function(e) {
         e.stopPropagation();
         nbOpenMenu(more, [
-          { label: 'Rename', run: function() { openBoardModal('rename', b.id); } },
-          { label: 'Share live…', run: function() { if (b.id !== boardsManifest.activeBoardId) switchToBoard(b.id); document.getElementById('shareBtn').click(); } },
-          { label: 'Delete notebook', danger: true, run: function() { nbDeleteNotebook(b); } }
+          { label: 'Rename', run: function() { nbCloseDrawer(); openBoardModal('rename', b.id); } },
+          { label: 'Share live…', run: function() { nbCloseDrawer(); if (b.id !== boardsManifest.activeBoardId) switchToBoard(b.id); document.getElementById('shareBtn').click(); } },
+          { label: 'Delete notebook', danger: true, run: function() { nbCloseDrawer(); nbDeleteNotebook(b); } }
         ]);
       });
       row.appendChild(btn); row.appendChild(more); wrap.appendChild(row);
@@ -13291,22 +13327,106 @@
     var first = nbMenuEl.querySelector('button:not([disabled])'); if (first) first.focus({ preventScroll: true });
   }
   function nbHidePops() { nbCloseSlash(); nbMenuEl.hidden = true; nbAaPop.hidden = true; }
+  var NB_TRANSFORMS = [['text', 'Text'], ['h1', 'Title'], ['h2', 'Heading'], ['bullets', 'List'], ['todo', 'Checklist']];
   function nbBlockMenu(grip, id) {
     var bl = nbBlock(id); if (!bl) return;
     var textish = bl.t === 'text' || bl.t === 'h1' || bl.t === 'h2' || bl.t === 'todo' || bl.t === 'bullets';
-    var items = [];
-    if (textish) {
-      [['text', 'Turn into text'], ['h1', 'Turn into title'], ['h2', 'Turn into heading'], ['bullets', 'Turn into list'], ['todo', 'Turn into checklist']].forEach(function(x) { if (x[0] !== bl.t) items.push({ label: x[1], run: function() { nbConvert(id, x[0]); } }); });
-      items.push({ sep: true });
-    }
-    items.push({ label: 'Add a block below', run: function() { nbOpenSlash(grip, id, 'insert'); } });
-    items.push({ label: 'Move up', run: function() { nbMove(id, -1); } });
-    items.push({ label: 'Move down', run: function() { nbMove(id, 1); } });
-    if (bl.t !== 'photos') items.push({ label: 'Duplicate', run: function() { var c = JSON.parse(JSON.stringify(bl)); c.id = nbId('b'); if (c.items) c.items.forEach(function(i) { i.id = nbId('i'); }); c.o = nbOrderAfter(bl.pg, bl.id); NB.blocks.push(c); nbRenderPage(); saveWorkspace(); } });
-    items.push({ sep: true });
-    items.push({ label: 'Delete', danger: true, disabled: bl.t === 'photos' && (bl.photos || []).length && !folderCanDelete(), run: function() { if (bl.t === 'photos' && bl.photos.length && !window.confirm('Delete these ' + bl.photos.length + ' photos?')) return; nbRemove(id); } });
-    nbOpenMenu(grip, items);
+    var canDel = !(bl.t === 'photos' && (bl.photos || []).length && !folderCanDelete());
+    nbMenuEl.innerHTML = '';
+    var row = document.createElement('div'); row.className = 'nb-bm-row';
+    var tr = document.createElement('button'); tr.type = 'button'; tr.className = 'nb-bm-transform'; tr.setAttribute('aria-expanded', 'false');
+    tr.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg><span>Transform</span><svg class="chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
+    tr.disabled = !textish;
+    var dup = document.createElement('button'); dup.type = 'button'; dup.className = 'nb-bm-icon'; dup.setAttribute('aria-label', 'Duplicate'); dup.title = 'Duplicate';
+    dup.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+    dup.disabled = bl.t === 'photos';
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'nb-bm-icon nb-bm-del'; del.setAttribute('aria-label', 'Delete'); del.title = canDel ? 'Delete' : 'Only the owner can delete photos';
+    del.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    del.disabled = !canDel;
+    row.appendChild(tr); row.appendChild(dup); row.appendChild(del);
+    nbMenuEl.appendChild(row);
+    var list = document.createElement('div'); list.className = 'nb-bm-list'; list.hidden = true;
+    NB_TRANSFORMS.forEach(function(x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'nb-pop-item nb-bm-opt' + (x[0] === bl.t ? ' on' : '');
+      b.innerHTML = '<span class="nb-pop-ico nb-ico-' + x[0] + '"></span><span><b></b></span>'; b.querySelector('b').textContent = x[1];
+      b.addEventListener('click', function() { nbMenuEl.hidden = true; if (x[0] !== bl.t) nbConvert(id, x[0]); });
+      list.appendChild(b);
+    });
+    nbMenuEl.appendChild(list);
+    tr.addEventListener('click', function() { var open = list.hidden; list.hidden = !open; tr.setAttribute('aria-expanded', String(open)); nbPlace(nbMenuEl, grip); });
+    dup.addEventListener('click', function() {
+      nbMenuEl.hidden = true;
+      var c = JSON.parse(JSON.stringify(bl)); c.id = nbId('b'); if (c.items) c.items.forEach(function(i) { i.id = nbId('i'); });
+      c.o = nbOrderAfter(bl.pg, bl.id); NB.blocks.push(c); nbRenderPage(); saveWorkspace();
+    });
+    del.addEventListener('click', function() {
+      nbMenuEl.hidden = true;
+      if (bl.t === 'photos' && (bl.photos || []).length && !window.confirm('Delete these ' + bl.photos.length + ' photos?')) return;
+      nbRemove(id);
+    });
+    nbPlace(nbMenuEl, grip);
+    (tr.disabled ? (dup.disabled ? del : dup) : tr).focus({ preventScroll: true });
   }
+
+  /* ----- dragging a block by its handle (mouse or thumb) ----- */
+  var nbDrag = null;
+  function nbDragStart(e, grip) {
+    var el = grip.closest('.nb-b'); if (!el) return;
+    nbDrag = { el: el, id: el.dataset.id, y0: e.clientY, pid: e.pointerId, on: false, grip: grip, index: -1 };
+    try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  function nbDragMove(e) {
+    var d = nbDrag; if (!d || e.pointerId !== d.pid) return;
+    var dy = e.clientY - d.y0;
+    if (!d.on) {
+      if (Math.abs(dy) < 6) return;
+      d.on = true; nbHidePops();
+      var a = document.activeElement; if (a && nbBlocksEl.contains(a)) a.blur();
+      d.el.classList.add('nb-dragging');
+      d.line = document.createElement('div'); d.line.className = 'nb-drop'; nbBlocksEl.appendChild(d.line);
+      d.others = Array.prototype.filter.call(nbBlocksEl.querySelectorAll(':scope > .nb-b'), function(x) { return x !== d.el; });
+      d.scroller = document.getElementById('nbMain'); d.s0 = d.scroller.scrollTop;
+      if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) {} }
+    }
+    e.preventDefault();
+    d.lastY = e.clientY;
+    nbDragPaint();
+    if (!d.raf) d.raf = requestAnimationFrame(nbDragScroll);
+  }
+  function nbDragPaint() {
+    var d = nbDrag; if (!d || !d.on) return;
+    var scrolled = d.scroller.scrollTop - d.s0;
+    d.el.style.transform = 'translateY(' + (d.lastY - d.y0 + scrolled) + 'px)';
+    var idx = d.others.length;
+    for (var i = 0; i < d.others.length; i++) { var r = d.others[i].getBoundingClientRect(); if (d.lastY < r.top + r.height / 2) { idx = i; break; } }
+    d.index = idx;
+    var top = idx < d.others.length ? d.others[idx].offsetTop - 4 : (d.others.length ? d.others[d.others.length - 1].offsetTop + d.others[d.others.length - 1].offsetHeight + 2 : 0);
+    d.line.style.top = top + 'px';
+  }
+  function nbDragScroll() {
+    var d = nbDrag; if (!d || !d.on) { if (d) d.raf = null; return; }
+    var r = d.scroller.getBoundingClientRect(), edge = 70, v = 0;
+    if (d.lastY < r.top + edge) v = -Math.ceil((r.top + edge - d.lastY) / 6);
+    else if (d.lastY > r.bottom - edge) v = Math.ceil((d.lastY - (r.bottom - edge)) / 6);
+    if (v) { d.scroller.scrollTop += v; nbDragPaint(); }
+    d.raf = requestAnimationFrame(nbDragScroll);
+  }
+  function nbDragEnd(e) {
+    var d = nbDrag; if (!d || (e && e.pointerId !== d.pid)) return;
+    nbDrag = null;
+    if (d.raf) cancelAnimationFrame(d.raf);
+    if (!d.on) { if (e && e.type === 'pointerup') { var b0 = d.el; nbReadBlock(b0); nbBlockMenu(d.grip, d.id); } return; }
+    d.el.classList.remove('nb-dragging'); d.el.style.transform = ''; if (d.line) d.line.remove();
+    if (e && e.type === 'pointercancel') return;
+    var bl = nbBlock(d.id); if (!bl) return;
+    var others = nbPageBlocks(bl.pg).filter(function(x) { return x.id !== d.id; });
+    var before = others[d.index - 1], after = others[d.index];
+    var o = before && after ? (before.o + after.o) / 2 : before ? before.o + 1 : after ? after.o - 1 : 1;
+    if (o !== bl.o) { bl.o = o; nbRenderPage(); saveWorkspace(); }
+    var moved = nbBlocksEl.querySelector('.nb-b[data-id="' + d.id + '"]');
+    if (moved && !prefersReducedMotion()) moved.animate([{ backgroundColor: 'rgba(124, 58, 237, .12)' }, { backgroundColor: 'rgba(124, 58, 237, 0)' }], { duration: 700 });
+  }
+
   function nbPageMenu(anchor) {
     var p = nbPageNow(); if (!p) return;
     var pages = nbSortedPages(), i = pages.findIndex(function(x) { return x.id === p.id; });
@@ -13444,6 +13564,7 @@
       var block = nbBlockOf(e.target); if (!block) return;
       var bl = nbBlock(block.dataset.id); if (!bl) return;
       var ed = nbEditorOf(e.target);
+      if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !nbSlash.open) { e.preventDefault(); nbReadBlock(block); nbMove(bl.id, e.key === 'ArrowUp' ? -1 : 1); nbFocus(bl.id); return; }
       if (nbSlash.open) {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); nbSlash.i = (nbSlash.i + (e.key === 'ArrowDown' ? 1 : -1) + nbSlash.list.length) % Math.max(1, nbSlash.list.length); nbDrawSlash(); return; }
         if (e.key === 'Enter') { e.preventDefault(); if (nbSlash.list[nbSlash.i]) nbPickSlash(nbSlash.list[nbSlash.i].t); return; }
@@ -13512,6 +13633,10 @@
         else if (j < 0) { e.preventDefault(); nbTitleEl.focus(); }
       }
     });
+    nbBlocksEl.addEventListener('pointerdown', function(e) { var g = e.target.closest('.nb-grip'); if (g && e.button <= 0) { e.preventDefault(); nbDragStart(e, g); } });
+    document.addEventListener('pointermove', nbDragMove, { passive: false });
+    document.addEventListener('pointerup', nbDragEnd);
+    document.addEventListener('pointercancel', nbDragEnd);
     nbBlocksEl.addEventListener('focusin', function(e) {
       var block = nbBlockOf(e.target); NB.focusId = block ? block.dataset.id : null;
       nbBlocksEl.querySelectorAll('.nb-b.focus').forEach(function(x) { x.classList.remove('focus'); });
@@ -13531,7 +13656,7 @@
     });
     nbBlocksEl.addEventListener('click', function(e) {
       var grip = e.target.closest('.nb-grip');
-      if (grip) { e.stopPropagation(); var b0 = nbBlockOf(grip); nbReadBlock(b0); nbBlockMenu(grip, b0.dataset.id); return; }
+      if (grip) { e.stopPropagation(); if (e.detail === 0) { var b0 = nbBlockOf(grip); nbReadBlock(b0); nbBlockMenu(grip, b0.dataset.id); } return; }
       var tt = e.target.closest('[data-tt]');
       if (tt) { var b1 = nbBlockOf(tt); nbTableOp(b1, tt.dataset.tt); return; }
       var ph = e.target.closest('.nb-ph');
@@ -13560,7 +13685,7 @@
     nbFmtEl.addEventListener('pointerdown', function(e) { if (e.pointerType !== 'mouse') e.preventDefault(); });
     nbFmtEl.addEventListener('click', function(e) { var b = e.target.closest('[data-f]'); if (b) nbFormat(b.dataset.f); });
     document.addEventListener('pointerdown', function(e) {
-      if (!e.target.closest('#nbSlash, #nbMenu, #nbAaPop, .nb-grip, #nbAddRow, #nbPageMenuBtn, #nbAa, .nb-book-more')) nbHidePops();
+      if (!e.target.closest('#nbSlash, #nbMenu, #nbAaPop, #nbAddRow, #nbPageMenuBtn, #nbAa, .nb-book-more')) nbHidePops();
     }, true);
     document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && (!nbMenuEl.hidden || !nbAaPop.hidden)) { nbMenuEl.hidden = true; nbAaPop.hidden = true; } });
     /* phone: swipe between pages */

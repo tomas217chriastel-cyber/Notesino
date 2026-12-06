@@ -1153,7 +1153,6 @@ async function handleMeLogout(request, env) {
 const PROF_ID_RE = /^[0-9a-f]{24}$/;
 const PROF_AVATAR_MAX = 140000;
 const PROF_BANNER_MAX = 420000;
-const PROF_STATUSES = ['online', 'idle', 'dnd', 'invisible'];
 function profKey(id) { return 'uprof:' + id; }
 function cleanProfile(p) {
   p = p && typeof p === 'object' ? p : {};
@@ -1164,7 +1163,7 @@ function cleanProfile(p) {
   const bk = ['fx', 'color', 'image'].includes(b.k) ? b.k : 'fx';
   return {
     name: s(p.name, 40).trim(), handle: s(p.handle, 32).toLowerCase().replace(/[^a-z0-9._]/g, ''), pronouns: s(p.pronouns, 24), bio: s(p.bio, 300),
-    status: PROF_STATUSES.includes(p.status) ? p.status : 'online', statusText: s(p.statusText, 80),
+    statusText: s(p.statusText, 80),
     theme: [col(Array.isArray(p.theme) && p.theme[0]), col(Array.isArray(p.theme) && p.theme[1])],
     banner: { k: bk, v: bk === 'color' ? col(b.v) : pick(b.v) }, deco: pick(p.deco), effect: pick(p.effect), nameStyle: pick(p.nameStyle),
     badges: (Array.isArray(p.badges) ? p.badges : []).map(pick).filter(Boolean).slice(0, 8)
@@ -1225,7 +1224,6 @@ async function handleProfileGet(request, env, path) {
   if (!user) return withCors(json({ ok: false, error: 'No such person' }, 404));
   const prof = await loadProfile(env, id);
   const card = publicCard(id, prof, user);
-  if (card.status === 'invisible') card.status = 'offline';
   return withCors(json({ ok: true, profile: card }, 200));
 }
 async function handleProfileImage(env, kind, path) {
@@ -1253,7 +1251,7 @@ async function personCard(env, id) {
   if (!user) return null;
   const prof = await loadProfile(env, id);
   const c = cleanProfile(prof || {});
-  return { id, name: c.name || user.name || 'Friend', handle: c.handle, picture: profilePictureFor(id, prof, user), deco: c.deco, status: c.status === 'invisible' ? 'offline' : c.status, statusText: c.statusText };
+  return { id, name: c.name || user.name || 'Friend', handle: c.handle, picture: profilePictureFor(id, prof, user), deco: c.deco, statusText: c.statusText };
 }
 async function handleFriends(request, env, path) {
   const auth = await authenticateUser(request, env);
@@ -1326,6 +1324,45 @@ async function handleFriends(request, env, path) {
   return withCors(json({ ok: true }, 200));
 }
 
+/* Sign out on every device: all device tokens of this account stop working. */
+async function handleMeLogoutAll(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  auth.user.devices = [];
+  await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
+  return withCors(json({ ok: true }, 200));
+}
+
+/* Delete the account and everything stored for it: synced documents,
+   profile, picture, banner, username, friends (also removed from their
+   lists), invitations and the sign-in record. Shared notebooks you created
+   stay with the people you shared them with until you close them. */
+async function handleMeDelete(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  let body = {}; try { body = await request.json(); } catch (e) {}
+  if (body.confirm !== 'DELETE') return withCors(json({ ok: false, step: 'confirm', error: 'Confirmation missing.' }, 400));
+  const id = auth.id;
+  const index = await loadSyncIndex(env, id);
+  for (const k of Object.keys(index)) await env.PUSH_KV.delete(syncDocKey(id, k));
+  await env.PUSH_KV.delete(syncIndexKey(id));
+  const prof = await loadProfile(env, id);
+  if (prof && prof.handle) { const o = await env.PUSH_KV.get(handleKey(prof.handle)); if (o === id) await env.PUSH_KV.delete(handleKey(prof.handle)); }
+  const fr = await loadFriends(env, id);
+  const others = new Set(fr.f.concat(fr.in.map(x => x.from), fr.out.map(x => x.to)));
+  for (const o of others) {
+    if (!PROF_ID_RE.test(o)) continue;
+    const t = await loadFriends(env, o);
+    t.f = t.f.filter(x => x !== id); t.in = t.in.filter(x => x.from !== id); t.out = t.out.filter(x => x.to !== id); t.inv = t.inv.filter(v => v.from !== id);
+    await saveFriends(env, o, t);
+  }
+  for (const k of [profKey(id), 'uav:' + id, 'uban:' + id, friendsKey(id), userKey(id)]) await env.PUSH_KV.delete(k);
+  userKeyCache.delete(id);
+  return withCors(json({ ok: true }, 200));
+}
+
 /* Public name + picture of other people (for showing collaborators). */
 async function handleUsers(request, env) {
   const auth = await authenticateUser(request, env);
@@ -1377,14 +1414,14 @@ export class Room {
   /* what others in the room see of a person: their own profile name, picture and style picks */
   peerLook(id, prof, user) {
     const c = cleanProfile(prof || {});
-    return { name: (c.name || (user && user.name) || 'Friend').slice(0, 40), picture: profilePictureFor(id, prof, user).slice(0, 300), deco: c.deco, ns: c.nameStyle, st: c.status === 'invisible' ? '' : c.status };
+    return { name: (c.name || (user && user.name) || 'Friend').slice(0, 40), picture: profilePictureFor(id, prof, user).slice(0, 300), deco: c.deco, ns: c.nameStyle };
   }
 
   peers() {
     const out = {};
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
-      if (a && a.id) out[a.id] = { name: a.name, picture: a.picture, color: a.color, deco: a.deco || '', ns: a.ns || '', st: a.st || '' };
+      if (a && a.id) out[a.id] = { name: a.name, picture: a.picture, color: a.color, deco: a.deco || '', ns: a.ns || '' };
     }
     return out;
   }
@@ -1692,6 +1729,37 @@ async function loadSyncIndex(env, id) {
   try { return JSON.parse(raw) || {}; } catch (e) { return {}; }
 }
 
+/* Synced documents (notes, reminders, settings...) are stored encrypted:
+   AES-256-GCM with a key of their own for every person, derived (HKDF) from
+   the relay's secret and the account id. A copy of the database alone shows
+   nothing readable. Documents saved before this change are still read and
+   are encrypted the next time they are saved. */
+const userKeyCache = new Map();
+async function userDataKey(env, id) {
+  if (userKeyCache.has(id)) return userKeyCache.get(id);
+  const secret = credKeySecret(env);
+  if (!secret) return null;
+  const base = await crypto.subtle.importKey('raw', b64urlDecode(secret), 'HKDF', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode('notesino-user-data-v1'), info: new TextEncoder().encode('sync:' + id) }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  if (userKeyCache.size > 500) userKeyCache.clear();
+  userKeyCache.set(id, key);
+  return key;
+}
+async function sealDoc(env, id, key, text) {
+  const k = await userDataKey(env, id);
+  if (!k) return JSON.stringify({ d: text });
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(id + ':' + key) }, k, new TextEncoder().encode(text)));
+  return JSON.stringify({ v: 1, iv: b64urlEncode(iv), c: b64urlEncode(ct) });
+}
+async function openDoc(env, id, key, raw) {
+  const o = JSON.parse(raw);
+  if (typeof o.d === 'string') return o.d; // saved before encryption
+  const k = await userDataKey(env, id);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64urlDecode(o.iv), additionalData: new TextEncoder().encode(id + ':' + key) }, k, b64urlDecode(o.c));
+  return new TextDecoder().decode(pt);
+}
+
 async function handleSyncIndex(request, env) {
   const auth = await authenticateUser(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
@@ -1709,7 +1777,7 @@ async function handleSyncPull(request, env) {
   for (const k of keys) {
     if (!index[k]) continue;
     const raw = await env.PUSH_KV.get(syncDocKey(auth.id, k));
-    if (raw) { try { const d = JSON.parse(raw); docs[k] = { d: d.d, t: index[k].t }; } catch (e) {} }
+    if (raw) { try { docs[k] = { d: await openDoc(env, auth.id, k, raw), t: index[k].t }; } catch (e) {} }
   }
   return withCors(json({ ok: true, docs }, 200));
 }
@@ -1739,7 +1807,7 @@ async function handleSyncPush(request, env) {
     if (!cur && Object.keys(index).length >= SYNC_MAX_DOCS) { results[key] = { ok: false, error: 'too-many' }; continue; }
     if (total - (cur ? cur.size || 0 : 0) + doc.d.length > SYNC_MAX_TOTAL) { results[key] = { ok: false, error: 'quota' }; continue; }
     const t = Math.max(Date.now(), (cur ? cur.t : 0) + 1);
-    await env.PUSH_KV.put(syncDocKey(auth.id, key), JSON.stringify({ d: doc.d }));
+    await env.PUSH_KV.put(syncDocKey(auth.id, key), await sealDoc(env, auth.id, key, doc.d));
     total += doc.d.length - (cur ? cur.size || 0 : 0);
     index[key] = { t, size: doc.d.length };
     results[key] = { ok: true, t };
@@ -1863,7 +1931,7 @@ async function handleWidget(request, env) {
   const tz = (acct && acct.tz) || DEFAULT_TZ;
   const cache = eduId ? await loadCache(env, eduId) : null;
   let reminders = [];
-  try { const raw = await env.PUSH_KV.get(syncDocKey(auth.id, 'reminders')); if (raw) reminders = JSON.parse(JSON.parse(raw).d) || []; } catch (e) {}
+  try { const raw = await env.PUSH_KV.get(syncDocKey(auth.id, 'reminders')); if (raw) reminders = JSON.parse(await openDoc(env, auth.id, 'reminders', raw)) || []; } catch (e) {}
   let message = null;
   try { const raw = eduId ? await env.PUSH_KV.get(msgsKey(eduId)) : null; if (raw) { const m = JSON.parse(raw); message = (m.messages || [])[0] || null; } } catch (e) {}
   return withCors(json(buildWidget({ now: Date.now(), tz, cache, reminders, message }), 200));
@@ -2027,8 +2095,47 @@ async function refreshAccounts(env) {
   }
 }
 
-export default {
+/* ---------- Safety layer ----------
+   Every answer gets safe headers (no sniffing, no referrer, no caching of
+   private JSON) and every caller a request budget per minute, tighter on
+   sign-in, username lookups, friend requests and uploads, so guessing and
+   spamming are slowed down. The budget is kept per Worker instance: it is a
+   brake, not an exact meter. */
+const RATE = new Map();
+const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/photos\//, 300]];
+function rateLimited(request, path) {
+  let limit = 900, bucket = '*';
+  for (const [re, n] of RATE_RULES) if (re.test(path)) { limit = n; bucket = re.source; break; }
+  const who = request.headers.get('CF-Connecting-IP') || 'local';
+  const k = who + '|' + bucket, now = Date.now();
+  let r = RATE.get(k);
+  if (!r || now - r.t > 60000) { r = { t: now, n: 0 }; RATE.set(k, r); }
+  r.n++;
+  if (RATE.size > 20000) RATE.clear();
+  return r.n > limit;
+}
+function withSafety(res) {
+  if (!res || res.status === 101 || res.webSocket) return res;
+  try {
+    const h = res.headers;
+    h.set('X-Content-Type-Options', 'nosniff');
+    h.set('Referrer-Policy', 'no-referrer');
+    h.set('Strict-Transport-Security', 'max-age=31536000');
+    if ((h.get('Content-Type') || '').indexOf('application/json') === 0) {
+      if (!h.has('Cache-Control')) h.set('Cache-Control', 'no-store');
+      h.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    }
+  } catch (e) {}
+  return res;
+}
+
+const RELAY = {
   async fetch(request, env, ctx) {
+    const p0 = new URL(request.url).pathname.replace(/\/+$/, '');
+    if (request.method !== 'OPTIONS' && rateLimited(request, p0)) return withSafety(withCors(json({ ok: false, step: 'rate-limited', error: 'Too many requests. Wait a minute and try again.' }, 429)));
+    return withSafety(await RELAY.route(request, env, ctx));
+  },
+  async route(request, env, ctx) {
     if (request.method === 'OPTIONS') return withCors(new Response(null, { status: 204 }));
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
 
@@ -2062,6 +2169,8 @@ export default {
       if (path === '/profile/google') return await handleGoogleLogin(request, env);
       if (path === '/me') return await handleMe(request, env);
       if (path === '/me/logout') return await handleMeLogout(request, env);
+      if (path === '/me/logout-all') return await handleMeLogoutAll(request, env);
+      if (path === '/me/delete') return await handleMeDelete(request, env);
       if (path === '/users') return await handleUsers(request, env);
       if (path === '/messages') return await handleMessagesGet(request, env);
       if (path === '/grades') return await handleGradesGet(request, env);
@@ -2082,3 +2191,4 @@ export default {
     ctx.waitUntil(refreshAccounts(env));
   }
 };
+export default RELAY;

@@ -3945,7 +3945,8 @@
   .xp-color { width: 44px; height: 34px; border: 0; padding: 0; border-radius: 10px; background: none; cursor: pointer; }
   .xs-prof { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(135deg, var(--p1, #7c3aed), var(--p2, #1e1b4b)); color: #fff; margin-bottom: 14px; }
   .xs-prof .av { width: 46px !important; height: 46px !important; font-size: 18px !important; border: 3px solid rgba(255, 255, 255, .8); }
-  .xs-prof > span { flex: 1; min-width: 0; display: grid; }
+  .xs-prof > span:not(.av) { flex: 1; min-width: 0; display: grid; }
+  .xs-prof .av { flex-shrink: 0; }
   .xs-prof b { font: 700 16px Poppins, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .xs-prof small { opacity: .88; font-size: 13px; }
   .xs-prof .btn { background: rgba(255, 255, 255, .92); color: #241842; border: 0; }
@@ -4006,6 +4007,44 @@
   .xf-banner { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); transform: translateX(-50%); z-index: 9500; width: min(440px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 16px; background: #241842; color: #fff; box-shadow: 0 16px 40px rgba(36, 24, 66, .35); font-size: 14px; }
   .xf-banner > span { flex: 1; min-width: 0; }
   .xf-banner .btn-secondary { background: rgba(255, 255, 255, .14); color: #fff; border-color: transparent; }
+
+  /* ---------- cleaner workflow: dropdown sections, Me page, calm phone header ---------- */
+  .ui-sec { border-radius: 16px; background: rgba(var(--ink-rgb), .035); margin: 0 0 8px; }
+  .ui-sum { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; cursor: pointer; font: 600 15.5px Poppins, -apple-system, sans-serif; color: var(--ink-solid); border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+  .ui-sum::-webkit-details-marker { display: none; }
+  .ui-sum::after { content: ""; margin-left: auto; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); opacity: .55; transition: transform .2s; flex-shrink: 0; }
+  .ui-sec[open] > .ui-sum::after { transform: rotate(225deg) translate(-2px, -2px); }
+  .ui-sum:focus-visible { outline: 3px solid rgba(var(--accent-rgb), .45); outline-offset: 2px; }
+  .ui-sum-t { flex: 0 1 auto; }
+  .ui-sum-n { font: 500 12.5px Inter, -apple-system, sans-serif; color: rgba(var(--ink-rgb), .62); margin-left: 6px; flex: 1; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ui-sec > :not(summary) { margin-left: 14px; margin-right: 14px; }
+  .ui-sec > :last-child { margin-bottom: 14px; }
+  .ui-sec > .sheet-hint:first-of-type, .ui-sec > .ap-hint { margin-top: 0; }
+  #setBody > .ap-open-row { margin-bottom: 12px; }
+  .me-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; border-radius: 20px; background: linear-gradient(135deg, var(--p1, #7c3aed), var(--p2, #1e1b4b)); color: #fff; text-align: left; cursor: pointer; margin-bottom: 14px; font: inherit; }
+  .me-head .av { width: 52px !important; height: 52px !important; font-size: 20px !important; border: 3px solid rgba(255, 255, 255, .85); flex-shrink: 0; }
+  .me-head .me-t b { font: 700 18px Poppins, sans-serif; }
+  .me-head .me-t small { color: rgba(255, 255, 255, .86); }
+  .me-grp { border-radius: 18px; background: rgba(var(--ink-rgb), .04); margin-bottom: 12px; overflow: hidden; }
+  .me-row { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; color: var(--ink-solid); -webkit-tap-highlight-color: transparent; }
+  .me-row + .me-row { border-top: 1px solid rgba(var(--ink-rgb), .07); }
+  .me-row:active { background: rgba(var(--ink-rgb), .06); }
+  .me-ic { width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; display: grid; place-items: center; background: rgba(var(--accent-rgb), .12); color: var(--accent-solid); }
+  .me-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+  .me-t b { font: 600 15.5px Inter, -apple-system, sans-serif; }
+  .me-t small { font-size: 13px; color: rgba(var(--ink-rgb), .66); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .me-chev { font-size: 24px; line-height: 1; opacity: .4; }
+  .me-badge { position: static; box-shadow: none; }
+  @media (max-width: 720px) {
+    #appearanceBtn, #settingsBtn, #avatarBtn { display: none !important; }
+    body:not([data-section="board"]) #eventBtn:not([hidden]) { margin-left: auto; }
+    .sheet { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+  }
+  html[data-theme="dark"] body .me-ic { background: rgba(182, 156, 255, .14); color: #c9b6ff; }
+  html[data-theme="dark"] body .me-row + .me-row { border-top-color: rgba(255, 255, 255, .06); }
+  html[data-theme="dark"] body .me-grp, html[data-theme="dark"] body .ui-sec { background: rgba(255, 255, 255, .045); }
+  @media (max-width: 720px) { #setProfileRow, #setAppearanceBtn { display: none; } }
+  html[data-theme="dark"] body .me-head .me-t small { color: rgba(255, 255, 255, .86); }
 
   /* ---------- Calm touch behaviour ----------
      Nothing on the app surface can be accidentally highlighted, dragged,
@@ -4403,6 +4442,11 @@
       <div class="sheet-row"><span class="sheet-v">Remove your account and everything stored online for it.</span><button class="btn btn-secondary btn-small xs-danger" id="accountDeleteBtn" type="button">Delete my account</button></div>
     </div>
 
+    <div class="sheet" id="meSheet" role="dialog" aria-modal="true" aria-label="Me">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title-row"><h2 class="sheet-h">Me</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
+      <div id="meBody"></div>
+    </div>
     <div class="sheet" id="profileSheet" role="dialog" aria-modal="true" aria-label="Profile">
       <div class="sheet-grip"></div>
       <div class="sheet-title-row"><h2 class="sheet-h">Profile</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
@@ -14831,7 +14875,7 @@
     xgTargets = xgTargets.filter(function(t) { if (!t.cv.isConnected) { if (xgIO) xgIO.unobserve(t.cv); return false; } return true; });
     if (!xgTargets.length) { xgRunning = false; return; }
     requestAnimationFrame(xgFrame);
-    if (document.hidden || now - xgLast < 33) return;
+    if (document.hidden || now - xgLast < (typeof XQ !== 'undefined' && XQ && XQ.calm ? 66 : 33)) return;
     xgLast = now;
     var G = XG; if (!G) return;
     var gl = G.gl, u = G.u, rm = xmReduced(), dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -14862,6 +14906,7 @@
       if (!cv.isConnected) return;
       requestAnimationFrame(tick);
       if (document.hidden) return;
+      if (typeof XQ !== 'undefined' && XQ && XQ.calm && (st.f = (st.f || 0) + 1) % 2) return;
       ctx.clearRect(0, 0, W, H);
       if (!st.kind || !W) return;
       var rm = xmReduced();
@@ -15034,7 +15079,7 @@
     var fxs = (settings.appearance && settings.appearance.fx) || {};
     b.setAttribute('data-cardfx', XCARDFX[fxs.cards] ? fxs.cards : xmLookOn('cards', 'tw') ? 'tw' : xmLookOn('cards', 'fr') ? 'fr' : '');
     var bgId = XBG.indexOf('bg_' + fxs.bg) >= 0 ? 'bg_' + fxs.bg : '', host = document.querySelector('.bg'), bgc = document.getElementById('xmBg');
-    if (bgId && host) { if (!bgc) { bgc = document.createElement('canvas'); bgc.id = 'xmBg'; bgc.setAttribute('aria-hidden', 'true'); host.appendChild(bgc); } xfxPaint(bgc, bgId, { scale: .34 }); }
+    if (bgId && host) { if (!bgc) { bgc = document.createElement('canvas'); bgc.id = 'xmBg'; bgc.setAttribute('aria-hidden', 'true'); host.appendChild(bgc); } xfxPaint(bgc, bgId, { scale: typeof XQ !== 'undefined' && XQ && XQ.calm ? .22 : .34 }); }
     else if (bgc) bgc.remove();
     b.setAttribute('data-garland', xmLookOn('garland', 'on') ? 'on' : '');
     if (xmLookOn('garland', 'on') && !document.querySelector('.xm-garl')) {
@@ -15611,6 +15656,11 @@
     bgr.appendChild(xpOpt('None', !fx.bg, false, function(th) { th.classList.add('xp-th-page'); }, function() { pick('bg', ''); }));
     XBG.forEach(function(id) { var k = id.slice(3); bgr.appendChild(xpOpt(XFX[id].n, fx.bg === k, false, function(th) { var c = document.createElement('canvas'); th.appendChild(c); xfxPaint(c, id); }, function() { pick('bg', k); })); });
     body.appendChild(bgr);
+    var qrow = ttEl('div', 'sheet-row'); qrow.appendChild(ttEl('span', 'sheet-label-inline', 'Effects quality'));
+    var qseg = ttEl('div', 'seg'); qseg.setAttribute('role', 'group'); qseg.setAttribute('aria-label', 'Effects quality');
+    [['auto', 'Auto'], ['full', 'Full'], ['calm', 'Calm']].forEach(function(o) { var a = ap(), on = (a.fxq || 'auto') === o[0]; var b = ttEl('button', 'seg-btn' + (on ? ' active' : ''), o[1]); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', function() { ap().fxq = o[0] === 'auto' ? '' : o[0]; saveSettings(); if (typeof xqUpdate === 'function') xqUpdate(); xmApplyLooks(); apRender(); }); qseg.appendChild(b); });
+    qrow.appendChild(qseg); body.appendChild(qrow);
+    if (typeof xqLabel === 'function') body.appendChild(ttEl('p', 'sheet-hint', xqLabel() + '. Calm uses fewer frames and fewer particles to save battery.'));
     sec('Card effect', 'Moves on every lesson card.');
     var cg = ttEl('div', 'xp-grid'), cur = document.body.getAttribute('data-cardfx') || '';
     var cardArt = function(k) { return function(th) { var w = ttEl('span', 'xp-cardprev'); if (k) w.setAttribute('data-cardfx', k); w.appendChild(ttEl('span', 'xp-lc', 'MAT')); th.appendChild(w); th.classList.add('xp-th-light'); }; };
@@ -15638,6 +15688,143 @@
   xmApplyLooks(); xmRefreshEvent(); xpRefreshFaces(); xsRenderSettingsRow();
   setInterval(xmRefreshEvent, 60000);
   setTimeout(xmMaybePopup, 1400);
+
+  /* ===================== Cleaner workflow: Me page, collapsible sections, back button, auto quality ===================== */
+
+  /* ----- collapsible sections -----
+     Turns each section heading of a sheet into a dropdown. Which ones are
+     open is remembered on this device. */
+  var UI_OPEN_KEY = 'notesino_open_sections_v1', uiOpen = {};
+  try { uiOpen = JSON.parse(localStorage.getItem(UI_OPEN_KEY) || '{}') || {}; } catch (e) {}
+  var UI_ICONS = { 'Theme': '◐', 'Lesson cards': '▤', 'Timetable layout': '▦', 'Animated background': '✨', 'Card effect': '✦', 'Festive': '❄', 'Subjects': '●', 'Coming later': '…' };
+  function uiCollapse(root, scope, firstOpen) {
+    if (!root) return;
+    var kids = Array.prototype.slice.call(root.children), cur = null, idx = 0;
+    kids.forEach(function(el) {
+      var isHead = el.matches && (el.matches('h3.sheet-h3') || el.matches('.xp-sec'));
+      if (isHead) {
+        var title = (el.matches('.xp-sec') ? (el.querySelector('h3') || el).textContent : el.textContent).trim();
+        var key = scope + ':' + title;
+        cur = document.createElement('details'); cur.className = 'ui-sec';
+        var open = uiOpen[key] !== undefined ? uiOpen[key] : (firstOpen && idx === 0);
+        if (open) cur.open = true;
+        var sm = document.createElement('summary'); sm.className = 'ui-sum';
+        var t = document.createElement('span'); t.className = 'ui-sum-t'; t.textContent = title; sm.appendChild(t);
+        var note = el.matches('.xp-sec') ? el.querySelector('.xp-note') : null;
+        if (note) { var n = document.createElement('small'); n.className = 'ui-sum-n'; n.textContent = note.textContent; sm.appendChild(n); }
+        cur.appendChild(sm);
+        cur.addEventListener('toggle', function() { uiOpen[key] = cur.open; try { localStorage.setItem(UI_OPEN_KEY, JSON.stringify(uiOpen)); } catch (e) {} });
+        root.insertBefore(cur, el); el.remove(); idx++;
+        return;
+      }
+      if (cur && !el.matches('.xp-card, #xpStatus, .sheet-actions:last-child')) cur.appendChild(el);
+    });
+  }
+  /* Appearance, the profile editor and Settings get dropdown sections */
+  var apRenderPlain = apRender;
+  apRender = function() { apRenderPlain(); uiCollapse(document.getElementById('apBody'), 'ap', true); };
+  var xpRenderPlain = xpRender;
+  xpRender = function() { xpRenderPlain(); uiCollapse(document.getElementById('xpBody'), 'xp', true); };
+  (function() {
+    var sh = document.getElementById('settingsSheet'); if (!sh) return;
+    var box = document.createElement('div'); box.id = 'setBody';
+    Array.prototype.slice.call(sh.children).forEach(function(el) { if (!el.matches('.sheet-grip, .sheet-title-row, #setProfileRow')) box.appendChild(el); });
+    sh.appendChild(box);
+    /* the cursor colour only matters with a mouse */
+    uiCollapse(box, 'set', true);
+    if (window.matchMedia && !matchMedia('(any-pointer: fine)').matches) { var cs = document.getElementById('cursorSwatches'), sec = cs && cs.closest('.ui-sec'); if (sec) { sec.hidden = true; var nx = sec.nextElementSibling; if (nx && nx.matches('.ui-sec') && !Object.keys(uiOpen).some(function(k) { return k.indexOf('set:') === 0; })) nx.open = true; } }
+  })();
+
+  /* ----- the Me page: one place for profile, friends, look, settings, account ----- */
+  var meSheet = document.getElementById('meSheet');
+  var ME_ICONS = {"friends": "<path d=\"M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1\"/><circle cx=\"9\" cy=\"7\" r=\"3.5\"/><path d=\"M22 19v-1a4 4 0 0 0-3-3.9M16 3.2a3.5 3.5 0 0 1 0 6.6\"/>", "gift": "<rect x=\"3\" y=\"9\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M3 13h18M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z\"/>", "share": "<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><path d=\"M8.6 13.5l6.8 4M15.4 6.5l-6.8 4\"/>", "palette": "<path d=\"M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z\"/><circle cx=\"7.5\" cy=\"11\" r=\"1\"/><circle cx=\"10.5\" cy=\"7.5\" r=\"1\"/><circle cx=\"15\" cy=\"7.5\" r=\"1\"/>", "gear": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/>", "shield": "<path d=\"M12 3l8 3v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6z\"/><path d=\"M9 12l2 2 4-4\"/>", "down": "<path d=\"M12 4v11M7 10l5 5 5-5M5 20h14\"/>", "up": "<path d=\"M12 20V9M7 14l5-5 5 5M5 4h14\"/>"};
+  function meRow(icon, label, sub, fn, badge) {
+    var b = ttEl('button', 'me-row'); b.type = 'button';
+    var ic = ttEl('span', 'me-ic'); ic.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ME_ICONS[icon] || '') + '</svg>'; b.appendChild(ic);
+    var t = ttEl('span', 'me-t'); t.appendChild(ttEl('b', null, label)); if (sub) t.appendChild(ttEl('small', null, sub)); b.appendChild(t);
+    if (badge) b.appendChild(ttEl('span', 'xm-badge me-badge', String(badge)));
+    b.appendChild(ttEl('span', 'me-chev', '›'));
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function meRender() {
+    var body = document.getElementById('meBody'); if (!body) return;
+    body.innerHTML = '';
+    var u = loadUser(), m = xpMine();
+    var head = ttEl('button', 'me-head'); head.type = 'button';
+    head.style.setProperty('--p1', m.theme[0]); head.style.setProperty('--p2', m.theme[1]);
+    var av = ttEl('span', 'av'); renderAvatar(av, u || xpProf().name || xpMedia().avatar ? { name: m.name, picture: xpRelUrl(m.picture) } : null); head.appendChild(av);
+    var t = ttEl('span', 'me-t'); t.appendChild(ttEl('b', null, u ? m.name : 'Not signed in')); t.appendChild(ttEl('small', null, u ? (m.handle ? '@' + m.handle + ' · Edit profile' : 'Edit profile') : 'Sign in to sync and add friends')); head.appendChild(t);
+    head.appendChild(ttEl('span', 'me-chev', '›'));
+    head.addEventListener('click', function() { if (u) xpOpen(); else { closeSheets(); openWelcome(); } });
+    body.appendChild(head);
+    var grp = function(rows) { var g = ttEl('div', 'me-grp'); rows.filter(Boolean).forEach(function(r) { g.appendChild(r); }); body.appendChild(g); };
+    var ev = xmEvent(), waiting = ev.active ? xmWaiting().length : 0;
+    grp([
+      u ? meRow('friends', 'Friends', 'Add by username, invite to notebooks', xfOpen) : null,
+      ev.active ? meRow('gift', 'Advent calendar', waiting ? waiting + (waiting === 1 ? ' gift waiting' : ' gifts waiting') : 'All open for today', xaOpen, waiting) : null,
+      meRow('share', 'Share this notebook', 'Write together, live', function() { closeSheets(); document.getElementById('shareBtn').click(); })
+    ]);
+    grp([
+      meRow('palette', 'Appearance', 'Theme, colours, effects, timetable look', openAppearance),
+      meRow('gear', 'Settings', 'Start screen, timetable, notifications', openSettings),
+      u ? meRow('shield', 'Account and sync', 'Calendar, widgets, privacy', openAccount) : meRow('shield', 'Sign in with Google', 'Sync, friends, widgets', function() { closeSheets(); openWelcome(); })
+    ]);
+    grp([
+      meRow('down', 'Export a backup', 'Save everything to a file', function() { closeSheets(); document.getElementById('exportWorkspaceBtn').click(); }),
+      meRow('up', 'Import a backup', 'Restore from a file', function() { closeSheets(); document.getElementById('importWorkspaceBtn').click(); })
+    ]);
+  }
+  function openMe() { meRender(); openSheet(meSheet); }
+  (function() {
+    var mt = document.getElementById('meTab');
+    if (mt) { mt.removeEventListener('click', openAccount); var clone = mt.cloneNode(true); mt.parentNode.replaceChild(clone, mt); clone.addEventListener('click', openMe); }
+    var ab = document.getElementById('avatarBtn');
+    if (ab) { var c2 = ab.cloneNode(true); ab.parentNode.replaceChild(c2, ab); c2.addEventListener('click', openMe); }
+    refreshAccountUi();
+  })();
+
+  /* ----- Android back button: closes the open sheet or gift instead of leaving the app ----- */
+  var uiHist = false, uiPendingBack = false, uiWantPush = false;
+  function uiPushBack() { if (uiHist) return; if (uiPendingBack) { uiWantPush = true; return; } try { history.pushState({ nsheet: 1 }, ''); uiHist = true; } catch (e) {} }
+  function uiPopBack() { if (!uiHist) return; uiHist = false; uiPendingBack = true; try { history.back(); } catch (e) { uiPendingBack = false; } }
+  var openSheetPlain = openSheet, closeSheetsPlain = closeSheets;
+  openSheet = function(el) { openSheetPlain(el); uiPushBack(); };
+  closeSheets = function() { closeSheetsPlain(); if (!(xg && !xg.ov.hidden)) uiPopBack(); };
+  window.addEventListener('popstate', function() {
+    if (uiPendingBack) { uiPendingBack = false; if (uiWantPush) { uiWantPush = false; uiPushBack(); } return; }
+    if (!uiHist) return;
+    uiHist = false;
+    if (xg && !xg.ov.hidden) { try { localStorage.setItem(XG_SNOOZE, xmTodayKey()); } catch (e) {} xgClosePlain(); return; }
+    closeSheetsPlain();
+  });
+  var xgOpenDayPlain = xgOpenDay; xgOpenDay = function(d) { xgOpenDayPlain(d); uiPushBack(); };
+  var xgClosePlain = xgClose; xgClose = function() { xgClosePlain(); if (!document.querySelector('.sheet.open')) uiPopBack(); };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sheet-close]'), function(b) { b.addEventListener('click', uiPopBack); });
+  sheetBackdrop.addEventListener('click', uiPopBack);
+
+  /* ----- auto effects quality -----
+     Full effects on capable devices; calmer (fewer frames, lower resolution,
+     fewer particles) on slow phones, battery saver, low battery, or when
+     frames start dropping. Appearance has a switch to force either way. */
+  var XQ = { battery: false, slow: false, calm: false, frames: [], last: 0 };
+  function xqMode() { var a = settings.appearance || {}; return a.fxq === 'full' || a.fxq === 'calm' ? a.fxq : 'auto'; }
+  function xqLowDevice() { return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3 || !!(navigator.connection && navigator.connection.saveData); }
+  function xqUpdate() {
+    var m = xqMode();
+    XQ.calm = m === 'calm' || (m === 'auto' && (xqLowDevice() || XQ.battery || XQ.slow));
+    document.body.classList.toggle('fx-calm', XQ.calm);
+  }
+  if (navigator.getBattery) navigator.getBattery().then(function(b) { var u = function() { XQ.battery = !b.charging && b.level < 0.2; xqUpdate(); }; u(); b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); }).catch(function() {});
+  (function watch(t) {
+    requestAnimationFrame(watch);
+    if (document.hidden || !xgTargets.length) { XQ.last = 0; return; }
+    if (XQ.last) { XQ.frames.push(t - XQ.last); if (XQ.frames.length > 90) XQ.frames.shift(); }
+    XQ.last = t;
+    if (XQ.frames.length === 90 && !XQ.slow) { var avg = XQ.frames.reduce(function(a, b) { return a + b; }, 0) / 90; if (avg > 45) { XQ.slow = true; xqUpdate(); } }
+  })(0);
+  xqUpdate();
+  function xqLabel() { var m = xqMode(); return m === 'auto' ? (XQ.calm ? 'Auto: calm on this device' : 'Auto: full on this device') : m === 'full' ? 'Always full' : 'Always calm'; }
 
   function openSettings() {
     refreshSettingsUi();

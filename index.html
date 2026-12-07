@@ -3249,6 +3249,12 @@
   .gcal-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
   .gcal-dup { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: rgba(var(--accent-rgb), 0.14); color: var(--accent-solid); font-size: 11px; font-weight: 800; }
   .gcal-fix { margin-top: 10px; }
+  .ac-steps { margin: 4px 0 12px; padding-left: 22px; font-size: 14px; line-height: 1.5; color: rgba(var(--ink-rgb), 0.85); }
+  .ac-steps li { margin: 2px 0; }
+  .ac-steps a { color: var(--accent-solid); font-weight: 700; }
+  #appleCalSheet .sheet-input { margin-bottom: 10px; }
+  .ac-row { gap: 10px; }
+  .ac-select { max-width: 58%; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(var(--ink-rgb), 0.18); background: var(--panel, #fff); color: var(--ink-solid); font: 600 14px inherit; }
   .gcal-empty { font-size: 13px; color: rgba(var(--ink-rgb), 0.65); padding: 4px 0; }
   /* ---------- Today dashboard (bento) ---------- */
   #sub-today.active { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
@@ -3499,14 +3505,15 @@
   .nb-side-head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 6px; }
   .nb-side-head b { font: 800 15px Poppins, sans-serif; letter-spacing: -.01em; }
   .nb-side .nb-side-close { display: none; }
-  .nb-books { display: grid; gap: 2px; }
+  .nb-books { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .nbk.drawer .nb-fmt { display: none !important; }
   .nb-book-row { display: flex; align-items: center; border-radius: 12px; }
   .nb-book.on > .nb-book-row { background: #ede7ff; }
   .nb-book-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 8px; border: 0; background: none; text-align: left; font: 600 14.5px var(--nb-sans); color: inherit; cursor: pointer; border-radius: 12px; }
   .nb-book-btn:hover { background: rgba(124, 58, 237, .06); }
   .nb-book-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nb-dot { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; box-shadow: inset 0 0 0 1.5px rgba(36, 24, 66, .22); }
-  .nb-shared { font-size: 11px; font-weight: 700; color: #166534; background: #dcfce7; border-radius: 6px; padding: 1px 6px; }
+  .nb-shared { flex-shrink: 0; white-space: nowrap; font-size: 11px; font-weight: 700; color: #166534; background: #dcfce7; border-radius: 6px; padding: 1px 6px; }
   .nb-icon { width: 34px; height: 34px; border: 0; background: none; border-radius: 10px; display: grid; place-items: center; color: #5b5476; cursor: pointer; flex-shrink: 0; font: 700 15px var(--nb-sans); }
   .nb-icon:hover, .nb-icon:focus-visible { background: rgba(124, 58, 237, .1); color: #5b21b6; outline: none; }
   .nb-book-more { opacity: 0; }
@@ -3660,11 +3667,29 @@
   .nb-fmt button { flex-shrink: 0; min-width: 36px; height: 36px; border: 0; background: none; color: #fff; border-radius: 9px; font: 600 14px var(--nb-sans); padding: 0 9px; cursor: pointer; white-space: nowrap; }
   .nb-fmt button:hover, .nb-fmt button.on { background: rgba(255, 255, 255, .16); }
   .nb-fmt .sep { flex-shrink: 0; width: 1px; height: 20px; background: rgba(255, 255, 255, .22); margin: 0 3px; }
+  .nb-fmt-main, .nb-fmt-pal { display: flex; align-items: center; gap: 2px; }
+  .nb-fmt-pal { display: none; }
+  .nb-fmt.pal .nb-fmt-main { display: none; }
+  .nb-fmt.pal .nb-fmt-pal { display: flex; }
+  .nb-fmt button svg { display: block; margin: auto; }
+  .nb-fh { font: 800 15px var(--nb-sans); letter-spacing: -.02em; }
+  .nb-fh sub { font-size: 10px; font-weight: 800; vertical-align: -2px; margin-left: 1px; }
+  .nb-mark-grp { display: inline-flex; align-items: center; }
+  .nb-fmt .nb-mark-bar { stroke: var(--mk, #fef08a); }
+  .nb-fmt button.nb-mark-pick { min-width: 22px; width: 22px; padding: 0; margin-left: -2px; opacity: .8; }
+  .nb-fmt .nb-mk span { display: block; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .12); }
+  .nb-fmt .nb-mk[aria-pressed="true"] span { box-shadow: 0 0 0 2px #241842, 0 0 0 4px #fff; }
+  .nb-fmt .nb-mk-none span { background: linear-gradient(135deg, transparent 45%, #f87171 45%, #f87171 55%, transparent 55%), rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5); }
+  html[data-theme="dark"] .nb-ed span[style*="background"], html[data-theme="dark"] .nb-cell span[style*="background"] { color: #1d1530; }
   .nb-fmt .hl { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #fef08a; vertical-align: -3px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
   .nb-fmt.cell [data-f="h1"], .nb-fmt.cell [data-f="h2"], .nb-fmt.cell [data-f="text"], .nb-fmt.cell [data-f="todo"], .nb-fmt.cell [data-f="bullets"], .nb-fmt.cell .sep:first-of-type { display: none; }
   .nb-fmt.docked { left: 8px !important; right: 8px; top: auto !important; bottom: calc(var(--kb, 0px) + 8px + env(safe-area-inset-bottom, 0px)); overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
   body:not(.kb-open) .nb-fmt.docked { bottom: calc(var(--tabbar-h, 58px) + 10px + env(safe-area-inset-bottom, 0px)); }
   .nb-fmt.docked::-webkit-scrollbar { display: none; }
+  .nb-fmt.docked { justify-content: center; }
+  .nb-fmt.docked .nb-fmt-main, .nb-fmt.docked .nb-fmt-pal { gap: 0; margin: 0 auto; }
+  .nb-fmt.docked button { min-width: 34px; padding: 0 6px; }
+  .nb-fmt.docked .nb-mk { min-width: 40px; }
   @media (max-width: 899px) {
     .nbk { grid-template-columns: minmax(0, 1fr); }
     .nb-side { position: fixed; z-index: 100060; left: 0; top: 0; bottom: 0; width: min(320px, 86vw); padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); background: #faf8ff; transform: translateX(-104%); transition: transform .28s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 0 40px rgba(36, 24, 66, .18); }
@@ -3767,6 +3792,16 @@
   .rm-flip:not(.flipped) .rm-back, .rm-flip.flipped .rm-front { position: absolute; inset: 0; overflow: hidden; }
   .rm-flip .rm-front .rm-item-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .rm-back .rm-msg-text { max-height: min(60vh, 520px); }
+  .ns-ico { display: inline-grid !important; place-items: center; padding: 0 !important; }
+  .tt-btn.ns-ico, .rm-cal-btn.ns-ico { width: 42px; min-width: 42px; height: 42px; border-radius: 50%; }
+  .rm-item-actions .tt-btn.ns-ico, .rm-face .tt-btn.ns-ico { width: 38px; min-width: 38px; height: 38px; }
+  .rm-add-btn.ns-ico { width: 54px; min-width: 54px; }
+  .seg-btn.ns-ico { min-width: 44px; }
+  .tt-btn.ns-ico.on { color: #15803d; border-color: #bfe8c9; background: #eefbf1; }
+  .rm-cal-btn.ns-ico.sent { color: #15803d; }
+  .rm-cal-btn.busy svg { animation: ns-pulse 0.9s ease-in-out infinite; }
+  @keyframes ns-pulse { 50% { opacity: .35; } }
+  .gcal-head .tt-btn.ns-ico { width: 36px; min-width: 36px; height: 36px; }
   .rm-star { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(var(--ink-rgb), .14); background: #fff; color: #8a83a6; font-size: 19px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
   .rm-star:hover { color: #d97706; border-color: #fbbf24; }
   .rm-star.on { color: #fff; background: linear-gradient(135deg, #fbbf24, #f59e0b); border-color: #f59e0b; }
@@ -4298,8 +4333,8 @@
           <button class="seg-btn" data-week="B" id="ttWeekBtnB">Week B<span class="seg-tag" id="ttWeekTagB"></span></button>
         </div>
         <div class="seg" role="group" aria-label="View">
-          <button class="seg-btn active" id="ttViewWeekBtn">Week</button>
-          <button class="seg-btn" id="ttViewDayBtn">Day</button>
+          <button class="seg-btn active ns-ico" id="ttViewWeekBtn" aria-label="Week view" title="Week view"></button>
+          <button class="seg-btn ns-ico" id="ttViewDayBtn" aria-label="Day view" title="Day view"></button>
         </div>
         <button class="sync-chip" id="ttSyncChip" type="button">Connect EduPage</button>
         <div class="add-menu-wrap" id="ttMenuWrap">
@@ -4336,24 +4371,26 @@
       <div class="rm-input-row">
         <textarea class="rm-input" id="rmInput" rows="1" aria-label="New reminder"
           placeholder="gym at 7pm Monday, gym Thursday"></textarea>
-        <button class="rm-add-btn" id="rmAddBtn" disabled>Add</button>
+        <button class="rm-add-btn ns-ico" id="rmAddBtn" disabled aria-label="Add reminder" title="Add reminder"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
       <div class="rm-preview" id="rmPreview" aria-live="polite"></div>
       <div class="rm-hint">
-        Write it the way you'd say it: <i>dentist tomorrow 14:30</i>, <i>gym every Monday and Thursday 7pm</i>,
-        <i>call mom in 2 hours</i> or <i>pay rent on 1.12.</i> Commas or new lines make separate reminders.
-        Then tap <b>Add to calendar</b>. It goes into your Google Calendar, which Notion Calendar
-        shows and sends notifications for.
+        Write it the way you'd say it: <i>dentist tomorrow 14:30</i>, <i>gym every Monday and Thursday 7pm</i>.
+        Commas make separate reminders. The calendar button puts one into your Google or Apple Calendar.
       </div>
       <div class="gcal-block" id="gcalBlock" hidden>
-        <div class="gcal-head"><span class="rm-title">Google Calendar</span><button class="tt-btn" id="gcalRefreshBtn" type="button">Refresh</button></div>
+        <div class="gcal-head"><span class="rm-title">Google Calendar</span><button class="tt-btn ns-ico" id="gcalRefreshBtn" type="button" aria-label="Refresh Google Calendar" title="Refresh"></button></div>
         <div class="gcal-list" id="gcalList"></div>
+      </div>
+      <div class="gcal-block" id="acalBlock" hidden>
+        <div class="gcal-head"><span class="rm-title">Apple Calendar</span><button class="tt-btn ns-ico" id="acalRefreshBtn" type="button" aria-label="Refresh Apple Calendar" title="Refresh"></button></div>
+        <div class="gcal-list" id="acalList"></div>
       </div>
       <div class="rm-toolbar">
         <div class="rm-title">Reminders</div>
         <div class="rm-toolbar-actions">
-          <button class="tt-btn" id="rmNotifyBtn">Notify me in this app</button>
-          <button class="tt-btn" id="rmIcsBtn">Download all (.ics)</button>
+          <button class="tt-btn ns-ico" id="rmNotifyBtn" aria-label="Notify me in this app" title="Notify me in this app"></button>
+          <button class="tt-btn ns-ico" id="rmIcsBtn" aria-label="Download all reminders (.ics)" title="Download all reminders (.ics)"></button>
         </div>
       </div>
       <div class="rm-list" id="rmList"></div>
@@ -4476,6 +4513,22 @@
       </div>
     </div>
 
+    <div class="sheet" id="appleCalSheet" role="dialog" aria-modal="true" aria-label="Connect Apple Calendar">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title-row"><h2 class="sheet-h">Apple Calendar</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
+      <p class="sheet-p">See your iPhone calendar next to your reminders, and send reminders straight into it. Apple needs a separate password for this:</p>
+      <ol class="ac-steps">
+        <li>Open <a href="https://account.apple.com/account/manage" target="_blank" rel="noopener">account.apple.com</a> and sign in.</li>
+        <li>In <b>Sign-In and Security</b>, tap <b>App-Specific Passwords</b> and make one named <b>Notesino</b>.</li>
+        <li>Type your Apple ID email and that new password here.</li>
+      </ol>
+      <input type="email" class="sheet-input" id="appleCalId" placeholder="Apple ID email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Apple ID email">
+      <input type="password" class="sheet-input" id="appleCalPw" placeholder="abcd-efgh-ijkl-mnop" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="App-specific password">
+      <p class="sheet-hint">Never your normal Apple password. The app-specific one is stored encrypted on the Notesino server, used only to read upcoming events and add your reminders, and you can revoke it on account.apple.com at any time.</p>
+      <div class="sheet-status" id="appleCalMsg" role="status"></div>
+      <div class="sheet-actions"><button class="btn" id="appleCalConnect" type="button">Connect</button></div>
+    </div>
+
     <div class="sheet" id="accountSheet" role="dialog" aria-modal="true" aria-label="Account">
       <div class="sheet-grip"></div>
       <div class="sheet-title-row"><h2 class="sheet-h">Account</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
@@ -4484,6 +4537,10 @@
       <div class="sheet-actions" style="margin:4px 0 6px;justify-content:flex-start"><button class="btn btn-secondary btn-small" id="accountProfileBtn" type="button">Edit profile</button><button class="btn btn-secondary btn-small" id="accountFriendsBtn" type="button">Friends</button></div>
       <h3 class="sheet-h3">Google Calendar</h3>
       <div class="sheet-row"><span class="sheet-v" id="accountCalStatus">Not connected</span><button class="btn btn-secondary btn-small" id="accountCalBtn" type="button">Connect</button></div>
+      <h3 class="sheet-h3">Apple Calendar</h3>
+      <div class="sheet-row"><span class="sheet-v" id="appleCalStatus">Not connected</span><button class="btn btn-secondary btn-small" id="appleCalBtn" type="button">Connect</button></div>
+      <label class="sheet-row ac-row" id="appleCalTargetRow" hidden><span class="sheet-v">Add reminders to</span><select class="ac-select" id="appleCalTarget" aria-label="Apple calendar for reminders"></select></label>
+      <label class="sheet-row ac-row" id="calWhereRow" hidden><span class="sheet-v">Reminders go to</span><select class="ac-select" id="calWhere" aria-label="Which calendar gets reminders"><option value="apple">Apple Calendar</option><option value="google">Google Calendar</option><option value="both">Both</option></select></label>
       <h3 class="sheet-h3">Sync between devices</h3>
       <p class="sheet-hint" style="margin-top:0">Your boards, reminders, settings and EduPage link follow this Google account. Sign in on another device and they appear there.</p>
       <label class="sheet-switch"><span>Keep my data in sync</span><input type="checkbox" id="setCloudSync"></label>
@@ -4660,6 +4717,24 @@
 </div>
 
 <div id="debugErrorBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#c0392b; color:#fff; padding:12px 16px; font-family:monospace; font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:40vh; overflow-y:auto;"></div>
+<script>
+/* Small line icons for icon-only buttons (each button keeps an aria-label and a title). */
+var NS_ICONS = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  bellOn: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M9.5 11.5l2 2 3-3.5"/>',
+  download: '<path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/>',
+  calAdd: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>',
+  calOk: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15.3l2.2 2.2 4-4.2"/>',
+  refresh: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>',
+  week: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.2 4.5v15M14.8 4.5v15M3.5 10h17"/>',
+  day: '<rect x="6" y="4.5" width="12" height="15" rx="3"/><path d="M6 10h12M6 14.5h12"/>',
+  msg: '<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5h0a2 2 0 0 1-2-2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>',
+  back: '<path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-1.5"/>'
+};
+function nsIco(name, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (NS_ICONS[name] || '') + '</svg>'; }
+function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); btn.setAttribute('aria-label', label); btn.title = label; btn.classList.add('ns-ico'); return btn; }
+</script>
 <script>
 /* Slovak date / time / lesson-period extraction for EduPage messages.
    extract(text, opts) -> [{ start (ms), title, key, when }]
@@ -4981,6 +5056,9 @@
     if (prevKey !== key && notesSubs[prevKey]) {
       var leaving = notesSubs[prevKey];
       notesSubs[key].classList.add(toRight ? 'glide-r' : 'glide-l');
+      /* drop the glide class once it has played: its z-index would otherwise keep the
+         section in its own layer, under the top bar, and trap the notebook drawer there */
+      (function(el) { clearTimeout(el.__glideTimer); el.__glideTimer = setTimeout(function() { el.classList.remove('glide-l', 'glide-r'); }, 480); })(notesSubs[key]);
       if (!calm) {
         leaving.classList.add(toRight ? 'leave-l' : 'leave-r');
         clearTimeout(leaving.__leaveTimer);
@@ -9461,6 +9539,7 @@
   var ttGridScroll = document.getElementById('ttGridScroll');
   var ttViewWeekBtn = document.getElementById('ttViewWeekBtn');
   var ttViewDayBtn = document.getElementById('ttViewDayBtn');
+  nsIconBtn(ttViewWeekBtn, 'week', 'Week view'); nsIconBtn(ttViewDayBtn, 'day', 'Day view');
   var ttSheet = document.getElementById('ttSheet');
   var ttSheetBody = document.getElementById('ttSheetBody');
   var sheetBackdrop = document.getElementById('sheetBackdrop');
@@ -11058,6 +11137,7 @@
     var cs = document.getElementById('setCloudSync'); if (cs) cs.checked = !!settings.cloudSync;
     document.getElementById('gcalBlock').hidden = !calOn;
     renderGcal();
+    renderAcalAccount();
     if (typeof xpRefreshFaces === 'function') xpRefreshFaces();
   }
 
@@ -11274,22 +11354,25 @@
     renderGcal();
   }
   function renderGcal() {
-    var list = document.getElementById('gcalList');
+    var u = loadUser();
+    renderCalInto(document.getElementById('gcalList'), gcalState, !!(u && u.calendar), 'Google', true);
+  }
+  function renderCalInto(list, calState, on, label, canFix) {
     if (!list) return;
     list.textContent = '';
-    var u = loadUser();
-    if (!u || !u.calendar) return;
-    if (gcalState.events === null) {
+    if (!on) return;
+    if (calState.events === null) {
       var b = document.createElement('div'); b.className = 'gcal-empty';
-      b.textContent = gcalState.error || 'Tap Refresh to load the next two weeks from your Google Calendar.';
+      b.textContent = calState.error || 'Tap Refresh to load the next two weeks from your ' + label + ' Calendar.';
       list.appendChild(b); return;
     }
-    if (!gcalState.events.length) { var e0 = document.createElement('div'); e0.className = 'gcal-empty'; e0.textContent = 'Nothing in the next two weeks.'; list.appendChild(e0); return; }
+    if (calState.error) { var er = document.createElement('div'); er.className = 'gcal-empty'; er.textContent = calState.error; list.appendChild(er); }
+    if (!calState.events.length) { var e0 = document.createElement('div'); e0.className = 'gcal-empty'; e0.textContent = 'Nothing in the next two weeks.'; list.appendChild(e0); return; }
     /* A repeating event comes back as one entry per day; show it once, with
        how often it repeats, so a daily "Zinc" is a single line. */
     var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     var groups = [], byKey = {};
-    gcalState.events.forEach(function(ev) {
+    calState.events.forEach(function(ev) {
       var s0 = ev.start && (ev.start.dateTime || ev.start.date);
       var d = s0 ? new Date(s0) : null;
       if (!d) return;
@@ -11304,7 +11387,7 @@
       groups.push(g);
     });
     groups.sort(function(a, b) { return a.d - b.d; });
-    gcalDupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return c.description === 'Added from Notesino'; }); }).map(function(g) { return g.copies; });
+    var dupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return c.description === 'Added from Notesino'; }); }).map(function(g) { return g.copies; });
     groups.forEach(function(g) {
       var row = document.createElement('div'); row.className = 'gcal-ev';
       var d = g.d, t = g.timed ? icsPad(d.getHours()) + ':' + icsPad(d.getMinutes()) : '';
@@ -11322,7 +11405,8 @@
       if (!g.repeats && g.copies.length > 1) { var badge = document.createElement('span'); badge.className = 'gcal-dup'; badge.textContent = '×' + g.copies.length; badge.title = 'This event is in your calendar ' + g.copies.length + ' times'; title.appendChild(badge); }
       row.appendChild(when); row.appendChild(title); list.appendChild(row);
     });
-    var extra = gcalDupes.reduce(function(n, c) { return n + c.length - 1; }, 0);
+    if (canFix) gcalDupes = dupes;
+    var extra = canFix ? gcalDupes.reduce(function(n, c) { return n + c.length - 1; }, 0) : 0;
     if (extra) {
       var fix = document.createElement('button'); fix.type = 'button'; fix.className = 'tt-btn gcal-fix';
       fix.textContent = 'Remove ' + extra + ' extra cop' + (extra === 1 ? 'y' : 'ies');
@@ -11340,8 +11424,15 @@
 
   /* Used by the Reminders list: put a reminder straight into Google Calendar. */
   window.NotesinoCalendar = {
-    connected: function() { var u = loadUser(); return !!(u && u.calendar); },
+    connected: function() { return !!calWhere(); },
+    where: calWhere,
     insert: async function(rem) {
+      var where = calWhere(), okA = null, okG = null;
+      if (where === 'apple' || where === 'both') { try { okA = await acalInsert(rem); } catch (err) { okA = false; showToast('Apple Calendar: ' + err.message); } }
+      if (where === 'google' || where === 'both') okG = await this.insertGoogle(rem);
+      return !!(okA || okG);
+    },
+    insertGoogle: async function(rem) {
       /* Safe to tap twice: one request at a time per reminder, and the event
          id is derived from the reminder, so Google refuses a second copy. */
       if (gcalInflight[rem.id]) return gcalInflight[rem.id];
@@ -11383,6 +11474,93 @@
   };
   var gcalInflight = {};
   var gcalDupes = [];
+
+  /* ----- Apple Calendar (through the relay, which talks to iCloud) ----- */
+  var acalState = { events: null, error: '' }, acalChecked = false;
+  function acalInfo() { var u = loadUser(); return u && u.apple && u.apple.connected ? u.apple : null; }
+  function calWhere() { var u = loadUser(), g = !!(u && u.calendar), a = !!acalInfo(); if (!g) return a ? 'apple' : ''; if (!a) return 'google'; return (u.calWhere === 'google' || u.calWhere === 'both') ? u.calWhere : 'apple'; }
+  async function acalApi(path, body) {
+    var u = loadUser(); if (!u) throw new Error('Sign in first.');
+    var res = await fetch(u.relayUrl + path, { method: body ? 'POST' : 'GET', headers: { 'Authorization': 'Bearer ' + u.token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    var d = await res.json().catch(function() { return null; });
+    if (!res.ok || !d || d.ok === false) { var e = new Error((d && d.error) || 'The relay did not answer.'); e.step = d && d.step; throw e; }
+    return d;
+  }
+  function acalStore(d) {
+    var u = loadUser(); if (!u) return;
+    if (d && d.connected) u.apple = { connected: true, appleId: d.appleId, calendars: d.calendars || [], target: d.target };
+    else delete u.apple;
+    saveUser(u);
+  }
+  function acalToEvent(ev) {
+    var ms = ev.floating ? ev.start + new Date(ev.start).getTimezoneOffset() * 60000 : ev.start;
+    return { summary: ev.summary, start: ev.allDay && ev.date ? { date: ev.date + 'T00:00:00' } : { dateTime: new Date(ms).toISOString() }, recurringEventId: ev.recurringEventId || undefined, description: ev.notesino ? 'Added from Notesino' : '' };
+  }
+  async function acalLoad() {
+    try { var d = await acalApi('/me/apple/events?days=14'); acalState = { events: (d.events || []).map(acalToEvent), error: d.failed ? 'Some calendars could not be read.' : '' }; }
+    catch (e) {
+      acalState.error = e.message;
+      if (e.step === 'apple-not-connected') { acalStore(null); refreshAccountUi(); }
+    }
+    renderAcal();
+  }
+  function renderAcal() { renderCalInto(document.getElementById('acalList'), acalState || { events: null, error: '' }, !!acalInfo(), 'Apple', false); }
+  function renderAcalAccount() {
+    var a = acalInfo(), btn = document.getElementById('appleCalBtn');
+    document.getElementById('appleCalStatus').textContent = a ? 'Connected · ' + a.appleId : 'Not connected';
+    btn.textContent = a ? 'Disconnect' : 'Connect';
+    var tr = document.getElementById('appleCalTargetRow'), sel = document.getElementById('appleCalTarget');
+    tr.hidden = !(a && a.calendars && a.calendars.length > 1);
+    if (a) {
+      sel.textContent = '';
+      (a.calendars || []).forEach(function(c) { var o = document.createElement('option'); o.value = c.href; o.textContent = c.name; if (c.href === a.target) o.selected = true; sel.appendChild(o); });
+    }
+    var u = loadUser(), both = !!(a && u && u.calendar);
+    document.getElementById('calWhereRow').hidden = !both;
+    if (both) document.getElementById('calWhere').value = calWhere();
+    document.getElementById('acalBlock').hidden = !a;
+    renderAcal();
+    /* another device may have connected it: ask the relay once */
+    if (u && !a && acalChecked !== u.token) { acalChecked = u.token; acalApi('/me/apple').then(function(d) { if (d.connected) { acalStore(d); renderAcalAccount(); } }).catch(function() {}); }
+  }
+  var appleCalSheet = document.getElementById('appleCalSheet');
+  document.getElementById('appleCalBtn').addEventListener('click', function() {
+    if (acalInfo()) {
+      if (!window.confirm('Disconnect Apple Calendar? Notesino deletes the saved app-specific password. Events it already added stay in your calendar.')) return;
+      acalApi('/me/apple/disconnect', {}).catch(function() {}).then(function() { acalStore(null); acalState = { events: null, error: '' }; refreshAccountUi(); setStatusText(accountStatus, 'Apple Calendar disconnected.', 'ok'); });
+      return;
+    }
+    setStatusText(document.getElementById('appleCalMsg'), '', '');
+    document.getElementById('appleCalPw').value = '';
+    openSheet(appleCalSheet);
+    setTimeout(function() { var i = document.getElementById('appleCalId'); if (!i.value) i.focus(); }, 300);
+  });
+  document.getElementById('appleCalConnect').addEventListener('click', function() {
+    var btn = this, msg = document.getElementById('appleCalMsg');
+    var id = document.getElementById('appleCalId').value.trim(), pw = document.getElementById('appleCalPw').value.trim();
+    if (!id || !pw) { setStatusText(msg, 'Fill in both fields.', 'error'); return; }
+    btn.disabled = true; setStatusText(msg, 'Connecting to iCloud…', '');
+    acalApi('/me/apple/connect', { appleId: id, password: pw }).then(function(d) {
+      acalStore(d);
+      var u = loadUser(); if (u && u.calendar) { u.calWhere = 'apple'; saveUser(u); }
+      document.getElementById('appleCalPw').value = '';
+      acalLoad(); refreshAccountUi(); openSheet(accountSheet);
+      setStatusText(accountStatus, 'Apple Calendar connected.', 'ok');
+    }).catch(function(e) { setStatusText(msg, e.message, 'error'); }).then(function() { btn.disabled = false; });
+  });
+  document.getElementById('appleCalPw').addEventListener('keydown', function(e) { if (e.key === 'Enter') document.getElementById('appleCalConnect').click(); });
+  document.getElementById('appleCalTarget').addEventListener('change', function() {
+    var href = this.value;
+    acalApi('/me/apple', { target: href }).then(function(d) { acalStore(d); showToast('Reminders now go to ' + ((d.calendars || []).filter(function(c) { return c.href === href; })[0] || {}).name); }).catch(function(e) { showToast(e.message); renderAcalAccount(); });
+  });
+  document.getElementById('calWhere').addEventListener('change', function() { var u = loadUser(); if (u) { u.calWhere = this.value; saveUser(u); } });
+  document.getElementById('acalRefreshBtn').addEventListener('click', function() { acalLoad(); });
+  async function acalInsert(rem) {
+    var start = rem.start, end = rem.allDay ? rem.start + 86400000 : rem.start + (rem.rrule ? 15 : (rem.duration || 60)) * 60000;
+    await acalApi('/me/apple/event', { id: gcalEventId(rem), title: rem.title, start: start, end: end, allDay: !!rem.allDay, tzOffset: new Date(start).getTimezoneOffset(), alarm: 10 });
+    acalLoad();
+    return true;
+  }
   /* Google event ids may only use 0-9 and a-v (base32hex), 5+ characters. */
   function gcalEventId(rem) {
     var str = rem.id + '|' + rem.start, h1 = 5381, h2 = 52711;
@@ -13502,6 +13680,9 @@
   /* ----- the view ----- */
   var nbEl = document.createElement('div');
   nbEl.className = 'nbk';
+  var NB_MARKS = [['#fef08a', 'Yellow'], ['#bbf7d0', 'Green'], ['#bfdbfe', 'Blue'], ['#fbcfe8', 'Pink'], ['#fed7aa', 'Orange'], ['#ddd6fe', 'Violet']];
+  function nbMarkColor() { var c = ''; try { c = localStorage.getItem('notesino_mark_color_v1') || ''; } catch (e) {} return NB_MARKS.some(function(m) { return m[0] === c; }) ? c : NB_MARKS[0][0]; }
+  function nbHexRgb(h) { return 'rgb(' + parseInt(h.slice(1, 3), 16) + ', ' + parseInt(h.slice(3, 5), 16) + ', ' + parseInt(h.slice(5, 7), 16) + ')'; }
   nbEl.innerHTML =
     '<aside class="nb-side" id="nbSide" aria-label="Notebooks"><div class="nb-side-head"><b>Notebooks</b><button type="button" class="nb-icon nb-side-close" aria-label="Close">&times;</button></div>' +
     '<nav class="nb-books" id="nbBooks"></nav><button type="button" class="nb-newbook" id="nbNewBook">+ New notebook</button></aside>' +
@@ -13517,10 +13698,12 @@
     '<div class="nb-pop" id="nbSlash" hidden role="listbox" aria-label="Add a block"></div>' +
     '<div class="nb-pop nb-menu" id="nbMenu" hidden role="menu"></div>' +
     '<div class="nb-pop nb-aa-pop" id="nbAaPop" hidden></div>' +
-    '<div class="nb-fmt" id="nbFmt" hidden role="toolbar" aria-label="Formatting">' +
-      '<button type="button" data-f="h1">Title</button><button type="button" data-f="h2">Heading</button><button type="button" data-f="text">Text</button><span class="sep"></span>' +
-      '<button type="button" data-f="bold" aria-label="Bold"><b>B</b></button><button type="button" data-f="italic" aria-label="Italic"><i>I</i></button><button type="button" data-f="underline" aria-label="Underline"><u>U</u></button><span class="sep"></span>' +
-      '<button type="button" data-f="mark" aria-label="Highlight"><span class="hl"></span></button><button type="button" data-f="bullets" aria-label="Bulleted list">• List</button><button type="button" data-f="todo" aria-label="Checklist">☑</button></div>';
+    '<div class="nb-fmt" id="nbFmt" hidden role="toolbar" aria-label="Formatting"><div class="nb-fmt-main">' +
+      '<button type="button" data-f="h1" aria-label="Title" title="Title"><span class="nb-fh">H<sub>1</sub></span></button><button type="button" data-f="h2" aria-label="Heading" title="Heading"><span class="nb-fh">H<sub>2</sub></span></button><button type="button" data-f="text" aria-label="Plain text" title="Plain text">' + '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M12 6v13"/></svg>' + '</button><span class="sep"></span>' +
+      '<button type="button" data-f="bold" aria-label="Bold" title="Bold"><b>B</b></button><button type="button" data-f="italic" aria-label="Italic" title="Italic"><i>I</i></button><button type="button" data-f="underline" aria-label="Underline" title="Underline"><u>U</u></button><span class="sep"></span>' +
+      '<span class="nb-mark-grp"><button type="button" data-f="mark" aria-label="Highlight" title="Highlight">' + '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5L10 19l-5.5.5.5-5.5z"/><path d="M4 21.5h16" class="nb-mark-bar" stroke-width="3"/></svg>' + '</button><button type="button" class="nb-mark-pick" data-f="markpick" aria-label="Highlight colour" title="Highlight colour"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span><span class="sep"></span>' +
+      '<button type="button" data-f="bullets" aria-label="Bulleted list" title="Bulleted list">' + '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>' + '</button><button type="button" data-f="todo" aria-label="Checklist" title="Checklist">' + '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12l3 3 5-6"/></svg>' + '</button></div>' +
+      '<div class="nb-fmt-pal" role="group" aria-label="Highlight colour"><button type="button" data-f="palback" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' + NB_MARKS.map(function(m) { return '<button type="button" class="nb-mk" data-f="mk" data-c="' + m[0] + '" aria-label="' + m[1] + '" title="' + m[1] + '"><span style="background:' + m[0] + '"></span></button>'; }).join('') + '<button type="button" class="nb-mk nb-mk-none" data-f="mk" data-c="none" aria-label="Remove highlight" title="Remove highlight"><span></span></button></div></div>';
   var nbBooks, nbBlocksEl, nbTitleEl, nbSlashEl, nbMenuEl, nbFmtEl, nbAaPop;
   function nbInitView() {
     if (NB.ready) return;
@@ -14008,7 +14191,7 @@
   function nbShowFmt() {
     var sel = window.getSelection();
     var ed = sel && sel.rangeCount ? nbEditorOf(sel.anchorNode) : null;
-    if (!ed || !nbBlocksEl.contains(ed)) { nbFmtEl.hidden = true; return; }
+    if (!ed || !nbBlocksEl.contains(ed) || nbEl.classList.contains('drawer')) { nbFmtEl.hidden = true; return; }
     var block = ed.closest('.nb-b'), bl = block && nbBlock(block.dataset.id);
     var inCell = ed.classList.contains('nb-cell') || ed.classList.contains('nb-todo-t');
     nbFmtEl.classList.toggle('cell', inCell);
@@ -14027,16 +14210,21 @@
     nbFmtEl.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
     nbFmtEl.style.top = Math.max(8, r.top - nbFmtEl.offsetHeight - 10) + 'px';
   }
+  function nbPaintMarkBtn() { if (nbFmtEl) nbFmtEl.style.setProperty('--mk', nbMarkColor()); }
   function nbFormat(f) {
     var sel = window.getSelection(), ed = sel && sel.rangeCount ? nbEditorOf(sel.anchorNode) : null;
     if (!ed) return;
     var block = ed.closest('.nb-b'), id = block && block.dataset.id;
     if (f === 'h1' || f === 'h2' || f === 'text' || f === 'todo' || f === 'bullets') { if (!ed.classList.contains('nb-cell') && !ed.classList.contains('nb-todo-t')) { nbReadBlock(block); nbConvert(id, nbBlock(id).t === f && f !== 'text' ? 'text' : f); } return; }
     try {
-      if (f === 'mark') {
-        var on = false; try { var bg = document.queryCommandValue('hiliteColor') || document.queryCommandValue('backColor'); on = /254, 240, 138|fef08a/i.test(bg); } catch (e) {}
+      if (f === 'mark' || f === 'mk') {
+        var col = f === 'mk' ? arguments[1] : nbMarkColor(), cur = '';
+        try { cur = String(document.queryCommandValue('hiliteColor') || document.queryCommandValue('backColor') || '').replace(/\s/g, ''); } catch (e) {}
+        if (f === 'mk' && col !== 'none') { try { localStorage.setItem('notesino_mark_color_v1', col); } catch (e) {} nbPaintMarkBtn(); }
+        var off = col === 'none' || (f === 'mark' && cur === nbHexRgb(col).replace(/\s/g, ''));
         document.execCommand('styleWithCSS', false, true);
-        document.execCommand('hiliteColor', false, on ? 'transparent' : '#fef08a');
+        document.execCommand('hiliteColor', false, off ? 'transparent' : col);
+        nbFmtEl.classList.remove('pal');
       } else document.execCommand(f);
     } catch (e) {}
     nbReadBlock(block); nbChanged(id);
@@ -14220,7 +14408,13 @@
     document.addEventListener('selectionchange', function() { if (NB.ready && document.body.getAttribute('data-section') === 'board') nbShowFmt(); });
     nbFmtEl.addEventListener('mousedown', function(e) { e.preventDefault(); });
     nbFmtEl.addEventListener('pointerdown', function(e) { if (e.pointerType !== 'mouse') e.preventDefault(); });
-    nbFmtEl.addEventListener('click', function(e) { var b = e.target.closest('[data-f]'); if (b) nbFormat(b.dataset.f); });
+    nbPaintMarkBtn();
+    nbFmtEl.addEventListener('click', function(e) {
+      var b = e.target.closest('[data-f]'); if (!b) return;
+      if (b.dataset.f === 'markpick') { nbFmtEl.classList.add('pal'); nbFmtEl.scrollLeft = 0; var cur = nbMarkColor(); Array.prototype.forEach.call(nbFmtEl.querySelectorAll('.nb-mk'), function(x) { x.setAttribute('aria-pressed', x.dataset.c === cur ? 'true' : 'false'); }); return; }
+      if (b.dataset.f === 'palback') { nbFmtEl.classList.remove('pal'); return; }
+      nbFormat(b.dataset.f, b.dataset.c);
+    });
     document.addEventListener('pointerdown', function(e) {
       if (!e.target.closest('#nbSlash, #nbMenu, #nbAaPop, #nbAddRow, #nbPageMenuBtn, #nbAa, .nb-book-more')) nbHidePops();
     }, true);
@@ -14259,7 +14453,7 @@
     bl.rows = rows;
     nbChanged(bl.id, true);
   }
-  function nbOpenDrawer() { if (!window.matchMedia('(max-width: 899px)').matches) return; nbEl.classList.add('drawer'); }
+  function nbOpenDrawer() { if (!window.matchMedia('(max-width: 899px)').matches) return; var ae = document.activeElement; if (ae && nbEl.contains(ae) && ae.isContentEditable) ae.blur(); nbFmtEl.hidden = true; nbEl.classList.add('drawer'); }
   function nbCloseDrawer() { nbEl.classList.remove('drawer'); }
   function nbCloseDrawerIfPhone(really) { if (really) nbCloseDrawer(); }
 
@@ -16621,6 +16815,8 @@
   var listEl = document.getElementById('rmList');
   var notifyBtn = document.getElementById('rmNotifyBtn');
   var icsBtn = document.getElementById('rmIcsBtn');
+  nsIconBtn(notifyBtn, 'bell', 'Notify me in this app'); nsIconBtn(icsBtn, 'download', 'Download all reminders (.ics)');
+  ['gcalRefreshBtn', 'acalRefreshBtn'].forEach(function(id) { var b = document.getElementById(id); if (b) nsIconBtn(b, 'refresh', b.getAttribute('aria-label'), 18); });
 
   var reminders = [];
   try { reminders = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') || []; } catch (e) { reminders = []; }
@@ -16730,14 +16926,14 @@
       if (rem.msg && rem.msg.text) {
         /* The card turns over to show the whole message / homework details. */
         var noun = rem.kind === 'homework' || rem.kind === 'test' ? 'details' : 'message';
-        var msgBtn = el('button', 'tt-btn rm-msg-btn', 'Show ' + noun);
+        var msgBtn = nsIconBtn(el('button', 'tt-btn rm-msg-btn', ''), 'msg', 'Show ' + noun);
         msgBtn.setAttribute('aria-expanded', openMsgs[rem.id] ? 'true' : 'false');
         actions.appendChild(msgBtn);
         flipBack = el('div', 'rm-face rm-back');
         var head = [rem.msg.from, rem.msg.at ? rem.msg.at.slice(0, 16).replace('T', ' ') : ''].filter(Boolean).join(' · ');
         if (head) flipBack.appendChild(el('div', 'rm-msg-head', head));
         flipBack.appendChild(el('div', 'rm-msg-text allow-select', rem.msg.text));
-        var backBtn = el('button', 'tt-btn rm-back-btn', 'Turn back');
+        var backBtn = nsIconBtn(el('button', 'tt-btn rm-back-btn', ''), 'back', 'Turn back');
         flipBack.appendChild(backBtn);
         (function(itemEl, rid, btn, back) {
           function setFlip(on) {
@@ -16753,13 +16949,15 @@
           back.querySelector('.rm-back-btn').addEventListener('click', function() { setFlip(false); });
         })(item, rem.id, msgBtn, flipBack);
       }
-      var calBtn = el('button', 'tt-btn rm-cal-btn' + (rem.sent ? ' sent' : ''), rem.sent ? '✓ In calendar' : (rem.rrule ? 'Add next to calendar' : 'Add to calendar'));
-      calBtn.title = rem.sent ? 'Already sent. Click to open it again.' : 'Open Google Calendar with this event filled in. Tap Save there.';
+      var calBtn = el('button', 'tt-btn rm-cal-btn' + (rem.sent ? ' sent' : ''), '');
+      nsIconBtn(calBtn, rem.sent ? 'calOk' : 'calAdd', rem.sent ? 'In calendar' : (rem.rrule ? 'Add next to calendar' : 'Add to calendar'));
+      var calTo = window.NotesinoCalendar && window.NotesinoCalendar.where ? window.NotesinoCalendar.where() : '';
+      calBtn.title = rem.sent ? 'Already sent. Click to open it again.' : calTo === 'apple' ? 'Add it to your Apple Calendar' : calTo === 'both' ? 'Add it to your Apple and Google calendars' : calTo === 'google' ? 'Add it to your Google Calendar' : 'Open Google Calendar with this event filled in. Tap Save there.';
       calBtn.addEventListener('click', function() {
         var api = window.NotesinoCalendar;
         if (calBtn.disabled) return;
         if (api && api.connected() && !rem.sent) {
-          calBtn.disabled = true; calBtn.textContent = 'Adding…';
+          calBtn.disabled = true; calBtn.classList.add('busy'); calBtn.setAttribute('aria-label', 'Adding…');
           api.insert(rem).then(function(ok) {
             if (ok) { rem.sent = true; save(); renderList(); }
             else { calBtn.disabled = false; openExternal(googleUrl(rem)); renderList(); }
@@ -16815,7 +17013,8 @@
   var notified = {};
   function updateNotifyBtn() {
     if (!('Notification' in window)) { notifyBtn.style.display = 'none'; return; }
-    notifyBtn.textContent = Notification.permission === 'granted' ? '🔔 In-app alerts on' : 'Notify me in this app';
+    nsIconBtn(notifyBtn, Notification.permission === 'granted' ? 'bellOn' : 'bell', Notification.permission === 'granted' ? 'In-app alerts are on' : 'Notify me in this app');
+    notifyBtn.classList.toggle('on', Notification.permission === 'granted');
     notifyBtn.disabled = Notification.permission === 'granted';
   }
   notifyBtn.addEventListener('click', function() {

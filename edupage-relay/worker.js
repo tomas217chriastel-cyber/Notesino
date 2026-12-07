@@ -1090,7 +1090,7 @@ function publicProfile(id, user) {
 }
 
 function handleConfig(env) {
-  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google', 'rooms', 'photos', 'profiles'] }, 200));
+  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google', 'rooms', 'photos', 'profiles', 'apple-calendar'] }, 200));
 }
 
 async function handleGoogleLogin(request, env) {
@@ -1358,7 +1358,7 @@ async function handleMeDelete(request, env) {
     t.f = t.f.filter(x => x !== id); t.in = t.in.filter(x => x.from !== id); t.out = t.out.filter(x => x.to !== id); t.inv = t.inv.filter(v => v.from !== id);
     await saveFriends(env, o, t);
   }
-  for (const k of [profKey(id), 'uav:' + id, 'uban:' + id, friendsKey(id), userKey(id)]) await env.PUSH_KV.delete(k);
+  for (const k of [profKey(id), 'uav:' + id, 'uban:' + id, friendsKey(id), acalKey(id), userKey(id)]) await env.PUSH_KV.delete(k);
   userKeyCache.delete(id);
   return withCors(json({ ok: true }, 200));
 }
@@ -2101,8 +2101,211 @@ async function refreshAccounts(env) {
    sign-in, username lookups, friend requests and uploads, so guessing and
    spamming are slowed down. The budget is kept per Worker instance: it is a
    brake, not an exact meter. */
+/* ---------- Apple Calendar (iCloud CalDAV) ----------
+   Apple has no sign-in button for calendars, so a person makes an
+   app-specific password at account.apple.com and the relay talks to iCloud's
+   CalDAV server with it. The password is sealed with the account's own key
+   (never stored or returned in plain text) and is only used to list upcoming
+   events and to add Notesino reminders as events. */
+const ICLOUD_DAV = 'https://caldav.icloud.com';
+const ACAL_DOC = 'acal';
+const acalKey = (id) => 'acal:' + id;
+
+function xmlUnescape(s) {
+  return String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCharCode(parseInt(n, 16)))
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+}
+/* A tolerant reader for DAV multistatus answers: any namespace prefix, no DOM. */
+function davResponses(xml) {
+  return String(xml || '').split(/<(?:[A-Za-z0-9_-]+:)?response(?=[\s>])[^>]*>/).slice(1).map(chunk => chunk.split(/<\/(?:[A-Za-z0-9_-]+:)?response>/)[0]);
+}
+function davTag(xml, name) {
+  const m = new RegExp('<(?:[A-Za-z0-9_-]+:)?' + name + '(?:\\s[^>]*)?(?:/>|>([\\s\\S]*?)</(?:[A-Za-z0-9_-]+:)?' + name + '>)').exec(xml || '');
+  return m ? (m[1] == null ? '' : m[1]) : null;
+}
+function davHref(xml) { const h = davTag(xml, 'href'); return h == null ? '' : xmlUnescape(h).trim(); }
+
+function acalHostOk(u) { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)icloud\.com$/i.test(x.hostname); } catch (e) { return false; } }
+async function davFetch(url, method, auth, body, depth) {
+  if (!acalHostOk(url)) { const e = new Error('That is not an iCloud address.'); e.step = 'apple-dav'; throw e; }
+  const headers = { 'Authorization': 'Basic ' + btoa(auth.u + ':' + auth.p), 'Content-Type': 'application/xml; charset=utf-8', 'User-Agent': 'Notesino/1.0' };
+  if (depth != null) headers.Depth = String(depth);
+  /* follow redirects ourselves (iCloud sends you on to your own pNN server) so the
+     credentials go along, but only to Apple's own hosts */
+  let res, hops = 0;
+  for (;;) {
+    res = await fetch(url, { method, headers, body, redirect: 'manual' });
+    const loc = res.status >= 300 && res.status < 400 ? res.headers.get('Location') : null;
+    if (!loc || hops++ >= 4) break;
+    const next = new URL(loc, url);
+    if (next.protocol !== 'https:' || !/(^|\.)icloud\.com$/i.test(next.hostname)) { const e = new Error('iCloud sent the request somewhere unexpected.'); e.step = 'apple-dav'; throw e; }
+    url = next.toString();
+  }
+  const text = await res.text().catch(() => '');
+  if (res.status === 401 || res.status === 403) { const e = new Error('Apple did not accept that Apple ID and app-specific password.'); e.step = 'apple-auth'; e.status = 401; throw e; }
+  if (res.status >= 400) { const e = new Error('iCloud Calendar answered ' + res.status + '.'); e.step = 'apple-dav'; throw e; }
+  return { text, url };
+}
+function davAbs(base, href) { try { return new URL(href, base).toString(); } catch (e) { return href; } }
+
+async function acalDiscover(auth) {
+  const p1 = await davFetch(ICLOUD_DAV + '/', 'PROPFIND', auth, '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>', 0);
+  const cup = davTag(p1.text, 'current-user-principal');
+  const principal = cup ? davHref(cup) : '';
+  if (!principal) { const e = new Error('iCloud did not say where your calendars are.'); e.step = 'apple-discover'; throw e; }
+  const pUrl = davAbs(p1.url, principal);
+  const p2 = await davFetch(pUrl, 'PROPFIND', auth, '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-home-set/></d:prop></d:propfind>', 0);
+  const hs = davTag(p2.text, 'calendar-home-set');
+  const home = hs ? davAbs(p2.url, davHref(hs)) : '';
+  if (!home) { const e = new Error('iCloud did not list a calendar home.'); e.step = 'apple-discover'; throw e; }
+  const p3 = await davFetch(home, 'PROPFIND', auth, '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:prop><d:resourcetype/><d:displayname/><a:calendar-color/><c:supported-calendar-component-set/><d:current-user-privilege-set/></d:prop></d:propfind>', 1);
+  const cals = [];
+  for (const r of davResponses(p3.text)) {
+    const rt = davTag(r, 'resourcetype') || '';
+    if (!/<(?:[A-Za-z0-9_-]+:)?calendar[\s/>]/.test(rt)) continue;
+    const comps = davTag(r, 'supported-calendar-component-set');
+    if (comps != null && comps !== '' && !/VEVENT/i.test(comps)) continue;
+    const priv = davTag(r, 'current-user-privilege-set');
+    const ro = priv != null && priv !== '' && !/<(?:[A-Za-z0-9_-]+:)?(write|write-content|all)[\s/>]/.test(priv);
+    const href = davAbs(home, davHref(r));
+    const color = (xmlUnescape(davTag(r, 'calendar-color') || '').trim().match(/^#[0-9a-f]{6}/i) || [''])[0];
+    cals.push({ href, name: xmlUnescape(davTag(r, 'displayname') || '').trim().slice(0, 60) || 'Calendar', color, ro });
+  }
+  if (!cals.length) { const e = new Error('No calendars were found in this iCloud account.'); e.step = 'apple-discover'; throw e; }
+  return { home, cals };
+}
+
+/* ----- a small iCalendar reader: enough for start, end, title and repeats ----- */
+function icsUnfold(t) { return String(t || '').replace(/\r\n/g, '\n').replace(/\n[ \t]/g, ''); }
+function icsText(v) { return String(v || '').replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1'); }
+function tzOffsetMs(tz, utcMs) {
+  try {
+    const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const p = {}; for (const x of f.formatToParts(new Date(utcMs))) p[x.type] = x.value;
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - utcMs;
+  } catch (e) { return 0; }
+}
+function icsDate(line) {
+  const i = line.indexOf(':'); if (i < 0) return null;
+  const params = line.slice(0, i), v = line.slice(i + 1).trim();
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(v); if (!m) return null;
+  if (!m[4]) return { date: m[1] + '-' + m[2] + '-' + m[3], ms: Date.UTC(+m[1], +m[2] - 1, +m[3]) };
+  const local = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+  if (m[7]) return { ms: local };
+  const tz = (/TZID=("?)([^;:"]+)\1/.exec(params) || [])[2];
+  if (!tz) return { ms: local, floating: true };
+  let ms = local - tzOffsetMs(tz, local); ms = local - tzOffsetMs(tz, ms);
+  return { ms };
+}
+function icsEvents(ics, calName) {
+  const out = [];
+  for (const block of icsUnfold(ics).split('BEGIN:VEVENT').slice(1)) {
+    const body = block.split('END:VEVENT')[0], lines = body.split('\n');
+    const get = (k) => lines.find(l => l.toUpperCase().startsWith(k + ':') || l.toUpperCase().startsWith(k + ';')) || '';
+    const s = icsDate(get('DTSTART')); if (!s) continue;
+    if (/^STATUS:CANCELLED/im.test(body)) continue;
+    const e = icsDate(get('DTEND'));
+    const uid = (get('UID').split(':').slice(1).join(':') || '').trim();
+    const sum = icsText(get('SUMMARY').split(':').slice(1).join(':'));
+    const repeats = !!get('RRULE') || !!get('RECURRENCE-ID');
+    out.push({ id: uid + '|' + s.ms, summary: sum.slice(0, 200), allDay: !!s.date, date: s.date || null, start: s.ms, end: e ? e.ms : null, floating: !!s.floating, recurringEventId: repeats ? uid : null, notesino: /^X-NOTESINO:1/im.test(body) || /DESCRIPTION:Added from Notesino/i.test(body), cal: calName });
+  }
+  return out;
+}
+
+async function acalLoad(env, id) {
+  const raw = await env.PUSH_KV.get(acalKey(id));
+  if (!raw) return null;
+  try { return JSON.parse(await openDoc(env, id, ACAL_DOC, raw)); } catch (e) { return null; }
+}
+async function acalSave(env, id, doc) { await env.PUSH_KV.put(acalKey(id), await sealDoc(env, id, ACAL_DOC, JSON.stringify(doc))); }
+function acalPublic(doc) {
+  const u = doc.u || '', at = u.indexOf('@');
+  return { connected: true, appleId: at > 1 ? u[0] + '•••' + u.slice(at - 1) : u.slice(0, 2) + '•••', calendars: doc.cals.filter(c => !c.ro).map(c => ({ href: c.href, name: c.name, color: c.color })), target: doc.target };
+}
+
+async function handleApple(request, env, path) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const id = auth.id;
+  let body = {}; if (request.method === 'POST') { try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); } }
+
+  if (path === '/me/apple/connect') {
+    if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+    if (!(await userDataKey(env, id))) return withCors(json({ ok: false, step: 'no-key', error: 'This relay has no encryption key, so it will not keep an Apple password.' }, 503));
+    const u = String(body.appleId || '').trim().slice(0, 120), p = String(body.password || '').replace(/\s+/g, '').slice(0, 64);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u)) return withCors(json({ ok: false, step: 'apple-id', error: 'Enter the email address of your Apple ID.' }, 400));
+    if (!/^[a-z]{4}-?[a-z]{4}-?[a-z]{4}-?[a-z]{4}$/i.test(p)) return withCors(json({ ok: false, step: 'apple-password', error: 'Use an app-specific password (it looks like abcd-efgh-ijkl-mnop), not your normal Apple password.' }, 400));
+    const pw = p.replace(/-/g, '').toLowerCase().replace(/(.{4})(?!$)/g, '$1-');
+    const found = await acalDiscover({ u, p: pw });
+    const writable = found.cals.filter(c => !c.ro);
+    const pick = writable.find(c => /^(home|domov|calendar|kalendár|kalendar|personal)$/i.test(c.name)) || writable[0] || found.cals[0];
+    const doc = { u, p: pw, home: found.home, cals: found.cals, target: pick.href, at: Date.now() };
+    await acalSave(env, id, doc);
+    return withCors(json(Object.assign({ ok: true }, acalPublic(doc)), 200));
+  }
+  const doc = await acalLoad(env, id);
+  if (path === '/me/apple') {
+    if (request.method === 'POST' && body.target && doc) {
+      if (!doc.cals.some(c => c.href === body.target && !c.ro)) return withCors(json({ ok: false, error: 'That calendar is not in your iCloud account.' }, 400));
+      doc.target = body.target; await acalSave(env, id, doc);
+    }
+    return withCors(json(Object.assign({ ok: true }, doc ? acalPublic(doc) : { connected: false }), 200));
+  }
+  if (path === '/me/apple/disconnect') {
+    await env.PUSH_KV.delete(acalKey(id));
+    return withCors(json({ ok: true, connected: false }, 200));
+  }
+  if (!doc) return withCors(json({ ok: false, step: 'apple-not-connected', error: 'Apple Calendar is not connected.' }, 400));
+  const dauth = { u: doc.u, p: doc.p };
+
+  if (path === '/me/apple/events') {
+    const days = Math.max(1, Math.min(31, +(new URL(request.url).searchParams.get('days')) || 14));
+    const now = new Date(), until = new Date(now.getTime() + days * 86400000);
+    const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const q = '<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-data><c:expand start="' + stamp(now) + '" end="' + stamp(until) + '"/></c:calendar-data></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="' + stamp(now) + '" end="' + stamp(until) + '"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>';
+    let events = [], failed = 0;
+    for (const c of doc.cals.slice(0, 12)) {
+      try {
+        const r = await davFetch(c.href, 'REPORT', dauth, q, 1);
+        for (const resp of davResponses(r.text)) { const cd = davTag(resp, 'calendar-data'); if (cd) events = events.concat(icsEvents(xmlUnescape(cd), c.name)); }
+      } catch (e) { if (e.status === 401) throw e; failed++; }
+    }
+    const lo = now.getTime() - 86400000, hi = until.getTime();
+    events = events.filter(e => (e.end || e.start) >= lo && e.start <= hi).sort((a, b) => a.start - b.start).slice(0, 300);
+    return withCors(json({ ok: true, events, failed }, 200));
+  }
+  if (path === '/me/apple/event') {
+    if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+    const rid = String(body.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+    const start = +body.start, end = +body.end;
+    const title = String(body.title || '').replace(/[\r\n]+/g, ' ').slice(0, 200);
+    if (!rid || !isFinite(start) || !isFinite(end) || end < start || !title) return withCors(json({ ok: false, error: 'Missing event details.' }, 400));
+    const esc = (s) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
+    const stamp = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const day = (ms) => { const d = new Date(ms + (+body.tzOffset || 0) * -60000); return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0'); };
+    const uid = 'notesino-' + rid + '@notesino.app';
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Notesino//Reminders//EN', 'BEGIN:VEVENT', 'UID:' + uid, 'DTSTAMP:' + stamp(Date.now()), 'SUMMARY:' + esc(title), 'DESCRIPTION:Added from Notesino', 'X-NOTESINO:1'];
+    if (body.allDay) lines.push('DTSTART;VALUE=DATE:' + day(start), 'DTEND;VALUE=DATE:' + day(end));
+    else lines.push('DTSTART:' + stamp(start), 'DTEND:' + stamp(end));
+    const alarm = Math.max(0, Math.min(1440, body.alarm == null ? 10 : +body.alarm || 0));
+    if (alarm || body.alarm === 0) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(title), 'TRIGGER:-PT' + alarm + 'M', 'END:VALARM');
+    lines.push('END:VEVENT', 'END:VCALENDAR');
+    const target = (doc.cals.find(c => c.href === doc.target && !c.ro) || doc.cals.find(c => !c.ro) || {}).href;
+    if (!target || !acalHostOk(target)) return withCors(json({ ok: false, error: 'None of your iCloud calendars can be written to.' }, 400));
+    /* the file name comes from the reminder, so adding it twice just updates the same event */
+    const url = target.replace(/\/?$/, '/') + encodeURIComponent('notesino-' + rid) + '.ics';
+    const res = await fetch(url, { method: 'PUT', headers: { 'Authorization': 'Basic ' + btoa(dauth.u + ':' + dauth.p), 'Content-Type': 'text/calendar; charset=utf-8', 'User-Agent': 'Notesino/1.0' }, body: lines.join('\r\n') + '\r\n' });
+    if (res.status === 401 || res.status === 403) return withCors(json({ ok: false, step: 'apple-auth', error: 'Apple did not accept the saved app-specific password. Connect Apple Calendar again.' }, 400));
+    if (res.status >= 400) return withCors(json({ ok: false, step: 'apple-dav', error: 'iCloud Calendar answered ' + res.status + '.' }, 502));
+    return withCors(json({ ok: true }, 200));
+  }
+  return withCors(json({ ok: false, error: 'Not found' }, 404));
+}
+
 const RATE = new Map();
-const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/photos\//, 300]];
+const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/photos\//, 300]];
 function rateLimited(request, path) {
   let limit = 900, bucket = '*';
   for (const [re, n] of RATE_RULES) if (re.test(path)) { limit = n; bucket = re.source; break; }
@@ -2161,6 +2364,10 @@ const RELAY = {
       if (path === '/me/edupage/device') return await handleEduDevice(request, env);
       if (path === '/me/edupage') return await handleEduStatus(request, env);
       if (path === '/me/profile') return await handleMyProfile(request, env);
+      if (path === '/me/apple' || path.startsWith('/me/apple/')) {
+        try { return await handleApple(request, env, path); }
+        catch (e) { if (e && /^apple-/.test(e.step || '')) return withCors(json({ ok: false, step: e.step, error: e.message }, 400)); throw e; }
+      }
       if (path === '/users/find' || path === '/friends' || path.startsWith('/friends/')) return await handleFriends(request, env, path);
       if (path.startsWith('/profile/') && path !== '/profile/google') return await handleProfileGet(request, env, path);
       if (path.startsWith('/avatar/')) return await handleProfileImage(env, 'avatar', path);

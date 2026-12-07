@@ -14847,7 +14847,6 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
      Cloudflare Worker (edupage-relay/, extended with push support) that
      sends a real Web Push to every device sharing the same sync code,
      whether or not this tab/app is open at the time. */
-  var VAPID_PUBLIC_KEY = 'REPLACE_WITH_YOUR_VAPID_PUBLIC_KEY';
   var NOTIFY_PREFS_KEY = 'claude_workspace_notify_prefs_v1';
 
   function loadNotifyPrefs() {
@@ -14959,19 +14958,30 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     return out;
   }
 
-  async function subscribeToPush() {
+  /* the relay hands out the public half of its signing key */
+  var vapidCache = {};
+  async function relayVapidKey(relayUrl) {
+    if (vapidCache[relayUrl]) return vapidCache[relayUrl];
+    var res = await fetch(relayUrl + '/config'), data = await res.json().catch(function() { return null; });
+    if (!data || !data.vapidPublicKey) throw new Error('Notifications are not set up on the server yet.');
+    return (vapidCache[relayUrl] = data.vapidPublicKey);
+  }
+  async function subscribeToPush(relayUrl) {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
       throw new Error('Push notifications are not supported in this browser.');
     }
-    if (VAPID_PUBLIC_KEY === 'REPLACE_WITH_YOUR_VAPID_PUBLIC_KEY') {
-      throw new Error('The app has no VAPID public key configured yet.');
-    }
-    var permission = await Notification.requestPermission();
+    var key = await relayVapidKey(relayUrl);
+    var permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
     if (permission !== 'granted') throw new Error('Notification permission was not granted.');
     var reg = await navigator.serviceWorker.ready;
     var sub = await reg.pushManager.getSubscription();
+    /* a subscription made with another key cannot receive: make a new one */
+    if (sub && sub.options && sub.options.applicationServerKey) {
+      var a = new Uint8Array(sub.options.applicationServerKey), b = urlBase64ToUint8Array(key);
+      if (a.length !== b.length || a.some(function(v, i) { return v !== b[i]; })) { await sub.unsubscribe(); sub = null; }
+    }
     if (!sub) {
-      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) });
     }
     return sub.toJSON();
   }
@@ -15053,7 +15063,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       return;
     }
     try {
-      var subscription = await subscribeToPush();
+      var subscription = await subscribeToPush(target.relayUrl);
       await fetch(target.relayUrl + '/push/subscribe', {
         method: 'POST',
         headers: target.headers,
@@ -15092,6 +15102,24 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   });
 
   setInterval(syncNotificationItemsNow, 2 * 60 * 1000);
+
+  /* 1.5: real notifications on iPhone (Home Screen app) and computers.
+     Once alerts are allowed and EduPage is connected, this device subscribes
+     by itself and hands the server its schedule, so reminders arrive even
+     with Notesino closed. The Android app keeps its own native alarms. */
+  var pushAutoTried = false;
+  function pushAuto() {
+    if (pushAutoTried || window.NotesinoNative || window.TimetableBridge) return;
+    if (!('PushManager' in window) || !('serviceWorker' in navigator) || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if (!loadEduConn() || loadNotifyPrefs().userOff) return;
+    pushAutoTried = true;
+    if (loadNotifyPrefs().enabled && loadNotifyPrefs().pushOk) { syncNotificationItemsNow(); return; }
+    notifyEnabledToggle.checked = true;
+    applyNotifySettings(false).then(function() { if (notifyEnabledToggle.checked) saveNotifyPrefs({ pushOk: true }); else pushAutoTried = false; });
+  }
+  notifyEnabledToggle.addEventListener('change', function() { saveNotifyPrefs({ userOff: !notifyEnabledToggle.checked }); });
+  setTimeout(pushAuto, 4000); setInterval(pushAuto, 60 * 1000);
+  window.NotesinoPushAuto = function() { pushAutoTried = false; pushAuto(); };
 
   /* ===================== Notebooks =====================
      The Notes tab is a set of notebooks (one per timetable subject, made for
@@ -19501,7 +19529,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   notifyBtn.addEventListener('click', function() {
     if (NATIVE) { try { window.NotesinoNative.requestNotify(); } catch (e) {} return; }
     if (!('Notification' in window)) return;
-    Notification.requestPermission().then(function() { updateNotifyBtn(); if (Notification.permission === 'granted') nsNotify('Notesino', 'Alerts are on. Reminders will pop up here.', 'notesino-on'); }, updateNotifyBtn);
+    Notification.requestPermission().then(function() { updateNotifyBtn(); if (Notification.permission === 'granted' && window.NotesinoPushAuto) window.NotesinoPushAuto(); if (Notification.permission === 'granted') nsNotify('Notesino', 'Alerts are on. Reminders will pop up here.', 'notesino-on'); }, updateNotifyBtn);
   });
   window.NotesinoNativeNotify = function() { updateNotifyBtn(); scheduleNative(); };
   window.NotesinoNotify = { notify: nsNotify, state: notifyState, schedule: scheduleNative, text: function() { var st = notifyState(); return st === 'granted' ? (NATIVE ? 'On. Reminders alert you even with the app closed.' : 'On. Reminders pop up while Notesino is open.') : st === 'denied' ? 'Blocked. Allow notifications for Notesino in your phone or browser settings.' : st === 'unsupported' ? 'This browser cannot show notifications.' : 'Off. Allow alerts to hear about reminders.'; } };
@@ -19792,7 +19820,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       'Sign in with Google to share a notebook. Friends see your name and picture and can write in it with you, live.': 'Prihlás sa cez Google a zdieľaj zošit. Priatelia uvidia tvoje meno a fotku a môžu s tebou písať naživo.',
       'Share this notebook with friends. Anyone with the link can write in it with you, in real time, photos included.': 'Zdieľaj zošit s priateľmi. Každý s odkazom s tebou môže písať naživo, aj s fotkami.', 'Create a share link': 'Vytvoriť odkaz', 'Paste the link': 'Vlož odkaz',
       'Share every notebook at once. One link or one invite gives a friend all of them, and they all stay live.': 'Zdieľaj všetky zošity naraz. Jeden odkaz alebo pozvánka dá priateľovi všetky a všetky ostanú živé.', 'Link to all notebooks': 'Odkaz na všetky zošity',
-      'Advent calendar, 7 gifts waiting': 'Adventný kalendár, 7 darčekov čaká', 'Profile of': 'Profil:'
+      'Advent calendar, 7 gifts waiting': 'Adventný kalendár, 7 darčekov čaká', 'Profile of': 'Profil:',
+      'Notifications are not set up on the server yet.': 'Upozornenia ešte nie sú na serveri nastavené.', 'Ready': 'Hotovo'
     }, [[/^Advent calendar, (\d+) gifts? waiting$/, function(m, n) { return 'Adventný kalendár, čaká ' + n + ' ' + (n == 1 ? 'darček' : n < 5 ? 'darčeky' : 'darčekov'); }]]);
   })();
 </script>

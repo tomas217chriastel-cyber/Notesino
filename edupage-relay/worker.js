@@ -64,7 +64,16 @@ const ALLOWED_ORIGIN = '*'; // tighten to your Notesino origin if you want to lo
    The private half lives only in the VAPID_PRIVATE_KEY_JWK secret. Generate
    your own pair; see README.md for the exact command and where each half
    goes. Do not reuse any example key pair. */
-const VAPID_PUBLIC_KEY = 'REPLACE_WITH_YOUR_VAPID_PUBLIC_KEY';
+/* The public half is worked out from the private key secret (its x and y),
+   so the app can fetch it from /config and nothing has to be pasted. */
+function vapidPublicKey(env) {
+  try {
+    const j = JSON.parse(env.VAPID_PRIVATE_KEY_JWK || 'null'); if (!j || !j.x || !j.y) return '';
+    const x = b64urlDecode(j.x), y = b64urlDecode(j.y), raw = new Uint8Array(65);
+    raw[0] = 4; raw.set(x, 1); raw.set(y, 33);
+    return b64urlEncode(raw);
+  } catch (e) { return ''; }
+}
 
 function withCors(res) {
   res.headers.set('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
@@ -561,7 +570,7 @@ async function handlePushSync(request, env) {
 
 async function handlePushTest(request, env) {
   if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
-  if (VAPID_PUBLIC_KEY === 'REPLACE_WITH_YOUR_VAPID_PUBLIC_KEY' || !env.VAPID_PRIVATE_KEY_JWK) {
+  if (!vapidPublicKey(env)) {
     return withCors(json({ ok: false, error: 'This Worker has no VAPID key pair set up yet -- see README.md.' }, 500));
   }
   let body;
@@ -700,7 +709,7 @@ async function sendWebPush(env, subscription, payloadObj) {
         'Content-Type': 'application/octet-stream',
         'Content-Encoding': 'aes128gcm',
         'TTL': '86400',
-        'Authorization': 'vapid t=' + jwt + ', k=' + VAPID_PUBLIC_KEY
+        'Authorization': 'vapid t=' + jwt + ', k=' + vapidPublicKey(env)
       },
       body
     });
@@ -724,7 +733,8 @@ async function sweepAndSendPushes(env) {
     for (const key of listed.keys) {
       const syncCode = key.name.slice('group:'.length);
       const group = await loadGroup(env, syncCode);
-      const due = group.items.filter(it => !it.sent && it.fireAt <= now);
+      /* the cron runs every 5 minutes: send what is due within the next 2.5, so it lands on time on average */
+      const due = group.items.filter(it => !it.sent && it.fireAt <= now + 150000);
       if (!due.length || !group.subscriptions.length) continue;
 
       let subscriptionsChanged = false;
@@ -1090,7 +1100,7 @@ function publicProfile(id, user) {
 }
 
 function handleConfig(env) {
-  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google', 'rooms', 'photos', 'profiles', 'apple-calendar', 'friend-sharing'] }, 200));
+  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', vapidPublicKey: vapidPublicKey(env), features: ['messages', 'google', 'rooms', 'photos', 'profiles', 'apple-calendar', 'friend-sharing'].concat(vapidPublicKey(env) ? ['push'] : []) }, 200));
 }
 
 async function handleGoogleLogin(request, env) {
@@ -2550,9 +2560,10 @@ const RELAY = {
       return withCors(json({ ok: false, step, error: message }, err && err.step ? 502 : 500));
     }
   },
+  /* every 5 minutes: due notifications go out; every 10: EduPage refresh */
   async scheduled(event, env, ctx) {
     ctx.waitUntil(sweepAndSendPushes(env));
-    ctx.waitUntil(refreshAccounts(env));
+    if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 5) ctx.waitUntil(refreshAccounts(env));
   }
 };
 export default RELAY;

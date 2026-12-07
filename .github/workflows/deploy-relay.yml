@@ -46,6 +46,17 @@ jobs:
             openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | npx --yes wrangler@3.90.0 secret put CRED_KEY_V2
           fi
 
+      - name: Create the notification signing key (first deploy only)
+        working-directory: edupage-relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if npx --yes wrangler@3.90.0 secret list | grep -q VAPID_PRIVATE_KEY_JWK; then
+            echo "VAPID_PRIVATE_KEY_JWK already set."
+          else
+            node -e "crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']).then(k=>crypto.subtle.exportKey('jwk',k.privateKey)).then(j=>process.stdout.write(JSON.stringify(j)))" | npx --yes wrangler@3.90.0 secret put VAPID_PRIVATE_KEY_JWK
+          fi
+
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:

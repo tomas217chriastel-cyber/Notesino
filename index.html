@@ -3184,6 +3184,13 @@
   .notes-sub.glide-l.active { z-index: 1; animation: mo-depth-in-l 0.42s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .notes-sub.leave-l, .notes-sub.leave-r { z-index: 0; pointer-events: none; animation: mo-depth-out-l 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
   .notes-sub.leave-r { animation-name: mo-depth-out-r; }
+  /* phones (Auto quality) get a lighter switch: a short slide and fade, no 3D or blur */
+  @keyframes mo-lite-in-r { from { opacity: 0; transform: translate3d(5%, 0, 0); } to { opacity: 1; transform: none; } }
+  @keyframes mo-lite-in-l { from { opacity: 0; transform: translate3d(-5%, 0, 0); } to { opacity: 1; transform: none; } }
+  @keyframes mo-lite-out { to { opacity: 0; } }
+  body.fx-calm .notes-sub.glide-r.active { animation: mo-lite-in-r .24s cubic-bezier(.2, .8, .2, 1); }
+  body.fx-calm .notes-sub.glide-l.active { animation: mo-lite-in-l .24s cubic-bezier(.2, .8, .2, 1); }
+  body.fx-calm .notes-sub.leave-l, body.fx-calm .notes-sub.leave-r { animation: mo-lite-out .16s linear forwards; }
   @keyframes mo-pop { from { opacity: 0; transform: scale(0.72) translateY(6px); } to { opacity: 1; transform: none; } }
   .tt-cascade .tt-lesson, .tt-cascade .tt-dcard {
     animation: mo-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
@@ -3197,6 +3204,8 @@
   }
   @keyframes mo-ring { 0% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.45); } 70%, 100% { box-shadow: 0 0 0 11px rgba(124, 58, 237, 0); } }
   .tt-lesson.tt-now, .tt-dcard.tt-now { animation: mo-ring 2.4s ease-out infinite; }
+  /* on phones the ring pulses a few times, then rests (no endless repaint) */
+  body.fx-calm .tt-lesson.tt-now, body.fx-calm .tt-dcard.tt-now, body.fx-calm .td-live { animation-iteration-count: 3; }
   .tt-prog {
     position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%);
     background: var(--accent-solid); border-radius: 0 2px 2px 0; transition: width 1s linear;
@@ -3223,8 +3232,10 @@
   .bg::after { background: radial-gradient(34% 34% at 70% 65%, var(--mesh2), transparent 70%); }
   @keyframes mo-drift-a { 50% { transform: translate(14%, 10%) scale(1.12); } }
   @keyframes mo-drift-b { 50% { transform: translate(-16%, -9%) scale(1.18); } }
-  body.mesh-calm .bg::before { opacity: 0.9; animation: mo-drift-a 38s ease-in-out infinite; }
-  body.mesh-calm .bg::after { opacity: 0.9; animation: mo-drift-b 46s ease-in-out infinite; }
+  body.mesh-calm .bg::before { opacity: 0.9; animation: mo-drift-a 38s ease-in-out infinite; will-change: transform; }
+  body.mesh-calm .bg::after { opacity: 0.9; animation: mo-drift-b 46s ease-in-out infinite; will-change: transform; }
+  /* phones: the mesh stays still, so nothing repaints while you read or type */
+  body.fx-calm.mesh-calm .bg::before, body.fx-calm.mesh-calm .bg::after { animation: none; will-change: auto; }
   .reduce-motion .tab-pill { transition: none !important; }
   [hidden] { display: none !important; }
   #syncChoiceSheet .sheet-actions .btn { flex: none; width: 100%; min-height: 46px; }
@@ -3652,6 +3663,37 @@
   .nb-page-btn:hover { background: rgba(124, 58, 237, .07); }
   .nb-page-btn.on { background: #fff; color: #241842; font-weight: 700; box-shadow: 0 1px 0 rgba(36, 24, 66, .08), inset 3px 0 0 #7c3aed; }
   .nb-page-new { color: #7c3aed; font-weight: 600; }
+  .nb-side-acts { display: inline-flex; align-items: center; gap: 2px; }
+  .nb-side .nb-side-close { margin-left: 2px; }
+  .nb-book, .nb-folder { padding-left: calc(var(--d, 0) * 14px); }
+  .nb-folder-row { display: flex; align-items: center; border-radius: 12px; }
+  .nb-folder-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 4px 6px; border: 0; background: none; text-align: left; font: 650 14px var(--nb-sans); color: inherit; cursor: pointer; border-radius: 12px; }
+  .nb-folder-btn:hover { background: rgba(124, 58, 237, .06); }
+  .nb-chev { display: grid; place-items: center; width: 16px; flex: none; color: #8b84a6; transition: transform .18s; }
+  .nb-folder.open .nb-chev { transform: rotate(90deg); }
+  .nb-folder-ic { display: grid; place-items: center; flex: none; color: #8b5cf6; }
+  .nb-count { margin-left: auto; font: 600 11.5px var(--nb-sans); color: #8b84a6; padding: 1px 7px; border-radius: 999px; background: rgba(124, 58, 237, .07); }
+  .nb-folder .nb-book-more, .nb-book .nb-book-more { opacity: .55; }
+  .nb-pin { color: #8b84a6; display: grid; place-items: center; }
+  .nb-inline { flex: 1; min-width: 0; margin: 2px 4px; padding: 7px 9px; border: 1.5px solid #8b5cf6; border-radius: 10px; font: 600 14px var(--nb-sans); color: inherit; background: #fff; outline: none; }
+  .nb-book-row > .nb-dot { margin: 0 4px 0 10px; }
+  .nb-swatches { display: grid; grid-template-columns: repeat(5, 34px); gap: 8px; padding: 8px; }
+  .nb-sw { width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(36, 24, 66, .15); }
+  .nb-sw.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #5b21b6; }
+  .nb-sw-none { background: linear-gradient(135deg, transparent 45%, #e5484d 45%, #e5484d 55%, transparent 55%), #f4f2f8; }
+  .nb-pick { display: flex; align-items: center; gap: 8px; }
+  .nb-pick.on { font-weight: 700; }
+  .nb-crumb-ic { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 10px; background: rgba(124, 58, 237, .08); color: #5b21b6; }
+  .nb-crumb-path { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #8b84a6; font-weight: 500; }
+  .nb-crumb { cursor: pointer !important; padding: 2px 8px 2px 2px !important; background: none !important; }
+  .nb-crumb:hover .nb-crumb-ic { background: rgba(124, 58, 237, .14); }
+  .nb-crumb > svg { display: none !important; }
+  .nb-crumb .nb-crumb-ic svg { display: block !important; }
+  @media (max-width: 599px) { .nb-crumb-path { display: none; } }
+  @media (min-width: 900px) { .nbk.side-off { grid-template-columns: 0 minmax(0, 1fr); } .nbk.side-off .nb-side { visibility: hidden; padding: 0; overflow: hidden; } .nbk { transition: grid-template-columns .22s ease; } }
+  html[data-theme="dark"] body .nb-inline { background: #17112b; border-color: #a78bfa; }
+  html[data-theme="dark"] body .nb-crumb-ic { background: rgba(182, 156, 255, .14); color: #c9b6ff; }
+  html[data-theme="dark"] body .nb-count { background: rgba(255, 255, 255, .08); color: #b4aacf; }
   .nb-newbook { margin-top: 10px; border: 1px dashed rgba(124, 58, 237, .4); background: none; border-radius: 12px; min-height: 42px; font: 600 14px var(--nb-sans); color: #5b21b6; cursor: pointer; }
   .nb-newbook:hover { background: rgba(124, 58, 237, .06); }
   .nb-scrim { display: none; }
@@ -4317,9 +4359,11 @@
   html[data-theme="dark"] body #apWall.photo::after { background: rgba(18, 13, 34, .62); }
   #apWall.soft { filter: blur(10px); transform: scale(1.08); }
   #apSeasonFx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 84; }
-  body[data-paper="dots"] .nb-paper { background-image: radial-gradient(circle, rgba(var(--accent-rgb), .3) 1.1px, transparent 1.6px); background-size: 22px 22px; }
+  body[data-paper="dots"] .nb-main { background-image: radial-gradient(circle, rgba(var(--accent-rgb), .3) 1.1px, transparent 1.6px); background-size: 22px 22px; background-attachment: local; }
+  body[data-paper] .nb-paper { min-height: 100%; box-sizing: border-box; }
+  #searchWrap, #moreMenu .add-menu-divider, #snapshotsDivider, #snapshotsLabel, #snapshotsList, #moreMenu [hidden], #moreAdventBtn { display: none !important; }
   body[data-paper="lines"] .nb-paper { background-image: linear-gradient(transparent calc(1.65em - 1px), rgba(var(--accent-rgb), .17) calc(1.65em - 1px)); background-size: 100% 1.65em; }
-  body[data-paper="grid"] .nb-paper { background-image: linear-gradient(rgba(var(--accent-rgb), .12) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--accent-rgb), .12) 1px, transparent 1px); background-size: 22px 22px; }
+  body[data-paper="grid"] .nb-main { background-attachment: local; background-image: linear-gradient(rgba(var(--accent-rgb), .12) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--accent-rgb), .12) 1px, transparent 1px); background-size: 22px 22px; }
   body[data-paper="exercise"] .nb-paper { background-image: linear-gradient(90deg, transparent 46px, rgba(229, 56, 59, .4) 46px 47.5px, transparent 47.5px), linear-gradient(transparent calc(1.65em - 1px), rgba(var(--accent-rgb), .17) calc(1.65em - 1px)); background-size: 100% 100%, 100% 1.65em; }
   @media (max-width: 720px) { body[data-paper="exercise"] .nb-paper { background-image: linear-gradient(90deg, transparent 30px, rgba(229, 56, 59, .4) 30px 31.5px, transparent 31.5px), linear-gradient(transparent calc(1.65em - 1px), rgba(var(--accent-rgb), .17) calc(1.65em - 1px)); } }
   body[data-appfont], body[data-appfont] *:not(.nb-paper):not(.nb-paper *):not(.xc-name *) { font-family: var(--app-font) !important; }
@@ -4445,20 +4489,20 @@
         <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
       </button>
       <div class="add-menu" id="moreMenu">
-        <button class="add-menu-item" id="saveNowBtn" title="Ctrl+S" aria-live="polite">Save Now</button>
+        <button class="add-menu-item" id="saveNowBtn" hidden title="Ctrl+S" aria-live="polite">Save Now</button>
         <div class="add-menu-divider"></div>
-        <button class="add-menu-item phone-only" id="moreFitBtn">Fit view</button>
-        <button class="add-menu-item phone-only" id="moreShareBtn">Collaborate live&hellip;</button>
+        <button class="add-menu-item phone-only" id="moreFitBtn" hidden>Fit view</button>
+        <button class="add-menu-item" id="moreShareBtn">Share with friends&hellip;</button>
         <div class="add-menu-divider"></div>
-        <button class="add-menu-item" id="exportWorkspaceBtn">Export Workspace&hellip;</button>
-        <button class="add-menu-item" id="importWorkspaceBtn">Import Workspace&hellip;</button>
+        <button class="add-menu-item" id="exportWorkspaceBtn" hidden>Export Workspace&hellip;</button>
+        <button class="add-menu-item" id="importWorkspaceBtn" hidden>Import Workspace&hellip;</button>
         <div class="add-menu-divider"></div>
-        <button class="add-menu-item" id="moreProfileBtn">Profile&hellip;</button>
-        <button class="add-menu-item" id="moreFriendsBtn">Friends&hellip;</button>
+        <button class="add-menu-item" id="moreProfileBtn" hidden>Profile&hellip;</button>
+        <button class="add-menu-item" id="moreFriendsBtn" hidden>Friends&hellip;</button>
         <button class="add-menu-item" id="moreAdventBtn" hidden>Advent calendar&hellip;</button>
-        <button class="add-menu-item phone-only" id="moreAccountBtn">Account&hellip;</button>
-        <button class="add-menu-item phone-only" id="moreAppearanceBtn">Appearance&hellip;</button>
-        <button class="add-menu-item phone-only" id="moreSettingsBtn">Settings&hellip;</button>
+        <button class="add-menu-item" id="moreAccountBtn">Account&hellip;</button>
+        <button class="add-menu-item" id="moreAppearanceBtn">Appearance&hellip;</button>
+        <button class="add-menu-item" id="moreSettingsBtn">Settings&hellip;</button>
         <div class="add-menu-divider" id="snapshotsDivider" style="display:none;"></div>
         <div class="theme-picker-label" id="snapshotsLabel" style="display:none;">Restore a Previous Version</div>
         <div id="snapshotsList"></div>
@@ -8066,11 +8110,6 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       return;
     }
 
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f') {
-      e.preventDefault();
-      searchBtn.click();
-      return;
-    }
 
     if (e.key === 'Escape') {
       addMenu.classList.remove('open');
@@ -8126,7 +8165,6 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       { keys: [isMac ? '⌘' : 'Ctrl', 'Z'], desc: 'Undo' },
       { keys: [isMac ? '⌘' : 'Ctrl', 'Shift', 'Z'], desc: 'Redo' },
       { keys: [isMac ? '⌘' : 'Ctrl', 'S'], desc: 'Save now' },
-      { keys: [isMac ? '⌘' : 'Ctrl', 'F'], desc: 'Search' },
       { keys: ['Delete'], desc: 'Delete the selected item' },
       { keys: ['0'], desc: 'Zoom to fit / recenter' },
       { keys: ['Esc'], desc: 'Close a menu or panel, or deselect' },
@@ -12913,7 +12951,10 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       if (b) { b.name = name; saveBoardsManifest(); renderBoardSwitcher(); }
     } else {
       var id = 'board_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
-      boardsManifest.boards.push({ id: id, name: name });
+      var nbNew = { id: id, name: name };
+      if (window.__nbNewIn && (boardsManifest.folders || []).some(function(f) { return f.id === window.__nbNewIn; })) nbNew.folder = window.__nbNewIn;
+      window.__nbNewIn = null;
+      boardsManifest.boards.push(nbNew);
       saveBoardsManifest();
       renderBoardSwitcher();
       switchToBoard(id);
@@ -14505,6 +14546,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     if (added) { saveBoardsManifest(); renderBoardSwitcher(); nbRenderSide(); }
   }
   function nbColorFor(b) {
+    if (b && b.color) return b.color;
     var c = b && (b.subject ? subjectColor(b.subject) : '');
     return c || '#e6dcff';
   }
@@ -14516,11 +14558,11 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   function nbMarkColor() { var c = ''; try { c = localStorage.getItem('notesino_mark_color_v1') || ''; } catch (e) {} return NB_MARKS.some(function(m) { return m[0] === c; }) ? c : NB_MARKS[0][0]; }
   function nbHexRgb(h) { return 'rgb(' + parseInt(h.slice(1, 3), 16) + ', ' + parseInt(h.slice(3, 5), 16) + ', ' + parseInt(h.slice(5, 7), 16) + ')'; }
   nbEl.innerHTML =
-    '<aside class="nb-side" id="nbSide" aria-label="Notebooks"><div class="nb-side-head"><b>Notebooks</b><button type="button" class="nb-icon nb-side-close" aria-label="Close">&times;</button></div>' +
-    '<nav class="nb-books" id="nbBooks"></nav><button type="button" class="nb-newbook" id="nbNewBook">+ New notebook</button></aside>' +
+    '<aside class="nb-side" id="nbSide" aria-label="Notebooks"><div class="nb-side-head"><b>Notebooks</b><span class="nb-side-acts"><button type="button" class="nb-icon" id="nbNewFolderBtn" aria-label="New folder" title="New folder"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg></button><button type="button" class="nb-icon" id="nbNewBookBtn" aria-label="New notebook" title="New notebook"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h10.5a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M11.5 9v6M8.5 12h6"/></svg></button><button type="button" class="nb-icon nb-side-close" aria-label="Close">&times;</button></span></div>' +
+    '<nav class="nb-books" id="nbBooks"></nav><button type="button" class="nb-newbook" id="nbNewBook" hidden>+ New notebook</button></aside>' +
     '<div class="nb-scrim" id="nbScrim"></div>' +
     '<main class="nb-main" id="nbMain"><div class="nb-paper" id="nbPaper">' +
-      '<div class="nb-pagehead"><button type="button" class="nb-crumb" id="nbCrumb"><span class="nb-dot"></span><span class="nb-crumb-name"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<div class="nb-pagehead"><button type="button" class="nb-crumb" id="nbCrumb" aria-label="Notebooks" title="Notebooks"><span class="nb-crumb-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15M6 8.5h1.5M6 11.5h1.5"/></svg></span><span class="nb-dot"></span><span class="nb-crumb-path"></span><span class="nb-crumb-name"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
       '<span class="nb-peers" id="nbPeers"></span><button type="button" class="nb-icon nb-aa" id="nbAa" aria-label="Font and size" title="Font and size">Aa</button><button type="button" class="nb-icon" id="nbPageMenuBtn" aria-label="Page options" title="Page options"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>' +
       '<h1 class="nb-title" id="nbTitle" contenteditable="true" spellcheck="true" data-ph="Untitled page"></h1>' +
       '<div class="nb-blocks" id="nbBlocks"></div>' +
@@ -14548,57 +14590,196 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   }
   function nbRender() { if (!NB.ready || !boardsManifest) return; nbEnsurePage(); nbRenderSide(); nbRenderPage(); }
 
+  /* ----- the notebook organiser: folders (as deep as you like), pinned notebooks, colours ----- */
+  var NB_OPEN_KEY = 'notesino_nb_open_v1';
+  var NB_COLORS = ['#c4b5fd', '#93c5fd', '#86efac', '#fde68a', '#fdba74', '#fca5a5', '#f9a8d4', '#5eead4', '#a5b4fc', '#cbd5e1', '#d9f99d', '#e6dcff'];
+  var NB_I = {
+    folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>', pin: '<path d="M9 4h6l-1 5 3 3H7l3-3zM12 15v5"/>', more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>'
+  };
+  function nbIco(k, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 16) + '" height="' + (sz || 16) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + NB_I[k] + '</svg>'; }
+  function nbFolders() { if (!Array.isArray(boardsManifest.folders)) boardsManifest.folders = []; return boardsManifest.folders; }
+  function nbFolder(id) { return nbFolders().filter(function(f) { return f.id === id; })[0] || null; }
+  function nbFolderPath(id) { var out = [], guard = 0, f = nbFolder(id); while (f && guard++ < 20) { out.unshift(f); f = nbFolder(f.parent); } return out; }
+  function nbOpenState() { try { return JSON.parse(localStorage.getItem(NB_OPEN_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function nbSetOpen(id, on) { var o = nbOpenState(); if (on) o[id] = 1; else delete o[id]; try { localStorage.setItem(NB_OPEN_KEY, JSON.stringify(o)); } catch (e) {} }
+  var nbEditing = null; // { kind: 'folder'|'book'|'newfolder', id, parent }
+  function nbInlineInput(value, onDone) {
+    var inp = document.createElement('input'); inp.type = 'text'; inp.className = 'nb-inline'; inp.value = value || ''; inp.maxLength = 60; inp.setAttribute('aria-label', 'Name');
+    var done = false, finish = function(save) { if (done) return; done = true; nbEditing = null; onDone(save ? inp.value.trim() : null); };
+    inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
+    inp.addEventListener('blur', function() { finish(true); });
+    setTimeout(function() { inp.focus(); inp.select(); }, 30);
+    return inp;
+  }
+  function nbNewFolder(parent) {
+    var f = { id: 'f_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: '', parent: parent || null };
+    nbEditing = { kind: 'newfolder', id: f.id, parent: f.parent, obj: f };
+    if (parent) nbSetOpen(parent, true);
+    nbOpenDrawer(); nbRenderSide();
+  }
+  function nbNewBookIn(folderId) { window.__nbNewIn = folderId || null; if (folderId) nbSetOpen(folderId, true); nbCloseDrawerIfPhone(true); openBoardModal('create'); }
+  function nbDeleteFolder(f) {
+    var inside = boardsManifest.boards.filter(function(b) { return b.folder === f.id; }).length + nbFolders().filter(function(x) { return x.parent === f.id; }).length;
+    if (inside && !window.confirm('Delete the folder "' + f.name + '"? What is inside moves up one level; no notebook is deleted.')) return;
+    boardsManifest.boards.forEach(function(b) { if (b.folder === f.id) { if (f.parent) b.folder = f.parent; else delete b.folder; } });
+    nbFolders().forEach(function(x) { if (x.parent === f.id) x.parent = f.parent || null; });
+    boardsManifest.folders = nbFolders().filter(function(x) { return x.id !== f.id; });
+    saveBoardsManifest(); nbRenderSide(); nbRenderCrumb();
+  }
+  /* pick a folder: a small menu of the whole tree */
+  function nbPickFolder(anchor, currentId, exclude, onPick) {
+    nbMenuEl.innerHTML = '';
+    var add = function(label, id, depth, dis) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'nb-pop-item nb-menu-item nb-pick' + (id === currentId ? ' on' : ''); b.setAttribute('role', 'menuitem');
+      b.style.paddingLeft = (12 + depth * 16) + 'px'; b.innerHTML = nbIco(id ? 'folder' : 'chev', 15) + '<span></span>'; b.querySelector('span').textContent = label; b.disabled = !!dis;
+      b.addEventListener('click', function() { nbMenuEl.hidden = true; onPick(id); });
+      nbMenuEl.appendChild(b);
+    };
+    add('Top level', null, 0, currentId == null);
+    var walk = function(parent, depth) { nbFolders().filter(function(f) { return (f.parent || null) === parent; }).sort(function(a, b) { return a.name.localeCompare(b.name); }).forEach(function(f) { var blocked = exclude && (f.id === exclude || nbFolderPath(f.id).some(function(x) { return x.id === exclude; })); add(f.name, f.id, depth + 1, blocked || f.id === currentId); if (!blocked) walk(f.id, depth + 1); }); };
+    walk(null, 0);
+    nbPlace(nbMenuEl, anchor);
+  }
+  function nbPickColor(anchor, current, onPick) {
+    nbMenuEl.innerHTML = '';
+    var g = document.createElement('div'); g.className = 'nb-swatches'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Colour');
+    NB_COLORS.forEach(function(c) { var b = document.createElement('button'); b.type = 'button'; b.className = 'nb-sw' + (c === current ? ' on' : ''); b.style.background = c; b.setAttribute('aria-label', 'Colour ' + c); b.addEventListener('click', function() { nbMenuEl.hidden = true; onPick(c); }); g.appendChild(b); });
+    var none = document.createElement('button'); none.type = 'button'; none.className = 'nb-sw nb-sw-none'; none.setAttribute('aria-label', 'Default colour'); none.title = 'Default'; none.addEventListener('click', function() { nbMenuEl.hidden = true; onPick(''); }); g.appendChild(none);
+    nbMenuEl.appendChild(g);
+    nbPlace(nbMenuEl, anchor);
+  }
+  function nbBookMenu(more, b) {
+    if (b.from) { nbOpenMenu(more, [{ label: 'Shared by ' + (b.fromName || 'a friend') + (b.perm === 'view' ? ' · view only' : ' · you can edit'), run: function() { nbCloseDrawer(); if (b.id !== boardsManifest.activeBoardId) switchToBoard(b.id); document.getElementById('shareBtn').click(); } }]); return; }
+    nbOpenMenu(more, [
+      { label: b.pinned ? 'Unpin' : 'Pin to top', run: function() { if (b.pinned) delete b.pinned; else b.pinned = true; saveBoardsManifest(); nbRenderSide(); } },
+      { label: 'Rename', run: function() { nbEditing = { kind: 'book', id: b.id }; nbRenderSide(); } },
+      { label: 'Colour…', run: function() { nbPickColor(more, b.color, function(c) { if (c) b.color = c; else delete b.color; saveBoardsManifest(); nbRenderSide(); nbRenderCrumb(); }); } },
+      { label: 'Move to…', run: function() { nbPickFolder(more, b.folder || null, null, function(fid) { if (fid) b.folder = fid; else delete b.folder; if (fid) nbSetOpen(fid, true); saveBoardsManifest(); nbRenderSide(); nbRenderCrumb(); }); } },
+      { label: 'Share with friends…', run: function() { nbCloseDrawer(); if (b.id !== boardsManifest.activeBoardId) switchToBoard(b.id); document.getElementById('shareBtn').click(); } },
+      { sep: true },
+      { label: 'Delete notebook', danger: true, run: function() { nbCloseDrawer(); nbDeleteNotebook(b); } }
+    ]);
+  }
+  function nbFolderMenu(more, f) {
+    nbOpenMenu(more, [
+      { label: 'New notebook here', run: function() { nbNewBookIn(f.id); } },
+      { label: 'New subfolder', run: function() { nbNewFolder(f.id); } },
+      { sep: true },
+      { label: 'Rename', run: function() { nbEditing = { kind: 'folder', id: f.id }; nbRenderSide(); } },
+      { label: 'Colour…', run: function() { nbPickColor(more, f.color, function(c) { if (c) f.color = c; else delete f.color; saveBoardsManifest(); nbRenderSide(); }); } },
+      { label: 'Move to…', run: function() { nbPickFolder(more, f.parent || null, f.id, function(fid) { f.parent = fid || null; saveBoardsManifest(); nbRenderSide(); nbRenderCrumb(); }); } },
+      { sep: true },
+      { label: 'Delete folder', danger: true, run: function() { nbDeleteFolder(f); } }
+    ]);
+  }
+  function nbBookRow(b, cur, depth) {
+    var on = cur && b.id === cur.id;
+    var wrap = document.createElement('div'); wrap.className = 'nb-book' + (on ? ' on' : ''); wrap.style.setProperty('--d', depth > 0 ? depth : 0);
+    var row = document.createElement('div'); row.className = 'nb-book-row';
+    if (nbEditing && nbEditing.kind === 'book' && nbEditing.id === b.id) {
+      var dot0 = document.createElement('span'); dot0.className = 'nb-dot'; dot0.style.background = nbColorFor(b); row.appendChild(dot0);
+      row.appendChild(nbInlineInput(b.name, function(v) { if (v) { b.name = v; saveBoardsManifest(); renderBoardSwitcher(); } nbRenderSide(); nbRenderCrumb(); }));
+      wrap.appendChild(row); return wrap;
+    }
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nb-book-btn';
+    var dot = document.createElement('span'); dot.className = 'nb-dot'; dot.style.background = nbColorFor(b);
+    var nm = document.createElement('span'); nm.className = 'nb-book-name'; nm.textContent = b.name;
+    btn.appendChild(dot); btn.appendChild(nm);
+    if (b.pinned && depth === -1) { var pn = document.createElement('span'); pn.className = 'nb-pin'; pn.innerHTML = nbIco('pin', 13); btn.appendChild(pn); }
+    if (b.from) {
+      if (b.perm === 'view') { var ro = document.createElement('span'); ro.className = 'nb-ro-badge'; ro.title = 'View only'; ro.setAttribute('aria-label', 'view only'); ro.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>'; btn.appendChild(ro); }
+    } else if (b.room && (!window.NotesinoShare || window.NotesinoShare.isShared(b) || !b.room.mine)) { var sh = document.createElement('span'); sh.className = 'nb-shared'; sh.title = 'Shared with friends'; sh.textContent = 'shared'; btn.appendChild(sh); }
+    if (!on && window.NotesinoBgLive && window.NotesinoBgLive.unread[b.id]) { var nu = document.createElement('span'); nu.className = 'nb-new'; nu.title = 'New changes from friends'; nu.setAttribute('aria-label', 'new changes'); btn.appendChild(nu); }
+    btn.addEventListener('click', function() { if (!on) switchToBoard(b.id); nbCloseDrawerIfPhone(true); });
+    var more = document.createElement('button'); more.type = 'button'; more.className = 'nb-icon nb-book-more'; more.setAttribute('aria-label', 'Options for ' + b.name); more.innerHTML = nbIco('more', 16);
+    more.addEventListener('click', function(e) { e.stopPropagation(); nbBookMenu(more, b); });
+    row.appendChild(btn); row.appendChild(more); wrap.appendChild(row);
+    if (on && depth !== -1) {
+      var pl = document.createElement('div'); pl.className = 'nb-pages';
+      nbSortedPages().forEach(function(p) {
+        var pb = document.createElement('button'); pb.type = 'button'; pb.className = 'nb-page-btn' + (p.id === NB.pageId ? ' on' : '');
+        pb.textContent = p.title || 'Untitled page';
+        pb.addEventListener('click', function() { nbOpenPage(p.id); nbCloseDrawerIfPhone(true); });
+        pl.appendChild(pb);
+      });
+      var np = document.createElement('button'); np.type = 'button'; np.className = 'nb-page-btn nb-page-new'; np.textContent = '+ New page';
+      np.addEventListener('click', function() { nbNewPage(); nbCloseDrawerIfPhone(true); });
+      pl.appendChild(np);
+      wrap.appendChild(pl);
+    }
+    return wrap;
+  }
+  function nbFolderRow(f, depth, count) {
+    var open = !!nbOpenState()[f.id];
+    var wrap = document.createElement('div'); wrap.className = 'nb-folder' + (open ? ' open' : ''); wrap.style.setProperty('--d', depth);
+    var row = document.createElement('div'); row.className = 'nb-folder-row';
+    var ic = document.createElement('span'); ic.className = 'nb-folder-ic'; ic.innerHTML = nbIco('folder', 17); if (f.color) ic.style.color = f.color;
+    if (nbEditing && (nbEditing.kind === 'folder' || nbEditing.kind === 'newfolder') && nbEditing.id === f.id) {
+      var chev0 = document.createElement('span'); chev0.className = 'nb-chev'; chev0.innerHTML = nbIco('chev', 14); row.appendChild(chev0); row.appendChild(ic);
+      row.appendChild(nbInlineInput(f.name, function(v) {
+        if (nbEditing === null && v) { f.name = v; if (!nbFolder(f.id)) nbFolders().push(f); saveBoardsManifest(); }
+        nbRenderSide(); nbRenderCrumb();
+      }));
+      wrap.appendChild(row); return wrap;
+    }
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nb-folder-btn'; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.innerHTML = '<span class="nb-chev">' + nbIco('chev', 14) + '</span>'; btn.appendChild(ic);
+    var nm = document.createElement('span'); nm.className = 'nb-book-name'; nm.textContent = f.name; btn.appendChild(nm);
+    var ct = document.createElement('span'); ct.className = 'nb-count'; ct.textContent = String(count); btn.appendChild(ct);
+    btn.addEventListener('click', function() { nbSetOpen(f.id, !open); nbRenderSide(); });
+    var more = document.createElement('button'); more.type = 'button'; more.className = 'nb-icon nb-book-more'; more.setAttribute('aria-label', 'Options for folder ' + f.name); more.innerHTML = nbIco('more', 16);
+    more.addEventListener('click', function(e) { e.stopPropagation(); nbFolderMenu(more, f); });
+    row.appendChild(btn); row.appendChild(more); wrap.appendChild(row);
+    return wrap;
+  }
   function nbRenderSide() {
     if (!NB.ready || !boardsManifest) return;
-    var cur = activeBoard();
-    var rank = function(x) { return x.from ? 2 : x.subject ? 1 : 0; };
-    var list = boardsManifest.boards.slice().sort(function(a, b) {
-      var sa = rank(a), sb = rank(b);
-      return sa - sb || (sa === 2 ? String(a.fromName || '').localeCompare(String(b.fromName || '')) || a.name.localeCompare(b.name) : sa ? a.name.localeCompare(b.name) : 0);
-    });
-    var lastFrom = null;
+    var cur = activeBoard(), folders = nbFolders();
+    var openSt = nbOpenState();
+    /* when you arrive in a notebook its folders open once; after that you can fold them freely */
+    if (cur && cur.folder && NB.treeOpenedFor !== cur.id) { nbFolderPath(cur.folder).forEach(function(f) { openSt[f.id] = 1; nbSetOpen(f.id, true); }); }
+    NB.treeOpenedFor = cur ? cur.id : null;
+    var mine = boardsManifest.boards.filter(function(b) { return !b.from; });
+    var byName = function(a, b) { return String(a.name).localeCompare(String(b.name)); };
     nbBooks.innerHTML = '';
-    list.forEach(function(b) {
-      var on = cur && b.id === cur.id;
-      var wrap = document.createElement('div'); wrap.className = 'nb-book' + (on ? ' on' : '');
-      var row = document.createElement('div'); row.className = 'nb-book-row';
-      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nb-book-btn';
-      var dot = document.createElement('span'); dot.className = 'nb-dot'; dot.style.background = nbColorFor(b);
-      var nm = document.createElement('span'); nm.className = 'nb-book-name'; nm.textContent = b.name;
-      btn.appendChild(dot); btn.appendChild(nm);
-      if (b.from) {
-        if (b.from !== lastFrom) { lastFrom = b.from; var gh = document.createElement('div'); gh.className = 'nb-from-head'; gh.textContent = 'From ' + (b.fromName || 'a friend'); nbBooks.appendChild(gh); }
-        if (b.perm === 'view') { var ro = document.createElement('span'); ro.className = 'nb-ro-badge'; ro.title = 'View only'; ro.setAttribute('aria-label', 'view only'); ro.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>'; btn.appendChild(ro); }
-      } else if (b.room && (!window.NotesinoShare || window.NotesinoShare.isShared(b) || !b.room.mine)) { var sh = document.createElement('span'); sh.className = 'nb-shared'; sh.title = 'Shared with friends'; sh.textContent = 'shared'; btn.appendChild(sh); }
-      if (!on && window.NotesinoBgLive && window.NotesinoBgLive.unread[b.id]) { var nu = document.createElement('span'); nu.className = 'nb-new'; nu.title = 'New changes from friends'; nu.setAttribute('aria-label', 'new changes'); btn.appendChild(nu); }
-      btn.addEventListener("click", function() { if (!on) { switchToBoard(b.id); } nbCloseDrawerIfPhone(true); });
-      var more = document.createElement('button'); more.type = 'button'; more.className = 'nb-icon nb-book-more'; more.setAttribute('aria-label', 'Options for ' + b.name);
-      more.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
-      more.addEventListener('click', function(e) {
-        e.stopPropagation();
-        if (b.from) { nbOpenMenu(more, [{ label: 'Shared by ' + (b.fromName || 'a friend') + (b.perm === 'view' ? ' · view only' : ' · you can edit'), run: function() { nbCloseDrawer(); if (b.id !== boardsManifest.activeBoardId) switchToBoard(b.id); document.getElementById('shareBtn').click(); } }]); return; }
-        nbOpenMenu(more, [
-          { label: 'Rename', run: function() { nbCloseDrawer(); openBoardModal('rename', b.id); } },
-          { label: 'Share with friends…', run: function() { nbCloseDrawer(); if (b.id !== boardsManifest.activeBoardId) switchToBoard(b.id); document.getElementById('shareBtn').click(); } },
-          { label: 'Delete notebook', danger: true, run: function() { nbCloseDrawer(); nbDeleteNotebook(b); } }
-        ]);
+    var pinned = mine.filter(function(b) { return b.pinned; }).sort(byName);
+    if (pinned.length) {
+      var ph = document.createElement('div'); ph.className = 'nb-from-head'; ph.textContent = 'Pinned'; nbBooks.appendChild(ph);
+      pinned.forEach(function(b) { nbBooks.appendChild(nbBookRow(b, cur, -1)); });
+      var lh = document.createElement('div'); lh.className = 'nb-from-head'; lh.textContent = 'All notebooks'; nbBooks.appendChild(lh);
+    }
+    var countIn = function(fid) { var n = mine.filter(function(b) { return b.folder === fid; }).length; folders.forEach(function(x) { if (x.parent === fid) n += countIn(x.id); }); return n; };
+    var walk = function(parent, depth) {
+      var subs = folders.filter(function(f) { return (f.parent || null) === parent && nbFolder(f.id); }).sort(byName);
+      if (nbEditing && nbEditing.kind === 'newfolder' && (nbEditing.parent || null) === parent) subs = subs.concat([nbEditing.obj]);
+      subs.forEach(function(f) {
+        nbBooks.appendChild(nbFolderRow(f, depth, countIn(f.id)));
+        if (openSt[f.id] && nbFolder(f.id)) walk(f.id, depth + 1);
       });
-      row.appendChild(btn); row.appendChild(more); wrap.appendChild(row);
-      if (on) {
-        var pl = document.createElement('div'); pl.className = 'nb-pages';
-        nbSortedPages().forEach(function(p) {
-          var pb = document.createElement('button'); pb.type = 'button'; pb.className = 'nb-page-btn' + (p.id === NB.pageId ? ' on' : '');
-          pb.textContent = p.title || 'Untitled page';
-          pb.addEventListener('click', function() { nbOpenPage(p.id); nbCloseDrawerIfPhone(true); });
-          pl.appendChild(pb);
-        });
-        var np = document.createElement('button'); np.type = 'button'; np.className = 'nb-page-btn nb-page-new'; np.textContent = '+ New page';
-        np.addEventListener('click', function() { nbNewPage(); nbCloseDrawerIfPhone(true); });
-        pl.appendChild(np);
-        wrap.appendChild(pl);
-      }
-      nbBooks.appendChild(wrap);
+      var known = function(b) { return b.folder && nbFolder(b.folder); };
+      mine.filter(function(b) { return parent ? b.folder === parent : !known(b); }).sort(function(a, b) { return (a.subject ? 1 : 0) - (b.subject ? 1 : 0) || (a.subject ? byName(a, b) : 0); })
+        .forEach(function(b) { nbBooks.appendChild(nbBookRow(b, cur, depth)); });
+    };
+    walk(null, 0);
+    var lastFrom = null;
+    boardsManifest.boards.filter(function(b) { return b.from; }).sort(function(a, b) { return String(a.fromName || '').localeCompare(String(b.fromName || '')) || byName(a, b); }).forEach(function(b) {
+      if (b.from !== lastFrom) { lastFrom = b.from; var gh = document.createElement('div'); gh.className = 'nb-from-head'; gh.textContent = 'From ' + (b.fromName || 'a friend'); nbBooks.appendChild(gh); }
+      nbBooks.appendChild(nbBookRow(b, cur, 0));
     });
+  }
+  /* the page header: one sidebar button with where you are */
+  function nbRenderCrumb() {
+    if (!NB.ready) return;
+    var b = activeBoard(), crumb = document.getElementById('nbCrumb'); if (!crumb) return;
+    crumb.querySelector('.nb-crumb-name').textContent = b ? b.name : '';
+    crumb.querySelector('.nb-dot').style.background = nbColorFor(b);
+    crumb.querySelector('.nb-crumb-path').textContent = b && b.folder ? nbFolderPath(b.folder).map(function(f) { return f.name; }).join(' › ') + ' ›' : '';
+  }
+  function nbToggleSide() {
+    if (window.matchMedia('(max-width: 899px)').matches) { nbOpenDrawer(); return; }
+    var off = !nbEl.classList.contains('side-off'); nbEl.classList.toggle('side-off', off);
+    try { localStorage.setItem('notesino_nb_side_off_v1', off ? '1' : ''); } catch (e) {}
   }
   function nbDeleteNotebook(b) {
     if (boardsManifest.boards.length <= 1) { showToast('Keep at least one notebook'); return; }
@@ -14624,9 +14805,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   function nbRenderPage() {
     if (!NB.ready || !boardsManifest) return;
     var p = nbPageNow(), b = activeBoard();
-    var crumb = document.getElementById('nbCrumb');
-    crumb.querySelector('.nb-crumb-name').textContent = b ? b.name : '';
-    crumb.querySelector('.nb-dot').style.background = nbColorFor(b);
+    nbRenderCrumb();
     document.getElementById('nbPaper').style.setProperty('--nb-accent', nbColorFor(b));
     if (!p) { nbBlocksEl.innerHTML = ''; nbTitleEl.textContent = ''; nbTitleEl.setAttribute('contenteditable', 'false'); return; }
     nbTitleEl.setAttribute('contenteditable', 'true');
@@ -15097,8 +15276,11 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     document.getElementById('nbAddRow').addEventListener('click', function(e) { nbOpenSlash(e.currentTarget, nbLastId(), 'insert'); });
     document.getElementById('nbPageMenuBtn').addEventListener('click', function(e) { e.stopPropagation(); nbPageMenu(e.currentTarget); });
     document.getElementById('nbAa').addEventListener('click', function(e) { e.stopPropagation(); nbAaMenu(e.currentTarget); });
-    document.getElementById('nbCrumb').addEventListener('click', function() { nbOpenDrawer(); });
-    document.getElementById('nbNewBook').addEventListener('click', function() { openBoardModal('create'); nbCloseDrawerIfPhone(true); });
+    document.getElementById('nbCrumb').addEventListener('click', nbToggleSide);
+    document.getElementById('nbNewBook').addEventListener('click', function() { nbNewBookIn(null); });
+    document.getElementById('nbNewBookBtn').addEventListener('click', function() { nbNewBookIn(null); });
+    document.getElementById('nbNewFolderBtn').addEventListener('click', function() { nbNewFolder(null); });
+    try { if (localStorage.getItem('notesino_nb_side_off_v1') && !window.matchMedia('(max-width: 899px)').matches) nbEl.classList.add('side-off'); } catch (e) {}
     nbEl.querySelector('.nb-side-close').addEventListener('click', nbCloseDrawer);
     document.getElementById('nbScrim').addEventListener('click', nbCloseDrawer);
     /* page title */
@@ -16927,9 +17109,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       ev.active ? meTile('gift', 'Advent', xaOpen, waiting, waiting ? waiting + ' gifts waiting' : '') : null,
       meTile('palette', 'Appearance', openAppearance),
       meTile('gear', 'Settings', openSettings),
-      u ? meTile('shield', 'Account', openAccount) : meTile('shield', 'Sign in', function() { closeSheets(); openWelcome(); }),
-      meTile('down', 'Backup', function() { closeSheets(); document.getElementById('exportWorkspaceBtn').click(); }, 0, 'save everything to a file'),
-      meTile('up', 'Restore', function() { closeSheets(); document.getElementById('importWorkspaceBtn').click(); }, 0, 'from a backup file')
+      u ? meTile('shield', 'Account', openAccount) : meTile('shield', 'Sign in', function() { closeSheets(); openWelcome(); })
     ].filter(Boolean).forEach(function(tl, i) { tl.style.setProperty('--i', i); grid.appendChild(tl); });
     body.appendChild(grid);
   }

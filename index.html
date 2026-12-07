@@ -10797,7 +10797,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var flip = function(fn) {
       var before = new Map(); tiles().forEach(function(t) { if (t !== tile) before.set(t, t.getBoundingClientRect()); });
       fn();
-      before.forEach(function(r, t) { var n = t.getBoundingClientRect(), dx = r.left - n.left, dy = r.top - n.top; if (!dx && !dy) return; t.style.transition = 'none'; t.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; requestAnimationFrame(function() { t.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; t.style.transform = ''; }); });
+      before.forEach(function(r, t) { var n = t.getBoundingClientRect(), dx = r.left - n.left, dy = r.top - n.top; if (!dx && !dy) return; t.style.transition = 'none'; t.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; void t.offsetWidth; /* commit the start position, so it slides instead of jumping */ t.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; t.style.transform = ''; });
     };
     var place = function(x, y) {
       var r = tile.getBoundingClientRect(), cur = new DOMMatrix(getComputedStyle(tile).transform);
@@ -10816,10 +10816,14 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var over = document.elementFromPoint(e.clientX, e.clientY); tile.style.pointerEvents = '';
       var t = over && over.closest && over.closest('.dk-tile');
       if (t && t !== tile && t.parentNode === dock) {
+        /* no ping-pong: after a swap, wait until the others have slid away and
+           the finger has left the tile it just swapped with */
+        if (t === drag.last || Date.now() < (drag.lockUntil || 0)) return;
         var all = tiles(), from = all.indexOf(tile), to = all.indexOf(t);
         flip(function() { dock.insertBefore(tile, from < to ? t.nextSibling : t); });
+        drag.last = t; drag.lockUntil = Date.now() + 240;
         place(e.clientX, e.clientY);
-      }
+      } else if (!t || t === tile) drag.last = null;
     };
     var end = function() {
       cancelHold(); start = null;

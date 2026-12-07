@@ -1361,7 +1361,7 @@ async function handleMeDelete(request, env) {
     t.f = t.f.filter(x => x !== id); t.in = t.in.filter(x => x.from !== id); t.out = t.out.filter(x => x.to !== id); t.inv = t.inv.filter(v => v.from !== id);
     await saveFriends(env, o, t);
   }
-  for (const k of [profKey(id), 'uav:' + id, 'uban:' + id, friendsKey(id), acalKey(id), userKey(id)]) await env.PUSH_KV.delete(k);
+  for (const k of [profKey(id), 'uav:' + id, 'uban:' + id, 'wsnap:' + id, friendsKey(id), acalKey(id), userKey(id)]) await env.PUSH_KV.delete(k);
   userKeyCache.delete(id);
   return withCors(json({ ok: true }, 200));
 }
@@ -2065,7 +2065,23 @@ async function handleWidget(request, env) {
   try { const raw = await env.PUSH_KV.get(syncDocKey(auth.id, 'reminders')); if (raw) reminders = JSON.parse(await openDoc(env, auth.id, 'reminders', raw)) || []; } catch (e) {}
   let message = null;
   try { const raw = eduId ? await env.PUSH_KV.get(msgsKey(eduId)) : null; if (raw) { const m = JSON.parse(raw); message = (m.messages || [])[0] || null; } } catch (e) {}
-  return withCors(json(buildWidget({ now: Date.now(), tz, cache, reminders, message }), 200));
+  const out = buildWidget({ now: Date.now(), tz, cache, reminders, message });
+  try { const raw = await env.PUSH_KV.get('wsnap:' + auth.id); if (raw) out.snap = JSON.parse(raw); } catch (e) {}
+  return withCors(json(out, 200));
+}
+
+/* what the app wants the iPhone widgets to draw (week A/B grids, colours, dashboard modules) */
+const WSNAP_MAX = 64 * 1024;
+async function handleWidgetData(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const text = await request.text();
+  if (text.length > WSNAP_MAX) return withCors(json({ ok: false, error: 'Too large' }, 413));
+  let body; try { body = JSON.parse(text); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON' }, 400)); }
+  if (!body || typeof body.snap !== 'object' || !body.snap) return withCors(json({ ok: false, error: 'Missing snap' }, 400));
+  await env.PUSH_KV.put('wsnap:' + auth.id, JSON.stringify(Object.assign({}, body.snap, { savedAt: Date.now() })));
+  return withCors(json({ ok: true }, 200));
 }
 
 async function handleWidgetToken(request, env) {
@@ -2436,7 +2452,7 @@ async function handleApple(request, env, path) {
 }
 
 const RATE = new Map();
-const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/photos\//, 300]];
+const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300]];
 function rateLimited(request, path) {
   let limit = 900, bucket = '*';
   for (const [re, n] of RATE_RULES) if (re.test(path)) { limit = n; bucket = re.source; break; }
@@ -2488,6 +2504,7 @@ const RELAY = {
       if (path.startsWith('/photos/')) return await handlePhotos(request, env, path);
       if (path === '/widget') return await handleWidget(request, env);
       if (path === '/me/widget-token') return await handleWidgetToken(request, env);
+      if (path === '/me/widget-data') return await handleWidgetData(request, env);
       if (path === '/me/sync') return await handleSyncIndex(request, env);
       if (path === '/me/sync/pull') return await handleSyncPull(request, env);
       if (path === '/me/sync/push') return await handleSyncPush(request, env);

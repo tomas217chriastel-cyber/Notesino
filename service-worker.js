@@ -6,7 +6,7 @@
    immediately when available, while a fresh copy is fetched in the
    background and cached for next time. Bump CACHE_NAME whenever the shell list below
    changes, so old caches get cleaned up on activate. */
-var CACHE_NAME = 'notesino-cache-v63';
+var CACHE_NAME = 'notesino-cache-v64';
 var SHELL_URL = 'index.html';
 var APP_SHELL = [
   SHELL_URL,

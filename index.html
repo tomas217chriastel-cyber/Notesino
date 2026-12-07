@@ -4901,7 +4901,7 @@
       <label class="sheet-switch"><span>Keep my data in sync</span><input type="checkbox" id="setCloudSync"></label>
       <div class="sheet-row"><span class="sheet-v" id="accountSyncStatus">Ready</span><button class="btn btn-secondary btn-small" id="accountSyncBtn" type="button">Sync now</button></div>
       <h3 class="sheet-h3">Widgets</h3>
-      <details class="sheet-details how-to"><summary>How to add a widget</summary><p class="sheet-hint keep">iPhone Lock Screen and Home Screen widgets: a Today dashboard, your reminders, or just the timetable. 1. Install the free <b>Scriptable</b> app. 2. Tap <b>Copy widget script</b> below. 3. In Scriptable tap <b>+</b>, paste, and name it <b>Notesino</b>. 4. Add a Scriptable widget, choose Script <b>Notesino</b> and write <b>today</b>, <b>reminders</b> or <b>timetable</b> as the Parameter. Your code is already inside the script.</p></details>
+      <details class="sheet-details how-to"><summary>How to add a widget</summary><p class="sheet-hint keep">1. Install the free <b>Scriptable</b> app. 2. Tap <b>Copy widget script</b> below. 3. In Scriptable tap <b>+</b>, paste, name it <b>Notesino</b>. 4. Add a <b>Scriptable</b> widget (Home Screen: long-press → +; Lock Screen: Customize), tap it, choose Script <b>Notesino</b> and type a Parameter:<br><b>timetable</b> whole week as boxes (medium or large; A/B on its own, or <b>timetable A</b> / <b>timetable B</b> / <b>timetable next</b>) · <b>day</b> today's lessons · <b>timeleft</b> live countdown · <b>next</b> next lesson · <b>countdown</b> · <b>counter</b> · <b>memo</b> · <b>homework</b> · <b>grades</b> · <b>reminders</b> · <b>today</b>. On the Lock Screen <b>timetable</b> shows today's lessons.</p></details>
       <div class="sheet-row"><span class="sheet-v" id="widgetScriptStatus">One tap, then paste it in Scriptable.</span><button class="btn btn-small" id="widgetScriptBtn" type="button">Copy widget script</button></div>
       <textarea class="sheet-input allow-select" id="widgetScriptOut" readonly hidden rows="4" aria-label="Widget script"></textarea>
       <div class="sheet-row"><span class="sheet-v" id="widgetCodeStatus">Already have the script? Just the code:</span><button class="btn btn-secondary btn-small" id="widgetCodeBtn" type="button">Copy widget code</button></div>
@@ -9803,6 +9803,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function ttCellsForWeek(week) { return week === 'B' ? timetable.cellsB : timetable.cells; }
 
   function pushTimetableToNative() {
+    if (window.NotesinoWidgetPushSoon) window.NotesinoWidgetPushSoon();
     if (window.NotesinoNative && window.NotesinoNative.saveTimetable) {
       try { window.NotesinoNative.saveTimetable(JSON.stringify(timetable)); } catch (err) {}
     }
@@ -10561,7 +10562,52 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     }
     return { items: items, style: d.style || 'cards', density: d.density || 'cozy', text: d.text || 'm', greet: d.greet !== false, date: d.date !== false, icons: d.icons !== false };
   }
-  function dashSave(c, keepView) { settings.dash = c; saveSettings(); if (!keepView && openSection === 'today') renderToday(); }
+  /* ----- what the iPhone widgets draw: the same timetable (week A and B), colours and dashboard
+     modules as the app. Sent to your account; the widget reads it from there. ----- */
+  function widgetSnapshot() {
+    var plain = function(x) { return ttPlainText(x || '').trim(); };
+    var periods = (timetable.periods || []).map(function(p, i) { return { n: p.num != null ? p.num : i + 1, s: p.start || '', e: p.end || '' }; });
+    var grid = function(cells) {
+      return (timetable.days || []).map(function(day, dIdx) {
+        return periods.map(function(p, pIdx) {
+          var e = (cells || {})[ttKey(dIdx, pIdx)];
+          if (!ttHasContent(e) || e.free) return null;
+          var c = { s: plain(ttShortLabel(e)) || plain(e.subject).slice(0, 4), n: plain(ttDisplayName(e)), c: ttColorFor(e) };
+          if (e.room) c.r = String(e.room).slice(0, 16);
+          if (e.teacher) c.t = String(e.teacher).slice(0, 30);
+          if (e.span > 1) c.sp = e.span;
+          if (e.cancelled) c.x = 1;
+          return c;
+        });
+      });
+    };
+    var letters = {};
+    var mon = startOfWeekMonday(new Date()); mon.setDate(mon.getDate() - 7);
+    for (var i = 0; i < 10; i++) { var d = new Date(mon); d.setDate(mon.getDate() + i * 7); var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); letters[key] = weekLetterForDate(d); }
+    var rot = !!(timetable.rotation && timetable.rotation.enabled) && Object.keys(timetable.cellsB || {}).length > 0;
+    var mods = dashCfg().items.filter(function(it) { return it.t === 'counter' || it.t === 'countdown' || it.t === 'memo'; }).map(function(it) {
+      var c = it.cfg || {}, m = { t: it.t, l: c.label || DASH_TYPES[it.t].n };
+      if (it.t === 'counter') m.v = Number(c.n) || 0;
+      if (it.t === 'countdown') m.d = c.date || '';
+      if (it.t === 'memo') m.x = String(c.text || '').slice(0, 400);
+      return m;
+    });
+    var rems = window.NotesinoReminders ? window.NotesinoReminders.getAll() : [];
+    var now = Date.now();
+    var hw = rems.filter(function(r) { return r.kind === 'homework' && (r.due || r.start) >= now - 86400000; }).sort(function(a, b) { return (a.due || a.start) - (b.due || b.start); }).slice(0, 6).map(function(r) { return { x: String(r.title || '').slice(0, 80), d: r.due || r.start }; });
+    var grades = (loadGrades().grades || []).slice(0, 40), nums = grades.filter(function(g) { return g.num != null && !g.max; }).map(function(g) { return g.num; });
+    var cs = getComputedStyle(document.documentElement);
+    return {
+      v: 1, days: (timetable.days || []).slice(0, 7), periods: periods, rot: rot, letters: letters,
+      weeks: rot ? { A: grid(timetable.cells), B: grid(timetable.cellsB) } : { A: grid(timetable.cells) },
+      mods: mods, hw: hw,
+      grades: { avg: nums.length ? Math.round(nums.reduce(function(a, b) { return a + b; }, 0) / nums.length * 100) / 100 : null, last: grades.slice(0, 4).map(function(g) { return { s: g.short || g.subject || '', v: g.value }; }) },
+      accent: (cs.getPropertyValue('--accent-solid') || '#7c3aed').trim(), dark: document.documentElement.getAttribute('data-theme') === 'dark',
+      url: /^https?:/.test(location.protocol) ? location.href.replace(/[#?].*$/, '') : 'https://tomas217chriastel-cyber.github.io/Notesino/'
+    };
+  }
+  window.NotesinoWidgetSnapshot = widgetSnapshot;
+  function dashSave(c, keepView) { settings.dash = c; saveSettings(); if (window.NotesinoWidgetPushSoon) window.NotesinoWidgetPushSoon(); if (!keepView && openSection === 'today') renderToday(); }
   function dashItem(c, id) { return c.items.filter(function(x) { return x.id === id; })[0]; }
 
   /* elements with their own data: counter, quick note, countdown */
@@ -12058,6 +12104,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     prepareWidgetCode().catch(function() {});
     prepareWidgetScript().catch(function() {});
     widgetLinkEdu().then(function(st) { widgetEduState = st; widgetEduNote(st); });
+    prepareWidgetCode().then(function() { widgetPushSnapshot(true); }).catch(function() {});
     nsCardify(accountSheet, ACC_LAYOUT);
     var ob = document.getElementById('accountOutBtn'); if (ob && !ob.__ic) { ob.__ic = 1; ob.innerHTML = nsIco('logout', 18) + '<span>Sign out</span>'; ob.classList.add('ns-out'); }
     openSheet(accountSheet);
@@ -12129,6 +12176,25 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     out.value = code; out.hidden = copied;
     if (!copied) { out.focus(); out.select(); }
   }
+
+  /* keep the widget's copy up to date: whenever the timetable, colours or dashboard change */
+  var WSNAP_KEY = 'notesino_widget_snap_sent_v1', wsnapTimer = null;
+  function widgetPushSnapshot(force) {
+    var u = loadUser(); if (!u || !window.NotesinoWidgetSnapshot) return Promise.resolve(false);
+    if (!force && !widgetCodeCached()) return Promise.resolve(false); // no widget set up on any device yet
+    var snap; try { snap = window.NotesinoWidgetSnapshot(); } catch (e) { return Promise.resolve(false); }
+    var body = JSON.stringify({ snap: snap }), h = 0;
+    for (var i = 0; i < body.length; i++) h = (h * 31 + body.charCodeAt(i)) | 0;
+    var sig = String(h) + ':' + body.length + ':' + new Date().toDateString();
+    try { if (!force && localStorage.getItem(WSNAP_KEY) === sig) return Promise.resolve(true); } catch (e) {}
+    return fetch(u.relayUrl + '/me/widget-data', { method: 'POST', headers: { 'Authorization': 'Bearer ' + u.token, 'Content-Type': 'application/json' }, body: body })
+      .then(function(r) { return r.json(); }).then(function(d) { if (d && d.ok) { try { localStorage.setItem(WSNAP_KEY, sig); } catch (e) {} return true; } return false; }).catch(function() { return false; });
+  }
+  function widgetPushSoon() { clearTimeout(wsnapTimer); wsnapTimer = setTimeout(function() { widgetPushSnapshot(false); }, 3000); }
+  setInterval(function() { if (!document.hidden) widgetPushSnapshot(false); }, 60000);
+  document.addEventListener('visibilitychange', function() { if (document.hidden) widgetPushSnapshot(false); });
+  setTimeout(function() { widgetPushSnapshot(false); }, 6000);
+  window.NotesinoWidgetPushSoon = widgetPushSoon;
   /* the whole Scriptable script with your code already inside: copy, paste in Scriptable, done */
   var WIDGET_SCRIPT_URL = /^https?:/.test(location.protocol) ? new URL('scriptable-widget/Notesino%20Timetable.js', location.href).href : 'https://tomas217chriastel-cyber.github.io/Notesino/scriptable-widget/Notesino%20Timetable.js';
   var widgetScriptSrc = null, widgetScriptLoading = null;

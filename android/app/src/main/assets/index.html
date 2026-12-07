@@ -4445,7 +4445,7 @@
       <div class="add-menu board-switcher-menu" id="boardSwitcherMenu">
         <div class="board-list" id="boardList"></div>
         <div class="add-menu-divider"></div>
-        <button class="add-menu-item" id="newBoardBtn">+ New Board</button>
+        <button class="add-menu-item" id="newBoardBtn">+ New notebook</button>
       </div>
     </div>
     <button class="tb-btn" id="shareBtn" title="Collaborate live" aria-label="Collaborate live" data-tip="Collaborate">
@@ -4905,8 +4905,8 @@
 
   <div class="subject-modal-overlay" id="boardModalOverlay">
     <div class="subject-modal" role="dialog" aria-modal="true" aria-labelledby="boardModalTitle">
-      <div class="subject-modal-title" id="boardModalTitle">New Board</div>
-      <input type="text" class="subject-modal-input" id="boardModalInput" placeholder="Board name" maxlength="40">
+      <div class="subject-modal-title" id="boardModalTitle">New notebook</div>
+      <input type="text" class="subject-modal-input" id="boardModalInput" placeholder="Notebook name" maxlength="40">
       <div class="subject-modal-actions">
         <button class="subject-modal-btn cancel" id="boardModalCancel">Cancel</button>
         <button class="subject-modal-btn create" id="boardModalCreate">Create</button>
@@ -12942,7 +12942,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   function openBoardModal(mode, targetId) {
     boardModalMode = mode;
     boardModalTargetId = targetId || null;
-    boardModalTitle.textContent = mode === 'rename' ? 'Rename Board' : 'New Board';
+    boardModalTitle.textContent = mode === 'rename' ? 'Rename notebook' : 'New notebook';
     boardModalCreate.textContent = mode === 'rename' ? 'Rename' : 'Create';
     boardModalInput.value = mode === 'rename'
       ? (boardsManifest.boards.filter(function(b) { return b.id === targetId; })[0] || {}).name || ''
@@ -13159,7 +13159,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
         /* both sides wrote in the same paragraph: keep theirs and put ours right after it */
         if (r.k === 'block' && l.k === 'block' && liveCanon(Object.assign({}, l.d, { o: 0 })) !== liveCanon(Object.assign({}, r.d, { o: 0 }))) {
           apply.push({ id: id, k: r.k, d: r.d });
-          var cid = (id.slice(0, 50) + '-' + Math.random().toString(36).slice(2, 8)), cd = Object.assign({}, l.d, { id: cid, o: (Number(r.d.o) || 0) + 0.0001 });
+          var cid = (id.slice(0, 50) + '-' + Math.random().toString(36).slice(2, 8)), cd = Object.assign({}, l.d, { id: cid, o: Number(r.d.o) || 0 });
           if (cd.linkId) cd.linkId = cid;
           copies.push({ id: cid, k: 'block', d: cd });
         } else upload.push({ id: id, k: l.k, d: l.d });
@@ -13249,6 +13249,13 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     liveAbsorb(id, kind);
     setTimeout(function() { liveAbsorb(id, kind); }, 900);
   }
+  function livePersistNow() {
+    clearTimeout(live.persistTimer); if (!live.persistDue) return; live.persistDue = false;
+    if (typeof flushSaveWorkspace === 'function' && live.boardId === boardsManifest.activeBoardId) flushSaveWorkspace();
+  }
+  /* closing the app or switching away saves at once (Android may kill a background WebView) */
+  window.addEventListener('pagehide', livePersistNow);
+  document.addEventListener('visibilitychange', function() { if (document.hidden) livePersistNow(); });
   function liveApply(ops) {
     live.applying++;
     withStateRestoreGuard(function() {
@@ -13256,7 +13263,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     });
     setTimeout(function() { live.applying = Math.max(0, live.applying - 1); }, 300);
     /* keep what others wrote on this device too, so it is there offline and after the app is closed */
-    clearTimeout(live.persistTimer); live.persistTimer = setTimeout(function() { if (typeof flushSaveWorkspace === 'function' && live.boardId === boardsManifest.activeBoardId) flushSaveWorkspace(); }, 700);
+    clearTimeout(live.persistTimer); live.persistTimer = setTimeout(livePersistNow, 700); live.persistDue = true;
     document.getElementById('hint').style.display = 'none';
     saveSyncedIds(live.boardId, liveBases(live.sent));
   }

@@ -135,6 +135,22 @@ function nextLine(d) {
   if (d.nextDay) return d.nextDay.day + " " + d.nextDay.short + " " + d.nextDay.start;
   return "No more lessons today";
 }
+/* the day as a list: "2  MAT  8:55  · 12"; today's lessons, or the next school day's once school is over */
+function lessonList(w, d, maxRows, ink, muted) {
+  let lessons = (d.today || []).filter(l => !l.done);
+  let title = lessons.length ? "Today" : "";
+  if (!lessons.length && d.upcoming && d.upcoming.lessons && d.upcoming.lessons.length) { lessons = d.upcoming.lessons; title = d.upcoming.tomorrow ? "Tomorrow" : d.upcoming.day; }
+  if (!lessons.length) return 0;
+  text(w, title.toUpperCase(), Font.boldSystemFont(10), { color: muted });
+  lessons.slice(0, maxRows).forEach(l => {
+    const row = w.addStack(); row.centerAlignContent(); row.spacing = 6;
+    const num = row.addText(l.p != null ? String(l.p) : "•"); num.font = Font.boldRoundedSystemFont(11); num.textColor = PURPLE;
+    const name = row.addText(l.short || l.subject); name.font = l.now ? Font.boldSystemFont(13) : Font.semiboldSystemFont(13); name.textColor = ink; name.lineLimit = 1;
+    row.addSpacer();
+    const t = row.addText(l.start + (l.room ? "  " + l.room : "")); t.font = Font.systemFont(11); t.textColor = muted; t.lineLimit = 1;
+  });
+  return Math.min(lessons.length, maxRows);
+}
 function reminderLine(r) { return (r.today ? r.time : r.day + " " + r.time) + "  " + r.title; }
 
 // ----- widgets -----
@@ -165,10 +181,12 @@ function buildToday(w, d, fam) {
   if (d.now) {
     text(w, d.now.subject, Font.boldSystemFont(fam === "small" ? 15 : 17), { color: ink });
     text(w, "ends " + d.now.end + " · " + d.now.minutesLeft + " min left", Font.systemFont(12), { color: muted });
-  } else text(w, nextLine(d), Font.boldSystemFont(14), { color: ink, lines: 2 });
+  } else if (!((fam === "medium" || fam === "large") && ((d.today || []).some(l => !l.done) || (d.upcoming && d.upcoming.lessons && d.upcoming.lessons.length))) && d.hasTimetable !== false) text(w, nextLine(d), Font.boldSystemFont(14), { color: ink, lines: 2 });
   if (d.now && d.next) text(w, "Next " + d.next.short + " " + d.next.start, Font.systemFont(12), { color: muted });
+  if (d.hasTimetable === false && !d.eduOnly) text(w, "No timetable yet: in Notesino connect EduPage, then copy the widget script again.", Font.systemFont(11), { color: muted, lines: 3 });
   w.addSpacer(6);
-  const rows = fam === "large" ? 6 : fam === "medium" ? 2 : 1;
+  if (fam === "medium" || fam === "large") { lessonList(w, d, fam === "large" ? 8 : 3, ink, muted); w.addSpacer(4); }
+  const rows = fam === "large" ? 4 : fam === "medium" ? 1 : 1;
   d.homework.slice(0, fam === "small" ? 1 : 2).forEach(h => text(w, "HW · " + h.title, Font.semiboldSystemFont(12), { color: PURPLE }));
   d.reminders.slice(0, rows).forEach(r => text(w, reminderLine(r), Font.systemFont(12), { color: ink }));
   w.addSpacer();
@@ -207,6 +225,16 @@ function buildTimetable(w, d, fam) {
     const s = w.addStack(); s.layoutVertically(); s.centerAlignContent();
     if (d.now) { text(s, String(d.now.minutesLeft), Font.boldRoundedSystemFont(20)); text(s, "min", Font.systemFont(10)); }
     else text(s, d.next ? d.next.start : "–", Font.boldRoundedSystemFont(14));
+    return;
+  }
+  if (fam === "small" || fam === "medium" || fam === "large") {
+    w.backgroundGradient = (() => { const g = new LinearGradient(); g.colors = [new Color("#faf8ff"), new Color("#ebe4ff")]; g.locations = [0, 1]; return g; })();
+    const ink = new Color("#241842"), muted = new Color("#6b6485");
+    text(w, "TIMETABLE", Font.boldSystemFont(10), { color: PURPLE });
+    w.addSpacer(4);
+    if (d.now) text(w, d.now.short + " · ends " + d.now.end, Font.boldSystemFont(14), { color: ink });
+    if (!lessonList(w, d, fam === "large" ? 10 : fam === "medium" ? 4 : 3, ink, muted)) text(w, d.hasTimetable === false ? "No timetable yet. Connect EduPage in Notesino." : "No lessons this week", Font.systemFont(12), { color: muted, lines: 3 });
+    w.addSpacer();
     return;
   }
   if (d.now) text(w, "Ends " + d.now.end, Font.boldSystemFont(14));

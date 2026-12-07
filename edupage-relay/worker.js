@@ -2017,13 +2017,15 @@ function hhmm(ts, tz) { const p = tzParts(ts, tz); return String(p.h).padStart(2
 function toMinutes(t) { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
 
 export function buildWidget({ now, tz, cache, reminders, message }) {
-  const out = { ok: true, tz, at: now, now: null, next: null, after: null, homework: [], reminders: [], message: null, lessonsToday: 0 };
+  const out = { ok: true, tz, at: now, now: null, next: null, after: null, homework: [], reminders: [], message: null, lessonsToday: 0, today: [], upcoming: null, hasTimetable: !!(cache && cache.days && Object.keys(cache.days).length) };
   const tp = tzParts(now, tz);
   const nowMin = tp.h * 60 + tp.mi;
   if (cache && cache.days) {
     const list = (cache.days[tp.date] || []).filter(l => !l.cancelled && (l.subject || l.short));
     out.lessonsToday = list.length;
-    const lesson = l => ({ subject: l.subject || l.short, short: l.short || l.subject, room: l.room || '', start: l.start, end: l.end });
+    const lesson = l => ({ subject: l.subject || l.short, short: l.short || l.subject, room: l.room || '', start: l.start, end: l.end, p: l.periodId && /^\d+$/.test(l.periodId) ? +l.periodId : null });
+    /* the whole day, for the bigger widgets: what is left today, or the next school day once today is over */
+    out.today = list.map(l => Object.assign(lesson(l), { done: (toMinutes(l.end) || 0) <= nowMin, now: (toMinutes(l.start) || 0) <= nowMin && nowMin < (toMinutes(l.end) || 0) })).slice(0, 12);
     const upcoming = [];
     for (const l of list) {
       const s = toMinutes(l.start), e = toMinutes(l.end);
@@ -2038,7 +2040,7 @@ export function buildWidget({ now, tz, cache, reminders, message }) {
       for (let i = 1; i <= 7; i++) {
         const dp = tzParts(now + i * 86400000, tz);
         const l = (cache.days[dp.date] || []).filter(x => !x.cancelled && (x.subject || x.short))[0];
-        if (l) { out.nextDay = Object.assign(lesson(l), { day: dp.wd, date: dp.date }); break; }
+        if (l) { out.nextDay = Object.assign(lesson(l), { day: dp.wd, date: dp.date }); out.upcoming = { day: dp.wd, date: dp.date, tomorrow: i === 1, lessons: (cache.days[dp.date] || []).filter(x => !x.cancelled && (x.subject || x.short)).map(lesson).slice(0, 12) }; break; }
       }
     }
   }

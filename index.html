@@ -12057,6 +12057,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     gPrepare(userRelay()).catch(function() {});
     prepareWidgetCode().catch(function() {});
     prepareWidgetScript().catch(function() {});
+    widgetLinkEdu().then(function(st) { widgetEduState = st; widgetEduNote(st); });
     nsCardify(accountSheet, ACC_LAYOUT);
     var ob = document.getElementById('accountOutBtn'); if (ob && !ob.__ic) { ob.__ic = 1; ob.innerHTML = nsIco('logout', 18) + '<span>Sign out</span>'; ob.classList.add('ns-out'); }
     openSheet(accountSheet);
@@ -12136,10 +12137,27 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (!widgetScriptLoading) widgetScriptLoading = fetch(WIDGET_SCRIPT_URL, { cache: 'no-cache' }).then(function(r) { if (!r.ok) throw new Error('Could not load the widget script.'); return r.text(); }).then(function(t) { if (t.indexOf('const PRESET_CODE = "";') === -1) throw new Error('The widget script looks wrong. Try again later.'); widgetScriptSrc = t; return t; }).catch(function(e) { widgetScriptLoading = null; throw e; });
     return widgetScriptLoading;
   }
+  /* the widget reads your timetable from your account, so make sure EduPage is linked to it
+     (normally only "Sync between devices" does this) */
+  function widgetLinkEdu() {
+    var u = loadUser(), conn = typeof loadEduConn === 'function' ? loadEduConn() : null;
+    if (!u) return Promise.resolve('signed-out');
+    if (!conn || !conn.token) return Promise.resolve('no-edupage');
+    var h = { 'Authorization': 'Bearer ' + u.token, 'Content-Type': 'application/json' };
+    return fetch(u.relayUrl + '/me/edupage', { headers: h }).then(function(r) { return r.json(); }).then(function(st) {
+      if (st && st.linked) return 'linked';
+      return fetch(u.relayUrl + '/me/edupage/link', { method: 'POST', headers: h, body: JSON.stringify({ eduToken: conn.token }) }).then(function(r) { return r.json(); }).then(function(d) { return d && d.ok ? 'linked' : 'failed'; });
+    }).catch(function() { return 'failed'; });
+  }
+  var widgetEduState = '';
+  function widgetEduNote(st) {
+    var el = document.getElementById('widgetScriptStatus'); if (!el) return;
+    if (st === 'no-edupage') el.textContent = 'Connect EduPage first (Settings → EduPage), or the widget has no timetable to show.';
+  }
   function widgetScriptWith(code, src) { return src.replace('const PRESET_CODE = "";', 'const PRESET_CODE = "' + String(code).replace(/[^A-Za-z0-9+/=]/g, '') + '";'); }
   function showWidgetScript(text, copied) {
     var st = document.getElementById('widgetScriptStatus'), out = document.getElementById('widgetScriptOut');
-    st.textContent = copied ? 'Copied. In Scriptable tap +, paste, name it Notesino.' : 'Select all the text below, copy it, and paste it in Scriptable.';
+    st.textContent = (copied ? 'Copied. In Scriptable tap +, paste, name it Notesino.' : 'Select all the text below, copy it, and paste it in Scriptable.') + (widgetEduState === 'no-edupage' ? ' Connect EduPage too, so it can show your timetable.' : '');
     out.value = text; out.hidden = copied;
     if (!copied) { out.focus(); out.select(); }
   }

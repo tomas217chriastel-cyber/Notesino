@@ -4007,6 +4007,34 @@
   .nb-toggle.open .nb-tg-body { display: block; }
   .nb-fmt .nb-tc b { font: 800 16px "Poppins", sans-serif; text-decoration: underline 3px; text-underline-offset: 3px; }
   .nb-ico-h3::before { content: "H3"; } .nb-ico-numbered::before { content: "1."; } .nb-ico-quote::before { content: "\201C"; } .nb-ico-callout::before { content: "\1F4A1"; } .nb-ico-toggle::before { content: "\25B8"; } .nb-ico-code::before { content: "</>"; font-size: 11px; }
+  .ob-sheet { text-align: center; }
+  .ob-dots { display: flex; justify-content: center; gap: 6px; margin: 2px 0 14px; }
+  .ob-dots[hidden] { display: none; }
+  .ob-dots i { width: 7px; height: 7px; border-radius: 99px; background: rgba(var(--ink-rgb), .15); transition: width .2s; }
+  .ob-dots i.on { width: 22px; background: var(--accent-solid); } .ob-dots i.done { background: color-mix(in srgb, var(--accent-solid) 45%, transparent); }
+  .ob-icon { width: 58px; height: 58px; margin: 0 auto 10px; border-radius: 18px; display: grid; place-items: center; color: var(--accent-solid); background: color-mix(in srgb, var(--accent-solid) 12%, transparent); }
+  .ob-h { margin-bottom: 16px; }
+  .ob-langs, .ob-themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .ob-langs button, .ob-themes button { display: grid; justify-items: center; gap: 8px; padding: 18px 8px; border-radius: 16px; border: 1.5px solid rgba(var(--ink-rgb), .1); background: var(--panel-solid, #fff); color: var(--ink-solid); font: 600 14px inherit; cursor: pointer; }
+  .ob-langs button.on, .ob-themes button.on, .ob-langs button:hover, .ob-themes button:hover { border-color: var(--accent-solid); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-solid) 18%, transparent); }
+  html[data-theme="dark"] .ob-langs button, html[data-theme="dark"] .ob-themes button { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); color: #ece8f7; }
+  html[data-theme="dark"] .ob-accents button { border-color: #1b1430; }
+  html[data-theme="dark"] .sync-pop { background: #221a3a; color: #ece8f7; }
+  .ob-flag { font: 800 15px "Poppins", sans-serif; letter-spacing: .04em; width: 46px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: #fff; background: var(--accent-solid); }
+  .ob-langs b { font-size: 15px; }
+  .ob-accents { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 14px 0 18px; }
+  .ob-accents button { width: 34px; height: 34px; border-radius: 99px; border: 3px solid var(--panel-solid, #fff); background: var(--c); box-shadow: 0 0 0 1.5px rgba(var(--ink-rgb), .12); cursor: pointer; }
+  .ob-accents button.on { box-shadow: 0 0 0 2.5px var(--c); }
+  .ob-sheet .btn { width: 100%; margin-top: 10px; }
+  .ob-news { list-style: none; margin: 0 0 6px; padding: 0; text-align: left; display: grid; gap: 4px; }
+  .ob-news li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; font-weight: 600; font-size: 14.5px; }
+  .ob-news li span { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: var(--accent-solid); background: color-mix(in srgb, var(--accent-solid) 11%, transparent); }
+  .sheet-title-row .set-news { margin-left: auto; display: grid; place-items: center; color: var(--accent-solid); }
+  .sync-chip[data-st="ok"] { color: #16a34a; } .sync-chip[data-st="off"] { color: #dc2626; } .sync-chip[data-st="busy"] { color: var(--accent-solid); }
+  .sync-chip .sc-spin { transform-origin: 12px 13px; animation: sc-spin 1s linear infinite; }
+  @keyframes sc-spin { to { transform: rotate(360deg); } }
+  .sync-pop { position: fixed; z-index: 300; max-width: 240px; padding: 10px 12px; border-radius: 12px; background: var(--panel-solid, #fff); color: var(--ink-solid); box-shadow: 0 10px 30px rgba(36, 24, 66, .2); display: grid; gap: 2px; font-size: 13px; }
+  .sync-pop[hidden] { display: none; } .sync-pop small { color: rgba(var(--ink-rgb), .6); }
   .nb-c > .nb-photos { position: relative; margin: 6px 0; max-width: 680px; font-family: var(--nb-sans); }
   .nb-ph-title { font: 600 13px var(--nb-sans); color: var(--muted, #5b5476); margin: 0 2px 6px; }
   .nb-ph-grid { display: grid; gap: 6px; grid-template-columns: repeat(3, 1fr); border-radius: 14px; overflow: hidden; }
@@ -5222,6 +5250,7 @@
 <script>
 /* Small line icons for icon-only buttons (each button keeps an aria-label and a title). */
 var NS_ICONS = {
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/>',
   school: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c1.8 1.6 3.8 2.4 6 2.4s4.2-.8 6-2.4v-5"/><path d="M22 9v6"/>',
@@ -12663,10 +12692,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
 
   refreshAccountUi();
   if (loadUser()) setTimeout(function() { gPrepare(userRelay()).catch(function() {}); }, 1500);
-  else if (!navigator.webdriver || /[?&]welcome=1/.test(location.search)) {
-    var welcomed = false; try { welcomed = !!localStorage.getItem(WELCOME_KEY); } catch (e) {}
-    if (!welcomed) setTimeout(openWelcome, 900);
-  }
+  /* getting started, the language question and What's new (1.5) */
+  setTimeout(function() { if (window.NotesinoOnboard) window.NotesinoOnboard.start(); }, 900);
 
   function eduDelay(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
 
@@ -18599,7 +18626,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       { icon: 'user', label: 'Account', color: '#7c3aed', value: function() { var u = loadUser(); return u ? (u.profile && u.profile.name || 'Signed in') : 'Sign in'; }, on: function() { return !!loadUser(); }, go: function() { document.getElementById('setAccountBtn').click(); } },
       { icon: 'school', label: 'EduPage', color: '#2563eb', value: function() { return loadEduConn() ? 'Connected' : 'Connect'; }, on: function() { return !!loadEduConn(); }, go: function() { document.getElementById('setEduBtn').click(); } },
       { icon: 'bell', label: 'Alerts', color: '#ef4444', value: function() { var st = window.NotesinoNotify ? window.NotesinoNotify.state() : 'unsupported'; return st === 'granted' ? 'On' : st === 'denied' ? 'Blocked' : st === 'unsupported' ? 'Not here' : 'Off'; }, on: function() { return window.NotesinoNotify && window.NotesinoNotify.state() === 'granted'; }, go: function() { var d = settingsSheet.querySelector('.ns-sec[data-t="Notifications"]'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } },
-      { icon: 'palette', label: 'Appearance', color: '#db2777', value: function() { return 'Colours'; }, go: function() { document.getElementById('setAppearanceBtn').click(); } }
+      { icon: 'palette', label: 'Appearance', color: '#db2777', value: function() { return 'Colours'; }, go: function() { document.getElementById('setAppearanceBtn').click(); } },
+      { icon: 'globe', label: 'Language', color: '#0d9488', value: function() { return NS_I18N.lang() === 'sk' ? 'Slovenčina' : 'English'; }, go: function() { if (window.NotesinoOnboard) window.NotesinoOnboard.lang(); } }
     ],
     cards: {
       'Start': { icon: 'play', color: '#0ea5e9', title: 'When the app opens', sum: function() { return document.getElementById('setStartLast').classList.contains('active') ? 'Where you left off' : 'On the Dashboard'; } },
@@ -18664,6 +18692,167 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   } else {
     document.getElementById('hint').style.display = 'none';
   }
+
+  /* ---------- 1.5: getting started (language → account → EduPage → look),
+     the language picker, "What's new" and the sync cloud in the top bar ---------- */
+  (function() {
+    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_5';
+    var auto = !navigator.webdriver || /[?&]welcome=1/.test(location.search);
+    function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+    function sv(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    var SV = function(d, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 26) + '" height="' + (size || 26) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+    var IC = {
+      globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+      school: '<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>',
+      palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.5-1.2-1.6-1.2-3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/>',
+      sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+      moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+      auto: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+      pointer: '<path d="M5 3l14 7-6 2-2 6z"/>',
+      photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',
+      download: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/>',
+      blocks: '<rect x="4" y="4" width="16" height="5" rx="1.5"/><path d="M4 13h10M4 17h7"/><path d="M17 14l3 2.5-3 2.5z" fill="currentColor"/>',
+      undo: '<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
+      cloud: '<path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/>',
+      bell: '<path d="M12 2a6 6 0 0 0-6 6c0 5-2 6-2 7h16s-2-1-2-7a6 6 0 0 0-6-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+      dock: '<rect x="3.5" y="3.5" width="7.5" height="9" rx="2"/><rect x="13" y="3.5" width="7.5" height="5.5" rx="2"/><rect x="13" y="11" width="7.5" height="9.5" rx="2"/><rect x="3.5" y="14.5" width="7.5" height="6" rx="2"/>'
+    };
+    var dots = function(n) { var h = '<div class="ob-dots" aria-hidden="true">'; for (var i = 1; i <= 4; i++) h += '<i' + (i === n ? ' class="on"' : i < n ? ' class="done"' : '') + '></i>'; return h + '</div>'; };
+    function mk(id, label, html) {
+      var el = document.createElement('div'); el.className = 'sheet ob-sheet'; el.id = id; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', label);
+      el.innerHTML = '<div class="sheet-grip"></div>' + html;
+      (welcomeSheet.parentNode || document.body).appendChild(el); return el;
+    }
+    /* when a step's sheet closes (button, backdrop or Escape) the next one opens */
+    function watch(el, fn) {
+      var mo = new MutationObserver(function() {
+        if (el.classList.contains('open')) return;
+        mo.disconnect();
+        setTimeout(function() { if (!document.querySelector('.sheet.open')) fn(); }, 380);
+      });
+      mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    /* 1. language: always asked, never guessed */
+    var langSheet = mk('obLangSheet', 'Language', dots(1) + '<div class="ob-icon">' + SV(IC.globe) + '</div><h2 class="sheet-h ob-h no-i18n">Jazyk · Language</h2>' +
+      '<div class="ob-langs no-i18n"><button type="button" data-l="sk"><span class="ob-flag">SK</span><b>Slovenčina</b></button><button type="button" data-l="en"><span class="ob-flag">EN</span><b>English</b></button></div>');
+    var langMode = 'start';
+    langSheet.addEventListener('click', function(e) {
+      var b = e.target.closest('[data-l]'); if (!b) return;
+      var l = b.dataset.l, change = l !== NS_I18N.lang();
+      if (langMode === 'start') { var fresh = !g(WELCOME_KEY) && !loadUser(); sv(OB_KEY, fresh ? 'account' : (g(OB_KEY) && g(OB_KEY) !== 'lang' ? g(OB_KEY) : 'done')); }
+      NS_I18N.set(l, true);
+      if (change) { location.reload(); return; }
+      closeSheets();
+      if (langMode === 'start') setTimeout(start, 380);
+    });
+    function openLang(mode) {
+      langMode = mode || 'start';
+      langSheet.querySelector('.ob-dots').hidden = langMode !== 'start' || !!g(WELCOME_KEY) || !!loadUser();
+      Array.prototype.forEach.call(langSheet.querySelectorAll('[data-l]'), function(b) { b.classList.toggle('on', NS_I18N.chosen() === b.dataset.l); });
+      openSheet(langSheet);
+    }
+
+    /* 2. account: the existing welcome sheet (Google, username) */
+    function stepAccount() { sv(OB_KEY, 'account'); openWelcome(); watch(welcomeSheet, stepEdu); }
+
+    /* 3. EduPage, skippable */
+    var eduSheet = mk('obEduSheet', 'EduPage', dots(3) + '<div class="ob-icon">' + SV(IC.school) + '</div><h2 class="sheet-h ob-h">EduPage</h2>' +
+      '<button class="btn" type="button" data-ob="edu">Connect EduPage</button><button class="btn btn-secondary" type="button" data-ob="skip">Skip</button>');
+    eduSheet.addEventListener('click', function(e) {
+      var b = e.target.closest('[data-ob]'); if (!b) return;
+      if (b.dataset.ob === 'edu') { refreshEduSheet(); openSheet(ttEdupageSheet); watch(ttEdupageSheet, stepLook); }
+      else closeSheets();
+    });
+    function stepEdu() { sv(OB_KEY, 'edu'); if (loadEduConn()) { stepLook(); return; } openSheet(eduSheet); watch(eduSheet, stepLook); }
+
+    /* 4. the first look: light / dark / auto and an accent colour */
+    var acc = Object.keys(AP_ACCENTS).slice(0, 8);
+    var lookSheet = mk('obLookSheet', 'Your look', dots(4) + '<div class="ob-icon">' + SV(IC.palette) + '</div><h2 class="sheet-h ob-h">Your look</h2>' +
+      '<div class="ob-themes"><button type="button" data-th="light">' + SV(IC.sun, 22) + '<span>Light</span></button><button type="button" data-th="dark">' + SV(IC.moon, 22) + '<span>Dark</span></button><button type="button" data-th="system">' + SV(IC.auto, 22) + '<span>Auto</span></button></div>' +
+      '<div class="ob-accents">' + acc.map(function(k) { return '<button type="button" data-ac="' + k + '" aria-label="' + AP_ACCENTS[k].n + '" title="' + AP_ACCENTS[k].n + '" style="--c:' + AP_ACCENTS[k].c + '"></button>'; }).join('') + '</div>' +
+      '<button class="btn" type="button" data-ob="done">Done</button>');
+    function paintLook() {
+      var a = ap();
+      Array.prototype.forEach.call(lookSheet.querySelectorAll('[data-th]'), function(b) { b.classList.toggle('on', a.theme === b.dataset.th); });
+      Array.prototype.forEach.call(lookSheet.querySelectorAll('[data-ac]'), function(b) { b.classList.toggle('on', (a.accent || 'violet') === b.dataset.ac); });
+    }
+    lookSheet.addEventListener('click', function(e) {
+      var t = e.target.closest('[data-th]'), c = e.target.closest('[data-ac]'), d = e.target.closest('[data-ob="done"]');
+      if (t) { ap().theme = t.dataset.th; apSave(); paintLook(); }
+      if (c) { ap().accent = c.dataset.ac; apSave(); paintLook(); }
+      if (d) closeSheets();
+    });
+    function stepLook() { sv(OB_KEY, 'look'); paintLook(); openSheet(lookSheet); watch(lookSheet, finish); }
+    function finish() { sv(OB_KEY, 'done'); sv(WELCOME_KEY, '1'); sv(NEW_KEY, '1'); showToast('Ready'); }
+
+    /* What's new: once after the update, and any time from Settings */
+    var NEWS = [['globe', 'Slovenčina & English'], ['pointer', 'Write together without interruptions'], ['photo', 'One button for photos'], ['download', 'Import from Notion'], ['blocks', 'Toggles, callouts, code and colours'], ['undo', 'Delete with Undo'], ['bell', 'Notifications on iPhone and computer'], ['cloud', 'Sync status in the top bar'], ['dock', 'Smoother dashboard dock']];
+    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.5</h2>' +
+      '<ul class="ob-news">' + NEWS.map(function(n) { return '<li><span>' + SV(IC[n[0]], 20) + '</span>' + n[1] + '</li>'; }).join('') + '</ul><button class="btn" type="button" data-ob="ok">OK</button>');
+    newSheet.addEventListener('click', function(e) { if (e.target.closest('[data-ob="ok"]')) closeSheets(); });
+    function openNews() { sv(NEW_KEY, '1'); openSheet(newSheet); }
+
+    function start() {
+      if (!auto || document.querySelector('.sheet.open')) return;
+      var step = g(OB_KEY), welcomed = !!g(WELCOME_KEY) || !!loadUser();
+      if (!NS_I18N.chosen()) { openLang('start'); return; }
+      if (step === 'account' || (!welcomed && step !== 'done')) { stepAccount(); return; }
+      if (step === 'edu') { stepEdu(); return; }
+      if (step === 'look') { stepLook(); return; }
+      if (!g(NEW_KEY)) { openNews(); return; }
+    }
+    window.NotesinoOnboard = { start: start, lang: function() { openLang('settings'); }, news: openNews };
+
+    /* Settings: a small "What's new" icon next to Close */
+    var setRow = document.querySelector('#settingsSheet .sheet-title-row');
+    if (setRow) {
+      var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'sheet-x set-news'; nb.setAttribute('aria-label', 'What\'s new'); nb.title = 'What\'s new'; nb.innerHTML = SV(IC.sparkle, 18);
+      nb.addEventListener('click', openNews); setRow.insertBefore(nb, setRow.querySelector('.sheet-x'));
+    }
+
+    /* the sync cloud: synced / syncing / offline, read-only */
+    var chip = document.createElement('button'); chip.type = 'button'; chip.className = 'tb-btn sync-chip'; chip.id = 'syncChip'; chip.hidden = true;
+    var undo = document.getElementById('undoBtn'); if (undo && undo.parentNode) undo.parentNode.insertBefore(chip, undo);
+    var pop = document.createElement('div'); pop.className = 'sync-pop'; pop.hidden = true; pop.setAttribute('role', 'status'); document.body.appendChild(pop);
+    var CLOUD = '<path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/>';
+    var ICON = { ok: CLOUD + '<path d="m9.5 13.5 2 2 3.5-3.5"/>', busy: CLOUD + '<path class="sc-spin" d="M12 10.5a2.5 2.5 0 1 0 2.4 1.8"/>', off: CLOUD + '<path d="M4 4l16 16"/>' };
+    function state() {
+      var shared = typeof live !== 'undefined' && live.boardId && activeBoard() && activeBoard().room;
+      var acct = !!(loadUser() && settings.cloudSync);
+      if (!shared && !acct) return null;
+      if (!navigator.onLine) return 'off';
+      if ((acct && sync.status === 'busy') || (shared && live.status !== 'on')) return 'busy';
+      if (acct && sync.status === 'error') return 'off';
+      return 'ok';
+    }
+    var lastSt = '';
+    function paint() {
+      var st = state();
+      chip.hidden = !st; if (!st) { pop.hidden = true; return; }
+      if (st !== lastSt) { chip.innerHTML = SV(ICON[st], 18); chip.dataset.st = st; lastSt = st; }
+      var label = st === 'ok' ? 'Synced' : st === 'busy' ? 'Syncing…' : 'Offline';
+      chip.setAttribute('aria-label', label); chip.title = label;
+      if (!pop.hidden) fillPop(st, label);
+    }
+    function fillPop(st, label) {
+      pop.textContent = '';
+      var b = document.createElement('b'); b.textContent = label; pop.appendChild(b);
+      if (sync.last) { var sm = document.createElement('small'); sm.textContent = eduFormatTime(sync.last); pop.appendChild(sm); }
+      if (st === 'off') { var s2 = document.createElement('small'); s2.textContent = 'Changes are saved here and go up when you are back online'; pop.appendChild(s2); }
+    }
+    chip.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (!pop.hidden) { pop.hidden = true; return; }
+      var r = chip.getBoundingClientRect(); pop.style.top = (r.bottom + 8) + 'px'; pop.style.right = Math.max(8, innerWidth - r.right) + 'px';
+      pop.hidden = false; paint();
+      if (state() !== 'off' && window.NotesinoSyncSoon) window.NotesinoSyncSoon();
+    });
+    document.addEventListener('pointerdown', function(e) { if (!pop.hidden && e.target !== chip && !chip.contains(e.target)) pop.hidden = true; }, true);
+    window.addEventListener('online', paint); window.addEventListener('offline', paint);
+    setInterval(paint, 1500); setTimeout(paint, 600);
+  })();
 })();
 </script>
 

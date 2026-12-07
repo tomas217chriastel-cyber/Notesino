@@ -2664,6 +2664,12 @@
   }
   .brand-mark::before { top: 10px; width: 12px; }
   .brand-mark::after { top: 16px; width: 8px; }
+  /* the logo is your app icon: its own fixed colours (never recoloured by the accent), with an edge
+     that shows on light and dark bars alike */
+  .brand-mark.has-icon { width: 32px; height: 32px; border-radius: 10px; background-size: cover; background-position: center;
+    box-shadow: 0 0 0 1.5px rgba(var(--ink-rgb), .16), 0 4px 12px -3px rgba(17, 12, 40, .45); }
+  .brand-mark.has-icon::before, .brand-mark.has-icon::after { display: none; }
+  html[data-theme="dark"] .brand-mark.has-icon { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .28), 0 4px 14px -3px rgba(0, 0, 0, .7); }
   .appbar .toolbar {
     position: static;
     display: flex;
@@ -2993,6 +2999,78 @@
   .tt-dgap { flex: 1; display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px dashed rgba(var(--ink-rgb), 0.2); color: rgba(var(--ink-rgb), 0.5); font-size: 13px; background: transparent; font-family: inherit; }
   .tt-day-empty { padding: 28px 12px; text-align: center; color: rgba(var(--ink-rgb), 0.55); }
   /* ---------- Sheets ---------- */
+  /* ----- colour picker: one for the whole app; nothing changes until you tap Apply ----- */
+  .cp-scrim { position: fixed; inset: 0; z-index: 100200; background: rgba(20, 14, 40, .42); display: flex; align-items: flex-end; justify-content: center; animation: mo-fade .18s ease-out; }
+  @media (min-width: 640px) { .cp-scrim { align-items: center; } }
+  .cp { width: min(420px, 100%); box-sizing: border-box; background: rgb(var(--panel-rgb)); color: var(--ink-solid); border-radius: 24px 24px 0 0; padding: 16px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); animation: cp-up .24s cubic-bezier(.2, .9, .3, 1.1); touch-action: none; }
+  @media (min-width: 640px) { .cp { border-radius: 24px; } }
+  @keyframes cp-up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .cp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .cp-title { flex: 1; font-weight: 800; font-size: 16px; }
+  .cp-prev { display: flex; width: 74px; height: 34px; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1.5px rgba(var(--ink-rgb), .14); }
+  .cp-prev span { flex: 1; }
+  .cp-sv { position: relative; height: 190px; border-radius: 16px; cursor: crosshair; touch-action: none; background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent); }
+  .cp-hue { position: relative; height: 26px; margin: 14px 0 12px; border-radius: 13px; touch-action: none; cursor: pointer; background: linear-gradient(90deg, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+  .cp-knob { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 3px 8px rgba(0, 0, 0, .35); pointer-events: none; box-sizing: border-box; }
+  .cp-hue .cp-knob { top: 50%; }
+  .cp-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
+  .cp-sw { width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .12); }
+  .cp-sw.on { box-shadow: 0 0 0 2px rgb(var(--panel-rgb)), 0 0 0 4px var(--accent-solid); }
+  .cp-label { font-size: 12px; font-weight: 700; color: rgba(var(--ink-rgb), .62); margin: 0 0 6px; }
+  .cp-foot { display: flex; gap: 10px; align-items: center; }
+  .cp-hex { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1.5px solid rgba(var(--ink-rgb), .16); background: rgba(var(--ink-rgb), .04); color: inherit; font: 600 15px ui-monospace, Menlo, monospace; padding: 0 12px; text-transform: lowercase; }
+  .cp-hex.bad { border-color: #dc2626; }
+  .cp-btn { height: 44px; padding: 0 18px; border-radius: 12px; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+  .cp-cancel { background: rgba(var(--ink-rgb), .08); color: inherit; }
+  .cp-apply { background: var(--accent-solid); color: #fff; min-width: 92px; }
+  /* ----- icon dashboards for Settings, Account and Advent ----- */
+  .ns-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 6px 0 14px; }
+  .ns-hero:empty { display: none; }
+  .ns-stat { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px; border: 0; border-radius: 18px; text-align: left; cursor: pointer; color: var(--ink-solid);
+    background: rgba(var(--ink-rgb), .045); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .07); transition: transform .15s, box-shadow .15s; animation: me-in .35s cubic-bezier(.2, .8, .2, 1) both; }
+  .ns-stat:nth-child(2) { animation-delay: .04s; } .ns-stat:nth-child(3) { animation-delay: .08s; } .ns-stat:nth-child(4) { animation-delay: .12s; }
+  .ns-stat:active { transform: scale(.97); }
+  .ns-stat.on { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c, var(--accent-solid)) 40%, transparent); }
+  .ns-stat-ic, .ns-sec-ic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(140deg, color-mix(in srgb, var(--c) 78%, #fff), var(--c)); box-shadow: 0 6px 14px -6px var(--c); }
+  .ns-stat-t { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ns-stat-t small { font-size: 11.5px; font-weight: 700; color: rgba(var(--ink-rgb), .6); text-transform: uppercase; letter-spacing: .04em; }
+  .ns-stat-t b { font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ns-secs { display: flex; flex-direction: column; gap: 10px; }
+  .ns-sec { border-radius: 18px; background: rgba(var(--ink-rgb), .035); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .07); overflow: hidden; }
+  .ns-sec[open] { background: rgba(var(--panel-rgb), 1); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .22), 0 10px 26px -18px rgba(var(--accent-rgb), .7); }
+  .ns-sec > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; min-height: 48px; }
+  .ns-sec > summary::-webkit-details-marker { display: none; }
+  .ns-sec-ic { width: 36px; height: 36px; border-radius: 12px; }
+  /* notebook colours are pastel: dark ink on them, not white */
+  .ns-sec-ic.soft { background: var(--c); color: #2a1f4d; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+  .ns-sec-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .ns-sec-t b { font-size: 15px; font-weight: 800; }
+  .ns-sec-t small { font-size: 12.5px; color: rgba(var(--ink-rgb), .64); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ns-sec-t small:empty { display: none; }
+  .ns-sec-chev { color: rgba(var(--ink-rgb), .45); transition: transform .2s; display: grid; }
+  .ns-sec[open] .ns-sec-chev { transform: rotate(90deg); }
+  .ns-sec-body { padding: 0 14px 14px; }
+  .ns-sec-body > :first-child { margin-top: 0; }
+  .ns-sec[open] .ns-sec-body { animation: mo-fade .2s ease-out; }
+  .ns-pulled { margin-top: 16px; }
+  .ns-out { display: inline-flex; align-items: center; gap: 8px; }
+  .xa-bar { display: block; height: 5px; margin-top: 5px; border-radius: 3px; background: rgba(var(--ink-rgb), .1); overflow: hidden; width: 100%; }
+  .xa-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a4161a, #e5484d); }
+  .xa-own { margin-top: 14px; }
+  .ns-stat:disabled { cursor: default; opacity: 1; }
+  .ns-notify-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  html[data-theme="dark"] .ns-sec[open] { background: rgba(255, 255, 255, .05); }
+  /* sharing lives in Friends now: no separate Share buttons anywhere */
+  #shareBtn, #moreShareBtn { display: none !important; }
+  .xf-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 14px 0 12px; border-radius: 16px; background: rgba(var(--ink-rgb), .06); }
+  .xf-tab { display: flex; align-items: center; justify-content: center; gap: 7px; height: 42px; border: 0; border-radius: 12px; background: none; color: rgba(var(--ink-rgb), .7); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .xf-tab em { font-style: normal; font-size: 11.5px; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: rgba(var(--ink-rgb), .1); }
+  .xf-tab.on { background: rgb(var(--panel-rgb)); color: var(--accent-solid); box-shadow: 0 2px 8px rgba(36, 24, 66, .12); }
+  .xf-tab.on em { background: rgba(var(--accent-rgb), .14); }
+  .xf-nbs .ns-sec.xf-shared:not([open]) { box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), .25); }
+  .xf-nbs .ns-sec-body .sh-top { background: transparent; position: static; }
+  .xf-in { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 16px; background: rgba(var(--ink-rgb), .04); color: inherit; text-align: left; font: inherit; cursor: pointer; margin-bottom: 8px; }
   .sheet-backdrop { position: fixed; inset: 0; z-index: 90; display: none; background: rgba(36, 24, 66, 0.38); }
   .sheet-backdrop.open { display: block; }
   .sheet {
@@ -3314,6 +3392,25 @@
   .dk-tile { position: relative; grid-column: span 2; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 10px; border: 0; border-radius: 14px; background: var(--panel-solid, #fff); color: var(--ink-solid); text-align: left; cursor: pointer; box-shadow: 0 2px 8px -4px rgba(36, 24, 66, .25); transition: box-shadow .15s, transform .15s; }
   .dk-grid.dk-anim .dk-tile { animation: me-in .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 20ms); }
   .dk-tile.wide { grid-column: 1 / -1; }
+  /* hold to move: the tile lifts and sparkles, the others wiggle */
+  .dk-tile { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .dk-tile.dk-lift, .dk-grid.dk-sorting .dk-tile { animation-fill-mode: none; }
+  .dk-tile.dk-lift { z-index: 6; transition: none; animation: none !important; box-shadow: 0 18px 34px -10px rgba(var(--accent-rgb), .55), inset 0 0 0 2px var(--accent-solid); cursor: grabbing; }
+  .dk-tile.dk-lift .dk-ic { animation: dk-pop .35s cubic-bezier(.2, 1.6, .4, 1); }
+  .dk-tile .dk-glit { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden; opacity: 0; }
+  .dk-tile.dk-lift .dk-glit { opacity: 1; }
+  .dk-glit::before { content: ""; position: absolute; inset: -40% -60%; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .85) 48%, rgba(var(--accent-rgb), .35) 52%, transparent 62%); animation: dk-sheen 1.1s ease-in-out infinite; }
+  .dk-glit::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(circle, #fff 0 1.2px, transparent 1.8px), radial-gradient(circle, rgba(var(--accent-rgb), .9) 0 1px, transparent 1.6px), radial-gradient(circle, #fff 0 .9px, transparent 1.4px);
+    background-size: 23px 19px, 31px 27px, 17px 23px; background-position: 3px 4px, 11px 9px, 7px 14px; animation: dk-twinkle .9s steps(3) infinite; mix-blend-mode: screen; }
+  @keyframes dk-sheen { from { transform: translateX(-45%); } to { transform: translateX(45%); } }
+  @keyframes dk-twinkle { 0% { opacity: .25; background-position: 3px 4px, 11px 9px, 7px 14px; } 50% { opacity: 1; background-position: 9px 1px, 4px 15px, 12px 6px; } 100% { opacity: .45; background-position: 3px 12px, 15px 3px, 2px 9px; } }
+  @keyframes dk-pop { 0% { transform: scale(1); } 60% { transform: scale(1.35) rotate(-8deg); } 100% { transform: scale(1); } }
+  .dk-grid.dk-sorting .dk-tile:not(.dk-lift) { animation: dk-wiggle .32s ease-in-out infinite alternate; }
+  .dk-grid.dk-sorting .dk-tile:nth-child(2n):not(.dk-lift) { animation-delay: -.16s; }
+  .dk-grid.dk-sorting .dk-x { display: none; }
+  @keyframes dk-wiggle { from { rotate: -1.1deg; } to { rotate: 1.1deg; } }
+  @media (prefers-reduced-motion: reduce) { .dk-grid.dk-sorting .dk-tile:not(.dk-lift), .dk-glit::before, .dk-glit::after { animation: none; } }
+  .dk-hint-hold { font-size: 12px; color: rgba(var(--ink-rgb), .6); margin: 6px 4px 0; display: flex; align-items: center; gap: 6px; }
   .dk-tile small { font: 600 13px Inter, -apple-system, sans-serif; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dk-tile.on { box-shadow: inset 0 0 0 2px var(--accent-solid), 0 6px 16px -8px rgba(var(--accent-rgb), .6); }
   .dk-ic { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; background: rgba(var(--accent-rgb), .12); color: var(--accent-solid); }
@@ -4501,7 +4598,7 @@
         <button class="add-menu-item" id="saveNowBtn" hidden title="Ctrl+S" aria-live="polite">Save Now</button>
         <div class="add-menu-divider"></div>
         <button class="add-menu-item phone-only" id="moreFitBtn" hidden>Fit view</button>
-        <button class="add-menu-item" id="moreShareBtn">Share with friends&hellip;</button>
+        <button class="add-menu-item" id="moreShareBtn" hidden>Share with friends&hellip;</button>
         <div class="add-menu-divider"></div>
         <button class="add-menu-item" id="exportWorkspaceBtn" hidden>Export Workspace&hellip;</button>
         <button class="add-menu-item" id="importWorkspaceBtn" hidden>Import Workspace&hellip;</button>
@@ -4847,7 +4944,7 @@
       <div class="sheet-title-row"><h2 class="sheet-h">Settings</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
 
       <div id="setProfileRow"></div>
-      <button class="btn btn-secondary ap-open-row" id="setAppearanceBtn" type="button">Appearance: dark mode, colours, lesson cards</button>
+      <button class="btn btn-secondary ap-open-row" id="setAppearanceBtn" type="button" hidden>Appearance: dark mode, colours, lesson cards</button>
       <h3 class="sheet-h3">Cursor</h3>
       <div class="cursor-swatches" id="cursorSwatches" role="radiogroup" aria-label="Cursor color"></div>
       <p class="sheet-hint" id="cursorHint">Shown on computers with a mouse.</p>
@@ -4876,7 +4973,11 @@
       <div class="sheet-row"><span class="sheet-v" id="setMsgStatus">Not checked yet</span><button class="btn btn-secondary btn-small" id="setMsgBtn" type="button">Check now</button></div>
 
       <h3 class="sheet-h3">Notifications</h3>
-<div id="notificationsPanel">
+      <div id="setNotifyNew">
+        <div class="sheet-row" style="margin-top:0"><span class="sheet-v" id="setNotifyState">Checking…</span></div>
+        <div class="ns-notify-row"><button class="btn btn-small" id="setNotifyAllow" type="button">Allow alerts</button><button class="btn btn-secondary btn-small" id="setNotifyTest" type="button">Send a test</button></div>
+      </div>
+<div id="notificationsPanel" hidden>
           <div class="theme-customize-row">
             <label for="notifyEnabledToggle">Send me notifications</label>
             <input type="checkbox" id="notifyEnabledToggle">
@@ -4991,6 +5092,21 @@
 <script>
 /* Small line icons for icon-only buttons (each button keeps an aria-label and a title). */
 var NS_ICONS = {
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/>',
+  school: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c1.8 1.6 3.8 2.4 6 2.4s4.2-.8 6-2.4v-5"/><path d="M22 9v6"/>',
+  cloud: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.7 3.7 0 0 1 17.5 18.5z"/><path d="M9.5 13.5l2 2 3.5-3.5"/>',
+  play: '<path d="M7 4.5v15l12-7.5z"/>',
+  wave: '<path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-3 5-1"/>',
+  cursor: '<path d="M5 3l14 7.5-6 1.6-2.6 6.4z"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  widget: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+  logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
+  apple: '<path d="M16 3c-1.3.1-2.8 1-3.5 2.2-.6 1-.9 2.2-.8 3.3 1.4.1 2.8-.8 3.5-2 .7-1 1-2.3.8-3.5z"/><path d="M12 8.6c-1-.6-2.1-1-3.2-.9-2.6.2-4.3 2.5-4.3 5.6 0 3.6 2.4 7.7 4.4 7.7.9 0 1.5-.6 3.1-.6s2.1.6 3.1.6c2 0 4-3.6 4.4-5.6-1.8-.8-2.9-2.5-2.9-4.3 0-1.6.8-2.9 2.1-3.7-.9-1.1-2.2-1.6-3.4-1.6-1.3 0-2.2.7-3.3 1.2z"/>',
+  gift: '<rect x="3.5" y="8" width="17" height="4.5" rx="1.2"/><path d="M5 12.5v7.5h14v-7.5M12 8v12"/><path d="M12 8C10.5 4.5 7 4.5 7 6.5S10 8 12 8zM12 8c1.5-3.5 5-3.5 5-1.5S14 8 12 8z"/>',
+  sparkle: '<path d="M12 3l1.8 5.4L19 10l-5.2 1.6L12 17l-1.8-5.4L5 10l5.2-1.6z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+  chevron: '<path d="M9 6l6 6-6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   bellOn: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M9.5 11.5l2 2 3-3.5"/>',
@@ -5014,6 +5130,60 @@ function nsIco(name, size) { return '<svg viewBox="0 0 24 24" width="' + (size |
 /* an icon with a thin caption under it */
 function nsCapBtn(btn, name, caption, label) { btn.innerHTML = nsIco(name, 22) + '<small>' + caption + '</small>'; btn.setAttribute('aria-label', label || caption); btn.title = label || caption; btn.classList.add('ns-cap'); return btn; }
 function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); btn.setAttribute('aria-label', label); btn.title = label; btn.classList.add('ns-ico'); return btn; }
+
+/* Sheets made of headings and rows turn into an icon dashboard: status cards
+   on top, then every section as a card that opens and closes and shows its
+   current value while closed. The original controls are only moved, never
+   rebuilt, so everything wired to them keeps working. */
+function nsCardify(sheet, o) {
+  var store = 'notesino_open_' + o.key + '_v1';
+  var openSet = {}; try { openSet = JSON.parse(localStorage.getItem(store) || '{}') || {}; } catch (e) {}
+  if (!sheet.__ns) {
+    var st = sheet.__ns = { secs: [] };
+    var kids = Array.prototype.slice.call(sheet.children);
+    var firstH = kids.filter(function(k) { return k.matches('h3.sheet-h3'); })[0];
+    var pulled = (o.pull || []).map(function(sel) { var el = sheet.querySelector(sel); if (el && el.matches('.sheet-actions') === false && el.closest('.sheet-actions')) el = el.closest('.sheet-actions'); return el; }).filter(Boolean);
+    var hero = document.createElement('div'); hero.className = 'ns-hero'; st.hero = hero;
+    if (firstH) sheet.insertBefore(hero, firstH); else sheet.appendChild(hero);
+    var wrap = document.createElement('div'); wrap.className = 'ns-secs'; sheet.insertBefore(wrap, hero.nextSibling);
+    var cur = null;
+    kids.slice(kids.indexOf(firstH)).forEach(function(k) {
+      if (pulled.indexOf(k) !== -1) return;
+      if (k.matches('h3.sheet-h3')) {
+        var t = k.textContent.trim(), d = document.createElement('details'); d.className = 'ns-sec'; d.dataset.t = t;
+        var c = (o.cards || {})[t] || {};
+        var sm = document.createElement('summary');
+        sm.innerHTML = '<span class="ns-sec-ic" style="--c:' + (c.color || 'var(--accent-solid)') + '">' + nsIco(c.icon || 'gear', 19) + '</span><span class="ns-sec-t"><b></b><small></small></span><span class="ns-sec-chev">' + nsIco('chevron', 18) + '</span>';
+        sm.querySelector('b').textContent = c.title || t;
+        d.appendChild(sm); var body = document.createElement('div'); body.className = 'ns-sec-body'; d.appendChild(body);
+        if (openSet[t]) d.open = true;
+        d.addEventListener('toggle', function() { openSet[t] = d.open; try { localStorage.setItem(store, JSON.stringify(openSet)); } catch (e) {} });
+        body.addEventListener('change', function() { setTimeout(function() { nsCardify(sheet, o); }, 30); });
+        body.addEventListener('click', function() { setTimeout(function() { nsCardify(sheet, o); }, 60); });
+        if ((o.hide || []).indexOf(t) !== -1) d.hidden = true;
+        wrap.appendChild(d); k.remove(); cur = { t: t, d: d, body: body, small: sm.querySelector('small'), c: c }; st.secs.push(cur);
+        return;
+      }
+      if (cur && !k.matches('.sheet-grip, .sheet-title-row')) cur.body.appendChild(k);
+    });
+    pulled.forEach(function(el) { el.classList.add('ns-pulled'); sheet.appendChild(el); });
+  }
+  var st2 = sheet.__ns;
+  st2.secs.forEach(function(sec) { var v = ''; try { v = sec.c.sum ? sec.c.sum(sec.body) : ''; } catch (e) {} sec.small.textContent = v || ''; });
+  st2.hero.innerHTML = '';
+  (o.hero || []).forEach(function(h) {
+    var v = ''; try { v = h.value(); } catch (e) {}
+    if (v === null) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'ns-stat' + (h.on && h.on() ? ' on' : '');
+    b.innerHTML = '<span class="ns-stat-ic" style="--c:' + (h.color || 'var(--accent-solid)') + '">' + nsIco(h.icon, 20) + '</span><span class="ns-stat-t"><small></small><b></b></span>';
+    b.querySelector('small').textContent = h.label; b.querySelector('b').textContent = v;
+    b.setAttribute('aria-label', h.label + ': ' + v);
+    b.addEventListener('click', function() { h.go(); setTimeout(function() { nsCardify(sheet, o); }, 400); });
+    st2.hero.appendChild(b);
+  });
+}
+function nsTxt(id) { var e = document.getElementById(id); return e ? e.textContent.trim() : ''; }
+function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.checked); }
 </script>
 <script>
 /* Slovak date / time / lesson-period extraction for EduPage messages.
@@ -10321,6 +10491,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
      Which widgets show, in what order, how wide, and how the whole board
      looks. Kept in settings.dash, so it follows the account. */
   var DASH_ICONS = {
+    move: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     next: '<path d="M5 12h12M13 7l5 5-5 5"/>',
@@ -10432,6 +10603,64 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
 
   /* the dock editor: Appearance > Dashboard (the Customize button opens it there) */
   var dashSel = '';
+  /* hold a dock tile: it lifts and sparkles, follows the finger, and the others make room */
+  function dashHoldToMove(tile, dock, done) {
+    var timer = null, start = null, drag = null;
+    var cancelHold = function() { clearTimeout(timer); timer = null; };
+    var tiles = function() { return Array.prototype.filter.call(dock.children, function(t) { return t.classList.contains('dk-tile'); }); };
+    var flip = function(fn) {
+      var before = new Map(); tiles().forEach(function(t) { if (t !== tile) before.set(t, t.getBoundingClientRect()); });
+      fn();
+      before.forEach(function(r, t) { var n = t.getBoundingClientRect(), dx = r.left - n.left, dy = r.top - n.top; if (!dx && !dy) return; t.style.transition = 'none'; t.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; requestAnimationFrame(function() { t.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; t.style.transform = ''; }); });
+    };
+    var place = function(x, y) {
+      var r = tile.getBoundingClientRect(), cur = new DOMMatrix(getComputedStyle(tile).transform);
+      var baseL = r.left - cur.m41, baseT = r.top - cur.m42;
+      tile.style.transform = 'translate(' + (x - drag.ox - baseL) + 'px,' + (y - drag.oy - baseT) + 'px) scale(1.1)';
+    };
+    var move = function(e) {
+      if (!drag) { if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 9) { cancelHold(); start = null; } return; }
+      e.preventDefault();
+      /* near the top or bottom edge the sheet scrolls along */
+      var sc = drag.sc || (drag.sc = (function(n) { while (n && n !== document.body) { var o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n; n = n.parentElement; } return document.scrollingElement; })(dock.parentElement));
+      var sr = sc === document.scrollingElement ? { top: 0, bottom: innerHeight } : sc.getBoundingClientRect();
+      if (e.clientY < sr.top + 56) sc.scrollTop -= 10; else if (e.clientY > sr.bottom - 56) sc.scrollTop += 10;
+      place(e.clientX, e.clientY);
+      tile.style.pointerEvents = 'none';
+      var over = document.elementFromPoint(e.clientX, e.clientY); tile.style.pointerEvents = '';
+      var t = over && over.closest && over.closest('.dk-tile');
+      if (t && t !== tile && t.parentNode === dock) {
+        var all = tiles(), from = all.indexOf(tile), to = all.indexOf(t);
+        flip(function() { dock.insertBefore(tile, from < to ? t.nextSibling : t); });
+        place(e.clientX, e.clientY);
+      }
+    };
+    var end = function() {
+      cancelHold(); start = null;
+      document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end);
+      if (!drag) return;
+      drag = null; dock.__dragged = true; setTimeout(function() { dock.__dragged = false; }, 400);
+      tile.classList.remove('dk-lift'); dock.classList.remove('dk-sorting'); tile.style.transform = ''; tile.style.zIndex = '';
+      done(tiles().map(function(t) { return t.dataset.id; }));
+    };
+    /* registered up front: the browser decides at touchstart whether a touch may scroll */
+    var stopScroll = function(e) { if (drag) e.preventDefault(); };
+    tile.addEventListener('touchmove', stopScroll, { passive: false });
+    tile.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+    tile.addEventListener('pointerdown', function(e) {
+      if (e.button > 0 || (e.target.closest && e.target.closest('.dk-x'))) return;
+      start = { x: e.clientX, y: e.clientY };
+      document.addEventListener('pointermove', move, { passive: false }); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+      timer = setTimeout(function() {
+        timer = null; if (!start) return;
+        var r = tile.getBoundingClientRect();
+        drag = { ox: start.x - r.left, oy: start.y - r.top };
+        dock.classList.remove('dk-anim'); tile.classList.add('dk-lift'); dock.classList.add('dk-sorting');
+        tile.style.transform = 'scale(1.1)';
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {}
+      }, 380);
+    });
+  }
   function dashPanel(box) {
     var render = function() {
       box.innerHTML = '';
@@ -10448,7 +10677,15 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
         b.innerHTML = '<span class="dk-ic">' + dashIco(ty.ic, 18) + '</span>';
         b.appendChild(ttEl('small', null, (it.cfg && it.cfg.label) || ty.n));
         b.style.setProperty('--i', i);
-        b.addEventListener('click', function() { dashSel = dashSel === it.id ? '' : it.id; render(); });
+        b.addEventListener('click', function(e) { if (dock.__dragged) { dock.__dragged = false; e.preventDefault(); return; } dashSel = dashSel === it.id ? '' : it.id; render(); });
+        b.dataset.id = it.id;
+        b.appendChild(ttEl('span', 'dk-glit'));
+        dashHoldToMove(b, dock, function(order) {
+          var byId = {}; c.items.forEach(function(x) { byId[x.id] = x; });
+          var next = order.map(function(id) { return byId[id]; }).filter(Boolean);
+          if (next.length === c.items.length && next.some(function(x, k) { return x !== c.items[k]; })) { c.items = next; dashSave(c); }
+          render();
+        });
         var x = ttEl('span', 'dk-x'); x.innerHTML = dashIco('minus', 14); x.setAttribute('role', 'button'); x.setAttribute('tabindex', '0'); x.setAttribute('aria-label', 'Remove ' + ty.n); x.title = 'Remove';
         var rm = function(e) { e.stopPropagation(); c.items.splice(i, 1); if (dashSel === it.id) dashSel = ''; commit(); };
         x.addEventListener('click', rm); x.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') rm(e); });
@@ -10456,6 +10693,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
         dock.appendChild(b);
       });
       if (!c.items.length) dock.appendChild(ttEl('p', 'ui-empty', 'Empty. Add elements below.'));
+      else if (c.items.length > 1) { var hh = ttEl('p', 'dk-hint-hold'); hh.innerHTML = dashIco('move', 14) + '<span>Hold an element to move it</span>'; box.appendChild(hh); }
       /* the selected element: move, size, settings */
       var sel = dashItem(c, dashSel);
       if (sel) {
@@ -11787,12 +12025,33 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
 
   var accountSheet = document.getElementById('accountSheet');
   var accountStatus = document.getElementById('accountStatus');
+  var accOpen = function(t) { return function() { var d = accountSheet.querySelector('.ns-sec[data-t="' + t + '"]'); if (d) { d.open = true; setTimeout(function() { d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50); } }; };
+  var accShort = function(id) { var t = nsTxt(id); return !t || /^not /i.test(t) ? 'Connect' : /connected/i.test(t) ? 'Connected' : t; };
+  var ACC_LAYOUT = {
+    key: 'account',
+    pull: ['#accountStatus', '#accountOutBtn'],
+    hero: [
+      { icon: 'cloud', label: 'Sync', color: '#0ea5e9', value: function() { return nsChecked('setCloudSync') ? (nsTxt('accountSyncStatus') || 'On') : 'Off'; }, on: function() { return nsChecked('setCloudSync'); }, go: accOpen('Sync between devices') },
+      { icon: 'calOk', label: 'Google', color: '#4285f4', value: function() { return accShort('accountCalStatus'); }, on: function() { return accShort('accountCalStatus') === 'Connected'; }, go: accOpen('Google Calendar') },
+      { icon: 'apple', label: 'Apple', color: '#475569', value: function() { return accShort('appleCalStatus'); }, on: function() { return accShort('appleCalStatus') === 'Connected'; }, go: accOpen('Apple Calendar') },
+      { icon: 'widget', label: 'Widgets', color: '#f59e0b', value: function() { return 'Set up'; }, go: accOpen('Widgets') }
+    ],
+    cards: {
+      'Google Calendar': { icon: 'calOk', color: '#4285f4', sum: function() { return nsTxt('accountCalStatus'); } },
+      'Apple Calendar': { icon: 'apple', color: '#475569', sum: function() { return nsTxt('appleCalStatus'); } },
+      'Sync between devices': { icon: 'cloud', color: '#0ea5e9', title: 'Sync between devices', sum: function() { return nsChecked('setCloudSync') ? nsTxt('accountSyncStatus') : 'Off'; } },
+      'Widgets': { icon: 'widget', color: '#f59e0b', title: 'Widgets', sum: function() { return 'Lock Screen and Home Screen'; } },
+      'Privacy and safety': { icon: 'shield', color: '#10b981', sum: function() { return 'Devices, sign out everywhere, delete account'; } }
+    }
+  };
   function openAccount() {
     if (!loadUser()) { openWelcome(); return; }
     refreshAccountUi();
     setStatusText(accountStatus, '', '');
     gPrepare(userRelay()).catch(function() {});
     prepareWidgetCode().catch(function() {});
+    nsCardify(accountSheet, ACC_LAYOUT);
+    var ob = document.getElementById('accountOutBtn'); if (ob && !ob.__ic) { ob.__ic = 1; ob.innerHTML = nsIco('logout', 18) + '<span>Sign out</span>'; ob.classList.add('ns-out'); }
     openSheet(accountSheet);
   }
   document.getElementById('avatarBtn').addEventListener('click', openAccount);
@@ -12090,7 +12349,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       acalStore(d);
       var u = loadUser(); if (u && u.calendar) { u.calWhere = 'apple'; saveUser(u); }
       document.getElementById('appleCalPw').value = '';
-      acalLoad(); refreshAccountUi(); openSheet(accountSheet);
+      acalLoad(); refreshAccountUi(); nsCardify(accountSheet, ACC_LAYOUT); openSheet(accountSheet);
       setStatusText(accountStatus, 'Apple Calendar connected.', 'ok');
     }).catch(function(e) { setStatusText(msg, e.message, 'error'); }).then(function() { btn.disabled = false; });
   });
@@ -13780,6 +14039,10 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       if (window.NotesinoFriends) window.NotesinoFriends.load().then(function(d) { if (d && (d.friends || []).length && shareModalOverlay.classList.contains('show')) shareModalRender(); }).catch(function() {});
       return;
     }
+    shareAccessInto(box, b, fr, shareModalRender);
+  }
+  /* who can open one notebook: everyone at once, or person by person (used in Friends → Notebooks) */
+  function shareAccessInto(box, b, fr, rerender) {
     var top = document.createElement('div'); top.className = 'sh-top'; box.appendChild(top);
     top.appendChild(shareLegend());
     /* everyone at once: one tap gives the whole class the same access */
@@ -13789,12 +14052,12 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     en.innerHTML = '<span class="av-all" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.6.1 4.4 1.7 5 4.8"/></svg></span><span><b>All friends</b><small>' + fr.length + ' people · ' + cnt.edit + ' edit · ' + cnt.view + ' view</small></span>';
     every.appendChild(en);
     var allVal = cnt.edit === fr.length ? 'edit' : cnt.view === fr.length ? 'view' : cnt.off === fr.length ? 'off' : '';
-    every.appendChild(shareSeg(allVal, b.name + ' for all friends', function(v) { shareSetPermMany(fr.map(function(f) { return f.id; }), b.id, v); shareModalRender(); }));
+    every.appendChild(shareSeg(allVal, b.name + ' for all friends', function(v) { shareSetPermMany(fr.map(function(f) { return f.id; }), b.id, v); rerender(); }));
     top.appendChild(every);
     var find = null;
     if (fr.length > 6) {
       find = document.createElement('input'); find.type = 'search'; find.className = 'sh-find'; find.placeholder = 'Find a friend'; find.setAttribute('aria-label', 'Find a friend');
-      find.value = shareModalRender.q || '';
+      find.value = rerender.q || '';
       top.appendChild(find);
     }
     var none = document.createElement('p'); none.className = 'sh-none'; none.textContent = 'No friend with that name'; none.hidden = true;
@@ -13804,18 +14067,18 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       var nm = document.createElement('span'); nm.className = 'sh-name';
       var av = document.createElement('span'); av.className = 'av'; av.style.cssText = 'width:30px;height:30px;font-size:13px;flex:none'; renderAvatar(av, { name: f.name, picture: f.picture && f.picture.indexOf('/') === 0 ? loadUser().relayUrl + f.picture : f.picture }); nm.appendChild(av);
       var t = document.createElement('span'); t.className = 'sh-title'; t.textContent = f.name; nm.appendChild(t); row.appendChild(nm);
-      row.appendChild(shareSeg(sharePerm(f.id, b.id), b.name + ' for ' + f.name, function(v) { shareSetPerm(f.id, b.id, v); shareModalRender(); }));
+      row.appendChild(shareSeg(sharePerm(f.id, b.id), b.name + ' for ' + f.name, function(v) { shareSetPerm(f.id, b.id, v); rerender(); }));
       box.appendChild(row);
     });
     box.appendChild(none);
     if (find) {
       var filter = function() {
-        var q = find.value.trim().toLowerCase(); shareModalRender.q = find.value; var shown = 0;
+        var q = find.value.trim().toLowerCase(); rerender.q = find.value; var shown = 0;
         rows.forEach(function(r) { var hit = !q || r.dataset.name.indexOf(q) !== -1; r.hidden = !hit; if (hit) shown++; });
         none.hidden = shown > 0;
       };
       find.addEventListener('input', filter); filter();
-      if (shareModalRender.q) setTimeout(function() { try { find.focus(); find.setSelectionRange(find.value.length, find.value.length); } catch (e) {} }, 0);
+      if (rerender.q) setTimeout(function() { try { find.focus(); find.setSelectionRange(find.value.length, find.value.length); } catch (e) {} }, 0);
     }
   }
 
@@ -13943,7 +14206,9 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     }
   }
   shareBtn.addEventListener('click', shareModalRender);
-  window.NotesinoShare = { set: shareSetPerm, setAll: shareSetAll, panel: shareFriendPanel, reconcile: shareReconcileSoon, incoming: shareIncoming, perm: sharePerm, on: shareOn, counts: shareCounts, boardPerm: boardPerm, isShared: shareIsShared, applyRo: nbApplyReadOnly };
+  /* how many friends can open a notebook */
+  function shareBoardCounts(b, fr) { var c = { edit: 0, view: 0, off: 0 }; (fr || []).forEach(function(f) { c[sharePerm(f.id, b.id)]++; }); return c; }
+  window.NotesinoShare = { access: shareAccessInto, own: shareOwnBoards, boardCounts: shareBoardCounts, set: shareSetPerm, setAll: shareSetAll, panel: shareFriendPanel, reconcile: shareReconcileSoon, incoming: shareIncoming, perm: sharePerm, on: shareOn, counts: shareCounts, boardPerm: boardPerm, isShared: shareIsShared, applyRo: nbApplyReadOnly };
 
   /* ---------- Account sync (same Google account on every device) ----------
      What follows you: your boards (notes, tables, timetable, ...), reminders,
@@ -14809,7 +15074,6 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       { label: 'Rename', run: function() { nbEditing = { kind: 'book', id: b.id }; nbRenderSide(); } },
       { label: 'Colour…', run: function() { nbPickColor(more, b.color, function(c) { if (c) b.color = c; else delete b.color; saveBoardsManifest(); nbRenderSide(); nbRenderCrumb(); }); } },
       { label: 'Move to…', run: function() { nbPickFolder(more, b.folder || null, null, function(fid) { if (fid) b.folder = fid; else delete b.folder; if (fid) nbSetOpen(fid, true); saveBoardsManifest(); nbRenderSide(); nbRenderCrumb(); }); } },
-      { label: 'Share with friends…', run: function() { nbCloseDrawer(); if (b.id !== boardsManifest.activeBoardId) switchToBoard(b.id); document.getElementById('shareBtn').click(); } },
       { sep: true },
       { label: 'Delete notebook', danger: true, run: function() { nbCloseDrawer(); nbDeleteNotebook(b); } }
     ]);
@@ -16888,6 +17152,17 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); addB.click(); } });
     addRow.appendChild(inp); addRow.appendChild(addB); body.appendChild(addRow);
     if (!xfData) { body.appendChild(ttEl('p', 'ui-empty', 'Loading…')); return; }
+    /* People | Notebooks: who your friends are, and what each of them can open */
+    var tab = 'people'; try { tab = localStorage.getItem('notesino_xf_tab_v1') || 'people'; } catch (e) {}
+    var tabs = ttEl('div', 'xf-tabs'); tabs.setAttribute('role', 'tablist');
+    [['people', 'friends', 'People', (xfData.friends || []).length], ['notebooks', 'book', 'Notebooks', (window.NotesinoShare ? window.NotesinoShare.own().length : 0)]].forEach(function(t) {
+      var b = ttEl('button', 'xf-tab' + (tab === t[0] ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', tab === t[0] ? 'true' : 'false');
+      b.innerHTML = nsIco(t[1] === 'friends' ? 'user' : t[1], 18) + '<span>' + t[2] + '</span><em>' + t[3] + '</em>';
+      b.addEventListener('click', function() { try { localStorage.setItem('notesino_xf_tab_v1', t[0]); } catch (e) {} xfRender(); });
+      tabs.appendChild(b);
+    });
+    body.appendChild(tabs);
+    if (tab === 'notebooks') { xfNotebooks(body); return; }
     var list = function(title, items, mk) { if (!items.length) return; if (title) body.appendChild(ttEl('h3', 'sheet-h3', title)); var box = ttEl('div', 'xa-items'); items.forEach(function(x) { box.appendChild(mk(x)); }); body.appendChild(box); };
     if (false) { body.appendChild(ttEl('h3', 'sheet-h3', 'Invitations')); var ja = xfBtn('Join all ' + xfData.invites.length + ' notebooks', true, function(btn) { xfJoinAll(xfData.invites, btn); }); ja.style.width = '100%'; body.appendChild(ja); }
     list('Invitations', [], function(v) { var r = xfRow(v.who, [xfBtn('Join', true, function() { xfJoin(v); }), xfBtn('×', false, function() { xfApi('/friends/invites/dismiss', { room: v.room }).then(xfLoad).then(xfRender); })]); r.querySelector('small').textContent = 'invited you to "' + v.title + '"'; return r; });
@@ -16903,6 +17178,43 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     });
     list('Sent', xfData.outgoing || [], function(x) { return xfRow(x, [xfIco('close', 'Cancel', false, function() { xfAct('/friends/cancel', x.id); }, 'Cancel request')]); });
     if (!(xfData.friends || []).length && !(xfData.incoming || []).length) body.appendChild(ttEl('p', 'ui-empty', 'No friends yet'));
+  }
+  /* Friends → Notebooks: each of your notebooks, who can open it, and what friends shared with you */
+  function xfNotebooks(body) {
+    var S = window.NotesinoShare; if (!S) return;
+    var fr = (xfData && xfData.friends) || [];
+    if (!fr.length) { body.appendChild(ttEl('p', 'ui-empty', 'Add friends first, then choose who can open each notebook.')); return; }
+    var openId = ''; try { openId = localStorage.getItem('notesino_xf_nb_open_v1') || ''; } catch (e) {}
+    var wrap = ttEl('div', 'ns-secs xf-nbs'); body.appendChild(wrap);
+    S.own().forEach(function(b) {
+      var d = document.createElement('details'); d.className = 'ns-sec';
+      var sm = document.createElement('summary');
+      var col = typeof nbColorFor === 'function' ? nbColorFor(b) : 'var(--accent-solid)';
+      sm.innerHTML = '<span class="ns-sec-ic soft" style="--c:' + col + '">' + nsIco('book', 19) + '</span><span class="ns-sec-t"><b></b><small></small></span><span class="ns-sec-chev">' + nsIco('chevron', 18) + '</span>';
+      sm.querySelector('b').textContent = b.name;
+      var small = sm.querySelector('small');
+      var sum = function() { var c = S.boardCounts(b, fr); small.textContent = c.edit || c.view ? (c.edit === fr.length ? 'All friends can edit' : c.view === fr.length ? 'All friends can view' : [c.edit ? c.edit + ' can edit' : '', c.view ? c.view + ' can view' : ''].filter(Boolean).join(' · ')) : 'Only you'; d.classList.toggle('xf-shared', !!(c.edit || c.view)); };
+      sum();
+      d.appendChild(sm);
+      var inner = ttEl('div', 'ns-sec-body'); d.appendChild(inner);
+      var draw = function() { inner.innerHTML = ''; S.access(inner, b, fr, draw); sum(); };
+      d.addEventListener('toggle', function() { if (d.open) { draw(); try { localStorage.setItem('notesino_xf_nb_open_v1', b.id); } catch (e) {} } });
+      if (openId === b.id) d.open = true;
+      wrap.appendChild(d);
+    });
+    var mine = (boardsManifest && boardsManifest.boards || []).filter(function(b) { return b.from; });
+    if (mine.length) {
+      body.appendChild(ttEl('h3', 'sheet-h3', 'Shared with you'));
+      var list = ttEl('div', 'xa-items');
+      mine.forEach(function(b) {
+        var row = ttEl('button', 'xf-in'); row.type = 'button';
+        row.innerHTML = '<span class="ns-sec-ic soft" style="--c:' + (typeof nbColorFor === 'function' ? nbColorFor(b) : '#7c3aed') + '">' + nsIco('book', 17) + '</span><span class="ns-sec-t"><b></b><small></small></span>';
+        row.querySelector('b').textContent = b.name; row.querySelector('small').textContent = (b.fromName || 'A friend') + ' · ' + (b.perm === 'view' ? 'you can view' : 'you can edit');
+        row.addEventListener('click', function() { closeSheets(); if (typeof switchToBoard === 'function' && b.id !== boardsManifest.activeBoardId) switchToBoard(b.id); var t = document.querySelector('.tab[data-tab="board"]'); if (t) t.click(); });
+        list.appendChild(row);
+      });
+      body.appendChild(list);
+    }
   }
   function xfOpen() { xfRender(); openSheet(xfSheet); if (loadUser()) xfLoad().then(xfRender).catch(function(e) { var b = document.getElementById('xfBody'); if (b) b.appendChild(ttEl('p', 'sheet-status error', e.message)); }); }
   /* new invitations show up as a small banner with Join */
@@ -17076,10 +17388,24 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     var body = document.getElementById('xaBody'); if (!body) return;
     var ev = xmEvent(), s = xmState(), opened = Object.keys(s.got).length;
     body.innerHTML = '';
-    var top = ttEl('div', 'xa-top');
-    top.appendChild(ttEl('p', 'sheet-hint', ev.active ? 'A gift for every day until Christmas. Missed days wait for you until January 6. Gifts not opened by then are gone; the ones you open are yours to keep.' : 'The advent calendar is over. Everything you opened stays yours.'));
-    top.appendChild(ttEl('span', 'xa-prog', opened + ' of ' + XDAYS + ' opened'));
-    body.appendChild(top);
+    /* status cards: progress, waiting gifts, days left, what you own */
+    var waiting = ev.active ? xmWaiting() : [], ownedN = XREW.filter(function(r) { return xmOwned(r.id); }).length;
+    var now0 = xmNow(), xmas = new Date(now0.getFullYear(), 11, 25), toXmas = Math.ceil((xmas - new Date(now0.getFullYear(), now0.getMonth(), now0.getDate())) / 86400000);
+    var hero = ttEl('div', 'ns-hero xa-hero');
+    var stat = function(ic, color, label, value, go, on) {
+      var b = ttEl('button', 'ns-stat' + (on ? ' on' : '')); b.type = 'button';
+      b.innerHTML = '<span class="ns-stat-ic" style="--c:' + color + '">' + nsIco(ic, 20) + '</span><span class="ns-stat-t"><small></small><b></b></span>';
+      b.querySelector('small').textContent = label; b.querySelector('b').textContent = value; b.setAttribute('aria-label', label + ': ' + value);
+      if (go) b.addEventListener('click', go); else b.disabled = true;
+      hero.appendChild(b); return b;
+    };
+    var pg = stat('gift', '#a4161a', 'Opened', opened + ' of ' + XDAYS);
+    var bar = ttEl('span', 'xa-bar'); var fill = ttEl('i'); fill.style.width = Math.round(opened / XDAYS * 100) + '%'; bar.appendChild(fill); pg.querySelector('.ns-stat-t').appendChild(bar);
+    stat('sparkle', '#d97706', 'Waiting', waiting.length ? waiting.length + (waiting.length === 1 ? ' gift' : ' gifts') : 'All caught up', waiting.length ? function() { closeSheets(); xgOpenDay(waiting[0]); } : null, waiting.length > 0);
+    stat('star', '#1f5c45', ev.active && toXmas > 0 ? 'Christmas in' : 'Season', ev.active && toXmas > 0 ? toXmas + (toXmas === 1 ? ' day' : ' days') : ev.active ? 'Merry Christmas' : 'Over', null);
+    stat('palette', '#1d3a70', 'Your items', ownedN + (ownedN === 1 ? ' item' : ' items'), function() { var d = body.querySelector('.xa-own'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+    body.appendChild(hero);
+    if (!ev.active) body.appendChild(ttEl('p', 'sec-note', 'The advent calendar is over. What you opened stays yours.'));
     var cal = ttEl('div', 'xa-cal');
     xmSlots().forEach(function(d, i) {
       var r = s.got[d] ? xmRew(s.got[d]) : null, state = r ? 'open' : !ev.active ? 'lost' : d <= ev.open ? 'ready' : 'locked';
@@ -17094,8 +17420,16 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     });
     body.appendChild(cal);
     var owned = XREW.filter(function(r) { return xmOwned(r.id); });
-    body.appendChild(ttEl('h3', 'sheet-h3', 'Your festive items'));
-    if (!owned.length) { body.appendChild(ttEl('p', 'ui-empty', 'Nothing yet')); return; }
+    var own = document.createElement('details'); own.className = 'ns-sec xa-own';
+    var osum = document.createElement('summary');
+    osum.innerHTML = '<span class="ns-sec-ic" style="--c:#1d3a70">' + nsIco('palette', 19) + '</span><span class="ns-sec-t"><b>Your festive items</b><small></small></span><span class="ns-sec-chev">' + nsIco('chevron', 18) + '</span>';
+    var inUse = owned.filter(function(r) { return xmInUse(r); }).length;
+    osum.querySelector('small').textContent = owned.length ? owned.length + ' owned · ' + inUse + ' in use' : 'Open windows to collect looks';
+    own.appendChild(osum); var obody = ttEl('div', 'ns-sec-body'); own.appendChild(obody);
+    try { own.open = localStorage.getItem('notesino_xa_own_open') === '1'; } catch (e) {}
+    own.addEventListener('toggle', function() { try { localStorage.setItem('notesino_xa_own_open', own.open ? '1' : '0'); } catch (e) {} });
+    body.appendChild(own);
+    if (!owned.length) { obody.appendChild(ttEl('p', 'ui-empty', 'Nothing yet')); return; }
     var list = ttEl('div', 'xa-items');
     owned.forEach(function(r) {
       var row = ttEl('label', 'xa-item'); var ic = ttEl('span', 'xa-ico'); xmRewardArt(r, ic, false); row.appendChild(ic);
@@ -17104,7 +17438,10 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       cb.addEventListener('change', function() { xmUse(r, cb.checked); xaRender(); });
       row.appendChild(cb); list.appendChild(row);
     });
-    body.appendChild(list);
+    obody.appendChild(list);
+    var look = ttEl('button', 'btn btn-secondary btn-small', 'More looks in Appearance'); look.type = 'button'; look.style.marginTop = '10px';
+    look.addEventListener('click', function() { closeSheets(); try { localStorage.setItem('notesino_ap_tab_v1', 'Festive'); } catch (e) {} if (typeof openAppearance === 'function') openAppearance(); });
+    obody.appendChild(look);
   }
   function xaOpen() { xaRender(); openSheet(xaSheet); }
   function xmRefreshEvent() {
@@ -17214,9 +17551,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     var box = document.createElement('div'); box.id = 'setBody';
     Array.prototype.slice.call(sh.children).forEach(function(el) { if (!el.matches('.sheet-grip, .sheet-title-row, #setProfileRow')) box.appendChild(el); });
     sh.appendChild(box);
-    /* the cursor colour only matters with a mouse */
-    uiCollapse(box, 'set', true);
-    if (window.matchMedia && !matchMedia('(any-pointer: fine)').matches) { var cs = document.getElementById('cursorSwatches'), sec = cs && cs.closest('.ui-sec'); if (sec) { sec.hidden = true; var nx = sec.nextElementSibling; if (nx && nx.matches('.ui-sec') && !Object.keys(uiOpen).some(function(k) { return k.indexOf('set:') === 0; })) nx.open = true; } }
+    /* sections become icon cards when Settings opens (nsCardify) */
   })();
 
   /* ----- the Me page: one place for profile, friends, look, settings, account ----- */
@@ -17258,7 +17593,6 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     var grid = ttEl('div', 'me-grid');
     [
       u ? meTile('friends', 'Friends', xfOpen) : null,
-      meTile('share', 'Share', function() { closeSheets(); document.getElementById('shareBtn').click(); }),
       ev.active ? meTile('gift', 'Advent', xaOpen, waiting, waiting ? waiting + ' gifts waiting' : '') : null,
       meTile('palette', 'Appearance', openAppearance),
       meTile('gear', 'Settings', openSettings),
@@ -17462,6 +17796,8 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   var apIconBase = null;
   function apApplyIcon() {
     var k = ap().appIcon || 'classic';
+    var mark = apIconPng(k, 96, { round: true });
+    Array.prototype.forEach.call(document.querySelectorAll('.brand-mark'), function(m) { m.classList.add('has-icon'); m.style.backgroundImage = 'url("' + mark + '")'; });
     var links = { fav: document.querySelectorAll('link[rel="icon"]'), apple: document.querySelector('link[rel="apple-touch-icon"]'), man: document.querySelector('link[rel="manifest"]') };
     if (!apIconBase) apIconBase = { fav: Array.prototype.map.call(links.fav, function(l) { return l.href; }), apple: links.apple && links.apple.href, man: links.man && links.man.href };
     if (k === 'classic') { Array.prototype.forEach.call(links.fav, function(l, i) { l.href = apIconBase.fav[i]; }); if (links.apple) links.apple.href = apIconBase.apple; if (links.man) links.man.href = apIconBase.man; return; }
@@ -17630,9 +17966,29 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   ap2Ready = true;
   apApplyExtras(); apApplyIcon();
 
+  var SET_LAYOUT = {
+    key: 'settings',
+    hide: ['Account'],
+    hero: [
+      { icon: 'user', label: 'Account', color: '#7c3aed', value: function() { var u = loadUser(); return u ? (u.profile && u.profile.name || 'Signed in') : 'Sign in'; }, on: function() { return !!loadUser(); }, go: function() { document.getElementById('setAccountBtn').click(); } },
+      { icon: 'school', label: 'EduPage', color: '#2563eb', value: function() { return loadEduConn() ? 'Connected' : 'Connect'; }, on: function() { return !!loadEduConn(); }, go: function() { document.getElementById('setEduBtn').click(); } },
+      { icon: 'bell', label: 'Alerts', color: '#ef4444', value: function() { var st = window.NotesinoNotify ? window.NotesinoNotify.state() : 'unsupported'; return st === 'granted' ? 'On' : st === 'denied' ? 'Blocked' : st === 'unsupported' ? 'Not here' : 'Off'; }, on: function() { return window.NotesinoNotify && window.NotesinoNotify.state() === 'granted'; }, go: function() { var d = settingsSheet.querySelector('.ns-sec[data-t="Notifications"]'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } },
+      { icon: 'palette', label: 'Appearance', color: '#db2777', value: function() { return 'Colours'; }, go: function() { document.getElementById('setAppearanceBtn').click(); } }
+    ],
+    cards: {
+      'Start': { icon: 'play', color: '#0ea5e9', title: 'When the app opens', sum: function() { return document.getElementById('setStartLast').classList.contains('active') ? 'Where you left off' : 'On the Dashboard'; } },
+      'Motion': { icon: 'wave', color: '#f59e0b', title: 'Motion', sum: function() { var on = []; if (nsChecked('setCalmMesh')) on.push('Calm background'); if (nsChecked('setReduceMotion')) on.push('Reduced motion'); return on.join(' · ') || 'Full motion'; } },
+      'Timetable': { icon: 'week', color: '#10b981', sum: function() { return (document.getElementById('setViewDay').classList.contains('active') ? 'Day view' : 'Week view') + (nsChecked('setWeekTags') ? ' · week tags' : ''); } },
+      'EduPage': { icon: 'school', color: '#2563eb', sum: function() { return nsTxt('setEduStatus') + (nsChecked('setMsgReminders') ? ' · dates from messages' : ''); } },
+      'Notifications': { icon: 'bell', color: '#ef4444', sum: function() { if (window.NotesinoNotifyPaint) window.NotesinoNotifyPaint(); var st = window.NotesinoNotify ? window.NotesinoNotify.state() : ''; return st === 'granted' ? 'On' : st === 'denied' ? 'Blocked in system settings' : 'Off'; } },
+      'Cursor': { icon: 'cursor', color: '#64748b', sum: function() { var on = document.querySelector('#cursorSwatches [aria-checked="true"], #cursorSwatches .active, #cursorSwatches .on'); return on ? (on.getAttribute('aria-label') || on.title || '') : ''; } }
+    }
+  };
   function openSettings() {
     refreshSettingsUi();
     refreshNotifyPanel();
+    if (window.matchMedia && matchMedia('(hover: none)').matches) SET_LAYOUT.hide = ['Account', 'Cursor'];
+    nsCardify(document.getElementById('setBody') || settingsSheet, SET_LAYOUT);
     openSheet(settingsSheet);
   }
   document.getElementById('settingsBtn').addEventListener('click', openSettings);
@@ -18328,7 +18684,16 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     Notification.requestPermission().then(function() { updateNotifyBtn(); if (Notification.permission === 'granted') nsNotify('Notesino', 'Alerts are on. Reminders will pop up here.', 'notesino-on'); }, updateNotifyBtn);
   });
   window.NotesinoNativeNotify = function() { updateNotifyBtn(); scheduleNative(); };
-  window.NotesinoNotify = { notify: nsNotify, state: notifyState, schedule: scheduleNative };
+  window.NotesinoNotify = { notify: nsNotify, state: notifyState, schedule: scheduleNative, text: function() { var st = notifyState(); return st === 'granted' ? (NATIVE ? 'On. Reminders alert you even with the app closed.' : 'On. Reminders pop up while Notesino is open.') : st === 'denied' ? 'Blocked. Allow notifications for Notesino in your phone or browser settings.' : st === 'unsupported' ? 'This browser cannot show notifications.' : 'Off. Allow alerts to hear about reminders.'; } };
+  (function() {
+    var stEl = document.getElementById('setNotifyState'), allow = document.getElementById('setNotifyAllow'), test = document.getElementById('setNotifyTest');
+    if (!stEl) return;
+    var paint = function() { var st = notifyState(); stEl.textContent = window.NotesinoNotify.text(); allow.hidden = st === 'granted' || st === 'unsupported'; test.disabled = st !== 'granted'; };
+    allow.addEventListener('click', function() { notifyBtn.click(); setTimeout(paint, 600); setTimeout(paint, 2500); });
+    test.addEventListener('click', function() { nsNotify('Notesino', 'This is how a reminder will look.', 'notesino-test'); if (typeof showToast === 'function') showToast('Test sent'); });
+    window.NotesinoNotifyPaint = paint; paint();
+    var prevNative = window.NotesinoNativeNotify; window.NotesinoNativeNotify = function(x) { if (prevNative) prevNative(x); paint(); };
+  })();
   updateNotifyBtn();
   scheduleNative();
   setInterval(scheduleNative, 6 * 3600000);
@@ -18348,6 +18713,92 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   }, 30000);
 
   renderList();
+})();
+</script>
+<script>
+/* One colour picker for the whole app. Phones' own pickers close when the page
+   redraws underneath them (and the Android app's WebView barely has one), so
+   every <input type="color"> opens this sheet instead: spectrum, hue, recent
+   colours and a hex field. Nothing changes until you tap Apply. */
+(function() {
+  var RECENT_KEY = 'notesino_recent_colours_v1';
+  var PRESETS = ['#7c3aed', '#db2777', '#e11d48', '#ea580c', '#ca8a04', '#65a30d', '#16a34a', '#0d9488', '#0284c7', '#4f46e5', '#334155', '#111827'];
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function hexToRgb(h) { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); if (!/^[0-9a-f]{6}$/i.test(h)) return null; return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+  function rgbToHex(r, g, b) { return '#' + [r, g, b].map(function(v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); }
+  function rgbToHsv(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0; if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
+  function hsvToRgb(h, s, v) { var c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c, r = 0, g = 0, b = 0; if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; } return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
+  function recent() { try { var r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(r) ? r.filter(function(x) { return /^#[0-9a-f]{6}$/.test(x); }) : []; } catch (e) { return []; } }
+  function remember(hex) { var r = recent().filter(function(x) { return x !== hex; }); r.unshift(hex); try { localStorage.setItem(RECENT_KEY, JSON.stringify(r.slice(0, 8))); } catch (e) {} }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+
+  function open(input) {
+    var start = /^#[0-9a-f]{6}$/i.test(input.value || '') ? input.value.toLowerCase() : '#7c3aed';
+    var hsv = rgbToHsv.apply(null, hexToRgb(start)), current = start;
+    var scrim = el('div', 'cp-scrim'), box = el('div', 'cp'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    var label = input.getAttribute('aria-label') || input.title || 'Colour';
+    box.setAttribute('aria-label', label);
+    var head = el('div', 'cp-head'), title = el('div', 'cp-title', label.replace(/^Pick (your own )?/i, '').replace(/^./, function(c) { return c.toUpperCase(); }));
+    var prev = el('div', 'cp-prev'), was = el('span'), now = el('span'); was.style.background = start; was.title = 'Before'; prev.appendChild(was); prev.appendChild(now);
+    head.appendChild(title); head.appendChild(prev); box.appendChild(head);
+    var sv = el('div', 'cp-sv'), svK = el('div', 'cp-knob'); sv.appendChild(svK); sv.setAttribute('aria-label', 'Shade'); box.appendChild(sv);
+    var hue = el('div', 'cp-hue'), hueK = el('div', 'cp-knob'); hue.appendChild(hueK); hue.setAttribute('aria-label', 'Hue'); box.appendChild(hue);
+    var rec = recent();
+    var swLabel = el('p', 'cp-label', rec.length ? 'Recent and suggested' : 'Suggested'); box.appendChild(swLabel);
+    var row = el('div', 'cp-row'); box.appendChild(row);
+    rec.concat(PRESETS.filter(function(p) { return rec.indexOf(p) === -1; })).slice(0, 12).forEach(function(h) {
+      var b = el('button', 'cp-sw'); b.type = 'button'; b.style.background = h; b.setAttribute('aria-label', h); b.dataset.hex = h;
+      b.addEventListener('click', function() { setHex(h); });
+      row.appendChild(b);
+    });
+    var foot = el('div', 'cp-foot'), hex = el('input', 'cp-hex'); hex.type = 'text'; hex.maxLength = 7; hex.setAttribute('aria-label', 'Hex colour'); hex.spellcheck = false; hex.autocomplete = 'off';
+    var cancel = el('button', 'cp-btn cp-cancel', 'Cancel'), apply = el('button', 'cp-btn cp-apply', 'Apply'); cancel.type = apply.type = 'button';
+    foot.appendChild(hex); foot.appendChild(cancel); foot.appendChild(apply); box.appendChild(foot);
+    scrim.appendChild(box); document.body.appendChild(scrim);
+
+    function paint(fromHex) {
+      var rgb = hsvToRgb(hsv[0], hsv[1], hsv[2]); current = rgbToHex(rgb[0], rgb[1], rgb[2]);
+      sv.style.backgroundColor = 'hsl(' + hsv[0] + ',100%,50%)';
+      svK.style.left = (hsv[1] * 100) + '%'; svK.style.top = ((1 - hsv[2]) * 100) + '%'; svK.style.background = current;
+      hueK.style.left = (hsv[0] / 360 * 100) + '%'; hueK.style.background = 'hsl(' + hsv[0] + ',100%,50%)';
+      now.style.background = current; now.title = 'After';
+      if (!fromHex) { hex.value = current; hex.classList.remove('bad'); }
+      Array.prototype.forEach.call(row.children, function(b) { b.classList.toggle('on', b.dataset.hex === current); });
+    }
+    function setHex(h) { var rgb = hexToRgb(h); if (!rgb) return false; var n = rgbToHsv(rgb[0], rgb[1], rgb[2]); if (n[1] === 0) n[0] = hsv[0]; hsv = n; paint(); return true; }
+    function drag(area, fn) {
+      var move = function(e) { var r = area.getBoundingClientRect(); fn(clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)); paint(); };
+      area.addEventListener('pointerdown', function(e) { e.preventDefault(); try { area.setPointerCapture(e.pointerId); } catch (x) {} move(e); area.onpointermove = move; });
+      var up = function() { area.onpointermove = null; };
+      area.addEventListener('pointerup', up); area.addEventListener('pointercancel', up);
+    }
+    drag(sv, function(x, y) { hsv[1] = x; hsv[2] = 1 - y; });
+    drag(hue, function(x) { hsv[0] = Math.min(359.9, x * 360); });
+    hex.addEventListener('input', function() { var v = hex.value.trim(); if (v && v[0] !== '#') v = '#' + v; var ok = /^#[0-9a-f]{6}$/i.test(v); hex.classList.toggle('bad', !ok && v.length >= 7); if (ok) { var rgb = hexToRgb(v), n = rgbToHsv(rgb[0], rgb[1], rgb[2]); if (n[1] === 0) n[0] = hsv[0]; hsv = n; paint(true); } });
+    function close() { scrim.remove(); document.removeEventListener('keydown', onKey, true); try { input.focus({ preventScroll: true }); } catch (e) {} }
+    function done() {
+      close(); remember(current);
+      if (current === start && input.value.toLowerCase() === start) return;
+      input.value = current;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'Enter' && document.activeElement !== cancel) { e.preventDefault(); e.stopPropagation(); done(); } }
+    document.addEventListener('keydown', onKey, true);
+    cancel.addEventListener('click', close);
+    apply.addEventListener('click', done);
+    scrim.addEventListener('click', function(e) { if (e.target === scrim) close(); });
+    paint();
+    setTimeout(function() { try { apply.focus({ preventScroll: true }); } catch (e) {} }, 30);
+  }
+  /* every colour input in the app, now and later */
+  document.addEventListener('click', function(e) {
+    var t = e.target && e.target.closest ? e.target.closest('input[type="color"]') : null;
+    if (!t || t.disabled) return;
+    e.preventDefault(); e.stopPropagation();
+    open(t);
+  }, true);
+  window.NotesinoColour = { open: open };
 })();
 </script>
 </body>

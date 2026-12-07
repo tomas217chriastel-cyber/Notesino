@@ -3986,6 +3986,9 @@
   .nb-b.focus .nb-tabletools { display: flex; }
   .nb-tabletools button, .nb-ph-acts button { min-height: 34px; border: 1px solid rgba(36, 24, 66, .12); background: #fff; border-radius: 10px; padding: 0 12px; font: 600 13px var(--nb-sans); color: #3f3a56; cursor: pointer; }
   .nb-tabletools button:hover, .nb-ph-acts button:hover { border-color: #a78bfa; color: #5b21b6; }
+  .nb-ptr { position: absolute; z-index: 6; pointer-events: none; transform: translate(-2px, -2px); transition: left .07s linear, top .07s linear; color: var(--ptr); }
+  .nb-ptr svg { display: block; fill: var(--ptr); filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
+  .nb-ptr span { position: absolute; left: 13px; top: 13px; background: var(--ptr); color: #fff; font: 600 10.5px/1 var(--nb-sans, sans-serif); padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
   .nb-photos { border-radius: 16px; background: color-mix(in srgb, var(--nb-accent, #ede7ff) 38%, #fff); padding: 12px; margin: 6px 0; font-family: var(--nb-sans); }
   .nb-ph-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
   .nb-ph-name { flex: 1; min-width: 0; border: 0; background: transparent; font: 700 16px "Poppins", var(--nb-sans); color: #241842; padding: 2px 4px; border-radius: 8px; }
@@ -13666,7 +13669,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function pushToRoomIfActive(state) {
     if (live.status !== 'on' || live.boardId !== boardsManifest.activeBoardId) return;
     if (live.perm === 'view') return;
-    if (live.applying > 0) { clearTimeout(live.retryPush); live.retryPush = setTimeout(function() { pushToRoomIfActive(collectState()); }, 350); return; }
+    if (live.applying > 0) { clearTimeout(live.retryPush); live.retryPush = setTimeout(function() { pushToRoomIfActive(collectState()); }, 80); return; }
     var snap = liveSnapshot(state), ops = [];
     Object.keys(snap).forEach(function(id) {
       if (live.sent[id] !== snap[id].j) ops.push({ id: id, k: snap[id].k, d: JSON.parse(snap[id].j) });
@@ -13804,10 +13807,11 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var cursorsObj = {};
     Object.keys(live.cursors).forEach(function(c) {
       var cu = live.cursors[c], p = live.peers[cu.by];
-      if (!p) return;
+      if (!p || cu.b) return; /* pointers over a notebook page are drawn by nbRenderPointers */
       cursorsObj[c] = { name: p.name, color: p.color, x: cu.x, y: cu.y };
     });
     renderRemoteCursors(cursorsObj);
+    if (typeof nbRenderPointers === 'function') nbRenderPointers();
     if (typeof nbRenderPeers === 'function') nbRenderPeers();
   }
 
@@ -13832,7 +13836,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         Object.keys(live.cursors).forEach(function(c) { if (!live.peers[live.cursors[c].by]) delete live.cursors[c]; });
         liveRenderPeers();
       }
-      else if (msg.t === 'cur') { live.cursors[msg.c] = { by: msg.by, x: msg.x, y: msg.y }; liveRenderPeers(); }
+      else if (msg.t === 'cur') { live.cursors[msg.c] = { by: msg.by, x: msg.x, y: msg.y, b: typeof msg.b === 'string' ? msg.b : '', fx: msg.fx, fy: msg.fy, at: Date.now() }; liveRenderPeers(); }
       else if (msg.t === 'focus') nbFocusFromPeer(msg.by, msg.c, msg.b);
       else if (msg.t === 'perm') { live.perm = msg.perm; var pb0 = liveBoard(); if (pb0) { pb0.perm = msg.perm; saveBoardsManifest(); } nbApplyReadOnly(); showToast(msg.perm === 'view' ? 'You can now only view this notebook' : 'You can edit this notebook now'); }
       else if (msg.t === 'closed') { var cb = liveBoard(); showToast(msg.reason === 'revoked' ? 'This notebook is no longer shared with you' : 'Sharing was stopped'); if (cb && cb.from) { liveDisconnect(false); shareRemoveBoard(cb.id); } else liveForget(); }
@@ -15446,15 +15450,25 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     NB.pageId = p.id;
     nbApplyPageStyle(p);
     if (document.activeElement !== nbTitleEl) nbTitleEl.textContent = p.title || '';
-    var existing = {};
-    Array.prototype.forEach.call(nbBlocksEl.children, function(el) { existing[el.dataset.id] = el; });
-    var frag = document.createDocumentFragment();
+    /* update in place: blocks are patched or moved one by one, and the block
+       someone is typing in is never taken out of the page (that would drop
+       the caret and close the phone keyboard) */
+    var existing = {}, ae = document.activeElement, prev = null;
+    Array.prototype.slice.call(nbBlocksEl.children).forEach(function(el) { if (el.dataset && el.dataset.id) existing[el.dataset.id] = el; else el.remove(); });
     nbPageBlocks(p.id).forEach(function(bl) {
-      var el = existing[bl.id];
-      if (el && el.__sig === nbSig(bl)) { delete existing[bl.id]; frag.appendChild(el); return; }
-      frag.appendChild(nbBlockEl(bl));
+      var el = existing[bl.id], sig = nbSig(bl);
+      if (el) {
+        delete existing[bl.id];
+        if (el.__sig !== sig) { /* a friend's change to the block being typed in waits in NB.pending, so this is a local change */
+          if (nbPatchText(el, bl)) el.__sig = sig;
+          else { var fresh = nbBlockEl(bl); nbBlocksEl.replaceChild(fresh, el); el = fresh; }
+        }
+      } else el = nbBlockEl(bl);
+      var want = prev ? prev.nextSibling : nbBlocksEl.firstChild;
+      if (want !== el && !el.contains(ae)) nbBlocksEl.insertBefore(el, want);
+      prev = el;
     });
-    nbBlocksEl.innerHTML = ''; nbBlocksEl.appendChild(frag);
+    Object.keys(existing).forEach(function(id) { existing[id].remove(); });
     nbRenderPager();
     nbRenderPeers();
     var st = syncLoad(NB_LAST_KEY); st[nbBoardIdNow()] = p.id; syncStore(NB_LAST_KEY, st);
@@ -15529,6 +15543,31 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     }
     return el;
   }
+  /* text-like blocks: swap only the words, so a friend's typing doesn't flicker */
+  function nbPatchText(el, bl) {
+    if (bl.t === 'todo' && el.classList.contains('nb-todo')) {
+      var rows = el.querySelectorAll('.nb-todo-row'), items = bl.items || [];
+      if (!items.length || rows.length !== items.length) return false;
+      for (var i = 0; i < items.length; i++) if (rows[i].dataset.item !== items[i].id) return false;
+      items.forEach(function(it, i) {
+        var r = rows[i], tx = r.querySelector('.nb-todo-t'), cb = r.querySelector('input'), h = nbClean(it.html || '');
+        if (tx.innerHTML !== h && tx !== document.activeElement) tx.innerHTML = h;
+        cb.checked = !!it.done; r.classList.toggle('done', !!it.done);
+      });
+      return true;
+    }
+    if (!/^(text|h1|h2|h3|bullets|numbered|quote|code)$/.test(bl.t) || !el.classList.contains('nb-' + bl.t)) return false;
+    var ed = el.querySelector('.nb-ed'); if (!ed) return false;
+    var html = nbEdHtml(bl);
+    if (ed.innerHTML !== html) ed.innerHTML = html;
+    return true;
+  }
+  function nbEdHtml(bl) {
+    var html = nbClean(bl.html || '');
+    if (bl.t === 'bullets' && !/<(ul|ol)\b/i.test(html)) html = '<ul><li>' + (html || '<br>') + '</li></ul>';
+    if (bl.t === 'numbered' && !/<(ul|ol)\b/i.test(html)) html = '<ol><li>' + (html || '<br>') + '</li></ol>';
+    return html;
+  }
   function nbTodoRow(it) {
     var row = document.createElement('div'); row.className = 'nb-todo-row' + (it.done ? ' done' : ''); row.dataset.item = it.id;
     var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!it.done; cb.setAttribute('aria-label', 'Done');
@@ -15572,6 +15611,17 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (el && bl && !rerender) el.__sig = nbSig(bl);
     if (rerender) nbRenderPage();
     saveWorkspace();
+    nbLiveSoon();
+  }
+  /* friends see the letters while they are typed: the changed block goes out
+     about every 70 ms (only blocks that changed are sent), not only after a pause */
+  var nbLiveT = null, nbLiveLast = 0;
+  function nbLiveSoon() {
+    if (nbLiveT || typeof live === 'undefined' || live.status !== 'on') return;
+    nbLiveT = setTimeout(function() {
+      nbLiveT = null; nbLiveLast = Date.now();
+      try { pushToRoomIfActive(collectState()); } catch (e) {}
+    }, Math.max(0, 70 - (Date.now() - nbLiveLast)));
   }
   function nbReadBlock(el) {
     var bl = nbBlock(el.dataset.id); if (!bl) return null;
@@ -16177,6 +16227,38 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       el.appendChild(tag);
     });
   }
+
+  /* ----- mouse pointers on a notebook page: the spot is kept relative to the
+     block under the mouse, so it lands on the same words on a phone too ----- */
+  var nbPtrEls = {}, nbPtrHideT = null;
+  function nbRenderPointers() {
+    if (!NB.ready) return;
+    var seen = {}, now = Date.now(), soonest = Infinity;
+    if (live.status === 'on' && live.boardId === nbBoardIdNow()) Object.keys(live.cursors || {}).forEach(function(c) {
+      var cu = live.cursors[c], p = live.peers && live.peers[cu.by];
+      if (!cu.b || !p || (live.you && cu.by === live.you.id) || now - (cu.at || 0) > 4000) return;
+      var blk = nbBlocksEl.querySelector('.nb-b[data-id="' + cu.b + '"]'); if (!blk) return;
+      var fx = Math.min(1, Math.max(0, +cu.fx || 0)), fy = Math.min(1, Math.max(0, +cu.fy || 0));
+      var el = nbPtrEls[c];
+      if (!el) { el = document.createElement('div'); el.className = 'nb-ptr'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 1.5 14 7 8.6 8.6 6.6 14Z" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg><span></span>'; nbPtrEls[c] = el; }
+      if (el.parentNode !== blk) blk.appendChild(el);
+      el.style.left = (fx * 100) + '%'; el.style.top = (fy * 100) + '%';
+      el.style.setProperty('--ptr', p.color || '#16a34a');
+      var nm = String(p.name || '').split(' ')[0]; if (el.lastChild.textContent !== nm) el.lastChild.textContent = nm;
+      seen[c] = 1; soonest = Math.min(soonest, 4000 - (now - cu.at));
+    });
+    Object.keys(nbPtrEls).forEach(function(c) { if (!seen[c]) { nbPtrEls[c].remove(); delete nbPtrEls[c]; } });
+    clearTimeout(nbPtrHideT); if (soonest < Infinity) nbPtrHideT = setTimeout(nbRenderPointers, soonest + 50);
+  }
+  var nbPtrLast = 0;
+  document.addEventListener('pointermove', function(e) {
+    if (e.pointerType !== 'mouse' || !e.target.closest || !e.target.closest('#nbPaper') || typeof live === 'undefined' || live.status !== 'on' || live.boardId !== nbBoardIdNow()) return;
+    var now = Date.now(); if (now - nbPtrLast < 60) return;
+    var blk = e.target.closest && e.target.closest('.nb-b'); if (!blk || !blk.dataset.id) return;
+    nbPtrLast = now;
+    var r = blk.getBoundingClientRect(); if (!r.width || !r.height) return;
+    liveSend({ t: 'cur', x: 0, y: 0, b: blk.dataset.id, fx: Math.round((e.clientX - r.left) / r.width * 1000) / 1000, fy: Math.round((e.clientY - r.top) / r.height * 1000) / 1000 });
+  });
 
   /* ----- search and the Today tile read the notebook ----- */
   function nbSearch(query, matches) {

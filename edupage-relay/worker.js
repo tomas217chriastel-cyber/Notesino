@@ -1525,7 +1525,15 @@ export class Room {
 
     if (msg.t === 'cur') {
       const x = Number(msg.x), y = Number(msg.y);
-      if (Number.isFinite(x) && Number.isFinite(y)) this.broadcast({ t: 'cur', by: me.id, c: me.c, x, y }, ws);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        const out = { t: 'cur', by: me.id, c: me.c, x, y };
+        /* notebook pages: the block under the mouse + the spot inside it (0..1) */
+        if (typeof msg.b === 'string' && msg.b.length <= 40 && /^[\w-]+$/.test(msg.b)) {
+          const fx = Number(msg.fx), fy = Number(msg.fy);
+          if (Number.isFinite(fx) && Number.isFinite(fy)) { out.b = msg.b; out.fx = Math.min(1, Math.max(0, fx)); out.fy = Math.min(1, Math.max(0, fy)); }
+        }
+        this.broadcast(out, ws);
+      }
       return;
     }
     if (msg.t === 'ping') { try { ws.send('{"t":"pong"}'); } catch (e) {} return; }

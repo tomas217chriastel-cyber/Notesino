@@ -3546,7 +3546,6 @@
   .dz-art { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(var(--accent-rgb), .1); color: var(--accent-solid); }
   .dz-opt.on { background: rgba(var(--accent-rgb), .1); box-shadow: inset 0 0 0 2px var(--accent-solid); }
   .dz-opt.on .dz-art { background: var(--accent-solid); color: #fff; }
-  .dz-list { display: grid; gap: 2px; }
   .dz-row { display: flex; align-items: center; gap: 2px; padding: 6px 0; border-top: 1px solid rgba(var(--ink-rgb), .08); }
   .dz-row.off .dz-name { opacity: .5; }
   .dz-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
@@ -4200,16 +4199,12 @@
   .ap-sw-custom { -webkit-appearance: none; appearance: none; width: 34px; height: 34px; border: 0; padding: 0; border-radius: 10px; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171); cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(var(--ink-rgb), .12); }
   .ap-sw-custom::-webkit-color-swatch-wrapper { padding: 6px; } .ap-sw-custom::-webkit-color-swatch { border: 2px solid #fff; border-radius: 6px; } .ap-sw-custom::-moz-color-swatch { border: 2px solid #fff; border-radius: 6px; }
   .ap-reset { margin-left: auto; border: 1px solid rgba(var(--ink-rgb), .14); background: #fff; border-radius: 9px; padding: 6px 10px; font: 600 13px -apple-system, sans-serif; cursor: pointer; color: var(--ink-solid); }
-  .ap-future { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
   .ap-fut { position: relative; border-radius: 16px; padding: 10px; background: rgba(var(--ink-rgb), .035); display: grid; gap: 3px; font-family: -apple-system, sans-serif; color: var(--ink-solid); }
   .ap-fut b { font-size: 14px; } .ap-fut small { font-size: 12px; color: rgba(var(--ink-rgb), .7); line-height: 1.35; }
   .ap-fut em { position: absolute; top: 8px; right: 8px; font-style: normal; font-size: 10.5px; font-weight: 700; color: #5b21b6; background: #ede7ff; border-radius: 6px; padding: 2px 6px; }
-  .ap-fut-art { height: 56px; border-radius: 11px; overflow: hidden; display: block; margin-bottom: 4px; background: #f6f2ff; }
   .fx-acc { display: flex; gap: 6px; align-items: center; justify-content: center; height: 100%; } .fx-acc i { width: 18px; height: 18px; border-radius: 50%; }
   .fx-paper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; height: 100%; padding: 6px; } .fx-paper i { border-radius: 5px; background: #fff; }
   .fx-paper .d { background: #fff radial-gradient(#c4b5fd 1px, transparent 1.4px) 0 0 / 8px 8px; } .fx-paper .l { background: #fff repeating-linear-gradient(transparent 0 7px, #ddd6fe 7px 8px); } .fx-paper .g { background: #fff linear-gradient(#ede9fe 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, #ede9fe 1px, transparent 1px) 0 0 / 8px 8px; }
-  .fx-wall { display: block; height: 100%; background: radial-gradient(circle at 20% 30%, #f9a8d4, transparent 55%), radial-gradient(circle at 80% 70%, #93c5fd, transparent 55%), linear-gradient(135deg, #c4b5fd, #fde68a); }
-  .fx-font { display: flex; justify-content: space-around; align-items: center; height: 100%; font-size: 22px; }
   .fx-season { display: grid; grid-template-columns: repeat(3, 1fr); height: 100%; } .fx-season i:nth-child(1) { background: linear-gradient(#fdba74, #c2410c); } .fx-season i:nth-child(2) { background: linear-gradient(#e0f2fe, #93c5fd); } .fx-season i:nth-child(3) { background: linear-gradient(#ede9fe, #7c3aed); }
   .fx-icon { display: flex; justify-content: space-around; align-items: center; height: 100%; } .fx-icon i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #a78bfa, #7c3aed); } .fx-icon i:nth-child(2) { background: #241842; } .fx-icon i:nth-child(3) { background: linear-gradient(135deg, #fde68a, #f472b6); }
   #appearanceBtn { margin-left: 0; }
@@ -8941,7 +8936,6 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   }
 
   /* ----- the folder card ----- */
-  function folderData(el) { return el && el.__folder; }
   function collectFolders() {
     return Array.prototype.map.call(layer.querySelectorAll('.folder-card'), function(el) {
       var f = el.__folder, o = { x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0, w: el.offsetWidth, h: el.offsetHeight, linkId: el.dataset.linkId, name: f.name, sort: f.sort || 'az', photos: f.photos.slice() };
@@ -14152,7 +14146,6 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   var BG_MAX = 24, BG_VISITS = 4, bgLive = {}, bgUnread = {}, bgVisitAt = {};
   function bgStateLoad(id) { try { return JSON.parse(localStorage.getItem(boardStorageKey(id)) || '{}') || {}; } catch (e) { return {}; } }
   function bgStateSave(id, st) { try { localStorage.setItem(boardStorageKey(id), JSON.stringify(st)); return true; } catch (e) { return false; } }
-  function bgNorm(o) { var c = Object.assign({}, o); delete c.linkId; return liveJson(c); }
   function bgApplyTo(st, ops) {
     st.pages = Array.isArray(st.pages) ? st.pages : []; st.blocks = Array.isArray(st.blocks) ? st.blocks : [];
     var n = 0;
@@ -17075,7 +17068,6 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
      rest of the settings); the picture and banner image are uploaded to the
      relay so friends see them. The advent calendar is settings.advent. */
   function xmReduced() { return !!settings.reduceMotion || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
-  function xmEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   /* ----- shader engine ----- */
   var XFX = {
@@ -17720,8 +17712,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   }
 
   /* ----- friends ----- */
-  var xfSheet = document.getElementById('friendsSheet'), xfData = null, xfInvSeen = {};
-  try { xfInvSeen = JSON.parse(localStorage.getItem('notesino_invites_seen_v1') || '{}') || {}; } catch (e) {}
+  var xfSheet = document.getElementById('friendsSheet'), xfData = null;
   async function xfApi(path, body) {
     var u = loadUser(); if (!u) throw new Error('Sign in with Google first.');
     var res = await fetch(u.relayUrl + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + u.token }, body: JSON.stringify(body) } : { headers: { 'Authorization': 'Bearer ' + u.token } });
@@ -17876,21 +17867,6 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     }
   }
   function xfOpen() { xfRender(); openSheet(xfSheet); if (loadUser()) xfLoad().then(xfRender).catch(function(e) { var b = document.getElementById('xfBody'); if (b) b.appendChild(ttEl('p', 'sheet-status error', e.message)); }); }
-  /* new invitations show up as a small banner with Join */
-  function xfCheckInvites() {
-    var have = {}; (boardsManifest && boardsManifest.boards || []).forEach(function(b) { if (b.room) have[b.room.id] = 1; });
-    var fresh = (xfData && xfData.invites || []).filter(function(v) { var key = v.room + ':' + v.at; if (xfInvSeen[key] || have[v.room]) return false; xfInvSeen[key] = 1; return true; });
-    if (!fresh.length) return;
-    try { localStorage.setItem('notesino_invites_seen_v1', JSON.stringify(xfInvSeen)); } catch (e) {}
-    Array.prototype.forEach.call(document.querySelectorAll('.xf-banner'), function(o) { o.remove(); });
-    /* several at once (someone shared all their notebooks) make one banner */
-    var v = fresh[0], who = (v.who && v.who.name) || 'A friend', many = fresh.length > 1;
-    var bar = ttEl('div', 'xf-banner'); bar.setAttribute('role', 'status');
-    bar.appendChild(ttEl('span', null, many ? who + ' shared ' + fresh.length + ' notebooks with you' : who + ' invited you to "' + v.title + '"'));
-    var j = xfBtn(many ? 'Join all' : 'Join', true, function(btn) { bar.remove(); if (many) xfJoinAll(fresh, btn); else xfJoin(v); }), x = xfBtn('Later', false, function() { bar.remove(); });
-    bar.appendChild(j); bar.appendChild(x); document.body.appendChild(bar);
-    setTimeout(function() { if (bar.isConnected) bar.remove(); }, 20000);
-  }
   function xfPoll() { if (!loadUser() || document.hidden) return; xfLoad().then(function() { if (xfSheet.classList.contains('open')) xfRender(); }).catch(function() {}); }
   setTimeout(xfPoll, 4000); setInterval(xfPoll, 180000);
   document.addEventListener('visibilitychange', function() { if (!document.hidden) xfPoll(); });
@@ -18216,15 +18192,6 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   /* ----- the Me page: one place for profile, friends, look, settings, account ----- */
   var meSheet = document.getElementById('meSheet');
   var ME_ICONS = {"friends": "<path d=\"M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1\"/><circle cx=\"9\" cy=\"7\" r=\"3.5\"/><path d=\"M22 19v-1a4 4 0 0 0-3-3.9M16 3.2a3.5 3.5 0 0 1 0 6.6\"/>", "gift": "<rect x=\"3\" y=\"9\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M3 13h18M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z\"/>", "share": "<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><path d=\"M8.6 13.5l6.8 4M15.4 6.5l-6.8 4\"/>", "palette": "<path d=\"M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z\"/><circle cx=\"7.5\" cy=\"11\" r=\"1\"/><circle cx=\"10.5\" cy=\"7.5\" r=\"1\"/><circle cx=\"15\" cy=\"7.5\" r=\"1\"/>", "gear": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/>", "shield": "<path d=\"M12 3l8 3v6c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V6z\"/><path d=\"M9 12l2 2 4-4\"/>", "down": "<path d=\"M12 4v11M7 10l5 5 5-5M5 20h14\"/>", "up": "<path d=\"M12 20V9M7 14l5-5 5 5M5 4h14\"/>"};
-  function meRow(icon, label, sub, fn, badge) {
-    var b = ttEl('button', 'me-row'); b.type = 'button';
-    var ic = ttEl('span', 'me-ic'); ic.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ME_ICONS[icon] || '') + '</svg>'; b.appendChild(ic);
-    var t = ttEl('span', 'me-t'); t.appendChild(ttEl('b', null, label)); if (sub) t.appendChild(ttEl('small', null, sub)); b.appendChild(t);
-    if (badge) b.appendChild(ttEl('span', 'xm-badge me-badge', String(badge)));
-    b.appendChild(ttEl('span', 'me-chev', '›'));
-    b.addEventListener('click', fn);
-    return b;
-  }
   function meTile(icon, label, fn, badge, note) {
     var b = ttEl('button', 'me-row me-tile'); b.type = 'button';
     var ic = ttEl('span', 'me-ic'); ic.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ME_ICONS[icon] || '') + '</svg>';

@@ -14,8 +14,11 @@ class TimetableBridge {
 
     private final Context appContext;
 
+    private final MainActivity activity;
+
     TimetableBridge(Context context) {
         this.appContext = context.getApplicationContext();
+        this.activity = context instanceof MainActivity ? (MainActivity) context : null;
     }
 
     @JavascriptInterface
@@ -23,6 +26,31 @@ class TimetableBridge {
         if (json == null) return;
         TimetableStore.save(appContext, json);
         TimetableWidgetProvider.refreshAll(appContext);
+    }
+
+    /** Shows a notification now (the WebView has no web Notification API). */
+    @JavascriptInterface
+    public void notify(String title, String body, String tag) {
+        Reminders.show(appContext, title, body, tag);
+    }
+
+    /** Hands over upcoming reminders as JSON [{id, at, title, body}]; Android shows them on time, app open or not. */
+    @JavascriptInterface
+    public int schedule(String json) {
+        Reminders.scheduleAll(appContext, json);
+        return Reminders.count(appContext);
+    }
+
+    /** "granted", "denied" or "default" */
+    @JavascriptInterface
+    public String notifyState() {
+        return Reminders.state(appContext);
+    }
+
+    /** Asks for permission to notify (Android 13+); the answer arrives through window.NotesinoNativeNotify. */
+    @JavascriptInterface
+    public void requestNotify() {
+        if (activity != null) activity.runOnUiThread(new Runnable() { @Override public void run() { activity.askNotifyPermission(); } });
     }
 
     /** Opens an http(s) link (e.g. a Google Calendar "create event" link

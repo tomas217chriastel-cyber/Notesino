@@ -845,8 +845,17 @@
   }
   /* Share modal */
   .share-modal {
-    max-width: 340px;
+    max-width: 380px;
+    max-height: min(88vh, 760px); max-height: min(88dvh, 760px);
+    display: flex; flex-direction: column;
   }
+  .share-modal #shareNbView { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 0 6px; }
+  .sh-top { position: sticky; top: 0; z-index: 2; background: rgba(var(--panel-rgb), 0.98); padding-bottom: 4px; }
+  .sh-find { width: 100%; box-sizing: border-box; height: 40px; border-radius: 12px; border: 1px solid rgba(var(--ink-rgb), .14); background: rgba(var(--ink-rgb), .04); padding: 0 12px; font: inherit; font-size: 14px; color: inherit; margin: 2px 0 6px; }
+  .sh-find:focus { outline: 2px solid rgba(var(--accent-rgb), .45); outline-offset: 0; }
+  .sh-row.sh-every { border-top: 0; background: rgba(var(--accent-rgb), .07); border-radius: 14px; padding: 8px 10px; margin-bottom: 4px; }
+  .sh-every .av-all { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-solid, #7c3aed); color: #fff; }
+  .sh-none { text-align: center; font-size: 13px; color: rgba(var(--ink-rgb), .6); padding: 14px 0; }
   .share-section {
     margin-bottom: 6px;
   }
@@ -12427,7 +12436,8 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       document.getElementById('hint').style.display = 'none';
     });
     lastSnapshotJSON = json;
-    try { localStorage.setItem(STORAGE_KEY, json); } catch (err) {}
+    var ubase = window.NotesinoLiveBase ? window.NotesinoLiveBase(boardsManifest.activeBoardId) : null;
+    try { localStorage.setItem(STORAGE_KEY, ubase ? JSON.stringify(Object.assign({}, state, { liveBase: ubase })) : json); } catch (err) {}
     pushToRoomIfActive(state);
     pushTimetableToNative();
     updateUndoRedoButtons();
@@ -12594,8 +12604,9 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     var state = collectState();
     var json = JSON.stringify(state);
     noteUndoCheckpoint(json);
+    var base = window.NotesinoLiveBase ? window.NotesinoLiveBase(boardsManifest.activeBoardId) : null;
     try {
-      localStorage.setItem(STORAGE_KEY, json);
+      localStorage.setItem(STORAGE_KEY, base ? json.slice(0, -1) + ',"liveBase":' + JSON.stringify(base) + '}' : json);
     } catch (err) {}
     pushToRoomIfActive(state);
     pushTimetableToNative();
@@ -12900,6 +12911,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     if (incomingRaw) {
       try { incomingState = JSON.parse(incomingRaw) || {}; } catch (err) { incomingState = {}; }
     }
+    if (window.NotesinoLiveBaseSet) window.NotesinoLiveBaseSet(id, incomingState.liveBase);
     /* A subject board always shows the timetable of the board you came from
        (so a fresh EduPage sync is never missing inside it). */
     var incomingBoard = boardsManifest.boards.filter(function(x) { return x.id === id; })[0];
@@ -13108,6 +13120,72 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   function loadSyncedIds(boardId) { try { return JSON.parse(localStorage.getItem(SYNCED_KEY(boardId)) || '{}') || {}; } catch (e) { return {}; } }
   function saveSyncedIds(boardId, ids) { try { localStorage.setItem(SYNCED_KEY(boardId), JSON.stringify(ids)); } catch (e) {} }
 
+  /* Offline editing. For every shared item we remember a fingerprint of how it
+     looked the last time this device and the room agreed. On reconnecting that
+     tells us who changed what while we were apart, so work done offline is
+     sent up instead of being overwritten by the room's older copy. */
+  function liveHash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + str.length.toString(36); }
+  function liveCanon(d) { var c = Object.assign({}, d); delete c.linkId; return liveJson(c); }
+  var liveBaseCache = {};
+  function liveBaseOfJson(id, j) { var c = liveBaseCache[id]; if (c && c.j === j) return c.h; var h; try { h = liveHash(liveCanon(JSON.parse(j))); } catch (e) { h = 1; } liveBaseCache[id] = { j: j, h: h }; return h; }
+  var liveBaseMem = {};
+  /* the fingerprints stored inside a notebook's own saved copy (written in the same write) */
+  function liveStoredBase(boardId) {
+    if (Object.prototype.hasOwnProperty.call(liveBaseMem, boardId)) return liveBaseMem[boardId];
+    var raw = null; try { raw = localStorage.getItem(boardId === boardsManifest.activeBoardId ? STORAGE_KEY : boardStorageKey(boardId)); } catch (e) {}
+    var st = null; try { st = raw ? JSON.parse(raw) : null; } catch (e) {}
+    return (liveBaseMem[boardId] = st && st.liveBase && typeof st.liveBase === 'object' ? st.liveBase : null);
+  }
+  /* what to store with the open notebook: the live view when connected, else what we had */
+  function liveBaseForSave(boardId) {
+    if (live.boardId === boardId && live.status === 'on' && live.sent) return (liveBaseMem[boardId] = liveBases(live.sent));
+    return liveStoredBase(boardId);
+  }
+  window.NotesinoLiveBaseSet = function(boardId, base) { liveBaseMem[boardId] = base && typeof base === 'object' ? base : null; };
+  window.NotesinoLiveBase = function(boardId) { var b = boardsManifest && boardsManifest.boards.filter(function(x) { return x.id === boardId; })[0]; return b && b.room ? liveBaseForSave(boardId) : null; };
+  function liveBases(sent) { var out = {}; Object.keys(sent).forEach(function(id) { out[id] = liveBaseOfJson(id, sent[id]); }); return out; }
+  function liveMerge(local, remote, synced, readOnly, atomic) {
+    var apply = [], upload = [], copies = [];
+    Object.keys(remote).forEach(function(id) {
+      var r = remote[id], l = local[id], base = synced[id], known = typeof base === 'string';
+      if (!r || r.d === null || r.d === undefined) return;
+      var rc = liveCanon(r.d);
+      if (l) {
+        var lc = liveCanon(l.d);
+        if (lc === rc) return;
+        var localChanged = known && liveHash(lc) !== base, remoteChanged = !known || liveHash(rc) !== base;
+        if (readOnly || !localChanged) { apply.push({ id: id, k: r.k, d: r.d }); return; }
+        if (!remoteChanged) { upload.push({ id: id, k: l.k, d: l.d }); return; }
+        /* both sides wrote in the same paragraph: keep theirs and put ours right after it */
+        if (r.k === 'block' && l.k === 'block' && liveCanon(Object.assign({}, l.d, { o: 0 })) !== liveCanon(Object.assign({}, r.d, { o: 0 }))) {
+          apply.push({ id: id, k: r.k, d: r.d });
+          var cid = (id.slice(0, 50) + '-' + Math.random().toString(36).slice(2, 8)), cd = Object.assign({}, l.d, { id: cid, o: (Number(r.d.o) || 0) + 0.0001 });
+          if (cd.linkId) cd.linkId = cid;
+          copies.push({ id: cid, k: 'block', d: cd });
+        } else upload.push({ id: id, k: l.k, d: l.d });
+      } else if (!readOnly && atomic && known && liveHash(rc) === base) upload.push({ id: id, k: r.k, d: null }); // we deleted it offline
+      /* (only when the fingerprints were saved in the same write as the notebook: if the app was
+         killed between receiving an item and saving it, the item is simply missing here, not deleted) */
+      else apply.push({ id: id, k: r.k, d: r.d });
+    });
+    Object.keys(local).forEach(function(id) {
+      if (remote[id]) return;
+      var l = local[id], base = synced[id];
+      if (readOnly) { apply.push({ id: id, k: l.k, d: null }); return; }
+      if (!base) { upload.push({ id: id, k: l.k, d: l.d }); return; } // new here
+      if (typeof base === 'string' && liveHash(liveCanon(l.d)) !== base) upload.push({ id: id, k: l.k, d: l.d }); // removed there, but we kept working on it
+      else apply.push({ id: id, k: l.k, d: null }); // someone removed it while we were away
+    });
+    /* a paragraph we kept needs its page */
+    var keepPage = {};
+    upload.concat(copies).forEach(function(u) { if (u.k === 'block' && u.d && u.d.pg) keepPage[u.d.pg] = 1; });
+    apply = apply.filter(function(a) {
+      if (a.d === null && a.k === 'page' && keepPage[a.id] && local[a.id]) { upload.push({ id: a.id, k: 'page', d: local[a.id].d }); return false; }
+      return true;
+    });
+    return { apply: apply.concat(copies), upload: upload.concat(copies) };
+  }
+
   /* Called after every local save (see flushSaveWorkspace). */
   function pushToRoomIfActive(state) {
     if (live.status !== 'on' || live.boardId !== boardsManifest.activeBoardId) return;
@@ -13121,7 +13199,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     if (!ops.length) return;
     for (var i = 0; i < ops.length; i += 80) liveSend({ t: 'ops', ops: ops.slice(i, i + 80) });
     ops.forEach(function(op) { if (op.d === null) delete live.sent[op.id]; else live.sent[op.id] = snap[op.id].j; });
-    saveSyncedIds(live.boardId, Object.keys(live.sent).reduce(function(a, k) { a[k] = 1; return a; }, {}));
+    saveSyncedIds(live.boardId, liveBases(live.sent));
   }
 
   function liveFind(id) { return layer.querySelector('[data-link-id="' + id + '"]'); }
@@ -13177,8 +13255,10 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       ops.forEach(function(op) { try { liveApplyOne(op.id, op.k, op.d); } catch (err) { if (window.console) console.warn('live apply', err); } });
     });
     setTimeout(function() { live.applying = Math.max(0, live.applying - 1); }, 300);
+    /* keep what others wrote on this device too, so it is there offline and after the app is closed */
+    clearTimeout(live.persistTimer); live.persistTimer = setTimeout(function() { if (typeof flushSaveWorkspace === 'function' && live.boardId === boardsManifest.activeBoardId) flushSaveWorkspace(); }, 700);
     document.getElementById('hint').style.display = 'none';
-    saveSyncedIds(live.boardId, Object.keys(live.sent).reduce(function(a, k) { a[k] = 1; return a; }, {}));
+    saveSyncedIds(live.boardId, liveBases(live.sent));
   }
   setInterval(function() {
     Object.keys(live.deferred).forEach(function(id) {
@@ -13192,27 +13272,20 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     live.you = msg.you; live.title = msg.title || live.title; live.peers = msg.peers || {};
     live.perm = msg.perm || 'edit';
     var wb = liveBoard(); if (wb && wb.room && !wb.room.mine && msg.perm && wb.perm !== msg.perm && msg.perm !== 'owner') { wb.perm = msg.perm; saveBoardsManifest(); nbApplyReadOnly(); }
-    var synced = loadSyncedIds(live.boardId);
-    var local = liveSnapshot(collectState());
+    var atomicBase = liveStoredBase(live.boardId);
+    var synced = atomicBase || loadSyncedIds(live.boardId);
+    var snap = liveSnapshot(collectState()), local = {};
+    Object.keys(snap).forEach(function(id) { local[id] = { k: snap[id].k, d: JSON.parse(snap[id].j) }; });
     var remote = msg.items || {};
-    var ops = [], uploads = [];
     live.sent = {};
-    Object.keys(remote).forEach(function(id) {
-      var r = remote[id];
-      var lj = local[id] && local[id].j;
-      var rj = liveJson(r.d);
-      if (lj !== rj) ops.push({ id: id, k: r.k, d: r.d });
-      else live.sent[id] = rj;
-    });
-    Object.keys(local).forEach(function(id) {
-      if (remote[id]) return;
-      if (synced[id] || live.perm === 'view') ops.push({ id: id, k: local[id].k, d: null });          // someone deleted it while we were away (or it is not ours to add)
-      else uploads.push({ id: id, k: local[id].k, d: JSON.parse(local[id].j) }); // new here, share it
-    });
+    Object.keys(remote).forEach(function(id) { if (snap[id] && liveCanon(local[id].d) === liveCanon(remote[id].d)) live.sent[id] = snap[id].j; });
+    var m = liveMerge(local, remote, synced, live.perm === 'view', !!atomicBase);
+    var ops = m.apply, uploads = m.upload;
     if (ops.length) liveApply(ops);
     for (var i = 0; i < uploads.length; i += 80) liveSend({ t: 'ops', ops: uploads.slice(i, i + 80) });
-    uploads.forEach(function(u) { live.sent[u.id] = liveJson(u.d); });
-    saveSyncedIds(live.boardId, Object.keys(live.sent).reduce(function(a, k) { a[k] = 1; return a; }, {}));
+    uploads.forEach(function(u) { if (u.d === null) delete live.sent[u.id]; else live.sent[u.id] = liveJson(u.d); });
+    if (uploads.length && live.perm !== 'view') { var kept = uploads.filter(function(u) { return u.d !== null; }).length; if (kept && Object.keys(synced).length) showToast(kept === 1 ? 'Your offline change was added to the notebook' : kept + ' offline changes were added to the notebook'); }
+    saveSyncedIds(live.boardId, liveBases(live.sent));
     liveSetStatus('on');
     liveRenderPeers();
     if (live.fitOnWelcome) { live.fitOnWelcome = false; setTimeout(zoomToFitCanvas, 350); }
@@ -13397,7 +13470,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   }
 
   document.getElementById('moreShareBtn').addEventListener('click', function() { moreMenu.classList.remove('open'); shareBtn.click(); });
-  shareBtn.addEventListener('click', function() { liveShowView(); if (liveBoard()) liveSetStatus(live.status); shareModalOverlay.classList.add('show'); });
+  shareBtn.addEventListener('click', function() { if (typeof shareModalRender === 'function') shareModalRender.q = ''; liveShowView(); if (liveBoard()) liveSetStatus(live.status); shareModalOverlay.classList.add('show'); });
   shareModalClose.addEventListener('click', function() { shareModalOverlay.classList.remove('show'); });
   shareModalOverlay.addEventListener('click', function(e) { if (e.target === shareModalOverlay) shareModalOverlay.classList.remove('show'); });
   document.getElementById('shareSignInBtn').addEventListener('click', function() { shareModalOverlay.classList.remove('show'); openWelcome(); });
@@ -13415,7 +13488,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   if (!navigator.share) nativeShareBtn.style.display = 'none';
   nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Notesino', text: 'Write in this notebook with me in Notesino', url: shareLinkInput.value }).catch(function() {}); });
   leaveRoomBtn.addEventListener('click', liveLeave);
-  window.NotesinoLive = { join: liveJoinRoom, create: liveCreateRoom, board: activeBoard, send: function(m) { try { return liveSend(m); } catch (e) { return false; } } };
+  window.NotesinoLive = { join: liveJoinRoom, create: liveCreateRoom, board: activeBoard, send: function(m) { try { return liveSend(m); } catch (e) { return false; } }, state: function() { return { status: live.status, room: live.roomId || '', board: live.boardId || '', perm: live.perm || '', peers: Object.keys(live.peers || {}).length }; } };
 
   /* ----- cursors ----- */
   function ensureRemoteCursorEl(id) {
@@ -13457,6 +13530,12 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     var b = activeBoard();
     if (!document.hidden && b && b.room && !live.ws) { live.retry = 0; liveConnect(b.id, b.room.id, b.room.title, b.room.mine); }
   });
+  /* back online: reconnect at once so offline work goes up straight away */
+  window.addEventListener('online', function() {
+    var b = activeBoard();
+    if (b && b.room && !live.ws) { clearTimeout(live.timer); live.retry = 0; liveConnect(b.id, b.room.id, b.room.title, b.room.mine); }
+    if (window.NotesinoBgLive) window.NotesinoBgLive.reconnect();
+  });
 
   /* Signing in from a share link joins that board straight away. */
   function afterSignIn() {
@@ -13495,7 +13574,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
      notebook keeps a quiet connection of its own (the room does not list it
      as someone present) and writes what arrives straight into that
      notebook's saved pages, so it is up to date the moment it is opened. */
-  var BG_MAX = 24, bgLive = {}, bgUnread = {};
+  var BG_MAX = 24, BG_VISITS = 4, bgLive = {}, bgUnread = {}, bgVisitAt = {};
   function bgStateLoad(id) { try { return JSON.parse(localStorage.getItem(boardStorageKey(id)) || '{}') || {}; } catch (e) { return {}; } }
   function bgStateSave(id, st) { try { localStorage.setItem(boardStorageKey(id), JSON.stringify(st)); return true; } catch (e) { return false; } }
   function bgNorm(o) { var c = Object.assign({}, o); delete c.linkId; return liveJson(c); }
@@ -13520,26 +13599,28 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   }
   function bgWelcome(id, msg, ws) {
     if (id === boardsManifest.activeBoardId) return;
-    var st = bgStateLoad(id), synced = loadSyncedIds(id), remote = msg.items || {}, local = {};
+    var st = bgStateLoad(id), atomicBase = st.liveBase && typeof st.liveBase === 'object' ? st.liveBase : null, synced = atomicBase || loadSyncedIds(id), remote = msg.items || {}, local = {};
     [['pages', 'page'], ['blocks', 'block']].forEach(function(pair) { (Array.isArray(st[pair[0]]) ? st[pair[0]] : []).forEach(function(it) { if (it && it.id) local[it.id] = { k: pair[1], it: it }; }); });
-    var ops = [], uploads = [];
-    Object.keys(remote).forEach(function(rid) { var r = remote[rid]; if (!r || (r.k !== 'page' && r.k !== 'block')) return; if (!local[rid] || bgNorm(local[rid].it) !== bgNorm(r.d)) ops.push({ id: rid, k: r.k, d: r.d }); });
-    Object.keys(local).forEach(function(lid) {
-      if (remote[lid]) return;
-      if (synced[lid] || msg.perm === 'view') ops.push({ id: lid, k: local[lid].k, d: null });
-      else uploads.push({ id: lid, k: local[lid].k, d: local[lid].it });
-    });
-    if (ops.length && bgApplyTo(st, ops)) bgStateSave(id, st);
+    var loc = {}, rem = {};
+    Object.keys(local).forEach(function(lid) { loc[lid] = { k: local[lid].k, d: local[lid].it }; });
+    Object.keys(remote).forEach(function(rid) { var r = remote[rid]; if (r && (r.k === 'page' || r.k === 'block')) rem[rid] = r; });
+    var m = liveMerge(loc, rem, synced, msg.perm === 'view', !!atomicBase);
+    var ops = m.apply, uploads = m.upload;
+    if (ops.length) bgApplyTo(st, ops);
     for (var i = 0; i < uploads.length; i += 80) { try { ws.send(JSON.stringify({ t: 'ops', ops: uploads.slice(i, i + 80) })); } catch (e) {} }
-    var ids = {}; Object.keys(remote).forEach(function(k) { ids[k] = 1; }); uploads.forEach(function(u) { ids[u.id] = 1; });
+    /* what both sides now agree on */
+    var ids = {}, gone = {}; uploads.forEach(function(u) { if (u.d === null) gone[u.id] = 1; });
+    [['pages', 'page'], ['blocks', 'block']].forEach(function(pair) { (Array.isArray(st[pair[0]]) ? st[pair[0]] : []).forEach(function(it) { if (it && it.id && !gone[it.id]) ids[it.id] = liveHash(liveCanon(it)); }); });
+    st.liveBase = ids; liveBaseMem[id] = ids; bgStateSave(id, st);
     saveSyncedIds(id, ids);
   }
   function bgOps(id, ops) {
     if (id === boardsManifest.activeBoardId || !Array.isArray(ops)) return;
     var st = bgStateLoad(id);
     if (!bgApplyTo(st, ops)) return;
-    bgStateSave(id, st);
-    var ids = loadSyncedIds(id); ops.forEach(function(o) { if (o.d === null) delete ids[o.id]; else ids[o.id] = 1; }); saveSyncedIds(id, ids);
+    var ids = st.liveBase && typeof st.liveBase === 'object' ? st.liveBase : loadSyncedIds(id); ops.forEach(function(o) { if (o.d === null) delete ids[o.id]; else ids[o.id] = liveHash(liveCanon(o.d)); });
+    st.liveBase = ids; liveBaseMem[id] = ids;
+    bgStateSave(id, st); saveSyncedIds(id, ids);
     bgUnread[id] = true;
     if (typeof nbRenderSide === 'function') nbRenderSide();
   }
@@ -13551,12 +13632,12 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     ws.onmessage = function(ev) {
       if (bgLive[id] !== w) return;
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-      if (m.t === 'welcome') bgWelcome(id, m, ws);
+      if (m.t === 'welcome') { bgWelcome(id, m, ws); if (w.visit) setTimeout(function() { if (bgLive[id] === w) bgClose(id); }, 1500); }
       else if (m.t === 'ops') bgOps(id, m.ops);
       else if (m.t === 'perm') { var pb1 = boardsManifest.boards.filter(function(x) { return x.id === id; })[0]; if (pb1) { pb1.perm = m.perm; saveBoardsManifest(); if (typeof nbRenderSide === 'function') nbRenderSide(); } }
       else if (m.t === 'closed' || (m.t === 'error' && (m.error === 'room-not-found' || m.error === 'no-access'))) bgGone(id);
     };
-    ws.onclose = function() { clearInterval(w.ping); if (bgLive[id] === w) { w.ws = null; bgRetry(id, w); } };
+    ws.onclose = function() { clearInterval(w.ping); if (bgLive[id] === w) { w.ws = null; if (w.visit) delete bgLive[id]; else bgRetry(id, w); } };
     ws.onerror = function() {};
   }
   function bgRetry(id, w) {
@@ -13579,9 +13660,21 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   function bgSync() {
     if (!boardsManifest) return;
     var u = loadUser(), want = {}, n = 0;
-    if (u) boardsManifest.boards.forEach(function(b) { if (b.room && b.room.id && b.id !== boardsManifest.activeBoardId && n < BG_MAX) { want[b.id] = b; n++; } });
-    Object.keys(bgLive).forEach(function(id) { if (!want[id] || want[id].room.id !== bgLive[id].roomId) bgClose(id); });
+    var shared = u ? boardsManifest.boards.filter(function(b) { return b.room && b.room.id && b.id !== boardsManifest.activeBoardId; }) : [];
+    /* the first BG_MAX stay connected; pinned notebooks first */
+    shared.slice().sort(function(a, b) { return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0); }).forEach(function(b) { if (n < BG_MAX) { want[b.id] = b; n++; } });
+    Object.keys(bgLive).forEach(function(id) {
+      var w = bgLive[id], b = shared.filter(function(x) { return x.id === id; })[0];
+      if (w.visit) { if (!b || b.room.id !== w.roomId || want[id]) bgClose(id); return; }
+      if (!want[id] || want[id].room.id !== w.roomId) bgClose(id);
+    });
     Object.keys(want).forEach(function(id) { if (!bgLive[id]) { var w = { roomId: want[id].room.id, retry: 0 }; bgLive[id] = w; bgConnect(id, w, u); } });
+    /* any number more: they take turns, a short visit to swap changes and hang up */
+    var visiting = Object.keys(bgLive).filter(function(id) { return bgLive[id].visit; }).length;
+    if (u && navigator.onLine !== false) shared.filter(function(b) { return !want[b.id] && !bgLive[b.id]; })
+      .sort(function(a, b) { return (bgVisitAt[a.id] || 0) - (bgVisitAt[b.id] || 0); })
+      .slice(0, Math.max(0, BG_VISITS - visiting))
+      .forEach(function(b) { var w = { roomId: b.room.id, retry: 0, visit: true }; bgLive[b.id] = w; bgVisitAt[b.id] = Date.now(); bgConnect(b.id, w, u); });
     delete bgUnread[boardsManifest.activeBoardId];
   }
   setInterval(bgSync, 20000);
@@ -13590,7 +13683,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     var u = loadUser(); bgSync();
     Object.keys(bgLive).forEach(function(id) { var w = bgLive[id]; if (u && !w.ws) { w.retry = 0; clearTimeout(w.timer); bgConnect(id, w, u); } });
   });
-  window.NotesinoBgLive = { sync: bgSync, open: function() { return Object.keys(bgLive).filter(function(id) { return bgLive[id].ws && bgLive[id].ws.readyState === 1; }); }, unread: bgUnread };
+  window.NotesinoBgLive = { reconnect: function() { var u = loadUser(); bgSync(); Object.keys(bgLive).forEach(function(id) { var w = bgLive[id]; if (u && !w.ws) { w.retry = 0; clearTimeout(w.timer); bgConnect(id, w, u); } }); }, sync: bgSync, open: function() { return Object.keys(bgLive).filter(function(id) { return bgLive[id].ws && bgLive[id].ws.readyState === 1; }); }, unread: bgUnread };
 
   /* ----- sharing with friends -----
      No links or codes: under each friend you pick, per notebook, Edit, View
@@ -13605,6 +13698,11 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   function sharePerm(fid, bid) { var p = sharePrefs()[fid]; if (!p) return 'off'; return (p.b && p.b[bid]) || p.def || 'off'; }
   function shareOn(fid) { var p = sharePrefs()[fid]; return !!(p && (p.def === 'edit' || p.def === 'view' || Object.keys(p.b || {}).some(function(k) { return p.b[k] !== 'off'; }))); }
   function shareSetPerm(fid, bid, v) { var all = sharePrefs(), p = all[fid] || (all[fid] = { def: 'off', b: {} }); p.b = p.b || {}; if (v === (p.def || 'off')) delete p.b[bid]; else p.b[bid] = v; saveSettings(); shareReconcileSoon(); }
+  function shareSetPermMany(fids, bid, v) {
+    var all = sharePrefs();
+    fids.forEach(function(fid) { var p = all[fid] || (all[fid] = { def: 'off', b: {} }); p.b = p.b || {}; if (v === (p.def || 'off')) delete p.b[bid]; else p.b[bid] = v; });
+    saveSettings(); shareReconcileSoon();
+  }
   function shareSetAll(fid, v) { sharePrefs()[fid] = { def: v, b: {} }; saveSettings(); shareReconcileSoon(); }
   function shareCounts(fid) { var c = { edit: 0, view: 0, off: 0 }; shareOwnBoards().forEach(function(b) { c[sharePerm(fid, b.id)]++; }); return c; }
   function boardPerm(b) { return b && b.room && !b.room.mine && b.perm === 'view' ? 'view' : 'edit'; }
@@ -13675,15 +13773,43 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       if (window.NotesinoFriends) window.NotesinoFriends.load().then(function(d) { if (d && (d.friends || []).length && shareModalOverlay.classList.contains('show')) shareModalRender(); }).catch(function() {});
       return;
     }
-    box.appendChild(shareLegend());
+    var top = document.createElement('div'); top.className = 'sh-top'; box.appendChild(top);
+    top.appendChild(shareLegend());
+    /* everyone at once: one tap gives the whole class the same access */
+    var cnt = { edit: 0, view: 0, off: 0 }; fr.forEach(function(f) { cnt[sharePerm(f.id, b.id)]++; });
+    var every = document.createElement('div'); every.className = 'sh-row sh-every';
+    var en = document.createElement('span'); en.className = 'sh-name';
+    en.innerHTML = '<span class="av-all" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.6.1 4.4 1.7 5 4.8"/></svg></span><span><b>All friends</b><small>' + fr.length + ' people · ' + cnt.edit + ' edit · ' + cnt.view + ' view</small></span>';
+    every.appendChild(en);
+    var allVal = cnt.edit === fr.length ? 'edit' : cnt.view === fr.length ? 'view' : cnt.off === fr.length ? 'off' : '';
+    every.appendChild(shareSeg(allVal, b.name + ' for all friends', function(v) { shareSetPermMany(fr.map(function(f) { return f.id; }), b.id, v); shareModalRender(); }));
+    top.appendChild(every);
+    var find = null;
+    if (fr.length > 6) {
+      find = document.createElement('input'); find.type = 'search'; find.className = 'sh-find'; find.placeholder = 'Find a friend'; find.setAttribute('aria-label', 'Find a friend');
+      find.value = shareModalRender.q || '';
+      top.appendChild(find);
+    }
+    var none = document.createElement('p'); none.className = 'sh-none'; none.textContent = 'No friend with that name'; none.hidden = true;
+    var rows = [];
     fr.forEach(function(f) {
-      var row = document.createElement('div'); row.className = 'sh-row';
+      var row = document.createElement('div'); row.className = 'sh-row'; row.dataset.name = String(f.name || '').toLowerCase() + ' ' + String(f.handle || '').toLowerCase(); rows.push(row);
       var nm = document.createElement('span'); nm.className = 'sh-name';
       var av = document.createElement('span'); av.className = 'av'; av.style.cssText = 'width:30px;height:30px;font-size:13px;flex:none'; renderAvatar(av, { name: f.name, picture: f.picture && f.picture.indexOf('/') === 0 ? loadUser().relayUrl + f.picture : f.picture }); nm.appendChild(av);
       var t = document.createElement('span'); t.className = 'sh-title'; t.textContent = f.name; nm.appendChild(t); row.appendChild(nm);
       row.appendChild(shareSeg(sharePerm(f.id, b.id), b.name + ' for ' + f.name, function(v) { shareSetPerm(f.id, b.id, v); shareModalRender(); }));
       box.appendChild(row);
     });
+    box.appendChild(none);
+    if (find) {
+      var filter = function() {
+        var q = find.value.trim().toLowerCase(); shareModalRender.q = find.value; var shown = 0;
+        rows.forEach(function(r) { var hit = !q || r.dataset.name.indexOf(q) !== -1; r.hidden = !hit; if (hit) shown++; });
+        none.hidden = shown > 0;
+      };
+      find.addEventListener('input', filter); filter();
+      if (shareModalRender.q) setTimeout(function() { try { find.focus(); find.setSelectionRange(find.value.length, find.value.length); } catch (e) {} }, 0);
+    }
   }
 
   /* send the choices to the relay (only what changed since last time) */
@@ -13703,25 +13829,36 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
         friends = ((await window.NotesinoFriends.load()) || {}).friends || []; isFriend = {}; friends.forEach(function(f) { isFriend[f.id] = 1; });
       }
       Object.keys(prefs).concat(Object.keys(sent)).forEach(function(k) { ids[k] = 1; });
+      var own = shareOwnBoards(), batch = [], wantBy = {};
       for (var fid in ids) {
         if (!/^[0-9a-f]{24}$/.test(fid)) continue;
         if (!isFriend[fid]) { delete sent[fid]; if (prefs[fid]) { delete prefs[fid]; saveSettings(); } continue; } // the relay already withdrew everything when you stopped being friends
         var want = {};
-        var own = shareOwnBoards();
         for (var i = 0; i < own.length; i++) {
           var b = own[i], perm = sharePerm(fid, b.id);
           if (perm === 'off') continue;
           if (!b.room) { var made = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name }) }); b.room = { id: made.roomId, title: b.name, mine: true }; saveBoardsManifest(); }
           want[b.room.id] = { p: perm, t: b.name };
         }
-        var had = sent[fid] || {}, items = [];
-        Object.keys(want).forEach(function(r) { if (!had[r] || had[r].p !== want[r].p || had[r].t !== want[r].t) items.push({ room: r, perm: want[r].p, title: want[r].t }); });
-        Object.keys(had).forEach(function(r) { if (!want[r]) items.push({ room: r, perm: null }); });
-        for (var k = 0; k < items.length; k += 60) {
-          var res = await liveApi('/share/set', { method: 'POST', body: JSON.stringify({ friend: fid, items: items.slice(k, k + 60) }) });
-          Object.keys(res.done || {}).forEach(function(r) { var v = res.done[r]; if (v === 'edit' || v === 'view') had[r] = { p: v, t: want[r] ? want[r].t : '' }; else delete had[r]; });
+        wantBy[fid] = want;
+        var had = sent[fid] || {};
+        Object.keys(want).forEach(function(r) { if (!had[r] || had[r].p !== want[r].p || had[r].t !== want[r].t) batch.push({ friend: fid, room: r, perm: want[r].p, title: want[r].t }); });
+        Object.keys(had).forEach(function(r) { if (!want[r]) batch.push({ friend: fid, room: r, perm: null }); });
+      }
+      /* one request carries many people, so a whole class can be invited at once */
+      for (var k = 0; k < batch.length; k += 300) {
+        var part = batch.slice(k, k + 300), res = null, done = {};
+        try { res = await liveApi('/share/set', { method: 'POST', body: JSON.stringify({ batch: part }) }); done = res.done || {}; }
+        catch (e) {
+          /* an older relay takes one friend per request */
+          var per = {}; part.forEach(function(x) { (per[x.friend] = per[x.friend] || []).push({ room: x.room, perm: x.perm, title: x.title }); });
+          for (var pf in per) { var r1 = await liveApi('/share/set', { method: 'POST', body: JSON.stringify({ friend: pf, items: per[pf] }) }); done[pf] = r1.done || {}; }
         }
-        if (Object.keys(had).length) sent[fid] = had; else delete sent[fid];
+        Object.keys(done).forEach(function(f) {
+          var had2 = sent[f] || {};
+          Object.keys(done[f] || {}).forEach(function(r) { var v = done[f][r], w = (wantBy[f] || {})[r]; if (v === 'edit' || v === 'view') had2[r] = { p: v, t: w ? w.t : '' }; else if (v !== 'refused') delete had2[r]; });
+          if (Object.keys(had2).length) sent[f] = had2; else delete sent[f];
+        });
       }
       try { localStorage.setItem(SHARE_SENT_KEY, JSON.stringify(sent)); } catch (e) {}
       renderBoardSwitcher(); if (typeof nbRenderSide === 'function') nbRenderSide();
@@ -13826,13 +13963,17 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   function syncStore(key, obj) { try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {} }
   function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
+  /* everything about a notebook that should follow you to your other devices */
+  var SYNC_BOARD_FIELDS = ['subject', 'room', 'folder', 'color', 'pinned', 'from', 'fromName', 'perm'];
+  function syncBoardFields(b) {
+    var o = { id: b.id, name: b.name };
+    SYNC_BOARD_FIELDS.forEach(function(k) { if (b[k] !== undefined && b[k] !== null && b[k] !== '' && b[k] !== false) o[k] = b[k]; });
+    return o;
+  }
   function syncManifestDoc() {
-    return JSON.stringify({ boards: boardsManifest.boards.map(function(b) {
-      var o = { id: b.id, name: b.name };
-      if (b.subject) o.subject = b.subject;
-      if (b.room) o.room = b.room;
-      return o;
-    }) });
+    var out = { boards: boardsManifest.boards.map(syncBoardFields) };
+    if (Array.isArray(boardsManifest.folders) && boardsManifest.folders.length) out.folders = boardsManifest.folders;
+    return JSON.stringify(out);
   }
   function syncLocalDocs() {
     var docs = {};
@@ -13916,7 +14057,8 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       var keepRooms = {}; boardsManifest.boards.forEach(function(b) { if (b.room) keepRooms[b.id] = b.room; });
       var oldIds = boardsManifest.boards.map(function(b) { return b.id; });
       var oldBoards = boardsManifest.boards.slice();
-      boardsManifest.boards = remote.boards.map(function(b) { var o = { id: b.id, name: b.name }; if (b.subject) o.subject = b.subject; if (b.room || keepRooms[b.id]) o.room = b.room || keepRooms[b.id]; return o; });
+      boardsManifest.boards = remote.boards.map(function(b) { var o = syncBoardFields(b); if (!o.room && keepRooms[b.id]) o.room = keepRooms[b.id]; return o; });
+      if (Array.isArray(remote.folders)) boardsManifest.folders = remote.folders;
       /* shared boards joined on this device stay, even if the cloud list does not know them yet */
       var localShared = oldBoards.filter(function(b) { return b.room && !boardsManifest.boards.some(function(x) { return x.id === b.id || (x.room && x.room.id === b.room.id); }); });
       boardsManifest.boards = boardsManifest.boards.concat(localShared);
@@ -13930,7 +14072,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
         saveWorkspaceNow();
         liveOnBoardChanged();
       }
-      saveBoardsManifest(); renderBoardSwitcher();
+      saveBoardsManifest(); renderBoardSwitcher(); if (typeof nbRenderSide === 'function') nbRenderSide();
       return true;
     }
     if (key.indexOf('board:') === 0) {
@@ -13950,9 +14092,11 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
 
   function syncMergeManifests(a, b) {
     try {
-      var ra = JSON.parse(a).boards, rb = JSON.parse(b).boards, seen = {}, out = [];
+      var A = JSON.parse(a), B = JSON.parse(b), ra = A.boards, rb = B.boards, seen = {}, out = [], fseen = {}, fout = [];
       ra.concat(rb).forEach(function(x) { if (!seen[x.id]) { seen[x.id] = 1; out.push(x); } });
-      return JSON.stringify({ boards: out });
+      (A.folders || []).concat(B.folders || []).forEach(function(f) { if (f && f.id && !fseen[f.id]) { fseen[f.id] = 1; fout.push(f); } });
+      var res = { boards: out }; if (fout.length) res.folders = fout;
+      return JSON.stringify(res);
     } catch (e) { return a; }
   }
 
@@ -14371,8 +14515,10 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     try { return (JSON.parse(localStorage.getItem(BOARDS_KEY) || '{}') || {}).activeBoardId || 'default'; } catch (e) { return 'default'; }
   }
   function nbId(prefix) { return (prefix || 'b') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
-  function nbSortedPages() { return NB.pages.slice().sort(function(a, b) { return (a.o || 0) - (b.o || 0); }); }
-  function nbPageBlocks(pid) { return NB.blocks.filter(function(b) { return b.pg === pid; }).sort(function(a, b) { return (a.o || 0) - (b.o || 0); }); }
+  /* same order on every device: two people adding at the same spot get the same number, so the id breaks the tie */
+  function nbOrder(a, b) { return ((a.o || 0) - (b.o || 0)) || (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0); }
+  function nbSortedPages() { return NB.pages.slice().sort(nbOrder); }
+  function nbPageBlocks(pid) { return NB.blocks.filter(function(b) { return b.pg === pid; }).sort(nbOrder); }
   function nbBlock(id) { for (var i = 0; i < NB.blocks.length; i++) if (NB.blocks[i].id === id) return NB.blocks[i]; return null; }
   function nbPage(id) { for (var i = 0; i < NB.pages.length; i++) if (NB.pages[i].id === id) return NB.pages[i]; return null; }
   function nbOrderAfter(pid, afterId) {
@@ -17927,7 +18073,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
 
   var reminders = [];
   try { reminders = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') || []; } catch (e) { reminders = []; }
-  function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(reminders)); } catch (e) {} if (window.NotesinoSyncSoon) window.NotesinoSyncSoon(); }
+  function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(reminders)); } catch (e) {} if (window.NotesinoSyncSoon) window.NotesinoSyncSoon(); if (window.NotesinoNotify) window.NotesinoNotify.schedule(); }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -18123,27 +18269,73 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   /* Optional in-app notifications while Notesino is open (the calendar
      handles real reminders; this is a backup). */
   var notified = {};
+  /* One way to notify on every device: the Android app's own notifications
+     (its WebView has no Notification API, and Android shows scheduled ones
+     even when the app is closed), the service worker (Chrome on Android
+     refuses new Notification()), or the plain browser API. */
+  var NATIVE = !!(window.NotesinoNative && window.NotesinoNative.notify);
+  function notifyState() {
+    if (NATIVE) { try { return String(window.NotesinoNative.notifyState() || 'default'); } catch (e) { return 'default'; } }
+    return ('Notification' in window) ? Notification.permission : 'unsupported';
+  }
+  function nsNotify(title, body, tag) {
+    if (NATIVE) { try { window.NotesinoNative.notify(title, body || '', tag || ''); return 'native'; } catch (e) {} }
+    if (!('Notification' in window) || Notification.permission !== 'granted') return '';
+    var plain = function() { try { new Notification(title, { body: body, tag: tag }); } catch (e) {} };
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker.getRegistration().then(function(reg) {
+        if (reg && reg.showNotification) reg.showNotification(title, { body: body, tag: tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' }).catch(plain); else plain();
+      }, plain);
+      return 'sw';
+    }
+    plain(); return 'page';
+  }
+  /* the Android app gets the next 8 days of reminders, so it can alert on time with the app closed */
+  function scheduleNative() {
+    if (!NATIVE || !window.NotesinoNative.schedule) return -1;
+    var now = Date.now(), horizon = now + 8 * 86400000, list = [];
+    reminders.forEach(function(rem) {
+      var from = now;
+      for (var k = 0; k < 8; k++) {
+        var at = nextOccurrence(rem, from);
+        if (!at || at < now || at > horizon) break;
+        list.push({ id: String(rem.id) + '@' + at, at: at, title: rem.title || 'Reminder', body: whenText(rem) });
+        if (!rem.rrule) break;
+        from = at + 60000;
+      }
+    });
+    list.sort(function(a, b) { return a.at - b.at; });
+    try { return window.NotesinoNative.schedule(JSON.stringify(list.slice(0, 100))); } catch (e) { return -1; }
+  }
   function updateNotifyBtn() {
-    if (!('Notification' in window)) { notifyBtn.style.display = 'none'; return; }
-    nsCapBtn(notifyBtn, Notification.permission === 'granted' ? 'bellOn' : 'bell', Notification.permission === 'granted' ? 'Alerts on' : 'Alerts', Notification.permission === 'granted' ? 'In-app alerts are on' : 'Notify me in this app');
-    notifyBtn.classList.toggle('on', Notification.permission === 'granted');
-    notifyBtn.disabled = Notification.permission === 'granted';
+    var st = notifyState();
+    if (st === 'unsupported') { notifyBtn.style.display = 'none'; return; }
+    var on = st === 'granted';
+    nsCapBtn(notifyBtn, on ? 'bellOn' : 'bell', on ? 'Alerts on' : 'Alerts', on ? (NATIVE ? 'Reminders alert you, even with the app closed' : 'In-app alerts are on') : (st === 'denied' ? 'Notifications are blocked in system settings' : 'Notify me about reminders'));
+    notifyBtn.classList.toggle('on', on);
+    notifyBtn.disabled = on;
   }
   notifyBtn.addEventListener('click', function() {
+    if (NATIVE) { try { window.NotesinoNative.requestNotify(); } catch (e) {} return; }
     if (!('Notification' in window)) return;
-    Notification.requestPermission().then(updateNotifyBtn, updateNotifyBtn);
+    Notification.requestPermission().then(function() { updateNotifyBtn(); if (Notification.permission === 'granted') nsNotify('Notesino', 'Alerts are on. Reminders will pop up here.', 'notesino-on'); }, updateNotifyBtn);
   });
+  window.NotesinoNativeNotify = function() { updateNotifyBtn(); scheduleNative(); };
+  window.NotesinoNotify = { notify: nsNotify, state: notifyState, schedule: scheduleNative };
   updateNotifyBtn();
+  scheduleNative();
+  setInterval(scheduleNative, 6 * 3600000);
 
   setInterval(function() {
     var now = Date.now();
-    if (!('Notification' in window) || Notification.permission !== 'granted') { renderList(); return; }
+    if (NATIVE) { renderList(); return; } // Android shows them itself, on time
+    if (notifyState() !== 'granted') { renderList(); return; }
     reminders.forEach(function(rem) {
       var at = nextOccurrence(rem, now - 60000);
       var key = rem.id + '@' + at;
       if (at <= now && at > now - 60000 && !notified[key]) {
         notified[key] = true;
-        try { new Notification(rem.title, { body: whenText(rem), tag: key }); } catch (e) {}
+        nsNotify(rem.title, whenText(rem), key);
       }
     });
   }, 30000);

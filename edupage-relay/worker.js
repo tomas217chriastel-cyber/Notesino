@@ -1458,12 +1458,19 @@ export class Room {
       if (!m || m.owner !== b.by) return new Response(JSON.stringify({ ok: false }), { status: 403 });
       m.acl = m.acl || {}; m.locked = true;
       if (b.title) m.title = String(b.title).slice(0, 60);
-      const perm = b.perm === 'edit' || b.perm === 'view' ? b.perm : null;
-      if (perm) m.acl[b.friend] = perm; else delete m.acl[b.friend];
+      const set = b.batch && typeof b.batch === 'object' ? b.batch : { [b.friend]: b.perm };
+      const now = {};
+      for (const [friend, p] of Object.entries(set)) {
+        if (!/^[0-9a-f]{24}$/.test(friend)) continue;
+        const perm = p === 'edit' || p === 'view' ? p : null;
+        if (perm) m.acl[friend] = perm; else delete m.acl[friend];
+        now[friend] = perm;
+      }
       await this.ctx.storage.put('meta', m);
       for (const ws of this.ctx.getWebSockets()) {
         const a = ws.deserializeAttachment();
-        if (!a || a.id !== b.friend) continue;
+        if (!a || !(a.id in now)) continue;
+        const perm = now[a.id];
         if (!perm) { try { ws.send(JSON.stringify({ t: 'closed', reason: 'revoked' })); ws.close(1000, 'revoked'); } catch (e) {} continue; }
         a.perm = perm; ws.serializeAttachment(a);
         try { ws.send(JSON.stringify({ t: 'perm', perm })); } catch (e) {}
@@ -1753,6 +1760,32 @@ async function handleShare(request, env, path) {
   if (path === '/share/set') {
     if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
     let body = {}; try { body = await request.json(); } catch (e) {}
+    /* many people at once: [{friend, room, perm, title}], one access-list update per notebook */
+    if (Array.isArray(body.batch)) {
+      const fr = await loadFriends(env, me), done = {}, byRoom = {};
+      for (const it of body.batch.slice(0, 400)) {
+        const friend = String((it && it.friend) || ''), room = String((it && it.room) || '');
+        if (!PROF_ID_RE.test(friend) || !ROOM_ID_RE.test(room)) continue;
+        if (!fr.f.includes(friend)) { (done[friend] = done[friend] || {})[room] = 'refused'; continue; }
+        const r = byRoom[room] || (byRoom[room] = { title: '', set: {} });
+        r.set[friend] = it.perm === 'edit' || it.perm === 'view' ? it.perm : null;
+        if (it.title) r.title = String(it.title).slice(0, 60);
+      }
+      const byFriend = {};
+      for (const [room, r] of Object.entries(byRoom)) {
+        const res = await roomStub(env, room).fetch('https://room/acl', { method: 'POST', body: JSON.stringify({ by: me, batch: r.set, title: r.title }) });
+        for (const [friend, perm] of Object.entries(r.set)) {
+          (done[friend] = done[friend] || {})[room] = res.ok ? (perm || 'off') : 'refused';
+          if (res.ok) (byFriend[friend] = byFriend[friend] || []).push([room, perm, r.title || 'Notebook']);
+        }
+      }
+      await Promise.all(Object.entries(byFriend).map(async ([friend, list]) => {
+        const o = await shwLoad(env, friend);
+        for (const [room, perm, title] of list) { if (perm) o.rooms[room] = { o: me, t: title, p: perm, at: Date.now() }; else delete o.rooms[room]; }
+        await shwSave(env, friend, o);
+      }));
+      return withCors(json({ ok: true, done }, 200));
+    }
     const friend = String(body.friend || '');
     if (!PROF_ID_RE.test(friend)) return withCors(json({ ok: false, error: 'Bad id' }, 400));
     const fr = await loadFriends(env, me);

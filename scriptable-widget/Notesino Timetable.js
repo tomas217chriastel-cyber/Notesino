@@ -14,8 +14,9 @@
 //   1. Install the free "Scriptable" app from the App Store.
 //   2. Open it, tap "+", paste this whole file in, and name the script
 //      "Notesino" (top of the editor).
-//   3. In Notesino: Me (or your avatar) -> Widgets -> "Copy widget code".
-//      Run this script once in Scriptable (play button) and paste the code.
+//   3. Easiest: in Notesino use Me -> Account -> Widgets -> "Copy widget
+//      script" instead of this file: it already holds your code. Otherwise
+//      tap "Copy widget code", run this script once (play button), paste it.
 //   4. Lock Screen: long-press it -> Customize -> Lock Screen -> tap the
 //      widget area -> Scriptable. Add one or more widgets, tap each and set
 //      Script = Notesino, Parameter = today / reminders / timetable.
@@ -25,11 +26,14 @@
 // -----------------------------------------------------------------
 
 const KEY_CODE = "notesino_widget_code";
+// Filled in by Notesino's "Copy widget script" button, so nothing else needs setting up.
+const PRESET_CODE = "";
 
 function readCode() {
-  if (!Keychain.contains(KEY_CODE)) return null;
+  const raw = Keychain.contains(KEY_CODE) ? Keychain.get(KEY_CODE) : PRESET_CODE;
+  if (!raw) return null;
   try {
-    const obj = JSON.parse(atob(Keychain.get(KEY_CODE)));
+    const obj = JSON.parse(atob(raw));
     if (obj && obj.r && obj.t) return { relay: String(obj.r).replace(/\/+$/, ""), token: String(obj.t), kind: obj.k === "user" ? "user" : "edu" };
   } catch (e) {}
   return null;
@@ -38,7 +42,7 @@ function readCode() {
 async function runSetup() {
   const a = new Alert();
   a.title = "Paste widget code";
-  a.message = "In Notesino: Me -> Widgets -> Copy widget code.";
+  a.message = "In Notesino: Me -> Account -> Widgets -> Copy widget code. Then paste it below.";
   a.addTextField("Widget code");
   a.addAction("Save");
   a.addCancelAction("Cancel");
@@ -50,18 +54,33 @@ async function runSetup() {
 }
 
 async function ensureSetup() {
-  if (readCode()) {
-    if (config.runsInWidget) return;
-    const again = new Alert();
-    again.title = "Already set up";
-    again.message = "Paste a new widget code?";
-    again.addAction("Paste new code");
-    again.addCancelAction("Keep current");
-    if ((await again.presentAlert()) === 0) await runSetup();
-    return;
-  }
+  if (readCode()) return;
   if (config.runsInWidget) throw new Error("Open Scriptable and run Notesino once to paste your widget code.");
   await runSetup();
+}
+
+// Run from the play button: always say something, never just flash.
+async function appMenu() {
+  const ready = !!readCode();
+  const a = new Alert();
+  a.title = "Notesino widget";
+  a.message = ready
+    ? "Set up and ready. Add it on the Lock Screen or Home Screen: Script = Notesino, Parameter = today, reminders or timetable."
+    : "Not set up yet. In Notesino open Me -> Account -> Widgets and tap Copy widget code, then paste it here.";
+  if (ready) a.addAction("Show preview");
+  a.addAction(ready ? "Paste a new widget code" : "Paste widget code");
+  a.addCancelAction("Close");
+  const i = await a.presentAlert();
+  if (i === -1) return false;
+  if (!ready || i === 1) { await runSetup(); }
+  return true;
+}
+async function showError(msg) {
+  const e = new Alert();
+  e.title = "Notesino widget";
+  e.message = msg;
+  e.addAction("OK");
+  await e.presentAlert();
 }
 
 // ----- data -----
@@ -157,7 +176,7 @@ function buildToday(w, d, fam) {
 
 function buildReminders(w, d, fam) {
   const items = d.reminders;
-  if (d.eduOnly) { text(w, "Copy a new widget code in Notesino (Me -> Widgets) to see reminders.", Font.systemFont(11), { lines: 3 }); return; }
+  if (d.eduOnly) { text(w, "Copy a new widget code in Notesino (Me -> Account -> Widgets) to see reminders.", Font.systemFont(11), { lines: 3 }); return; }
   if (fam === "accessoryInline") { w.addText(items[0] ? items[0].time + " " + items[0].title : "No reminders"); return; }
   if (fam === "accessoryCircular") {
     const left = items.filter(r => r.today).length;
@@ -200,12 +219,15 @@ async function buildWidget() {
   const fam = config.widgetFamily || "medium";
   const kind = String(args.widgetParameter || "today").trim().toLowerCase();
   try {
-    await ensureSetup();
+    if (!config.runsInWidget) {
+      if (!(await appMenu())) return null;
+    } else await ensureSetup();
     const d = await load();
     if (kind.startsWith("rem")) buildReminders(w, d, fam);
     else if (kind.startsWith("time") || kind === "tt") buildTimetable(w, d, fam);
     else buildToday(w, d, fam);
   } catch (err) {
+    if (!config.runsInWidget) { await showError(err.message); return null; }
     const t = w.addText("⚠︎ " + err.message);
     t.font = Font.systemFont(11);
     t.lineLimit = 3;
@@ -214,7 +236,6 @@ async function buildWidget() {
 }
 
 const widget = await buildWidget();
-if (config.runsInWidget || config.widgetFamily) Script.setWidget(widget);
-else if (typeof widget.presentAccessoryRectangular === "function") await widget.presentAccessoryRectangular();
-else await widget.presentMedium();
+if (config.runsInWidget) Script.setWidget(widget);
+else if (widget) await widget.presentMedium();
 Script.complete();

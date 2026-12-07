@@ -3522,6 +3522,16 @@
   .nb-book-btn:hover { background: rgba(124, 58, 237, .06); }
   .nb-book-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nb-dot { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; box-shadow: inset 0 0 0 1.5px rgba(36, 24, 66, .22); }
+  /* explanations are gone: what remains is short and to the point */
+  .sheet-hint:not(.keep), .xp-note, .rm-hint, .ap-hint, #cursorHint, #welcomeSheet .sheet-p, #eduConnectView > .sheet-p, #appleCalSheet > .sheet-p, #ttEdupageSheet .sheet-p { display: none !important; }
+  .xf-ico { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 58px; min-height: 48px; padding: 4px 6px; border: 0; border-radius: 12px; background: none; color: rgba(var(--ink-rgb), .78); cursor: pointer; }
+  .xf-ico.pri { color: var(--accent-solid); }
+  .xf-ico:active { background: rgba(var(--ink-rgb), .06); transform: scale(.96); }
+  .xf-ico:disabled { opacity: .5; }
+  html[data-theme="dark"] body .xf-ico.pri { color: #c9b6ff; }
+  .ui-empty { margin: 10px 0; font-size: 14px; color: rgba(var(--ink-rgb), .66); text-align: center; }
+  .sec-note { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 12.5px; color: rgba(var(--ink-rgb), .7); }
+  .how-to { margin-top: 8px; } .how-to summary { font-size: 13.5px; font-weight: 600; color: var(--accent-solid); cursor: pointer; }
   .sh-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 10px; font-size: 12px; color: rgba(var(--ink-rgb), .7); }
   .sh-legend span { display: inline-flex; align-items: center; gap: 5px; }
   .sh-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid rgba(var(--ink-rgb), .08); }
@@ -3869,6 +3879,31 @@
   html[data-theme="dark"] body .ap-theme-light .ap-theme-art i:first-child { background: #c4b5fd; }
   html[data-theme="dark"] body .ap-theme-system .ap-theme-art { background: linear-gradient(115deg, #f6f2ff 50%, #120d22 50%); }
   html[data-theme="dark"] body .rm-item.starred:not(.rm-flip), html[data-theme="dark"] body .rm-item.starred .rm-face { background: linear-gradient(135deg, #2b2210, #17112b 60%); }
+  /* reminders, easier to read: date badge, bigger title, labelled icon actions */
+  .rm-item:not(.rm-flip), .rm-face { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; padding: 14px 14px 8px; }
+  .rm-row { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+  .rm-date { flex: none; width: 48px; padding: 6px 0 7px; border-radius: 14px; text-align: center; background: rgba(var(--accent-rgb), .1); color: var(--accent-solid); }
+  .rm-item.has-subj .rm-date { background: color-mix(in srgb, var(--sc) 30%, #fff); color: color-mix(in srgb, var(--sc), #241842 70%); }
+  .rm-date small { display: block; font: 700 10.5px Inter, -apple-system, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .rm-date b { display: block; font: 800 20px/1.1 Poppins, -apple-system, sans-serif; }
+  .rm-item-main { padding-top: 2px; }
+  .rm-item-title { font: 650 16.5px/1.3 Inter, -apple-system, sans-serif; }
+  .rm-item-when { margin-top: 3px; font-size: 13.5px; line-height: 1.35; }
+  .rm-item-actions { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 2px; padding-top: 6px; border-top: 1px solid rgba(var(--ink-rgb), .07); }
+  .rm-act { display: grid !important; justify-items: center; align-content: center; gap: 2px; min-width: 66px; width: auto !important; height: auto !important; min-height: 48px; padding: 4px 6px !important; border: 0 !important; border-radius: 12px !important; background: none !important; box-shadow: none !important; color: rgba(var(--ink-rgb), .78); font-size: 0; cursor: pointer; }
+  .rm-act small, .ns-cap small { font: 500 11px/1.2 Inter, -apple-system, sans-serif; letter-spacing: .01em; color: rgba(var(--ink-rgb), .7); white-space: nowrap; }
+  .rm-act:active { background: rgba(var(--ink-rgb), .06) !important; transform: scale(.96); }
+  .rm-act.rm-del-btn { margin-left: auto; }
+  .rm-act.rm-del-btn:hover { color: #b42318; }
+  .rm-star.rm-act.on { color: #d97706; } .rm-star.rm-act.on svg { fill: #fbbf24; }
+  .rm-cal-btn.rm-act.sent { color: #15803d; } .rm-cal-btn.rm-act.sent small { color: #15803d; }
+  .rm-back .rm-act { margin-top: 6px; }
+  .rm-toolbar-actions .ns-cap { display: grid !important; justify-items: center; gap: 2px; width: auto !important; min-width: 56px; height: auto !important; min-height: 50px; padding: 4px 8px !important; border: 0 !important; border-radius: 14px !important; background: none !important; box-shadow: none !important; color: rgba(var(--ink-rgb), .8); }
+  .rm-toolbar-actions .ns-cap.on { color: #15803d; }
+  .rm-empty > div:last-child { font-size: 15px; }
+  html[data-theme="dark"] body .rm-date { background: rgba(182, 156, 255, .14); color: #c9b6ff; }
+  html[data-theme="dark"] body .rm-item.has-subj .rm-date { background: color-mix(in srgb, var(--sc) 26%, #17112b); color: color-mix(in srgb, var(--sc), #fff 55%); }
+  html[data-theme="dark"] body .rm-item-actions { border-top-color: rgba(255, 255, 255, .07); }
   html[data-theme="dark"] body .rm-star.on { color: #1c1406; }
   html[data-theme="dark"] body img, html[data-theme="dark"] body video { color-scheme: light; }
   html[data-theme="dark"] { color-scheme: dark; --accent-night: #b69cff; --accent-night-rgb: 182, 156, 255; }
@@ -4107,6 +4142,18 @@
   .me-t small { font-size: 13px; color: rgba(var(--ink-rgb), .66); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .me-chev { font-size: 24px; line-height: 1; opacity: .4; }
   .me-badge { position: static; box-shadow: none; }
+  .me-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-top: 14px; }
+  .me-row.me-tile { display: grid; justify-items: center; align-content: start; gap: 8px; min-height: 96px; padding: 14px 6px 12px; border-radius: 18px; background: rgba(var(--ink-rgb), .045); text-align: center; border-top: 0 !important; transition: transform .16s ease, background .16s ease; animation: me-in .38s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 28ms); }
+  .me-row.me-tile:active { transform: scale(.96); background: rgba(var(--accent-rgb), .1); }
+  .me-tile .me-ic { position: relative; width: 48px; height: 48px; border-radius: 15px; }
+  .me-tile .me-badge { position: absolute; top: -6px; right: -8px; }
+  .me-tile .me-t { justify-items: center; }
+  .me-tile .me-t b { font: 600 13px Inter, -apple-system, sans-serif; }
+  .me-head { animation: me-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+  .me-head .me-edit { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .18); }
+  @keyframes me-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .me-row.me-tile, .me-head { animation: none; } }
+  html[data-theme="dark"] body .me-row.me-tile { background: rgba(255, 255, 255, .05); }
   @media (max-width: 720px) {
     #appearanceBtn, #settingsBtn, #avatarBtn { display: none !important; }
     body:not([data-section="board"]) #eventBtn:not([hidden]) { margin-left: auto; }
@@ -4404,10 +4451,6 @@
         <button class="rm-add-btn ns-ico" id="rmAddBtn" disabled aria-label="Add reminder" title="Add reminder"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </div>
       <div class="rm-preview" id="rmPreview" aria-live="polite"></div>
-      <div class="rm-hint">
-        Write it the way you'd say it: <i>dentist tomorrow 14:30</i>, <i>gym every Monday and Thursday 7pm</i>.
-        Commas make separate reminders. The calendar button puts one into your Google or Apple Calendar.
-      </div>
       <div class="gcal-block" id="gcalBlock" hidden>
         <div class="gcal-head"><span class="rm-title">Google Calendar</span><button class="tt-btn ns-ico" id="gcalRefreshBtn" type="button" aria-label="Refresh Google Calendar" title="Refresh"></button></div>
         <div class="gcal-list" id="gcalList"></div>
@@ -4491,13 +4534,17 @@
         <input type="text" id="edupageUsernameInput" class="sheet-input" placeholder="EduPage username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
         <label class="sheet-label" for="edupagePasswordInput">Password</label>
         <input type="password" id="edupagePasswordInput" class="sheet-input" placeholder="EduPage password" autocomplete="current-password">
+        <div id="eduHandleRow" hidden>
+          <label class="sheet-label" for="eduHandleInput">Your Notesino username</label>
+          <input type="text" id="eduHandleInput" class="sheet-input" placeholder="e.g. alex.studies" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+        </div>
         <div id="eduRelayRow">
           <label class="sheet-label" for="edupageRelayInput">Relay URL</label>
           <input type="text" id="edupageRelayInput" class="sheet-input" placeholder="https://your-relay.workers.dev" autocapitalize="none" autocorrect="off" spellcheck="false">
         </div>
         <button class="btn" id="edupageConnectBtn" type="submit">Connect</button>
         <div class="sheet-status" id="eduConnectStatus" role="status"></div>
-        <p class="sheet-hint">Your password is sent only to your own relay, stored there encrypted, and never kept on this device.</p>
+        <p class="sec-note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Encrypted on the server, never kept on this device</p>
       </form>
 
       <div id="eduConnectedView" style="display:none;">
@@ -4515,7 +4562,7 @@
           <button class="btn btn-secondary" id="eduCopyWidgetBtn" type="button">Copy widget code</button>
           <button class="btn btn-secondary" id="edupageDisconnectBtn" type="button">Disconnect this device</button>
         </div>
-        <p class="sheet-hint">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Signed in with Google? Use Me &rarr; Widgets instead: that code also shows your reminders and homework. Android: install the Notesino app and add its widget &mdash; no code needed.</p>
+        <details class="sheet-details how-to"><summary>How to add a widget</summary><p class="sheet-hint keep">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Signed in with Google? Use Me &rarr; Widgets instead: that code also shows your reminders and homework. Android: install the Notesino app and add its widget &mdash; no code needed.</p></details>
         <details class="sheet-details"><summary>Sync details</summary><pre id="eduDiag"></pre></details>
       </div>
     </div>
@@ -4528,6 +4575,12 @@
         <input type="text" id="welcomeRelayInput" class="sheet-input" placeholder="https://your-relay.workers.dev" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <button class="btn btn-google" id="googleSignInBtn" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.6V6.7H1.4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.7l4 3.1C6.3 7 8.9 4.8 12 4.8z"/></svg><span>Continue with Google</span></button>
       <button class="btn btn-secondary" id="welcomeSkipBtn" type="button">Skip for now</button>
+      <div id="welcomeHandleStep" hidden>
+        <label class="sheet-label" for="welcomeHandleInput">Your username</label>
+        <input type="text" id="welcomeHandleInput" class="sheet-input" placeholder="e.g. alex.studies" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+        <button class="btn" id="welcomeHandleSave" type="button">Save</button>
+        <button class="btn btn-secondary" id="welcomeHandleLater" type="button">Later</button>
+      </div>
       <div class="sheet-status" id="welcomeStatus" role="status"></div>
     </div>
 
@@ -4554,7 +4607,7 @@
       </ol>
       <input type="email" class="sheet-input" id="appleCalId" placeholder="Apple ID email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Apple ID email">
       <input type="password" class="sheet-input" id="appleCalPw" placeholder="abcd-efgh-ijkl-mnop" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="App-specific password">
-      <p class="sheet-hint">Never your normal Apple password. The app-specific one is stored encrypted on the Notesino server, used only to read upcoming events and add your reminders, and you can revoke it on account.apple.com at any time.</p>
+      <p class="sec-note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>App-specific password only, stored encrypted</p>
       <div class="sheet-status" id="appleCalMsg" role="status"></div>
       <div class="sheet-actions"><button class="btn" id="appleCalConnect" type="button">Connect</button></div>
     </div>
@@ -4576,13 +4629,13 @@
       <label class="sheet-switch"><span>Keep my data in sync</span><input type="checkbox" id="setCloudSync"></label>
       <div class="sheet-row"><span class="sheet-v" id="accountSyncStatus">Ready</span><button class="btn btn-secondary btn-small" id="accountSyncBtn" type="button">Sync now</button></div>
       <h3 class="sheet-h3">Widgets</h3>
-      <p class="sheet-hint" style="margin-top:0">Lock Screen and Home Screen widgets on iPhone: a Today dashboard, your reminders, or just the timetable. Install the free Scriptable app, add the Notesino script (repo folder <code>scriptable-widget</code>), run it once and paste this code. In each widget's settings write <b>today</b>, <b>reminders</b> or <b>timetable</b> as the Parameter.</p>
+      <details class="sheet-details how-to"><summary>How to add a widget</summary><p class="sheet-hint keep">Lock Screen and Home Screen widgets on iPhone: a Today dashboard, your reminders, or just the timetable. Install the free Scriptable app, add the Notesino script (repo folder <code>scriptable-widget</code>), run it once and paste this code. In each widget's settings write <b>today</b>, <b>reminders</b> or <b>timetable</b> as the Parameter.</p></details>
       <div class="sheet-row"><span class="sheet-v" id="widgetCodeStatus">One code works for all your widgets.</span><button class="btn btn-secondary btn-small" id="widgetCodeBtn" type="button">Copy widget code</button></div>
       <input type="text" class="sheet-input allow-select" id="widgetCodeOut" readonly hidden aria-label="Widget code">
       <div class="sheet-status" id="accountStatus" role="status"></div>
       <div class="sheet-actions"><button class="btn btn-secondary" id="accountOutBtn" type="button">Sign out</button></div>
       <h3 class="sheet-h3">Privacy and safety</h3>
-      <p class="sheet-hint" style="margin-top:0">Your synced notes, reminders and settings are stored encrypted, with a key of their own for your account. Your EduPage password is encrypted too, and sign-in tokens are kept only as fingerprints.</p>
+      <p class="sec-note" style="margin-top:0"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Notes, reminders, settings and passwords are stored encrypted</p>
       <div class="sheet-row"><span class="sheet-v">Lost a phone or laptop?</span><button class="btn btn-secondary btn-small" id="accountOutAllBtn" type="button">Sign out on all devices</button></div>
       <div class="sheet-row"><span class="sheet-v">Remove your account and everything stored online for it.</span><button class="btn btn-secondary btn-small xs-danger" id="accountDeleteBtn" type="button">Delete my account</button></div>
     </div>
@@ -4777,9 +4830,18 @@ var NS_ICONS = {
   week: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.2 4.5v15M14.8 4.5v15M3.5 10h17"/>',
   day: '<rect x="6" y="4.5" width="12" height="15" rx="3"/><path d="M6 10h12M6 14.5h12"/>',
   msg: '<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5h0a2 2 0 0 1-2-2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>',
-  back: '<path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-1.5"/>'
+  back: '<path d="M9 7L4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-1.5"/>',
+  userAdd: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>',
+  userMinus: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5a6.5 6.5 0 0 1 13 0M16 11h6"/>',
+  book: '<path d="M5 4.5h10.5a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h10.5M9 8.5h5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.8z"/>',
+  trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/><path d="M10 11v6M14 11v6"/>'
 };
 function nsIco(name, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (NS_ICONS[name] || '') + '</svg>'; }
+/* an icon with a thin caption under it */
+function nsCapBtn(btn, name, caption, label) { btn.innerHTML = nsIco(name, 22) + '<small>' + caption + '</small>'; btn.setAttribute('aria-label', label || caption); btn.title = label || caption; btn.classList.add('ns-cap'); return btn; }
 function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); btn.setAttribute('aria-label', label); btn.title = label; btn.classList.add('ns-ico'); return btn; }
 </script>
 <script>
@@ -10978,6 +11040,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
 
   function refreshEduSheet() {
     var conn = loadEduConn();
+    var hr = document.getElementById('eduHandleRow'); if (hr) hr.hidden = !(loadUser() && window.NotesinoProfile && !window.NotesinoProfile.hasHandle());
     eduConnectView.style.display = conn ? 'none' : 'block';
     eduConnectedView.style.display = conn ? 'block' : 'none';
     if (!conn) {
@@ -11282,12 +11345,31 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       return;
     }
     setStatusText(welcomeStatus, 'Waiting for Google…', '');
-    googleSignIn(welcomeStatus, welcomeRelayInput.value).then(function(data) {
-      closeSheets();
+    googleSignIn(welcomeStatus, welcomeRelayInput.value).then(async function(data) {
       showToast('Hi ' + (data.profile.name || '').split(' ')[0] + '!');
+      var has = false;
+      try { var u0 = loadUser(), r0 = await fetch(u0.relayUrl + '/me/profile', { headers: { 'Authorization': 'Bearer ' + u0.token } }), d0 = await r0.json(); has = !!(d0 && d0.profile && d0.profile.handle); } catch (e) { has = true; }
+      if (has) { closeSheets(); return; }
+      welcomeHandleMode(true);
     }).catch(function(err) { setStatusText(welcomeStatus, err.message, 'error'); });
   });
   document.getElementById('welcomeSkipBtn').addEventListener('click', function() { try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {} closeSheets(); });
+  /* new people pick the username friends find them by, right after signing in */
+  function welcomeHandleMode(on) {
+    document.getElementById('welcomeHandleStep').hidden = !on;
+    [googleBtn, document.getElementById('welcomeSkipBtn'), welcomeSheet.querySelector('.sheet-p')].forEach(function(e) { if (e) e.hidden = on; });
+    welcomeSheet.querySelector('.welcome-h').textContent = on ? 'Pick a username' : 'Welcome to Notesino';
+    setStatusText(welcomeStatus, '', '');
+    if (on) setTimeout(function() { document.getElementById('welcomeHandleInput').focus(); }, 250);
+  }
+  document.getElementById('welcomeHandleSave').addEventListener('click', function() {
+    var btn = this, v = document.getElementById('welcomeHandleInput').value;
+    btn.disabled = true; setStatusText(welcomeStatus, 'Saving…', '');
+    window.NotesinoProfile.claimHandle(v).then(function(h) { welcomeHandleMode(false); closeSheets(); showToast('You are @' + h); })
+      .catch(function(err) { setStatusText(welcomeStatus, err.message, 'error'); }).then(function() { btn.disabled = false; });
+  });
+  document.getElementById('welcomeHandleInput').addEventListener('keydown', function(e) { if (e.key === 'Enter') document.getElementById('welcomeHandleSave').click(); });
+  document.getElementById('welcomeHandleLater').addEventListener('click', function() { welcomeHandleMode(false); closeSheets(); });
 
   var accountSheet = document.getElementById('accountSheet');
   var accountStatus = document.getElementById('accountStatus');
@@ -11410,11 +11492,14 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     if (!on) return;
     if (calState.events === null) {
       var b = document.createElement('div'); b.className = 'gcal-empty';
-      b.textContent = calState.error || 'Tap Refresh to load the next two weeks from your ' + label + ' Calendar.';
-      list.appendChild(b); return;
+      b.textContent = calState.error || 'Loading…';
+      list.appendChild(b);
+      /* load it on its own the first time it is shown */
+      if (!calState.error && !calState.auto) { calState.auto = true; setTimeout(function() { if (label === 'Google') gcalLoad(false).catch(function() {}); else acalLoad(); }, 50); }
+      return;
     }
     if (calState.error) { var er = document.createElement('div'); er.className = 'gcal-empty'; er.textContent = calState.error; list.appendChild(er); }
-    if (!calState.events.length) { var e0 = document.createElement('div'); e0.className = 'gcal-empty'; e0.textContent = 'Nothing in the next two weeks.'; list.appendChild(e0); return; }
+    if (!calState.events.length) { var e0 = document.createElement('div'); e0.className = 'gcal-empty'; e0.textContent = 'Nothing in the next two weeks'; list.appendChild(e0); return; }
     /* A repeating event comes back as one entry per day; show it once, with
        how often it repeats, so a daily "Zinc" is a single line. */
     var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -11626,6 +11711,10 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
 
   edupageConnectBtn.closest('form').addEventListener('submit', async function(e) {
     e.preventDefault();
+    var hIn = document.getElementById('eduHandleInput');
+    if (hIn && !document.getElementById('eduHandleRow').hidden && hIn.value.trim() && window.NotesinoProfile) {
+      window.NotesinoProfile.claimHandle(hIn.value).then(function(h) { document.getElementById('eduHandleRow').hidden = true; showToast('You are @' + h); }).catch(function(err) { showToast('Username: ' + err.message); });
+    }
     var relayUrl = sanitizeRelayUrl(edupageRelayInput.value);
     var subdomain = edupageSubdomainInput.value.trim().toLowerCase();
     var username = edupageUsernameInput.value.trim();
@@ -13135,7 +13224,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       var sw = document.createElement('input'); sw.type = 'checkbox'; sw.checked = on;
       sw.addEventListener('change', function() { shareSetAll(friend.id, sw.checked ? 'view' : 'off'); render(); });
       head.appendChild(sw); box.appendChild(head);
-      if (!on) { var hint = document.createElement('p'); hint.className = 'sheet-hint'; hint.textContent = 'Nothing is shared with ' + first + ' yet. Turn it on and every notebook starts as view only; then pick the ones ' + first + ' may edit, or hide some.'; box.appendChild(hint); return; }
+      if (!on) return;
       box.appendChild(shareLegend());
       var c = shareCounts(friend.id), def = (sharePrefs()[friend.id] || {}).def || 'off';
       var allRow = document.createElement('div'); allRow.className = 'sh-row sh-all';
@@ -13187,7 +13276,6 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       row.appendChild(shareSeg(sharePerm(f.id, b.id), b.name + ' for ' + f.name, function(v) { shareSetPerm(f.id, b.id, v); shareModalRender(); }));
       box.appendChild(row);
     });
-    p('All notebooks for one friend: open Friends and tap their picture.', 'sh-legend');
   }
 
   /* send the choices to the relay (only what changed since last time) */
@@ -15808,6 +15896,18 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   /* ----- saving the profile (and sending it to the relay) ----- */
   var xpPushT = null, xpPushing = false;
   function xpChanged(full) { saveSettings(); xpRefreshFaces(); if (full !== false) xpRenderCard(); clearTimeout(xpPushT); xpPushT = setTimeout(xpPush, 1500); }
+  async function xpClaimHandle(v) {
+    v = String(v || '').trim().toLowerCase().replace(/^@/, '');
+    if (!/^[a-z0-9._]{3,32}$/.test(v)) throw new Error('Use 3 to 32 letters, numbers, dots or underscores.');
+    var p = xpProf(), old = p.okHandle || '';
+    p.handle = v; saveSettings();
+    for (var i = 0; xpPushing && i < 50; i++) await new Promise(function(r) { setTimeout(r, 200); });
+    clearTimeout(xpPushT); await xpPush();
+    if (p.okHandle !== v) { p.handle = old; saveSettings(); throw new Error(navigator.onLine === false ? 'You are offline. Try again in a moment.' : 'That username is taken. Try another.'); }
+    if (typeof meRender === 'function') meRender();
+    return v;
+  }
+  window.NotesinoProfile = { claimHandle: xpClaimHandle, hasHandle: function() { return !!xpProf().okHandle; } };
   async function xpPush() {
     var u = loadUser(); if (!u || xpPushing) return;
     var p = xpProf(), m = xpMedia(), mine = xpMine();
@@ -16015,6 +16115,8 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     return r;
   }
   function xfBtn(label, primary, fn) { var b = ttEl('button', 'btn btn-small' + (primary ? '' : ' btn-secondary'), label); b.type = 'button'; b.addEventListener('click', function() { fn(b); }); return b; }
+  /* icon buttons with a small caption, for the friends list */
+  function xfIco(icon, caption, primary, fn, label) { var b = ttEl('button', 'xf-ico' + (primary ? ' pri' : '')); b.type = 'button'; nsCapBtn(b, icon, caption, label); b.addEventListener('click', function() { fn(b); }); return b; }
   async function xfRequest(target, btn) {
     if (btn) btn.disabled = true;
     try { var d = await xfApi('/friends/request', target); showToast(d.state === 'friends' ? 'You are friends now.' : 'Friend request sent.'); await xfLoad(); xfRender(); }
@@ -16071,7 +16173,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     var body = document.getElementById('xfBody'); if (!body) return;
     body.innerHTML = '';
     var u = loadUser();
-    if (!u) { body.appendChild(ttEl('p', 'sheet-hint', 'Sign in with Google to add friends and invite them into your notebooks.')); var si = xfBtn('Continue with Google', true, function() { closeSheets(); openWelcome(); }); body.appendChild(si); return; }
+    if (!u) { body.appendChild(ttEl('p', 'ui-empty', 'Sign in to add friends')); var si = xfBtn('Continue with Google', true, function() { closeSheets(); openWelcome(); }); body.appendChild(si); return; }
     var p = xpProf();
     var me = ttEl('p', 'sheet-hint'); me.style.marginTop = '0';
     me.textContent = p.okHandle ? 'Your username is @' + p.okHandle + '. Friends add you with it.' : 'Pick a username in your profile so friends can find you.';
@@ -16079,26 +16181,25 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     if (!p.okHandle) body.appendChild(xfBtn('Edit profile', false, xpOpen));
     var addRow = ttEl('div', 'share-code-row'); addRow.style.margin = '10px 0 4px';
     var inp = document.createElement('input'); inp.className = 'subject-modal-input no-caps'; inp.placeholder = 'Friend’s username'; inp.autocomplete = 'off'; inp.setAttribute('autocorrect', 'off'); inp.autocapitalize = 'none'; inp.spellcheck = false; inp.setAttribute('aria-label', 'Friend’s username');
-    var addB = xfBtn('Add friend', true, function() { var h = inp.value.trim(); if (!h) return inp.focus(); xfRequest({ handle: h }, addB).then(function() { inp.value = ''; }); });
+    var addB = xfIco('userAdd', 'Add', true, function() { var h = inp.value.trim(); if (!h) return inp.focus(); xfRequest({ handle: h }, addB).then(function() { inp.value = ''; }); }, 'Add friend');
     inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); addB.click(); } });
     addRow.appendChild(inp); addRow.appendChild(addB); body.appendChild(addRow);
-    if (!xfData) { body.appendChild(ttEl('p', 'sheet-hint', 'Loading…')); return; }
+    if (!xfData) { body.appendChild(ttEl('p', 'ui-empty', 'Loading…')); return; }
     var list = function(title, items, mk) { if (!items.length) return; if (title) body.appendChild(ttEl('h3', 'sheet-h3', title)); var box = ttEl('div', 'xa-items'); items.forEach(function(x) { box.appendChild(mk(x)); }); body.appendChild(box); };
     if (false) { body.appendChild(ttEl('h3', 'sheet-h3', 'Invitations')); var ja = xfBtn('Join all ' + xfData.invites.length + ' notebooks', true, function(btn) { xfJoinAll(xfData.invites, btn); }); ja.style.width = '100%'; body.appendChild(ja); }
     list('Invitations', [], function(v) { var r = xfRow(v.who, [xfBtn('Join', true, function() { xfJoin(v); }), xfBtn('×', false, function() { xfApi('/friends/invites/dismiss', { room: v.room }).then(xfLoad).then(xfRender); })]); r.querySelector('small').textContent = 'invited you to "' + v.title + '"'; return r; });
-    list('Friend requests', xfData.incoming || [], function(x) { return xfRow(x, [xfBtn('Accept', true, function() { xfAct('/friends/accept', x.id, 'You are friends now.'); }), xfBtn('Decline', false, function() { xfAct('/friends/decline', x.id); })]); });
+    list('Friend requests', xfData.incoming || [], function(x) { return xfRow(x, [xfIco('check', 'Accept', true, function() { xfAct('/friends/accept', x.id, 'You are friends now.'); }), xfIco('close', 'Decline', false, function() { xfAct('/friends/decline', x.id); })]); });
     var L = window.NotesinoLive, b = L && L.board();
     list('Friends', xfData.friends || [], function(x) {
       var S = window.NotesinoShare, btns = [];
-      btns.push(xfBtn('Notebooks', true, function() { xqOpen(x.id, x, true); }));
-      btns.push(xfBtn('Remove', false, function() { if (window.confirm('Remove ' + x.name + ' from your friends? Everything you shared with each other stops being shared.')) xfAct('/friends/remove', x.id); }));
+      btns.push(xfIco('book', 'Notebooks', true, function() { xqOpen(x.id, x, true); }, 'Notebooks shared with ' + x.name));
+      btns.push(xfIco('userMinus', 'Remove', false, function() { if (window.confirm('Remove ' + x.name + ' from your friends? Everything you shared with each other stops being shared.')) xfAct('/friends/remove', x.id); }, 'Remove ' + x.name));
       var r = xfRow(x, btns);
       if (S) { var sm = r.querySelector('small'); if (sm) { var c = S.counts(x.id); sm.textContent = S.on(x.id) ? 'Can edit ' + c.edit + ' · view ' + c.view + (c.off ? ' · ' + c.off + ' hidden' : '') : 'Nothing shared yet'; } }
       return r;
     });
-    if ((xfData.friends || []).length) body.appendChild(ttEl('p', 'xp-note', 'Tap Notebooks to choose which of your notebooks a friend can edit or only view. Their shared notebooks appear in your list on their own.'));
-    list('Sent', xfData.outgoing || [], function(x) { return xfRow(x, [xfBtn('Cancel', false, function() { xfAct('/friends/cancel', x.id); })]); });
-    if (!(xfData.friends || []).length && !(xfData.incoming || []).length) body.appendChild(ttEl('p', 'sheet-hint', 'No friends yet. Add someone by their username.'));
+    list('Sent', xfData.outgoing || [], function(x) { return xfRow(x, [xfIco('close', 'Cancel', false, function() { xfAct('/friends/cancel', x.id); }, 'Cancel request')]); });
+    if (!(xfData.friends || []).length && !(xfData.incoming || []).length) body.appendChild(ttEl('p', 'ui-empty', 'No friends yet'));
   }
   function xfOpen() { xfRender(); openSheet(xfSheet); if (loadUser()) xfLoad().then(xfRender).catch(function(e) { var b = document.getElementById('xfBody'); if (b) b.appendChild(ttEl('p', 'sheet-status error', e.message)); }); }
   /* new invitations show up as a small banner with Join */
@@ -16291,7 +16392,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     body.appendChild(cal);
     var owned = XREW.filter(function(r) { return xmOwned(r.id); });
     body.appendChild(ttEl('h3', 'sheet-h3', 'Your festive items'));
-    if (!owned.length) { body.appendChild(ttEl('p', 'sheet-hint', 'Open a window to get your first one.')); return; }
+    if (!owned.length) { body.appendChild(ttEl('p', 'ui-empty', 'Nothing yet')); return; }
     var list = ttEl('div', 'xa-items');
     owned.forEach(function(r) {
       var row = ttEl('label', 'xa-item'); var ic = ttEl('span', 'xa-ico'); xmRewardArt(r, ic, false); row.appendChild(ic);
@@ -16427,6 +16528,16 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     b.addEventListener('click', fn);
     return b;
   }
+  function meTile(icon, label, fn, badge, note) {
+    var b = ttEl('button', 'me-row me-tile'); b.type = 'button';
+    var ic = ttEl('span', 'me-ic'); ic.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ME_ICONS[icon] || '') + '</svg>';
+    if (badge) ic.appendChild(ttEl('span', 'xm-badge me-badge', String(badge)));
+    b.appendChild(ic);
+    var t = ttEl('span', 'me-t'); t.appendChild(ttEl('b', null, label)); b.appendChild(t);
+    if (note) b.setAttribute('aria-label', label + ', ' + note);
+    b.addEventListener('click', fn);
+    return b;
+  }
   function meRender() {
     var body = document.getElementById('meBody'); if (!body) return;
     body.innerHTML = '';
@@ -16434,26 +16545,25 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     var head = ttEl('button', 'me-head'); head.type = 'button';
     head.style.setProperty('--p1', m.theme[0]); head.style.setProperty('--p2', m.theme[1]);
     var av = ttEl('span', 'av'); renderAvatar(av, u || xpProf().name || xpMedia().avatar ? { name: m.name, picture: xpRelUrl(m.picture) } : null); head.appendChild(av);
-    var t = ttEl('span', 'me-t'); t.appendChild(ttEl('b', null, u ? m.name : 'Not signed in')); t.appendChild(ttEl('small', null, u ? (m.handle ? '@' + m.handle + ' · Edit profile' : 'Edit profile') : 'Sign in to sync and add friends')); head.appendChild(t);
-    head.appendChild(ttEl('span', 'me-chev', '›'));
+    var t = ttEl('span', 'me-t'); t.appendChild(ttEl('b', null, u ? m.name : 'Not signed in')); t.appendChild(ttEl('small', null, u ? (m.handle ? '@' + m.handle : 'Pick a username') : 'Sign in'));
+    head.appendChild(t);
+    var pen = ttEl('span', 'me-edit'); pen.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'; head.appendChild(pen);
+    head.setAttribute('aria-label', u ? 'Edit profile' : 'Sign in');
     head.addEventListener('click', function() { if (u) xpOpen(); else { closeSheets(); openWelcome(); } });
     body.appendChild(head);
-    var grp = function(rows) { var g = ttEl('div', 'me-grp'); rows.filter(Boolean).forEach(function(r) { g.appendChild(r); }); body.appendChild(g); };
     var ev = xmEvent(), waiting = ev.active ? xmWaiting().length : 0;
-    grp([
-      u ? meRow('friends', 'Friends', 'Add by username, invite to notebooks', xfOpen) : null,
-      ev.active ? meRow('gift', 'Advent calendar', waiting ? waiting + (waiting === 1 ? ' gift waiting' : ' gifts waiting') : 'All open for today', xaOpen, waiting) : null,
-      meRow('share', 'Share this notebook', 'Write together, live', function() { closeSheets(); document.getElementById('shareBtn').click(); })
-    ]);
-    grp([
-      meRow('palette', 'Appearance', 'Theme, colours, effects, timetable look', openAppearance),
-      meRow('gear', 'Settings', 'Start screen, timetable, notifications', openSettings),
-      u ? meRow('shield', 'Account and sync', 'Calendar, widgets, privacy', openAccount) : meRow('shield', 'Sign in with Google', 'Sync, friends, widgets', function() { closeSheets(); openWelcome(); })
-    ]);
-    grp([
-      meRow('down', 'Export a backup', 'Save everything to a file', function() { closeSheets(); document.getElementById('exportWorkspaceBtn').click(); }),
-      meRow('up', 'Import a backup', 'Restore from a file', function() { closeSheets(); document.getElementById('importWorkspaceBtn').click(); })
-    ]);
+    var grid = ttEl('div', 'me-grid');
+    [
+      u ? meTile('friends', 'Friends', xfOpen) : null,
+      meTile('share', 'Share', function() { closeSheets(); document.getElementById('shareBtn').click(); }),
+      ev.active ? meTile('gift', 'Advent', xaOpen, waiting, waiting ? waiting + ' gifts waiting' : '') : null,
+      meTile('palette', 'Appearance', openAppearance),
+      meTile('gear', 'Settings', openSettings),
+      u ? meTile('shield', 'Account', openAccount) : meTile('shield', 'Sign in', function() { closeSheets(); openWelcome(); }),
+      meTile('down', 'Backup', function() { closeSheets(); document.getElementById('exportWorkspaceBtn').click(); }, 0, 'save everything to a file'),
+      meTile('up', 'Restore', function() { closeSheets(); document.getElementById('importWorkspaceBtn').click(); }, 0, 'from a backup file')
+    ].filter(Boolean).forEach(function(tl, i) { tl.style.setProperty('--i', i); grid.appendChild(tl); });
+    body.appendChild(grid);
   }
   function openMe() { meRender(); openSheet(meSheet); }
   (function() {
@@ -17241,7 +17351,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   var listEl = document.getElementById('rmList');
   var notifyBtn = document.getElementById('rmNotifyBtn');
   var icsBtn = document.getElementById('rmIcsBtn');
-  nsIconBtn(notifyBtn, 'bell', 'Notify me in this app'); nsIconBtn(icsBtn, 'download', 'Download all reminders (.ics)');
+  nsCapBtn(notifyBtn, 'bell', 'Alerts', 'Notify me in this app'); nsCapBtn(icsBtn, 'download', 'Export', 'Download all reminders (.ics)');
   ['gcalRefreshBtn', 'acalRefreshBtn'].forEach(function(id) { var b = document.getElementById(id); if (b) nsIconBtn(b, 'refresh', b.getAttribute('aria-label'), 18); });
 
   var reminders = [];
@@ -17325,13 +17435,17 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     if (!sorted.length) {
       var empty = el('div', 'rm-empty');
       empty.innerHTML = '<span class="hero-rings" aria-hidden="true"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i></span>';
-      empty.appendChild(el('div', null, 'No reminders yet. Type one above, e.g. "gym at 7pm Monday".'));
+      empty.appendChild(el('div', null, 'No reminders yet'));
       listEl.appendChild(empty);
       return;
     }
     sorted.forEach(function(rem) {
       var past = !rem.rrule && endOf(rem).getTime() < now;
       var item = el('div', 'rm-item' + (past ? ' past' : '') + (rem.starred ? ' starred' : ''));
+      var row = el('div', 'rm-row');
+      var nx = new Date(nextOccurrence(rem, now) || rem.start);
+      var badge = el('div', 'rm-date'); badge.appendChild(el('small', null, DAY_SHORT[nx.getDay()])); badge.appendChild(el('b', null, String(nx.getDate()))); badge.setAttribute('aria-hidden', 'true');
+      row.appendChild(badge);
       var main = el('div', 'rm-item-main');
       var ttl = el('div', 'rm-item-title');
       if (rem.kind === 'homework') ttl.appendChild(el('span', 'rm-tag hw', 'Homework'));
@@ -17341,25 +17455,26 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       var dueTxt = '';
       if ((rem.kind === 'homework' || rem.kind === 'test') && rem.due) { var dd = new Date(rem.due); dueTxt = (rem.kind === 'test' ? 'On ' : 'Due ') + DAY_SHORT[dd.getDay()] + ' ' + dd.getDate() + ' ' + MONTH_SHORT[dd.getMonth()] + ' · reminder '; }
       main.appendChild(el('div', 'rm-item-when', dueTxt + whenText(rem)));
-      item.appendChild(main);
+      row.appendChild(main);
+      item.appendChild(row);
       var actions = el('div', 'rm-item-actions');
-      var star = el('button', 'rm-star' + (rem.starred ? ' on' : ''), rem.starred ? '★' : '☆');
+      var star = el('button', 'rm-star rm-act' + (rem.starred ? ' on' : ''), '');
       star.type = 'button'; star.setAttribute('aria-pressed', rem.starred ? 'true' : 'false');
-      star.setAttribute('aria-label', rem.starred ? 'Important. Tap to unmark' : 'Mark as important'); star.title = rem.starred ? 'Important' : 'Mark as important';
+      nsCapBtn(star, 'star', rem.starred ? 'Favorite' : 'Favorite', rem.starred ? 'Favorite. Tap to unmark' : 'Make favorite');
       star.addEventListener('click', function() { rem.starred = !rem.starred; save(); renderList(); });
       actions.appendChild(star);
       var flipBack = null;
       if (rem.msg && rem.msg.text) {
         /* The card turns over to show the whole message / homework details. */
         var noun = rem.kind === 'homework' || rem.kind === 'test' ? 'details' : 'message';
-        var msgBtn = nsIconBtn(el('button', 'tt-btn rm-msg-btn', ''), 'msg', 'Show ' + noun);
+        var msgBtn = nsCapBtn(el('button', 'tt-btn rm-msg-btn rm-act', ''), 'msg', noun === 'details' ? 'Details' : 'Message', 'Open full ' + noun);
         msgBtn.setAttribute('aria-expanded', openMsgs[rem.id] ? 'true' : 'false');
         actions.appendChild(msgBtn);
         flipBack = el('div', 'rm-face rm-back');
         var head = [rem.msg.from, rem.msg.at ? rem.msg.at.slice(0, 16).replace('T', ' ') : ''].filter(Boolean).join(' · ');
         if (head) flipBack.appendChild(el('div', 'rm-msg-head', head));
         flipBack.appendChild(el('div', 'rm-msg-text allow-select', rem.msg.text));
-        var backBtn = nsIconBtn(el('button', 'tt-btn rm-back-btn', ''), 'back', 'Turn back');
+        var backBtn = nsCapBtn(el('button', 'tt-btn rm-back-btn rm-act', ''), 'back', 'Back', 'Turn back');
         flipBack.appendChild(backBtn);
         (function(itemEl, rid, btn, back) {
           function setFlip(on) {
@@ -17375,8 +17490,8 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
           back.querySelector('.rm-back-btn').addEventListener('click', function() { setFlip(false); });
         })(item, rem.id, msgBtn, flipBack);
       }
-      var calBtn = el('button', 'tt-btn rm-cal-btn' + (rem.sent ? ' sent' : ''), '');
-      nsIconBtn(calBtn, rem.sent ? 'calOk' : 'calAdd', rem.sent ? 'In calendar' : (rem.rrule ? 'Add next to calendar' : 'Add to calendar'));
+      var calBtn = el('button', 'tt-btn rm-cal-btn rm-act' + (rem.sent ? ' sent' : ''), '');
+      nsCapBtn(calBtn, rem.sent ? 'calOk' : 'calAdd', rem.sent ? 'In calendar' : 'Calendar', rem.sent ? 'In calendar' : (rem.rrule ? 'Add next to calendar' : 'Add to calendar'));
       var calTo = window.NotesinoCalendar && window.NotesinoCalendar.where ? window.NotesinoCalendar.where() : '';
       calBtn.title = rem.sent ? 'Already sent. Click to open it again.' : calTo === 'apple' ? 'Add it to your Apple Calendar' : calTo === 'both' ? 'Add it to your Apple and Google calendars' : calTo === 'google' ? 'Add it to your Google Calendar' : 'Open Google Calendar with this event filled in. Tap Save there.';
       calBtn.addEventListener('click', function() {
@@ -17393,8 +17508,8 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
         openExternal(googleUrl(rem));
         rem.sent = true; save(); renderList();
       });
-      var del = el('button', 'rm-del-btn', '×');
-      del.setAttribute('aria-label', 'Delete reminder ' + rem.title);
+      var del = el('button', 'rm-del-btn rm-act', '');
+      nsCapBtn(del, 'trash', 'Delete', 'Delete reminder ' + rem.title);
       del.addEventListener('click', function() {
         reminders = reminders.filter(function(x) { return x.id !== rem.id; });
         save(); renderList();
@@ -17439,7 +17554,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   var notified = {};
   function updateNotifyBtn() {
     if (!('Notification' in window)) { notifyBtn.style.display = 'none'; return; }
-    nsIconBtn(notifyBtn, Notification.permission === 'granted' ? 'bellOn' : 'bell', Notification.permission === 'granted' ? 'In-app alerts are on' : 'Notify me in this app');
+    nsCapBtn(notifyBtn, Notification.permission === 'granted' ? 'bellOn' : 'bell', Notification.permission === 'granted' ? 'Alerts on' : 'Alerts', Notification.permission === 'granted' ? 'In-app alerts are on' : 'Notify me in this app');
     notifyBtn.classList.toggle('on', Notification.permission === 'granted');
     notifyBtn.disabled = Notification.permission === 'granted';
   }

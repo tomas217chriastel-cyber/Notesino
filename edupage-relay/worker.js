@@ -1090,7 +1090,7 @@ function publicProfile(id, user) {
 }
 
 function handleConfig(env) {
-  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google', 'rooms', 'photos', 'profiles', 'apple-calendar'] }, 200));
+  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', features: ['messages', 'google', 'rooms', 'photos', 'profiles', 'apple-calendar', 'friend-sharing'] }, 200));
 }
 
 async function handleGoogleLogin(request, env) {
@@ -1311,6 +1311,7 @@ async function handleFriends(request, env, path) {
     mine.out = mine.out.filter(x => x.to !== other); theirs.in = theirs.in.filter(x => x.from !== me);
   } else if (path === '/friends/remove') {
     mine.f = mine.f.filter(x => x !== other); theirs.f = theirs.f.filter(x => x !== me);
+    await shareDropBetween(env, me, other); await shareDropBetween(env, other, me);
   } else if (path === '/friends/invite') {
     if (!mine.f.includes(other)) return withCors(json({ ok: false, step: 'not-friends', error: 'You can only invite friends.' }, 403));
     const room = String(body.room || '');
@@ -1351,6 +1352,8 @@ async function handleMeDelete(request, env) {
   const prof = await loadProfile(env, id);
   if (prof && prof.handle) { const o = await env.PUSH_KV.get(handleKey(prof.handle)); if (o === id) await env.PUSH_KV.delete(handleKey(prof.handle)); }
   const fr = await loadFriends(env, id);
+  for (const f of fr.f) { try { await shareDropBetween(env, id, f); } catch (e) {} }
+  await env.PUSH_KV.delete(shwKey(id));
   const others = new Set(fr.f.concat(fr.in.map(x => x.from), fr.out.map(x => x.to)));
   for (const o of others) {
     if (!PROF_ID_RE.test(o)) continue;
@@ -1445,7 +1448,27 @@ export class Room {
     }
     if (url.pathname === '/info') {
       const m = await this.meta();
-      return new Response(JSON.stringify(m ? { ok: true, title: m.title, ownerName: m.ownerName, owner: m.owner } : { ok: false }), { status: m ? 200 : 404 });
+      return new Response(JSON.stringify(m ? { ok: true, title: m.title, ownerName: m.ownerName, owner: m.owner, locked: !!m.locked } : { ok: false }), { status: m ? 200 : 404 });
+    }
+    /* who may open this notebook: the owner, plus friends with 'edit' or 'view'.
+       Once a notebook has an access list, nobody else can join it. */
+    if (url.pathname === '/acl' && request.method === 'POST') {
+      const b = await request.json();
+      const m = await this.meta();
+      if (!m || m.owner !== b.by) return new Response(JSON.stringify({ ok: false }), { status: 403 });
+      m.acl = m.acl || {}; m.locked = true;
+      if (b.title) m.title = String(b.title).slice(0, 60);
+      const perm = b.perm === 'edit' || b.perm === 'view' ? b.perm : null;
+      if (perm) m.acl[b.friend] = perm; else delete m.acl[b.friend];
+      await this.ctx.storage.put('meta', m);
+      for (const ws of this.ctx.getWebSockets()) {
+        const a = ws.deserializeAttachment();
+        if (!a || a.id !== b.friend) continue;
+        if (!perm) { try { ws.send(JSON.stringify({ t: 'closed', reason: 'revoked' })); ws.close(1000, 'revoked'); } catch (e) {} continue; }
+        a.perm = perm; ws.serializeAttachment(a);
+        try { ws.send(JSON.stringify({ t: 'perm', perm })); } catch (e) {}
+      }
+      return new Response(JSON.stringify({ ok: true }));
     }
     if (url.pathname === '/close' && request.method === 'POST') {
       const b = await request.json();
@@ -1475,16 +1498,19 @@ export class Room {
       const auth = await authenticateTokenString(this.env, msg.token);
       const meta = await this.meta();
       if (!auth || !meta) { try { ws.send(JSON.stringify({ t: 'error', error: auth ? 'room-not-found' : 'unauthorized' })); ws.close(1008, 'unauthorized'); } catch (e) {} return; }
+      const isOwner = meta.owner === auth.id;
+      const perm = isOwner ? 'owner' : meta.locked ? ((meta.acl || {})[auth.id] || '') : 'edit';
+      if (!perm) { try { ws.send(JSON.stringify({ t: 'error', error: 'no-access' })); ws.close(1008, 'no-access'); } catch (e) {} return; }
       // one connection per device is fine; the same person may have several
       const prof = await loadProfile(this.env, auth.id);
       /* bg: a notebook kept in sync in the background. It gets every change but
          is not shown as someone in the room (nobody is looking at it). */
-      const att = Object.assign({ id: auth.id, color: colorForId(auth.id), c: crypto.randomUUID().slice(0, 8), bg: msg.bg === true }, this.peerLook(auth.id, prof, auth.user));
+      const att = Object.assign({ id: auth.id, color: colorForId(auth.id), c: crypto.randomUUID().slice(0, 8), bg: msg.bg === true, perm }, this.peerLook(auth.id, prof, auth.user));
       ws.serializeAttachment(att);
       const items = {};
       const stored = await this.ctx.storage.list({ prefix: 'i:' });
       for (const [k, v] of stored) items[k.slice(2)] = v;
-      ws.send(JSON.stringify({ t: 'welcome', you: { id: att.id, c: att.c, name: att.name, picture: att.picture, color: att.color, deco: att.deco, ns: att.ns }, title: meta.title, owner: meta.owner, peers: this.peers(), items }));
+      ws.send(JSON.stringify({ t: 'welcome', you: { id: att.id, c: att.c, name: att.name, picture: att.picture, color: att.color, deco: att.deco, ns: att.ns }, title: meta.title, owner: meta.owner, perm, peers: this.peers(), items }));
       if (!att.bg) this.broadcast({ t: 'peers', peers: this.peers() }, ws);
       return;
     }
@@ -1510,6 +1536,7 @@ export class Room {
     }
 
     if (msg.t === 'ops' && Array.isArray(msg.ops)) {
+      if (me.perm === 'view') { try { ws.send(JSON.stringify({ t: 'error', error: 'read-only' })); } catch (e) {} return; }
       const now = Date.now();
       const r = this.rate.get(me.c) || { at: now, n: 0 };
       if (now - r.at > 1000) { r.at = now; r.n = 0; }
@@ -1682,6 +1709,71 @@ function newRoomId() {
 }
 function roomStub(env, id) { return env.ROOM.get(env.ROOM.idFromName(id)); }
 
+/* ---------- Sharing with friends ----------
+   An owner decides per friend which notebooks they can edit or only view.
+   The room itself enforces it (see Room /acl); shw:<friend> lists what each
+   person has been given, so their devices can add those notebooks on their own. */
+const shwKey = (id) => 'shw:' + id;
+async function shwLoad(env, id) { try { const o = JSON.parse((await env.PUSH_KV.get(shwKey(id))) || '{}'); return o && typeof o.rooms === 'object' ? o : { rooms: {} }; } catch (e) { return { rooms: {} }; } }
+async function shwSave(env, id, o) { if (Object.keys(o.rooms).length) await env.PUSH_KV.put(shwKey(id), JSON.stringify(o)); else await env.PUSH_KV.delete(shwKey(id)); }
+/* everything owner shared with friend is withdrawn (used when they stop being friends) */
+async function shareDropBetween(env, owner, friend) {
+  const o = await shwLoad(env, friend); let n = 0;
+  for (const [room, v] of Object.entries(o.rooms)) {
+    if (v.o !== owner) continue;
+    delete o.rooms[room]; n++;
+    if (env.ROOM) { try { await roomStub(env, room).fetch('https://room/acl', { method: 'POST', body: JSON.stringify({ by: owner, friend, perm: null }) }); } catch (e) {} }
+  }
+  if (n) await shwSave(env, friend, o);
+}
+async function shareDropRoom(env, owner, room) {
+  const fr = await loadFriends(env, owner);
+  for (const f of fr.f) { const o = await shwLoad(env, f); if (o.rooms[room] && o.rooms[room].o === owner) { delete o.rooms[room]; await shwSave(env, f, o); } }
+}
+async function handleShare(request, env, path) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const me = auth.id;
+  if (path === '/share/incoming') {
+    const o = await shwLoad(env, me), fr = await loadFriends(env, me), cards = {}, out = [];
+    for (const [room, v] of Object.entries(o.rooms)) {
+      if (!fr.f.includes(v.o)) continue;
+      if (!(v.o in cards)) cards[v.o] = await personCard(env, v.o);
+      if (cards[v.o]) out.push({ room, title: v.t, perm: v.p, owner: cards[v.o] });
+    }
+    return withCors(json({ ok: true, shared: out }, 200));
+  }
+  if (path === '/share/outgoing') {
+    const friend = String(new URL(request.url).searchParams.get('friend') || '');
+    if (!PROF_ID_RE.test(friend)) return withCors(json({ ok: false, error: 'Bad id' }, 400));
+    const o = await shwLoad(env, friend), rooms = {};
+    for (const [room, v] of Object.entries(o.rooms)) if (v.o === me) rooms[room] = v.p;
+    return withCors(json({ ok: true, rooms }, 200));
+  }
+  if (path === '/share/set') {
+    if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+    let body = {}; try { body = await request.json(); } catch (e) {}
+    const friend = String(body.friend || '');
+    if (!PROF_ID_RE.test(friend)) return withCors(json({ ok: false, error: 'Bad id' }, 400));
+    const fr = await loadFriends(env, me);
+    if (!fr.f.includes(friend)) return withCors(json({ ok: false, step: 'not-friends', error: 'You can only share with friends.' }, 403));
+    const items = Array.isArray(body.items) ? body.items.slice(0, 60) : [];
+    const o = await shwLoad(env, friend), done = {};
+    for (const it of items) {
+      const room = String((it && it.room) || ''); if (!ROOM_ID_RE.test(room)) continue;
+      const perm = it.perm === 'edit' || it.perm === 'view' ? it.perm : null;
+      const title = String(it.title || 'Notebook').slice(0, 60);
+      const res = await roomStub(env, room).fetch('https://room/acl', { method: 'POST', body: JSON.stringify({ by: me, friend, perm, title }) });
+      if (!res.ok) { done[room] = 'refused'; continue; }
+      if (perm) o.rooms[room] = { o: me, t: title, p: perm, at: Date.now() }; else delete o.rooms[room];
+      done[room] = perm || 'off';
+    }
+    await shwSave(env, friend, o);
+    return withCors(json({ ok: true, done }, 200));
+  }
+  return withCors(json({ ok: false, error: 'Not found' }, 404));
+}
+
 async function handleRooms(request, env, path) {
   if (!env.ROOM) return withCors(json({ ok: false, step: 'sharing-unavailable', error: 'Live sharing is not enabled on this relay yet (Durable Object missing).' }, 503));
   if (path === '/rooms' && request.method === 'POST') {
@@ -1705,6 +1797,7 @@ async function handleRooms(request, env, path) {
   if (m[2] === '/close') {
     if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
     const res = await stub.fetch('https://room/close', { method: 'POST', body: JSON.stringify({ by: auth.id }) });
+    if (res.ok) await shareDropRoom(env, auth.id, m[1]);
     return withCors(json({ ok: res.ok }, res.ok ? 200 : 403));
   }
   const res = await stub.fetch('https://room/info');
@@ -2308,7 +2401,7 @@ async function handleApple(request, env, path) {
 }
 
 const RATE = new Map();
-const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/photos\//, 300]];
+const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/photos\//, 300]];
 function rateLimited(request, path) {
   let limit = 900, bucket = '*';
   for (const [re, n] of RATE_RULES) if (re.test(path)) { limit = n; bucket = re.source; break; }
@@ -2372,6 +2465,7 @@ const RELAY = {
         catch (e) { if (e && /^apple-/.test(e.step || '')) return withCors(json({ ok: false, step: e.step, error: e.message }, 400)); throw e; }
       }
       if (path === '/users/find' || path === '/friends' || path.startsWith('/friends/')) return await handleFriends(request, env, path);
+      if (path.startsWith('/share/')) return await handleShare(request, env, path);
       if (path.startsWith('/profile/') && path !== '/profile/google') return await handleProfileGet(request, env, path);
       if (path.startsWith('/avatar/')) return await handleProfileImage(env, 'avatar', path);
       if (path.startsWith('/banner/')) return await handleProfileImage(env, 'banner', path);

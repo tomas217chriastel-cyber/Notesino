@@ -3522,6 +3522,7 @@
   .nb-book-btn:hover { background: rgba(124, 58, 237, .06); }
   .nb-book-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nb-dot { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; box-shadow: inset 0 0 0 1.5px rgba(36, 24, 66, .22); }
+  .nb-new { flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); }
   .nb-shared { flex-shrink: 0; white-space: nowrap; font-size: 11px; font-weight: 700; color: #166534; background: #dcfce7; border-radius: 6px; padding: 1px 6px; }
   .nb-icon { width: 34px; height: 34px; border: 0; background: none; border-radius: 10px; display: grid; place-items: center; color: #5b5476; cursor: pointer; flex-shrink: 0; font: 700 15px var(--nb-sans); }
   .nb-icon:hover, .nb-icon:focus-visible { background: rgba(124, 58, 237, .1); color: #5b21b6; outline: none; }
@@ -4717,6 +4718,20 @@
       </div>
 
       <div class="share-section share-friends" id="shareFriends"></div>
+      <div class="share-section share-all" id="shareAllView" hidden>
+        <div class="share-divider"></div>
+        <div class="subject-modal-label">All your notebooks</div>
+        <div class="share-status" id="shareAllStatus">Share every notebook at once. One link or one invite gives a friend all of them, and they all stay live.</div>
+        <button class="share-mini-btn primary" id="shareAllBtn" style="width:100%; padding:12px;">Share all notebooks</button>
+        <div id="shareAllDone" hidden>
+          <div class="share-code-row">
+            <input type="text" class="subject-modal-input share-link-input" id="shareAllLink" readonly aria-label="Link to all notebooks">
+            <button class="share-mini-btn" id="shareAllCopy" title="Copy link">Copy</button>
+            <button class="share-mini-btn" id="shareAllNative" title="Share">Share</button>
+          </div>
+          <div class="xa-items" id="shareAllFriends"></div>
+        </div>
+      </div>
       <div class="subject-modal-actions">
         <button class="subject-modal-btn cancel" id="shareModalClose">Close</button>
       </div>
@@ -12780,6 +12795,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     if (b && b.room) { if (live.boardId !== b.id || !live.ws) liveConnect(b.id, b.room.id, b.room.title, b.room.mine); }
     else { liveDisconnect(false); }
     liveShowView();
+    if (typeof bgSync === 'function') setTimeout(bgSync, 0);
   }
   function liveShowView() {
     var b = activeBoard();
@@ -12821,13 +12837,19 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     var m = /[?&#]room=([a-z0-9]{16})/.exec(text) || /\b([a-z0-9]{16})\b/.exec(String(text).trim().toLowerCase());
     return m ? m[1] : '';
   }
+  /* a joined notebook named like one you already have gets its owner's name added */
+  function liveJoinName(info) {
+    var t = (info && info.title) || 'Shared notebook', who = info && !info.mine && info.ownerName ? String(info.ownerName).split(' ')[0] : '';
+    var taken = boardsManifest.boards.some(function(b) { return String(b.name).toLowerCase() === t.toLowerCase(); });
+    return taken && who ? (t + ' (' + who + ')').slice(0, 60) : t;
+  }
   async function liveJoinRoom(raw) {
     var id = liveParseRoomId(raw);
     if (!id) throw new Error('That does not look like a share link.');
     var existing = boardsManifest.boards.filter(function(b) { return b.room && b.room.id === id; })[0];
     if (existing) { if (existing.id !== boardsManifest.activeBoardId) switchToBoard(existing.id); openSectionWindow('board'); return existing; }
     var info = await liveApi('/rooms/' + id);
-    var nb = { id: 'board_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: info.title || 'Shared board', room: { id: id, title: info.title, mine: !!info.mine } };
+    var nb = { id: 'board_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: liveJoinName(info), room: { id: id, title: info.title, mine: !!info.mine } };
     live.fitOnWelcome = true;
     boardsManifest.boards.push(nb);
     saveBoardsManifest();
@@ -12854,7 +12876,8 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   createRoomBtn.addEventListener('click', liveCreateRoom);
   pullShareCodeBtn.addEventListener('click', function() {
     setStatus(shareStatusTheirs, 'Joining…', '');
-    liveJoinRoom(enterShareCodeInput.value).then(function() { enterShareCodeInput.value = ''; setStatus(shareStatusTheirs, '', ''); shareModalOverlay.classList.remove('show'); })
+    var many = liveParseRoomIds(enterShareCodeInput.value);
+    (many.length > 1 ? liveJoinMany(many) : liveJoinRoom(enterShareCodeInput.value)).then(function() { enterShareCodeInput.value = ''; setStatus(shareStatusTheirs, '', ''); shareModalOverlay.classList.remove('show'); })
       .catch(function(err) { setStatus(shareStatusTheirs, err.message, 'error'); });
   });
   enterShareCodeInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); pullShareCodeBtn.click(); } });
@@ -12910,7 +12933,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
 
   /* Signing in from a share link joins that board straight away. */
   function afterSignIn() {
-    var pending = ''; try { pending = localStorage.getItem('notesino_pending_room_v1') || ''; } catch (e) {}
+    var pending = ''; try { pending = localStorage.getItem('notesino_pending_room_v1') || localStorage.getItem('notesino_pending_rooms_v1') || ''; } catch (e) {}
     if (pending) liveBoot(); else liveOnBoardChanged();
     if (window.NotesinoSyncSoon) window.NotesinoSyncSoon();
   }
@@ -12919,6 +12942,18 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   function liveBoot() {
     var joinId = '';
     try {
+      var mm = /[?&]rooms=([a-z0-9.,]+)/.exec(location.search);
+      if (mm) { localStorage.setItem('notesino_pending_rooms_v1', mm[1]); history.replaceState(null, '', location.pathname); }
+      var many = localStorage.getItem('notesino_pending_rooms_v1') || '';
+      if (many) {
+        if (loadUser()) {
+          localStorage.removeItem('notesino_pending_rooms_v1');
+          liveJoinMany(liveParseRoomIds('?rooms=' + many)).then(function(a) { showToast(a.length ? 'Joined ' + a.length + ' notebook' + (a.length === 1 ? '' : 's') : 'You already have these notebooks'); }).catch(function(err) { showToast(err.message); });
+          return;
+        }
+        setTimeout(function() { openWelcome(); setStatusText(welcomeStatus, 'Sign in to join the shared notebooks.', ''); }, 700);
+        liveOnBoardChanged(); return;
+      }
       var m = /[?&]room=([a-z0-9]{16})/.exec(location.search);
       if (m) {
         joinId = m[1];
@@ -12936,6 +12971,180 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     }
     liveOnBoardChanged();
   }
+
+  /* ----- every other shared notebook stays live in the background -----
+     The open notebook uses the main connection above. Each other shared
+     notebook keeps a quiet connection of its own (the room does not list it
+     as someone present) and writes what arrives straight into that
+     notebook's saved pages, so it is up to date the moment it is opened. */
+  var BG_MAX = 24, bgLive = {}, bgUnread = {};
+  function bgStateLoad(id) { try { return JSON.parse(localStorage.getItem(boardStorageKey(id)) || '{}') || {}; } catch (e) { return {}; } }
+  function bgStateSave(id, st) { try { localStorage.setItem(boardStorageKey(id), JSON.stringify(st)); return true; } catch (e) { return false; } }
+  function bgNorm(o) { var c = Object.assign({}, o); delete c.linkId; return liveJson(c); }
+  function bgApplyTo(st, ops) {
+    st.pages = Array.isArray(st.pages) ? st.pages : []; st.blocks = Array.isArray(st.blocks) ? st.blocks : [];
+    var n = 0;
+    ops.forEach(function(op) {
+      if (!op || typeof op.id !== 'string') return;
+      if (op.d === null) {
+        var before = st.pages.length + st.blocks.length;
+        st.pages = st.pages.filter(function(x) { return x.id !== op.id; }); st.blocks = st.blocks.filter(function(x) { return x.id !== op.id; });
+        if (st.pages.length + st.blocks.length !== before) n++;
+        return;
+      }
+      var arr = op.k === 'page' ? st.pages : op.k === 'block' ? st.blocks : null; if (!arr || !op.d || typeof op.d !== 'object') return;
+      var d = Object.assign({}, op.d); d.id = op.id;
+      var i = arr.findIndex(function(x) { return x.id === op.id; });
+      if (i >= 0) arr[i] = d; else arr.push(d);
+      n++;
+    });
+    return n;
+  }
+  function bgWelcome(id, msg, ws) {
+    if (id === boardsManifest.activeBoardId) return;
+    var st = bgStateLoad(id), synced = loadSyncedIds(id), remote = msg.items || {}, local = {};
+    [['pages', 'page'], ['blocks', 'block']].forEach(function(pair) { (Array.isArray(st[pair[0]]) ? st[pair[0]] : []).forEach(function(it) { if (it && it.id) local[it.id] = { k: pair[1], it: it }; }); });
+    var ops = [], uploads = [];
+    Object.keys(remote).forEach(function(rid) { var r = remote[rid]; if (!r || (r.k !== 'page' && r.k !== 'block')) return; if (!local[rid] || bgNorm(local[rid].it) !== bgNorm(r.d)) ops.push({ id: rid, k: r.k, d: r.d }); });
+    Object.keys(local).forEach(function(lid) {
+      if (remote[lid]) return;
+      if (synced[lid]) ops.push({ id: lid, k: local[lid].k, d: null });
+      else uploads.push({ id: lid, k: local[lid].k, d: local[lid].it });
+    });
+    if (ops.length && bgApplyTo(st, ops)) bgStateSave(id, st);
+    for (var i = 0; i < uploads.length; i += 80) { try { ws.send(JSON.stringify({ t: 'ops', ops: uploads.slice(i, i + 80) })); } catch (e) {} }
+    var ids = {}; Object.keys(remote).forEach(function(k) { ids[k] = 1; }); uploads.forEach(function(u) { ids[u.id] = 1; });
+    saveSyncedIds(id, ids);
+  }
+  function bgOps(id, ops) {
+    if (id === boardsManifest.activeBoardId || !Array.isArray(ops)) return;
+    var st = bgStateLoad(id);
+    if (!bgApplyTo(st, ops)) return;
+    bgStateSave(id, st);
+    var ids = loadSyncedIds(id); ops.forEach(function(o) { if (o.d === null) delete ids[o.id]; else ids[o.id] = 1; }); saveSyncedIds(id, ids);
+    bgUnread[id] = true;
+    if (typeof nbRenderSide === 'function') nbRenderSide();
+  }
+  function bgConnect(id, w, u) {
+    var ws;
+    try { ws = new WebSocket(u.relayUrl.replace(/^http/, 'ws') + '/rooms/' + w.roomId + '/ws'); } catch (e) { bgRetry(id, w); return; }
+    w.ws = ws;
+    ws.onopen = function() { w.retry = 0; ws.send(JSON.stringify({ t: 'hello', token: u.token, bg: true })); w.ping = setInterval(function() { try { ws.send('{"t":"ping"}'); } catch (e) {} }, 25000); };
+    ws.onmessage = function(ev) {
+      if (bgLive[id] !== w) return;
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t === 'welcome') bgWelcome(id, m, ws);
+      else if (m.t === 'ops') bgOps(id, m.ops);
+      else if (m.t === 'closed' || (m.t === 'error' && m.error === 'room-not-found')) bgGone(id);
+    };
+    ws.onclose = function() { clearInterval(w.ping); if (bgLive[id] === w) { w.ws = null; bgRetry(id, w); } };
+    ws.onerror = function() {};
+  }
+  function bgRetry(id, w) {
+    clearTimeout(w.timer);
+    if (document.hidden) return;
+    w.timer = setTimeout(function() { var u = loadUser(); if (bgLive[id] === w && u && !w.ws) bgConnect(id, w, u); }, Math.min(30000, 1500 * Math.pow(2, w.retry++)));
+  }
+  function bgClose(id) {
+    var w = bgLive[id]; delete bgLive[id]; if (!w) return;
+    clearTimeout(w.timer); clearInterval(w.ping);
+    if (w.ws) { try { w.ws.onclose = null; w.ws.close(); } catch (e) {} }
+  }
+  function bgGone(id) {
+    bgClose(id);
+    var b = boardsManifest.boards.filter(function(x) { return x.id === id; })[0];
+    if (b && b.room) { delete b.room; saveBoardsManifest(); renderBoardSwitcher(); if (typeof nbRenderSide === 'function') nbRenderSide(); }
+    try { localStorage.removeItem(SYNCED_KEY(id)); } catch (e) {}
+  }
+  function bgSync() {
+    if (!boardsManifest) return;
+    var u = loadUser(), want = {}, n = 0;
+    if (u) boardsManifest.boards.forEach(function(b) { if (b.room && b.room.id && b.id !== boardsManifest.activeBoardId && n < BG_MAX) { want[b.id] = b; n++; } });
+    Object.keys(bgLive).forEach(function(id) { if (!want[id] || want[id].room.id !== bgLive[id].roomId) bgClose(id); });
+    Object.keys(want).forEach(function(id) { if (!bgLive[id]) { var w = { roomId: want[id].room.id, retry: 0 }; bgLive[id] = w; bgConnect(id, w, u); } });
+    delete bgUnread[boardsManifest.activeBoardId];
+  }
+  setInterval(bgSync, 20000);
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) return;
+    var u = loadUser(); bgSync();
+    Object.keys(bgLive).forEach(function(id) { var w = bgLive[id]; if (u && !w.ws) { w.retry = 0; clearTimeout(w.timer); bgConnect(id, w, u); } });
+  });
+  window.NotesinoBgLive = { sync: bgSync, open: function() { return Object.keys(bgLive).filter(function(id) { return bgLive[id].ws && bgLive[id].ws.readyState === 1; }); }, unread: bgUnread };
+
+  /* ----- sharing every notebook at once ----- */
+  async function liveShareAll() {
+    var before = activeBoard() && activeBoard().room;
+    for (var i = 0; i < boardsManifest.boards.length; i++) {
+      var b = boardsManifest.boards[i];
+      if (b.room) continue;
+      var data = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name }) });
+      b.room = { id: data.roomId, title: b.name, mine: true };
+      saveBoardsManifest();
+    }
+    renderBoardSwitcher(); if (typeof nbRenderSide === 'function') nbRenderSide();
+    if (!before) liveOnBoardChanged(); else bgSync();
+    return boardsManifest.boards.filter(function(b) { return b.room; });
+  }
+  function liveAllLink() {
+    var ids = boardsManifest.boards.filter(function(b) { return b.room; }).map(function(b) { return b.room.id; });
+    return location.origin + location.pathname + '?rooms=' + ids.join('.');
+  }
+  function liveParseRoomIds(text) {
+    var m = /[?&#]rooms=([a-z0-9.,]+)/.exec(String(text || ''));
+    if (m) return m[1].split(/[.,]/).filter(function(x) { return /^[a-z0-9]{16}$/.test(x); }).slice(0, 40);
+    var one = liveParseRoomId(text); return one ? [one] : [];
+  }
+  async function liveJoinMany(ids) {
+    var added = [], first = null;
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i];
+      var existing = boardsManifest.boards.filter(function(b) { return b.room && b.room.id === id; })[0];
+      if (existing) { first = first || existing; continue; }
+      var info; try { info = await liveApi('/rooms/' + id); } catch (e) { continue; }
+      var nb = { id: 'board_' + Date.now() + '_' + Math.floor(Math.random() * 100000), name: liveJoinName(info), room: { id: id, title: info.title, mine: !!info.mine } };
+      boardsManifest.boards.push(nb); added.push(nb); first = first || nb;
+    }
+    saveBoardsManifest(); renderBoardSwitcher();
+    if (added.length) { live.fitOnWelcome = true; switchToBoard(added[0].id); }
+    else if (first && first.id !== boardsManifest.activeBoardId) switchToBoard(first.id);
+    openSectionWindow('board');
+    bgSync();
+    if (!added.length && !first) throw new Error('Those notebooks are no longer shared.');
+    return added;
+  }
+  var shareAllView = document.getElementById('shareAllView');
+  function shareAllRender() {
+    var signedIn = !!loadUser();
+    shareAllView.hidden = !signedIn || boardsManifest.boards.length < 2;
+    if (shareAllView.hidden) return;
+    var shared = boardsManifest.boards.filter(function(b) { return b.room; }).length, total = boardsManifest.boards.length;
+    var all = shared === total;
+    document.getElementById('shareAllBtn').hidden = all;
+    document.getElementById('shareAllDone').hidden = !all;
+    setStatus(document.getElementById('shareAllStatus'), all ? 'All ' + total + ' notebooks are shared and live. This link or an invite gives a friend all of them.' : shared ? shared + ' of ' + total + ' notebooks are shared. Share the rest in one go:' : 'Share every notebook at once. One link or one invite gives a friend all of them, and they all stay live.', all ? 'ok' : '');
+    if (all) {
+      document.getElementById('shareAllLink').value = liveAllLink();
+      var box = document.getElementById('shareAllFriends'); box.innerHTML = '';
+      var fr = (window.NotesinoFriends && window.NotesinoFriends.list()) || [];
+      fr.forEach(function(f) { box.appendChild(window.NotesinoFriends.row(f, 'Invite to all', function(btn) { return window.NotesinoFriends.inviteAll(f, btn); })); });
+    }
+  }
+  document.getElementById('shareAllBtn').addEventListener('click', function() {
+    var btn = this, st = document.getElementById('shareAllStatus');
+    btn.disabled = true; setStatus(st, 'Sharing your notebooks…', '');
+    liveShareAll().then(function() { shareAllRender(); }).catch(function(err) { setStatus(st, err.message, 'error'); }).then(function() { btn.disabled = false; });
+  });
+  document.getElementById('shareAllCopy').addEventListener('click', function() {
+    var inp = document.getElementById('shareAllLink'), st = document.getElementById('shareAllStatus');
+    navigator.clipboard.writeText(inp.value).then(function() { setStatus(st, 'Link to all notebooks copied.', 'ok'); }).catch(function() { inp.select(); setStatus(st, 'Select and copy the link.', ''); });
+  });
+  if (!navigator.share) document.getElementById('shareAllNative').style.display = 'none';
+  document.getElementById('shareAllNative').addEventListener('click', function() { navigator.share({ title: 'Notesino', text: 'Write in my notebooks with me in Notesino', url: document.getElementById('shareAllLink').value }).catch(function() {}); });
+  shareBtn.addEventListener('click', shareAllRender);
+  window.NotesinoLive.shareAll = liveShareAll;
+  window.NotesinoLive.joinMany = liveJoinMany;
+  window.NotesinoLive.renderAll = shareAllRender;
 
   /* ---------- Account sync (same Google account on every device) ----------
      What follows you: your boards (notes, tables, timetable, ...), reminders,
@@ -13742,6 +13951,7 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       var nm = document.createElement('span'); nm.className = 'nb-book-name'; nm.textContent = b.name;
       btn.appendChild(dot); btn.appendChild(nm);
       if (b.room) { var sh = document.createElement('span'); sh.className = 'nb-shared'; sh.title = 'Shared'; sh.textContent = 'shared'; btn.appendChild(sh); }
+      if (!on && window.NotesinoBgLive && window.NotesinoBgLive.unread[b.id]) { var nu = document.createElement('span'); nu.className = 'nb-new'; nu.title = 'New changes from friends'; nu.setAttribute('aria-label', 'new changes'); btn.appendChild(nu); }
       btn.addEventListener("click", function() { if (!on) { switchToBoard(b.id); } nbCloseDrawerIfPhone(true); });
       var more = document.createElement('button'); more.type = 'button'; more.className = 'nb-icon nb-book-more'; more.setAttribute('aria-label', 'Options for ' + b.name);
       more.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
@@ -15654,6 +15864,31 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       if (btn) btn.textContent = 'Invited';
     } catch (e) { showToast(e.message); if (btn) btn.disabled = false; }
   }
+  async function xfInviteAll(friend, btn) {
+    var L = window.NotesinoLive; if (!L) return;
+    if (btn) btn.disabled = true;
+    try {
+      var boards = await L.shareAll(), n = 0;
+      for (var i = 0; i < boards.length; i++) { await xfApi('/friends/invite', { id: friend.id, room: boards[i].room.id, title: boards[i].name }); n++; }
+      showToast(friend.name.split(' ')[0] + ' is invited to all ' + n + ' notebooks.');
+      if (btn) btn.textContent = 'Invited';
+    } catch (e) { showToast(e.message); if (btn) btn.disabled = false; }
+  }
+  window.NotesinoFriends = {
+    list: function() { return (xfData && xfData.friends) || []; },
+    row: function(f, label, fn) { return xfRow(f, [xfBtn(label, true, fn)]); },
+    inviteAll: xfInviteAll
+  };
+  async function xfJoinAll(invs, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      var added = await window.NotesinoLive.joinMany(invs.map(function(v) { return v.room; }));
+      for (var i = 0; i < invs.length; i++) { try { await xfApi('/friends/invites/dismiss', { room: invs[i].room }); } catch (e) {} }
+      Array.prototype.forEach.call(document.querySelectorAll('.xf-banner'), function(o) { o.remove(); });
+      closeSheets(); showToast('Joined ' + added.length + ' notebook' + (added.length === 1 ? '' : 's'));
+      xfLoad().catch(function() {});
+    } catch (e) { showToast(e.message); if (btn) btn.disabled = false; }
+  }
   async function xfJoin(inv) {
     try { await window.NotesinoLive.join(inv.room); closeSheets(); try { await xfApi('/friends/invites/dismiss', { room: inv.room }); } catch (e) {} }
     catch (e) { showToast(e.message); }
@@ -15674,8 +15909,9 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); addB.click(); } });
     addRow.appendChild(inp); addRow.appendChild(addB); body.appendChild(addRow);
     if (!xfData) { body.appendChild(ttEl('p', 'sheet-hint', 'Loading…')); return; }
-    var list = function(title, items, mk) { if (!items.length) return; body.appendChild(ttEl('h3', 'sheet-h3', title)); var box = ttEl('div', 'xa-items'); items.forEach(function(x) { box.appendChild(mk(x)); }); body.appendChild(box); };
-    list('Invitations', xfData.invites || [], function(v) { var r = xfRow(v.who, [xfBtn('Join', true, function() { xfJoin(v); }), xfBtn('×', false, function() { xfApi('/friends/invites/dismiss', { room: v.room }).then(xfLoad).then(xfRender); })]); r.querySelector('small').textContent = 'invited you to "' + v.title + '"'; return r; });
+    var list = function(title, items, mk) { if (!items.length) return; if (title) body.appendChild(ttEl('h3', 'sheet-h3', title)); var box = ttEl('div', 'xa-items'); items.forEach(function(x) { box.appendChild(mk(x)); }); body.appendChild(box); };
+    if ((xfData.invites || []).length > 1) { body.appendChild(ttEl('h3', 'sheet-h3', 'Invitations')); var ja = xfBtn('Join all ' + xfData.invites.length + ' notebooks', true, function(btn) { xfJoinAll(xfData.invites, btn); }); ja.style.width = '100%'; body.appendChild(ja); }
+    list((xfData.invites || []).length > 1 ? '' : 'Invitations', xfData.invites || [], function(v) { var r = xfRow(v.who, [xfBtn('Join', true, function() { xfJoin(v); }), xfBtn('×', false, function() { xfApi('/friends/invites/dismiss', { room: v.room }).then(xfLoad).then(xfRender); })]); r.querySelector('small').textContent = 'invited you to "' + v.title + '"'; return r; });
     list('Friend requests', xfData.incoming || [], function(x) { return xfRow(x, [xfBtn('Accept', true, function() { xfAct('/friends/accept', x.id, 'You are friends now.'); }), xfBtn('Decline', false, function() { xfAct('/friends/decline', x.id); })]); });
     var L = window.NotesinoLive, b = L && L.board();
     list('Friends', xfData.friends || [], function(x) {
@@ -15691,15 +15927,18 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
   function xfOpen() { xfRender(); openSheet(xfSheet); if (loadUser()) xfLoad().then(xfRender).catch(function(e) { var b = document.getElementById('xfBody'); if (b) b.appendChild(ttEl('p', 'sheet-status error', e.message)); }); }
   /* new invitations show up as a small banner with Join */
   function xfCheckInvites() {
-    (xfData && xfData.invites || []).forEach(function(v) {
-      var key = v.room + ':' + v.at; if (xfInvSeen[key]) return; xfInvSeen[key] = 1;
-      try { localStorage.setItem('notesino_invites_seen_v1', JSON.stringify(xfInvSeen)); } catch (e) {}
-      var bar = ttEl('div', 'xf-banner'); bar.setAttribute('role', 'status');
-      bar.appendChild(ttEl('span', null, (v.who.name || 'A friend') + ' invited you to "' + v.title + '"'));
-      var j = xfBtn('Join', true, function() { bar.remove(); xfJoin(v); }), x = xfBtn('Later', false, function() { bar.remove(); });
-      bar.appendChild(j); bar.appendChild(x); document.body.appendChild(bar);
-      setTimeout(function() { if (bar.isConnected) bar.remove(); }, 20000);
-    });
+    var have = {}; (boardsManifest && boardsManifest.boards || []).forEach(function(b) { if (b.room) have[b.room.id] = 1; });
+    var fresh = (xfData && xfData.invites || []).filter(function(v) { var key = v.room + ':' + v.at; if (xfInvSeen[key] || have[v.room]) return false; xfInvSeen[key] = 1; return true; });
+    if (!fresh.length) return;
+    try { localStorage.setItem('notesino_invites_seen_v1', JSON.stringify(xfInvSeen)); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll('.xf-banner'), function(o) { o.remove(); });
+    /* several at once (someone shared all their notebooks) make one banner */
+    var v = fresh[0], who = (v.who && v.who.name) || 'A friend', many = fresh.length > 1;
+    var bar = ttEl('div', 'xf-banner'); bar.setAttribute('role', 'status');
+    bar.appendChild(ttEl('span', null, many ? who + ' shared ' + fresh.length + ' notebooks with you' : who + ' invited you to "' + v.title + '"'));
+    var j = xfBtn(many ? 'Join all' : 'Join', true, function(btn) { bar.remove(); if (many) xfJoinAll(fresh, btn); else xfJoin(v); }), x = xfBtn('Later', false, function() { bar.remove(); });
+    bar.appendChild(j); bar.appendChild(x); document.body.appendChild(bar);
+    setTimeout(function() { if (bar.isConnected) bar.remove(); }, 20000);
   }
   function xfPoll() { if (!loadUser() || document.hidden) return; xfLoad().then(function() { if (xfSheet.classList.contains('open')) xfRender(); }).catch(function() {}); }
   setTimeout(xfPoll, 4000); setInterval(xfPoll, 180000);
@@ -15715,6 +15954,8 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
       box.appendChild(ttEl('div', 'subject-modal-label', 'Invite friends'));
       if (!fr.length) { var none = ttEl('div', 'share-status'); none.textContent = 'Add friends by their username, then invite them here without any link.'; box.appendChild(none); box.appendChild(xfBtn('Add friends', false, function() { document.getElementById('shareModalOverlay').classList.remove('show'); xfOpen(); })); return; }
       var list = ttEl('div', 'xa-items'); fr.forEach(function(f) { list.appendChild(xfRow(f, [xfBtn('Invite', true, function(btn) { xfInvite(f, btn); })])); }); box.appendChild(list);
+
+      if (window.NotesinoLive && window.NotesinoLive.renderAll) window.NotesinoLive.renderAll();
     };
     render(); xfLoad().then(render).catch(function() {});
   }

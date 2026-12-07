@@ -1245,7 +1245,7 @@ async function loadFriends(env, id) {
   const f = (await env.PUSH_KV.get(friendsKey(id), 'json').catch(() => null)) || {};
   return { f: Array.isArray(f.f) ? f.f : [], in: Array.isArray(f.in) ? f.in : [], out: Array.isArray(f.out) ? f.out : [], inv: Array.isArray(f.inv) ? f.inv : [] };
 }
-async function saveFriends(env, id, f) { await env.PUSH_KV.put(friendsKey(id), JSON.stringify({ f: f.f.slice(0, 300), in: f.in.slice(-100), out: f.out.slice(-100), inv: f.inv.slice(-30) })); }
+async function saveFriends(env, id, f) { await env.PUSH_KV.put(friendsKey(id), JSON.stringify({ f: f.f.slice(0, 300), in: f.in.slice(-100), out: f.out.slice(-100), inv: f.inv.slice(-80) })); }
 async function personCard(env, id) {
   const user = await loadUser(env, id);
   if (!user) return null;
@@ -1421,7 +1421,7 @@ export class Room {
     const out = {};
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
-      if (a && a.id) out[a.id] = { name: a.name, picture: a.picture, color: a.color, deco: a.deco || '', ns: a.ns || '' };
+      if (a && a.id && !a.bg) out[a.id] = { name: a.name, picture: a.picture, color: a.color, deco: a.deco || '', ns: a.ns || '' };
     }
     return out;
   }
@@ -1477,13 +1477,15 @@ export class Room {
       if (!auth || !meta) { try { ws.send(JSON.stringify({ t: 'error', error: auth ? 'room-not-found' : 'unauthorized' })); ws.close(1008, 'unauthorized'); } catch (e) {} return; }
       // one connection per device is fine; the same person may have several
       const prof = await loadProfile(this.env, auth.id);
-      const att = Object.assign({ id: auth.id, color: colorForId(auth.id), c: crypto.randomUUID().slice(0, 8) }, this.peerLook(auth.id, prof, auth.user));
+      /* bg: a notebook kept in sync in the background. It gets every change but
+         is not shown as someone in the room (nobody is looking at it). */
+      const att = Object.assign({ id: auth.id, color: colorForId(auth.id), c: crypto.randomUUID().slice(0, 8), bg: msg.bg === true }, this.peerLook(auth.id, prof, auth.user));
       ws.serializeAttachment(att);
       const items = {};
       const stored = await this.ctx.storage.list({ prefix: 'i:' });
       for (const [k, v] of stored) items[k.slice(2)] = v;
       ws.send(JSON.stringify({ t: 'welcome', you: { id: att.id, c: att.c, name: att.name, picture: att.picture, color: att.color, deco: att.deco, ns: att.ns }, title: meta.title, owner: meta.owner, peers: this.peers(), items }));
-      this.broadcast({ t: 'peers', peers: this.peers() }, ws);
+      if (!att.bg) this.broadcast({ t: 'peers', peers: this.peers() }, ws);
       return;
     }
     if (!me || !me.id) return;
@@ -1552,8 +1554,9 @@ export class Room {
   }
 
   async webSocketClose(ws) {
+    let quiet = false; try { const a = ws.deserializeAttachment(); quiet = !!(a && a.bg); } catch (e) {}
     try { ws.close(); } catch (e) {}
-    this.broadcast({ t: 'peers', peers: this.peers() });
+    if (!quiet) this.broadcast({ t: 'peers', peers: this.peers() });
   }
   async webSocketError(ws) { await this.webSocketClose(ws); }
 }

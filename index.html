@@ -4293,6 +4293,14 @@
   .ap-opt-ic .ap-opt-art { background: rgba(var(--accent-rgb), .08); }
   .ap-toggle.on::after { content: ""; position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent-solid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
   .ap-toggle:not(.on) .ap-opt-art { opacity: .55; }
+  .ap-opt-color { position: relative; cursor: pointer; }
+  .ap-color-cover { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
+  .ap-swatch-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+  .ap-swatch { width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), 0 2px 6px rgba(0, 0, 0, .18); }
+  .ap-swatch.on { box-shadow: 0 0 0 3px var(--panel-solid, #fff), 0 0 0 5px var(--ink-solid); }
+  .ap-hex-row { display: flex; gap: 8px; align-items: center; margin: 10px 0 4px; }
+  .ap-hex-row .sheet-input { margin: 0; flex: 1; font-family: ui-monospace, Menlo, monospace; text-transform: none; }
+  .ap-hex.bad { box-shadow: 0 0 0 2px #e5484d; }
   .ap-dot { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), 0 2px 6px rgba(0, 0, 0, .18); }
   .ap-paper { width: 100%; height: 100%; background-color: #fff; box-shadow: inset 0 0 0 1px rgba(36, 24, 66, .1); border-radius: 8px; }
   .ap-paper[data-p="dots"] { background-image: radial-gradient(circle, rgba(var(--accent-rgb), .45) 1px, transparent 1.5px); background-size: 9px 9px; }
@@ -17209,10 +17217,29 @@ function nsIconBtn(btn, name, label, size) { btn.innerHTML = nsIco(name, size); 
     sec('Accent', 'Buttons, tabs, ticks and highlights everywhere.');
     var g1 = grid();
     Object.keys(AP_ACCENTS).forEach(function(k) { g1.appendChild(apOptTile(AP_ACCENTS[k].n, (a.accent || 'violet') === k, '<span class="ap-dot" style="background:' + AP_ACCENTS[k].c + '"></span>', function() { pick('accent', k); })); });
-    var cust = apOptTile('Any colour', a.accent === 'custom', '<span class="ap-dot ap-dot-any" style="background:' + (a.accentHex || 'conic-gradient(#f43f5e,#f59e0b,#10b981,#0ea5e9,#8b5cf6,#f43f5e)') + '"></span>', function() { ci.click(); });
-    var ci = document.createElement('input'); ci.type = 'color'; ci.value = /^#[0-9a-f]{6}$/i.test(a.accentHex || '') ? a.accentHex : '#0ea5e9'; ci.className = 'ap-hidden-input'; ci.setAttribute('aria-label', 'Any accent colour');
-    ci.addEventListener('change', function() { a.accentHex = ci.value; pick('accent', 'custom'); });
+    /* your own colour: the native colour picker sits right on the tile (a tap on it opens the
+       picker on every phone), plus ready-made colours and a hex field that always work */
+    var setCustom = function(hex) { hex = String(hex || '').trim(); if (!/^#?[0-9a-f]{6}$/i.test(hex)) return false; if (hex[0] !== '#') hex = '#' + hex; a.accentHex = hex.toLowerCase(); pick('accent', 'custom'); return true; };
+    var cust = document.createElement('label'); cust.className = 'ap-opt ap-opt-color' + (a.accent === 'custom' ? ' on' : '');
+    cust.innerHTML = '<span class="ap-opt-art"><span class="ap-dot ap-dot-any" style="background:' + (a.accent === 'custom' && a.accentHex ? a.accentHex : 'conic-gradient(#f43f5e,#f59e0b,#10b981,#0ea5e9,#8b5cf6,#f43f5e)') + '"></span></span><span class="ap-opt-l">Your colour</span>';
+    var ci = document.createElement('input'); ci.type = 'color'; ci.value = /^#[0-9a-f]{6}$/i.test(a.accentHex || '') ? a.accentHex : '#0ea5e9'; ci.className = 'ap-color-cover'; ci.setAttribute('aria-label', 'Pick your own accent colour');
+    var ciT = null;
+    ci.addEventListener('input', function() { var dot = cust.querySelector('.ap-dot'); if (dot) dot.style.background = ci.value; clearTimeout(ciT); ciT = setTimeout(function() { setCustom(ci.value); }, 450); });
+    ci.addEventListener('change', function() { clearTimeout(ciT); setCustom(ci.value); });
     cust.appendChild(ci); g1.appendChild(cust);
+    var more = ttEl('div', 'ap-swatch-row'); more.setAttribute('role', 'group'); more.setAttribute('aria-label', 'More accent colours');
+    ['#0d9488', '#4f46e5', '#65a30d', '#e11d48', '#c026d3', '#0284c7', '#92400e', '#ea580c', '#ca8a04', '#334155', '#db2777', '#16a34a'].forEach(function(h) {
+      var sw = ttEl('button', 'ap-swatch' + (a.accent === 'custom' && (a.accentHex || '').toLowerCase() === h ? ' on' : '')); sw.type = 'button'; sw.style.background = h; sw.setAttribute('aria-label', 'Accent ' + h); sw.title = h;
+      sw.addEventListener('click', function() { setCustom(h); });
+      more.appendChild(sw);
+    });
+    body.appendChild(more);
+    var hexRow = ttEl('div', 'ap-hex-row');
+    var hx = document.createElement('input'); hx.type = 'text'; hx.className = 'sheet-input ap-hex'; hx.placeholder = '#7c3aed'; hx.maxLength = 7; hx.value = a.accent === 'custom' ? (a.accentHex || '') : ''; hx.setAttribute('aria-label', 'Accent colour as hex code'); hx.autocapitalize = 'none'; hx.spellcheck = false;
+    var hb = ttEl('button', 'btn btn-small', 'Use'); hb.type = 'button';
+    var useHex = function() { if (!setCustom(hx.value)) { hx.classList.add('bad'); setTimeout(function() { hx.classList.remove('bad'); }, 900); } };
+    hb.addEventListener('click', useHex); hx.addEventListener('keydown', function(e) { if (e.key === 'Enter') useHex(); });
+    hexRow.appendChild(hx); hexRow.appendChild(hb); body.appendChild(hexRow);
 
     sec('Dashboard');
     if (window.NotesinoDash) { var dz = ttEl('div', 'ap-dash'); body.appendChild(dz); window.NotesinoDash.panel(dz); }

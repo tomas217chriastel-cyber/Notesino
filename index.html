@@ -3989,20 +3989,38 @@
   .nb-ptr { position: absolute; z-index: 6; pointer-events: none; transform: translate(-2px, -2px); transition: left .07s linear, top .07s linear; color: var(--ptr); }
   .nb-ptr svg { display: block; fill: var(--ptr); filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
   .nb-ptr span { position: absolute; left: 13px; top: 13px; background: var(--ptr); color: #fff; font: 600 10.5px/1 var(--nb-sans, sans-serif); padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
-  .nb-photos { border-radius: 16px; background: color-mix(in srgb, var(--nb-accent, #ede7ff) 38%, #fff); padding: 12px; margin: 6px 0; font-family: var(--nb-sans); }
-  .nb-ph-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-  .nb-ph-name { flex: 1; min-width: 0; border: 0; background: transparent; font: 700 16px "Poppins", var(--nb-sans); color: #241842; padding: 2px 4px; border-radius: 8px; }
-  .nb-ph-name:focus { background: #fff; outline: 2px solid #c4b5fd; }
-  .nb-ph-count { font-size: 13px; color: #5b5476; white-space: nowrap; }
-  .nb-ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  .nb-ph { position: relative; display: grid; gap: 4px; border: 0; padding: 0; background: none; text-align: left; cursor: zoom-in; color: inherit; font: inherit; }
-  .nb-ph img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: #e9e3fb; display: block; }
-  .nb-ph-cap { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3f3a56; }
-  .nb-ph:focus-visible img { outline: 3px solid #7c3aed; outline-offset: 2px; }
-  .nb-ph-more { aspect-ratio: 4 / 3; border-radius: 12px; background: #fff; display: grid; place-items: center; font: 700 15px var(--nb-sans); color: #5b21b6; cursor: pointer; }
-  .nb-ph-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .nb-ph-acts button:first-child { background: #7c3aed; color: #fff; border-color: #7c3aed; }
-  .nb-ph-acts button:first-child:hover { color: #fff; filter: brightness(1.08); }
+  .nb-c > .nb-photos { position: relative; margin: 6px 0; max-width: 680px; font-family: var(--nb-sans); }
+  .nb-ph-title { font: 600 13px var(--nb-sans); color: var(--muted, #5b5476); margin: 0 2px 6px; }
+  .nb-ph-grid { display: grid; gap: 6px; grid-template-columns: repeat(3, 1fr); border-radius: 14px; overflow: hidden; }
+  .nb-photos[data-n="1"] .nb-ph-grid { grid-template-columns: 1fr; }
+  .nb-photos[data-n="2"] .nb-ph-grid, .nb-photos[data-n="4"] .nb-ph-grid { grid-template-columns: 1fr 1fr; }
+  .nb-photos[data-n="3"] .nb-ph-grid { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+  .nb-photos[data-n="3"] .nb-ph-grid { height: clamp(220px, 52vw, 400px); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .nb-photos[data-n="3"] .nb-ph { height: 100%; min-height: 0; }
+  .nb-photos[data-n="3"] .nb-ph:first-child { grid-row: span 2; }
+  .nb-photos[data-n="3"] .nb-ph img { height: 100%; aspect-ratio: auto; }
+  .nb-ph { position: relative; display: block; border: 0; padding: 0; background: none; cursor: zoom-in; min-width: 0; }
+  .nb-ph img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: color-mix(in srgb, var(--nb-accent, #ede7ff) 45%, #fff); display: block; }
+  .nb-photos[data-n="1"] .nb-ph img { aspect-ratio: auto; height: auto; min-height: 120px; max-height: min(70vh, 560px); object-fit: contain; }
+  .nb-photos[data-n="2"] .nb-ph img { aspect-ratio: 3 / 4; }
+  .nb-ph:focus-visible img { outline: 3px solid #7c3aed; outline-offset: -3px; }
+  .nb-ph-more { aspect-ratio: 1 / 1; background: color-mix(in srgb, var(--nb-accent, #ede7ff) 55%, #fff); display: grid; place-items: center; font: 700 20px var(--nb-sans); color: #5b21b6; cursor: pointer; }
+  .nb-ph-empty { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 92px; border: 1.5px dashed color-mix(in srgb, #7c3aed 35%, transparent); border-radius: 14px; background: transparent; color: #6d28d9; font: 600 14px var(--nb-sans); cursor: pointer; }
+  .nb-ph-empty:hover { background: color-mix(in srgb, #7c3aed 6%, transparent); }
+  .nb-ph-acts { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; opacity: 0; transition: opacity .15s; }
+  .nb-photos:hover .nb-ph-acts, .nb-photos:focus-within .nb-ph-acts { opacity: 1; }
+  @media (hover: none) { .nb-ph-acts { opacity: 1; } }
+  .nb-ph-title + .nb-ph-grid + .nb-ph-acts { top: 30px; }
+  .nb-ph-acts button { display: inline-flex; align-items: center; gap: 5px; height: 30px; min-width: 30px; justify-content: center; padding: 0 9px; border: 0; border-radius: 999px; background: rgba(20, 14, 40, .55); color: #fff; font: 700 12.5px var(--nb-sans); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .nb-ph-acts .nb-ph-plus { padding: 0; width: 30px; background: #7c3aed; }
+  .ph-menu { position: fixed; z-index: 400; display: flex; gap: 4px; padding: 6px; border-radius: 16px; background: var(--card, #fff); box-shadow: 0 12px 34px rgba(36, 24, 66, .22); border: 1px solid rgba(36, 24, 66, .08); }
+  .ph-menu[hidden] { display: none; }
+  .ph-menu button { display: grid; justify-items: center; gap: 4px; width: 74px; padding: 10px 4px 8px; border: 0; border-radius: 12px; background: none; color: #5b21b6; font: 600 12px "Open Sans", sans-serif; cursor: pointer; }
+  .ph-menu button span { color: var(--ink, #241842); }
+  .ph-menu button:hover, .ph-menu button:focus-visible { background: #f1ecff; outline: none; }
+  html[data-theme="dark"] .ph-menu { background: #221a3a; border-color: rgba(255,255,255,.08); }
+  html[data-theme="dark"] .ph-menu button { color: #c4b5fd; } html[data-theme="dark"] .ph-menu button span { color: #ece8f7; }
+  html[data-theme="dark"] .ph-menu button:hover { background: rgba(167, 139, 250, .14); }
   .nb-hr hr { border: 0; border-top: 2px solid rgba(36, 24, 66, .1); margin: 14px 0; }
   .nb-addrow { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; min-height: 44px; padding: 0 10px; border: 1px dashed rgba(36, 24, 66, .14); border-radius: 12px; background: none; font: 500 14px var(--nb-sans); color: #6e6789; cursor: pointer; text-align: left; }
   .nb-addrow span { font-size: 20px; color: #7c3aed; }
@@ -4073,7 +4091,6 @@
     .nb-crumb svg { display: block; }
     .nb-paper { padding: 12px 14px 150px 40px; }
     .nb-grip { left: -36px; opacity: .5; width: 30px; }
-    .nb-ph-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
     .nb-addrow em { display: none; }
   }
   @media (prefers-reduced-motion: reduce) { .nb-side, .nb-scrim, .nb-b { transition: none; } }
@@ -4219,7 +4236,7 @@
   html[data-theme="dark"] body .tt-l-badge { color: #fca5a5; }
   html[data-theme="dark"] body .sheet-lesson-head { background: linear-gradient(150deg, color-mix(in srgb, var(--lc, #c4b5fd) 30%, #1b1430), #17112b); }
   html[data-theme="dark"] body .td-tile[style*="--tc"], html[data-theme="dark"] body .td-note { background: color-mix(in srgb, var(--tc, #dff3e4) 20%, #17112b); }
-  html[data-theme="dark"] body .nb-photos { background: color-mix(in srgb, var(--nb-accent, #ede7ff) 14%, #17112b); }
+  html[data-theme="dark"] body .nb-ph img, html[data-theme="dark"] body .nb-ph-more { background: #221a3a; }
   html[data-theme="dark"] body .nb-table th { background: color-mix(in srgb, var(--nb-accent, #ede7ff) 22%, #1b1430); }
   html[data-theme="dark"] body .nb-paper { --nb-ink-accent: color-mix(in srgb, var(--nb-accent, #e6dcff) 38%, #8b5cf6); }
   html[data-theme="dark"] body .nb-todo-row input { background-color: #17112b; border-color: color-mix(in srgb, var(--nb-ink-accent) 75%, #17112b); }
@@ -8932,7 +8949,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     giveItemId(el, data.linkId);
     if (data.rot) btSetRot(el, data.rot);
     el.querySelector('.fc-open').addEventListener('click', function(e) { e.stopPropagation(); openFolderView(el.dataset.linkId); });
-    el.querySelector('.fc-add').addEventListener('click', function(e) { e.stopPropagation(); folderPickPhotos(el.dataset.linkId, false); });
+    el.querySelector('.fc-add').addEventListener('click', function(e) { e.stopPropagation(); phAddMenu(e.currentTarget, el.dataset.linkId); });
     el.addEventListener('dblclick', function(e) { e.stopPropagation(); openFolderView(el.dataset.linkId); });
     el.addEventListener('dragover', function(e) { if (e.dataTransfer && Array.prototype.some.call(e.dataTransfer.items || [], function(it) { return it.kind === 'file'; })) { e.preventDefault(); e.stopPropagation(); el.classList.add('drop-on'); } });
     el.addEventListener('dragleave', function() { el.classList.remove('drop-on'); });
@@ -8990,18 +9007,46 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   /* ----- adding photos ----- */
   var phPicker = document.createElement('input'); phPicker.type = 'file'; phPicker.accept = 'image/*'; phPicker.multiple = true; phPicker.hidden = true;
   var phCamera = document.createElement('input'); phCamera.type = 'file'; phCamera.accept = 'image/*'; phCamera.setAttribute('capture', 'environment'); phCamera.hidden = true;
-  document.body.appendChild(phPicker); document.body.appendChild(phCamera);
+  var phFiles = document.createElement('input'); phFiles.type = 'file'; phFiles.multiple = true; phFiles.hidden = true;
+  document.body.appendChild(phPicker); document.body.appendChild(phCamera); document.body.appendChild(phFiles);
   var phTarget = null;
-  function folderPickPhotos(id, camera) {
+  /* how: 'cam' (true), 'files', or the gallery */
+  function folderPickPhotos(id, how) {
     phTarget = id;
-    var inp = camera ? phCamera : phPicker;
+    var inp = (how === true || how === 'cam') ? phCamera : how === 'files' ? phFiles : phPicker;
     inp.value = '';
     inp.click();
   }
-  [phPicker, phCamera].forEach(function(inp) {
+  var PH_IMG_RE = /\.(jpe?g|png|gif|webp|heic|heif|bmp|avif)$/i;
+  /* one "Add photos" for everything: a small menu with Gallery, Camera and Files */
+  var phMenuEl = null;
+  function phAddMenu(anchor, id) {
+    if (!phMenuEl) {
+      phMenuEl = document.createElement('div'); phMenuEl.className = 'ph-menu'; phMenuEl.hidden = true; phMenuEl.setAttribute('role', 'menu');
+      var I = function(d) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
+      phMenuEl.innerHTML =
+        '<button type="button" role="menuitem" data-how="gal">' + I('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>') + '<span>Gallery</span></button>' +
+        '<button type="button" role="menuitem" data-how="cam">' + I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>') + '<span>Camera</span></button>' +
+        '<button type="button" role="menuitem" data-how="files">' + I('<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>') + '<span>Files</span></button>';
+      document.body.appendChild(phMenuEl);
+      phMenuEl.addEventListener('click', function(e) { var b = e.target.closest('[data-how]'); if (!b) return; phMenuEl.hidden = true; folderPickPhotos(phMenuEl.__id, b.dataset.how); });
+      document.addEventListener('pointerdown', function(e) { if (!phMenuEl.hidden && !phMenuEl.contains(e.target) && e.target !== phMenuEl.__anchor && !(phMenuEl.__anchor && phMenuEl.__anchor.contains(e.target))) phMenuEl.hidden = true; }, true);
+      document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !phMenuEl.hidden) { phMenuEl.hidden = true; e.stopPropagation(); } }, true);
+    }
+    if (!phMenuEl.hidden && phMenuEl.__anchor === anchor) { phMenuEl.hidden = true; return; }
+    phMenuEl.__id = id; phMenuEl.__anchor = anchor; phMenuEl.hidden = false;
+    var r = anchor.getBoundingClientRect(), mw = phMenuEl.offsetWidth, mh = phMenuEl.offsetHeight;
+    var left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.left + r.width / 2 - mw / 2));
+    var top = r.bottom + 8 + mh > window.innerHeight - 8 ? r.top - mh - 8 : r.bottom + 8;
+    phMenuEl.style.left = left + 'px'; phMenuEl.style.top = Math.max(8, top) + 'px';
+    var first = phMenuEl.querySelector('button'); if (first) first.focus({ preventScroll: true });
+  }
+  window.NotesinoPhotoMenu = phAddMenu;
+  [phPicker, phCamera, phFiles].forEach(function(inp) {
     inp.addEventListener('change', function() {
       var files = Array.prototype.slice.call(inp.files || []);
-      if (!files.length) return;
+      if (inp === phFiles) files = files.filter(function(f) { return /^image\//.test(f.type) || PH_IMG_RE.test(f.name); });
+      if (!files.length) { if (inp === phFiles && inp.files && inp.files.length) showToast('Pick a photo or picture'); return; }
       var id = phTarget;
       if (!folderEl(id)) { var el = newFolder(folderNameForNow()); id = el.dataset.linkId; openFolderView(id); }
       folderAddFiles(id, files);
@@ -9041,7 +9086,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     '<div class="fv-bar"><span class="fv-count"></span><label class="fv-sortl">Sort <select class="fv-sort"><option value="az">Name A–Z</option><option value="za">Name Z–A</option><option value="new">Newest</option><option value="old">Oldest</option></select></label></div>' +
     '<div class="fv-note" hidden></div><div class="fv-progress" hidden><i></i><span></span></div>' +
     '<div class="fv-grid"></div>' +
-    '<footer class="fv-foot"><button type="button" class="fv-cam"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera</button>' +
+    '<footer class="fv-foot">' +
     '<button type="button" class="fv-addp"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add photos</button></footer>' +
     '<footer class="fv-selfoot" hidden><span class="fv-picked"></span><button type="button" class="fv-move">Move to…</button><button type="button" class="fv-del">Delete</button></footer>';
   document.body.appendChild(fvEl);
@@ -9114,8 +9159,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     bar.querySelector('span').textContent = 'Adding ' + Math.min(total, done + 1) + ' of ' + total + '…';
   }
   fvEl.querySelector('.fv-back').addEventListener('click', closeFolderView);
-  fvEl.querySelector('.fv-addp').addEventListener('click', function() { folderPickPhotos(fv.id, false); });
-  fvEl.querySelector('.fv-cam').addEventListener('click', function() { folderPickPhotos(fv.id, true); });
+  fvEl.querySelector('.fv-addp').addEventListener('click', function(e) { phAddMenu(e.currentTarget, fv.id); });
   fvEl.querySelector('.fv-selbtn').addEventListener('click', function() { fv.select = !fv.select; fv.picked = {}; fvRender(); });
   fvSort.addEventListener('change', function() { folderChange(fv.id, function(f) { f.sort = fvSort.value; }); });
   fvName.addEventListener('change', function() { var v = fvName.value.trim().slice(0, 60); if (v) folderChange(fv.id, function(f) { f.name = v; }); else fvRender(); });
@@ -15593,27 +15637,32 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   var nbThumbIO = window.IntersectionObserver ? new IntersectionObserver(function(es) {
     es.forEach(function(e) { if (e.isIntersecting && e.target.dataset.lazy) { phShowInto(e.target, e.target.dataset.lazy, 'thumb'); delete e.target.dataset.lazy; nbThumbIO.unobserve(e.target); } });
   }, { rootMargin: '300px' }) : null;
+  /* a photo block: one photo fills the width uncropped, 2-4 make a collage, more make a grid */
   function nbPhotosView(bl) {
-    var box = document.createElement('div'); box.className = 'nb-photos';
-    var head = document.createElement('div'); head.className = 'nb-ph-head';
-    var nm = document.createElement('input'); nm.className = 'nb-ph-name'; nm.value = bl.name || 'Photos'; nm.setAttribute('aria-label', 'Name of these photos'); nm.maxLength = 60;
-    var cnt = document.createElement('span'); cnt.className = 'nb-ph-count'; cnt.textContent = (bl.photos || []).length + ((bl.photos || []).length === 1 ? ' photo' : ' photos');
-    head.appendChild(nm); head.appendChild(cnt);
-    box.appendChild(head);
+    var list = phSortList(bl.photos || [], bl.sort || 'az'), n = list.length, max = 9;
+    var box = document.createElement('div'); box.className = 'nb-photos'; box.dataset.n = n > 4 ? 'many' : String(n);
+    var named = bl.name && bl.name !== 'Photos';
+    if (named) { var nm = document.createElement('div'); nm.className = 'nb-ph-title no-i18n'; nm.textContent = bl.name; box.appendChild(nm); }
     var grid = document.createElement('div'); grid.className = 'nb-ph-grid';
-    var list = phSortList(bl.photos || [], bl.sort || 'az'), max = 9;
-    list.slice(0, max).forEach(function(p) {
+    if (!n) {
+      var empty = document.createElement('button'); empty.type = 'button'; empty.className = 'nb-ph-empty'; empty.dataset.pa = 'add';
+      empty.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><span>Add photos</span>';
+      grid.appendChild(empty);
+    }
+    list.slice(0, n > max ? max - 1 : max).forEach(function(p) {
       var t = document.createElement('button'); t.type = 'button'; t.className = 'nb-ph'; t.dataset.ph = p.id; t.setAttribute('aria-label', 'Open ' + p.name);
       var im = document.createElement('img'); im.alt = ''; im.draggable = false; im.decoding = 'async';
       if (nbThumbIO) { im.dataset.lazy = p.id; nbThumbIO.observe(im); } else phShowInto(im, p.id, 'thumb');
-      var cap = document.createElement('span'); cap.className = 'nb-ph-cap'; cap.textContent = p.name;
-      t.appendChild(im); t.appendChild(cap); grid.appendChild(t);
+      t.appendChild(im); grid.appendChild(t);
     });
-    if (list.length > max) { var more = document.createElement('button'); more.type = 'button'; more.className = 'nb-ph nb-ph-more'; more.textContent = '+' + (list.length - max) + ' more'; grid.appendChild(more); }
+    if (n > max) { var more = document.createElement('button'); more.type = 'button'; more.className = 'nb-ph nb-ph-more'; more.dataset.pa = 'all'; more.textContent = '+' + (n - max + 1); grid.appendChild(more); }
     box.appendChild(grid);
-    var acts = document.createElement('div'); acts.className = 'nb-ph-acts';
-    acts.innerHTML = '<button type="button" data-pa="add">Add photos</button><button type="button" data-pa="cam">Camera</button>' + (list.length ? '<button type="button" data-pa="all">Show all</button>' : '');
-    box.appendChild(acts);
+    if (n) {
+      var acts = document.createElement('div'); acts.className = 'nb-ph-acts';
+      acts.innerHTML = '<button type="button" class="nb-ph-chip" data-pa="all" aria-label="Show all photos"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>' + n + '</button>' +
+        '<button type="button" class="nb-ph-plus" data-pa="add" aria-label="Add photos"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>';
+      box.appendChild(acts);
+    }
     return box;
   }
 
@@ -16107,7 +16156,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var ph = e.target.closest('.nb-ph');
       if (ph) { var b2 = nbBlockOf(ph); if (ph.classList.contains('nb-ph-more')) openFolderView(b2.dataset.id); else openViewer(b2.dataset.id, ph.dataset.ph); return; }
       var pa = e.target.closest('[data-pa]');
-      if (pa) { var b3 = nbBlockOf(pa); if (pa.dataset.pa === 'all') openFolderView(b3.dataset.id); else folderPickPhotos(b3.dataset.id, pa.dataset.pa === 'cam'); return; }
+      if (pa) { var b3 = nbBlockOf(pa); if (pa.dataset.pa === 'all') openFolderView(b3.dataset.id); else phAddMenu(pa, b3.dataset.id); return; }
       var a = e.target.closest('a[href]'); if (a && (e.ctrlKey || e.metaKey)) window.open(a.href, '_blank', 'noopener');
     });
     nbBlocksEl.addEventListener('change', function(e) {

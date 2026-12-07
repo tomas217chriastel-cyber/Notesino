@@ -44,12 +44,21 @@
      manifest below. */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('service-worker.js').then(function(reg) { if (reg && reg.update) reg.update().catch(function() {}); }).catch(function() {});
-      /* a new release took over: load it once, so nobody stays on an old copy */
+      var swReg = null, swChecked = Date.now();
+      navigator.serviceWorker.register('service-worker.js').then(function(reg) { swReg = reg; if (reg && reg.update) reg.update().catch(function() {}); }).catch(function() {});
+      /* A home-screen app on iPhone is usually resumed, not restarted, so the
+         check on load alone can miss updates for days: look again whenever
+         the app comes back to the screen (at most every 10 minutes). */
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState !== 'visible' || !swReg || !swReg.update || Date.now() - swChecked < 600000) return;
+        swChecked = Date.now(); swReg.update().catch(function() {});
+      });
+      /* a new release took over: load it once, so nobody stays on an old copy
+         (a reload loop is impossible: at most one reload a minute) */
       var hadController = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', function() {
         if (!hadController) return;
-        try { if (sessionStorage.getItem('notesino_sw_reloaded')) return; sessionStorage.setItem('notesino_sw_reloaded', '1'); } catch (e) {}
+        try { var last = +sessionStorage.getItem('notesino_sw_reloaded') || 0; if (Date.now() - last < 60000) return; sessionStorage.setItem('notesino_sw_reloaded', String(Date.now())); } catch (e) {}
         location.reload();
       });
     });

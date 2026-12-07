@@ -4612,6 +4612,8 @@
   .sheet-input, .sheet input[type="text"], .sheet input[type="password"] { scroll-margin-bottom: 24px; }
   .mo-toast { position: fixed; left: 50%; bottom: calc(var(--tabbar-h, 58px) + env(safe-area-inset-bottom, 0px) + 16px); z-index: 120; max-width: calc(100vw - 32px); padding: 11px 16px; border-radius: 14px; background: #2b1d4f; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 8px 28px rgba(43, 29, 79, 0.35); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: transform 0.25s ease, opacity 0.25s ease; }
   .mo-toast.show { transform: translate(-50%, 0); opacity: 1; }
+  .mo-toast.has-undo.show { pointer-events: auto; display: flex; align-items: center; gap: 14px; }
+  .mo-toast-undo { border: 0; background: rgba(255,255,255,.16); color: #fff; font: 700 13px inherit; padding: 6px 12px; border-radius: 9px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -9127,7 +9129,6 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   fvEl.querySelector('.fv-del').addEventListener('click', function() {
     var ids = Object.keys(fv.picked);
     if (!ids.length || !folderCanDelete()) return;
-    if (!window.confirm('Delete ' + ids.length + (ids.length === 1 ? ' photo' : ' photos') + '?')) return;
     folderRemovePhotos(fv.id, ids);
     fv.select = false; fv.picked = {}; fvRender();
   });
@@ -9135,7 +9136,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var set = {}; ids.forEach(function(x) { set[x] = 1; });
     folderChange(id, function(f) { f.photos = f.photos.filter(function(p) { return !set[p.id]; }); });
     phQueueDelete(ids);
-    showToast(ids.length === 1 ? 'Photo deleted · Undo brings it back' : ids.length + ' photos deleted · Undo brings them back');
+    showToast(ids.length === 1 ? 'Photo deleted' : ids.length + ' photos deleted', window.NotesinoUndo);
   }
 
   /* Move photos to another folder (or a new one) on this board. */
@@ -9333,7 +9334,6 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   });
   vwEl.querySelector('.pv-del').addEventListener('click', function() {
     var p = vw.list[vw.i]; if (!p || !folderCanDelete()) return;
-    if (!window.confirm('Delete "' + p.name + '"?')) return;
     folderRemovePhotos(vw.folder, [p.id]);
     vwRefresh();
   });
@@ -10150,7 +10150,6 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     ttCellEls = {};
     ttCoverMap = {};
     subjColorCache = null;
-    if (typeof NB !== 'undefined' && NB.ready) { clearTimeout(NB.subT); NB.subT = setTimeout(nbEnsureSubjectNotebooks, 300); }
     if (dayMode) renderTimetableDay(); else if (agenda) renderTimetableAgenda(); else renderTimetableWeek();
     updateNextLessonBanner();
     highlightCurrentPeriodCells();
@@ -11982,13 +11981,21 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   }
 
   var toastEl = null, toastTimer = null;
-  function showToast(text) {
+  /* undoFn: deletes happen at once (no "are you sure?"), with an Undo button here instead */
+  function showToast(text, undoFn) {
     if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'mo-toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl); }
     toastEl.textContent = text;
+    toastEl.classList.toggle('has-undo', !!undoFn);
+    if (undoFn) {
+      var ub = document.createElement('button'); ub.type = 'button'; ub.className = 'mo-toast-undo'; ub.textContent = 'Undo';
+      ub.addEventListener('click', function() { toastEl.classList.remove('show'); clearTimeout(toastTimer); try { undoFn(); } catch (e) {} });
+      toastEl.appendChild(ub);
+    }
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function() { toastEl.classList.remove('show'); }, 3600);
+    toastTimer = setTimeout(function() { toastEl.classList.remove('show'); }, undoFn ? 6000 : 3600);
   }
+  window.NotesinoToast = showToast;
 
 
   /* ---------- Google account + Calendar ----------
@@ -12890,6 +12897,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     lastSnapshotJSON = json;
   }
 
+  window.NotesinoUndo = function() { performUndo(); };
   function performUndo() {
     if (!undoStack.length || lastSnapshotJSON === null) return;
     var prev = undoStack.pop();
@@ -13453,14 +13461,27 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     closeBoardModal();
   }
 
+  /* the open notebook's latest typing is written first, so Undo brings back everything */
+  function wasActiveFlushed(id) { if (id !== boardsManifest.activeBoardId) return false; try { saveWorkspaceNow(); } catch (e) {} return true; }
   function deleteBoard(id) {
     if (boardsManifest.boards.length <= 1) {
       window.alert('You need at least one board -- create another before deleting this one.');
       return;
     }
     var b = boardsManifest.boards.filter(function(x) { return x.id === id; })[0];
-    var ok = window.confirm('Delete "' + (b ? b.name : 'this board') + '"? This removes everything on it and can\'t be undone.');
-    if (!ok) return;
+    /* no question: it goes at once, and Undo puts it back exactly */
+    var keepRaw = null; try { keepRaw = localStorage.getItem(boardStorageKey(id)); } catch (err) {}
+    var keepAt = boardsManifest.boards.indexOf(b), keepEntry = b ? JSON.parse(JSON.stringify(b)) : null;
+    if (wasActiveFlushed(id)) { try { keepRaw = localStorage.getItem(boardStorageKey(id)); } catch (err) {} }
+    if (keepEntry) setTimeout(function() {
+      showToast('Deleted "' + keepEntry.name + '"', function() {
+        if (boardsManifest.boards.some(function(x) { return x.id === keepEntry.id; })) return;
+        try { if (keepRaw != null) localStorage.setItem(boardStorageKey(keepEntry.id), keepRaw); } catch (err) {}
+        boardsManifest.boards.splice(Math.min(Math.max(keepAt, 0), boardsManifest.boards.length), 0, keepEntry);
+        saveBoardsManifest(); renderBoardSwitcher();
+        if (typeof window.NotesinoNbRefresh === 'function') window.NotesinoNbRefresh();
+      });
+    }, 0);
 
     var wasActive = id === boardsManifest.activeBoardId;
     boardsManifest.boards = boardsManifest.boards.filter(function(x) { return x.id !== id; });
@@ -15172,18 +15193,6 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     return out.sort(function(a, b) { return a.localeCompare(b); });
   }
   function nbHidden() { return Array.isArray(settings.nbHidden) ? settings.nbHidden : []; }
-  function nbEnsureSubjectNotebooks() {
-    if (!boardsManifest) return;
-    var hidden = nbHidden(), added = 0;
-    nbTimetableSubjects().forEach(function(name) {
-      var slug = nbSlug(name); if (!slug || hidden.indexOf(slug) !== -1) return;
-      var has = boardsManifest.boards.some(function(b) { return (b.subject && nbSlug(b.subject) === slug) || nbSlug(b.name) === slug; });
-      if (has) return;
-      boardsManifest.boards.push({ id: 'nb_' + slug, name: name, subject: name });
-      added++;
-    });
-    if (added) { saveBoardsManifest(); renderBoardSwitcher(); nbRenderSide(); }
-  }
   function nbColorFor(b) {
     if (b && b.color) return b.color;
     var c = b && (b.subject ? subjectColor(b.subject) : '');
@@ -15228,6 +15237,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     nbWire();
   }
   function nbRender() { if (!NB.ready || !boardsManifest) return; nbEnsurePage(); nbRenderSide(); nbRenderPage(); }
+  window.NotesinoNbRefresh = nbRender;
 
   /* ----- the notebook organiser: folders (as deep as you like), pinned notebooks, colours ----- */
   var NB_OPEN_KEY = 'notesino_nb_open_v1';
@@ -15260,11 +15270,16 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function nbNewBookIn(folderId) { window.__nbNewIn = folderId || null; if (folderId) nbSetOpen(folderId, true); nbCloseDrawerIfPhone(true); openBoardModal('create'); }
   function nbDeleteFolder(f) {
     var inside = boardsManifest.boards.filter(function(b) { return b.folder === f.id; }).length + nbFolders().filter(function(x) { return x.parent === f.id; }).length;
-    if (inside && !window.confirm('Delete the folder "' + f.name + '"? What is inside moves up one level; no notebook is deleted.')) return;
+    var before = { folders: JSON.stringify(nbFolders()), at: boardsManifest.boards.map(function(b) { return [b.id, b.folder]; }) };
     boardsManifest.boards.forEach(function(b) { if (b.folder === f.id) { if (f.parent) b.folder = f.parent; else delete b.folder; } });
     nbFolders().forEach(function(x) { if (x.parent === f.id) x.parent = f.parent || null; });
     boardsManifest.folders = nbFolders().filter(function(x) { return x.id !== f.id; });
     saveBoardsManifest(); nbRenderSide(); nbRenderCrumb();
+    showToast('Folder deleted', function() {
+      boardsManifest.folders = JSON.parse(before.folders);
+      before.at.forEach(function(x) { var b = boardsManifest.boards.find(function(y) { return y.id === x[0]; }); if (!b) return; if (x[1]) b.folder = x[1]; else delete b.folder; });
+      saveBoardsManifest(); nbRenderSide(); nbRenderCrumb();
+    });
   }
   /* pick a folder: a small menu of the whole tree */
   function nbPickFolder(anchor, currentId, exclude, onPick) {
@@ -15783,8 +15798,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     });
     del.addEventListener('click', function() {
       nbMenuEl.hidden = true;
-      if (bl.t === 'photos' && (bl.photos || []).length && !window.confirm('Delete these ' + bl.photos.length + ' photos?')) return;
       nbRemove(id);
+      showToast('Deleted', window.NotesinoUndo);
     });
     nbPlace(nbMenuEl, grip);
     (tr.disabled ? (dup.disabled ? del : dup) : tr).focus({ preventScroll: true });
@@ -15860,12 +15875,12 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       { label: 'Delete page', danger: true, disabled: pages.length < 2, run: function() {
         var hasPhotos = nbPageBlocks(p.id).some(function(b) { return b.t === 'photos' && (b.photos || []).length; });
         if (hasPhotos && !folderCanDelete()) { showToast('Only the notebook owner can delete pages with photos'); return; }
-        if (!window.confirm('Delete the page "' + (p.title || 'Untitled page') + '"?')) return;
         nbPageBlocks(p.id).forEach(function(b) { if (b.t === 'photos') phQueueDelete((b.photos || []).map(function(x) { return x.id; })); });
         NB.blocks = NB.blocks.filter(function(b) { return b.pg !== p.id; });
         NB.pages = NB.pages.filter(function(x) { return x.id !== p.id; });
         NB.pageId = (pages[i - 1] || pages[i + 1] || {}).id;
         saveWorkspace(); nbRender();
+        showToast('Page deleted', window.NotesinoUndo);
       } }
     ]);
   }
@@ -16315,7 +16330,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (window.console) console.error('Notesino: could not open saved data', err);
   }
   initBoards();
-  try { nbInitView(); nbEnsureSubjectNotebooks(); nbRender(); } catch (err) { if (window.console) console.error('Notesino: notebook view failed', err); }
+  try { nbInitView(); nbRender(); } catch (err) { if (window.console) console.error('Notesino: notebook view failed', err); }
   if (window.__notesinoLoadFailed) setTimeout(function() { showToast('Some saved notes could not be opened. Nothing was changed.'); }, 600);
   if (loadNotifyPrefs().enabled) {
     notifyEnabledToggle.checked = true;

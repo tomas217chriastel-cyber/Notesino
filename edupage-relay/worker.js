@@ -224,7 +224,7 @@ function extractBalancedJsonObject(text, from) {
 /* ---------- main flow ---------- */
 /* Split into login + fetch so the auto-refresh cron can log in once and
    fetch both weeks, instead of logging in twice per group per sweep. */
-async function loginToEdupage({ subdomain, username, password }) {
+async function loginToEdupage({ subdomain, username, password, edupage }) {
   const jar = new CookieJar();
   const base = 'https://' + subdomain + '.edupage.org';
 
@@ -239,7 +239,7 @@ async function loginToEdupage({ subdomain, username, password }) {
   let landing = null;
   let rpcError = '';
   try {
-    const tokenBody = await encodeRpcBody({ username, edupage: '' });
+    const tokenBody = await encodeRpcBody({ username, edupage: edupage || '' });
     res = await jarFetch(jar, base + '/login/?cmd=MainLogin&akcia=getToken', {
       method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenBody
     });
@@ -247,7 +247,7 @@ async function loginToEdupage({ subdomain, username, password }) {
     const userToken = tokenJson && tokenJson.token;
     if (!userToken) throw new Error('no token');
     const loginBody = await encodeRpcBody({
-      username, password, userToken, edupage: '', ctxt: '', tu: null, gu: null, au: null
+      username, password, userToken, edupage: edupage || '', ctxt: '', tu: null, gu: null, au: null
     });
     res = await jarFetch(jar, base + '/login/?cmd=MainLogin&akcia=login', {
       method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: loginBody
@@ -1022,13 +1022,32 @@ async function syncWithSession(env, id, acct, session) {
 async function refreshAccount(env, id, acct) {
   const session = await eduSession(env, acct);
   const out = await syncWithSession(env, id, acct, session);
-  if (acct.needsRelogin) { delete acct.needsRelogin; await saveAcct(env, id, acct); }
+  let dirty = false;
+  if (acct.needsRelogin) { delete acct.needsRelogin; dirty = true; }
+  if (acct.encSession && session.fromSession) { acct.encSession = await encryptCredential(env, JSON.stringify(Array.from(session.jar.cookies.entries()))); dirty = true; }
+  if (dirty) await saveAcct(env, id, acct);
   return out;
 }
-/* a signed-in EduPage session for a stored account */
+/* a signed-in EduPage session for a stored account: the password (or the
+   one-tap key EduPage gave a QR sign-in), else the EduPage session the QR
+   sign-in left behind, while EduPage keeps it alive */
 async function eduSession(env, acct) {
-  const password = await decryptCredential(env, acct.encPassword);
-  return loginToEdupage({ subdomain: acct.subdomain, username: acct.username, password });
+  if (acct.encPassword) {
+    try {
+      const password = await decryptCredential(env, acct.encPassword);
+      return await loginToEdupage({ subdomain: acct.subdomain, username: acct.username, password, edupage: acct.edupageParam || '' });
+    } catch (e) { if (!(acct.encSession && e && e.step === 'bad-credentials')) throw e; }
+  }
+  if (acct.encSession) {
+    const jar = new CookieJar();
+    try { jar.cookies = new Map(JSON.parse(await decryptCredential(env, acct.encSession))); } catch (e) {}
+    const base = 'https://' + acct.subdomain + '.edupage.org';
+    const res = await jarFetch(jar, base + '/user/');
+    const landing = await followRedirects(jar, res, base + '/user/');
+    try { const s = parseUserhome(jar, base, await landing.text()); s.fromSession = true; return s; }
+    catch (e) { throw new StepError('session-ended', 'The EduPage sign-in from the QR code has ended. Scan a new QR code.'); }
+  }
+  throw new StepError('bad-credentials', 'EduPage rejected the username/password.');
 }
 
 function publicCache(cache) {
@@ -2297,7 +2316,7 @@ async function handleTimetableRefresh(request, env) {
     return withCors(json(publicCache(cache), 200));
   } catch (err) {
     const step = err && err.step ? err.step : 'unknown';
-    if (step === 'bad-credentials') {
+    if (step === 'bad-credentials' || step === 'session-ended') {
       auth.acct.needsRelogin = Date.now();
       await saveAcct(env, auth.id, auth.acct);
     }
@@ -2335,7 +2354,7 @@ async function refreshAccounts(env) {
       }
     }
   } catch (err) {
-    if (err && err.step === 'bad-credentials') {
+    if (err && (err.step === 'bad-credentials' || err.step === 'session-ended')) {
       oldest.acct.needsRelogin = Date.now();
       await saveAcct(env, oldest.id, oldest.acct);
     }
@@ -2343,6 +2362,97 @@ async function refreshAccounts(env) {
 }
 
 
+
+/* ---------- QR sign-in (EduPage's own "log in with the EduPage app") ----------
+   Like EduPage's login page (login/pics/jsw/qrlogin.js): the page hands out a
+   request_code; the QR holds edupage://applogin/?qrlogin=<school>#<code>; the
+   phone that is already signed in to the EduPage app scans and confirms; the
+   page asks akcia=check every 2 s until it says OK. Then, like "remember me",
+   EduPage gives a one-tap key (stored like a password, encrypted); if it does
+   not, the EduPage session itself is kept (encrypted) for as long as it lasts. */
+const qrKey = (id) => 'qr:' + id;
+function balancedArrayAfter(text, marker) {
+  const at = text.indexOf(marker); if (at === -1) return null;
+  const start = text.indexOf('[', at); if (start === -1) return null;
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true; else if (ch === '[') depth++; else if (ch === ']') { depth--; if (depth === 0) return text.slice(start, i + 1); }
+  }
+  return null;
+}
+async function qrRpc(jar, base, akcia, params) {
+  const res = await jarFetch(jar, base + '/login/?cmd=MainLogin&akcia=' + akcia, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: await encodeRpcBody(params)
+  });
+  try { return JSON.parse(decodeRpcResponse(await res.text())); } catch (e) { return null; }
+}
+async function handleQr(request, env, path, ctx) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  let body; try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
+  if (path === '/qr/start') {
+    const want = String((body && body.subdomain) || '').trim().toLowerCase();
+    const sub = /^[a-z0-9-]{1,60}$/.test(want) ? want : 'login1';
+    const jar = new CookieJar(), base = 'https://' + sub + '.edupage.org';
+    const res = await jarFetch(jar, base + '/login/?cmd=MainLogin');
+    const html = res.ok ? await res.text() : '';
+    const school = (/"school_id":"([a-z0-9-]*)"/.exec(html) || [])[1] || sub;
+    const code = (/"request_code":"([0-9a-f]{16,80})"/.exec(html) || [])[1];
+    if (!code || !/"qrloginenabled":true/.test(html)) return withCors(json({ ok: false, step: 'qr-unavailable', error: 'EduPage does not offer QR sign-in for this school right now.' }, 400));
+    const id = b64urlEncode(crypto.getRandomValues(new Uint8Array(18)));
+    await env.PUSH_KV.put(qrKey(id), JSON.stringify({ sub, code, at: Date.now(), ck: await encryptCredential(env, JSON.stringify(Array.from(jar.cookies.entries()))) }), { expirationTtl: 900 });
+    return withCors(json({ ok: true, id, qr: 'edupage://applogin/?qrlogin=' + encodeURIComponent(school + '#' + code), school }, 200));
+  }
+  if (path === '/qr/poll') {
+    const id = String((body && body.id) || '');
+    if (!/^[A-Za-z0-9_-]{20,40}$/.test(id)) return withCors(json({ ok: false, step: 'qr-expired', error: 'This QR code has expired. Show a new one.' }, 400));
+    const raw = await env.PUSH_KV.get(qrKey(id));
+    if (!raw) return withCors(json({ ok: false, step: 'qr-expired', error: 'This QR code has expired. Show a new one.' }, 400));
+    const st = JSON.parse(raw);
+    const jar = new CookieJar(); jar.cookies = new Map(JSON.parse(await decryptCredential(env, st.ck)));
+    const base = 'https://' + st.sub + '.edupage.org';
+    const ans = await qrRpc(jar, base, 'check', { code: st.code });
+    if (!ans) return withCors(json({ ok: true, pending: true }, 200));
+    if (ans.status === 'FAIL') { await env.PUSH_KV.delete(qrKey(id)); return withCors(json({ ok: false, step: 'qr-expired', error: (ans.err && ans.err.error_text) || 'This QR code has expired. Show a new one.' }, 400)); }
+    if (ans.status !== 'OK' || !ans.redirectUrl) return withCors(json({ ok: true, pending: true }, 200));
+    await env.PUSH_KV.delete(qrKey(id));
+    /* "remember me": a one-tap key for later sign-ins */
+    let key = null;
+    if (ans.canRemember) {
+      try {
+        const rem = await qrRpc(jar, base, 'rememberUser', { loginRes: ans, remember_usr: true, remember_pwd: true, remember_2fa: false });
+        if (rem && rem.status === 'OK') {
+          const page = await (await jarFetch(jar, base + '/login/?cmd=MainLogin')).text();
+          const arr = JSON.parse(balancedArrayAfter(page, '"storedUsers":') || '[]');
+          key = arr.filter(u => u && u.ph && (!ans.edumeno || u.em === ans.edumeno))[0] || null;
+        }
+      } catch (e) { key = null; }
+    }
+    const redirectAbs = new URL(ans.redirectUrl, base).toString();
+    const landing = await followRedirects(jar, await jarFetch(jar, redirectAbs), redirectAbs);
+    let host = ''; try { host = new URL(landing.url || redirectAbs).hostname; } catch (e) {}
+    const hs = /^([a-z0-9-]+)\.edupage\.org$/.exec(host);
+    const subdomain = (hs && hs[1] !== 'login1') ? hs[1] : String((key && key.ep) || ans.edupage || st.sub).toLowerCase();
+    const sbase = 'https://' + subdomain + '.edupage.org';
+    const session = parseUserhome(jar, sbase, await landing.text());
+    const username = String((key && key.em) || ans.edumeno || ('qr-' + session.userId));
+    const tz = body && validTimeZone(body.tz) ? body.tz : DEFAULT_TZ;
+    const label = String((body && body.label) || '').slice(0, 40);
+    const accountId = (await sha256Hex(subdomain + ':' + username.toLowerCase())).slice(0, 24);
+    const secret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+    const prev = (await loadAcct(env, accountId)) || { devices: [] };
+    const devices = (prev.devices || []).concat([{ h: await sha256Hex(secret), label, createdAt: Date.now() }]).slice(-MAX_DEVICES);
+    const acct = { subdomain, username, tz, devices, loginKind: 'qr', updatedAt: Date.now() };
+    if (key && key.ph) { acct.encPassword = await encryptCredential(env, String(key.ph)); if (key.ep) acct.edupageParam = String(key.ep); }
+    else if (prev.encPassword) acct.encPassword = prev.encPassword;
+    acct.encSession = await encryptCredential(env, JSON.stringify(Array.from(jar.cookies.entries())));
+    await saveAcct(env, accountId, acct);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(syncWithSession(env, accountId, acct, session).catch(() => {}));
+    return withCors(json({ ok: true, token: accountId + '.' + secret, accountId, subdomain, username, remembered: !!(key && key.ph) }, 200));
+  }
+  return withCors(json({ ok: false, error: 'Not found' }, 404));
+}
 /* ---------- School lunch (EduPage canteen) ----------
    Mirrors edupage-api lunches.py: the /menu/ page carries the menu and what
    you ordered (edupageData.<school>.novyListok); ordering, changing or
@@ -2639,7 +2749,7 @@ async function handleApple(request, env, path) {
 }
 
 const RATE = new Map();
-const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300], [/^\/files\//, 200], [/^\/probe175$/, 40], [/^\/lunch/, 30]];
+const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300], [/^\/files\//, 200], [/^\/probe175$/, 40], [/^\/lunch/, 30], [/^\/qr\/start$/, 12], [/^\/qr\/poll$/, 60]];
 function rateLimited(request, path) {
   let limit = 900, bucket = '*';
   for (const [re, n] of RATE_RULES) if (re.test(path)) { limit = n; bucket = re.source; break; }
@@ -2709,6 +2819,7 @@ const RELAY = {
     try {
       if (path === '/probe175') return await handleProbe(request);
       if (path === '/auth/login') return await handleAuthLogin(request, env, ctx);
+      if (path === '/qr/start' || path === '/qr/poll') return await handleQr(request, env, path, ctx);
       if (path === '/auth/me') return await handleAuthMe(request, env);
       if (path === '/auth/logout') return await handleAuthLogout(request, env);
       if (path === '/timetable') return await handleTimetableGet(request, env);

@@ -4775,6 +4775,17 @@
   .lunch-opt-ok { flex: none; color: #d97706; font-weight: 800; font-size: 18px; }
   .lunch-off { width: 100%; margin-top: 4px; }
   html[data-theme="dark"] body .lunch-opt.on { background: rgba(245, 158, 11, .18); }
+
+  /* 1.75: QR sign-in */
+  .edu-qr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 8px; }
+  .edu-qr-box { display: grid; place-items: center; width: min(260px, 70vw); aspect-ratio: 1; margin: 6px auto 12px; padding: 10px; border-radius: 20px; background: #fff; box-shadow: 0 6px 24px rgba(76, 29, 149, .14); }
+  .edu-qr-box svg { width: 100%; height: 100%; display: block; }
+  .edu-qr-box.done { color: #16a34a; font: 800 54px Inter, -apple-system, sans-serif; }
+  .edu-qr-box.wait::after { content: ''; width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(var(--accent-rgb), .25); border-top-color: var(--accent-solid); animation: eduqrspin .8s linear infinite; }
+  .edu-qr-box.old svg { opacity: .18; filter: blur(2px); }
+  @keyframes eduqrspin { to { transform: rotate(360deg); } }
+  .edu-qr-app { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-bottom: 4px; min-height: 0; padding-top: 12px; padding-bottom: 12px; line-height: 1.2; }
+  .edu-qr-app[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -5070,9 +5081,21 @@
           <input type="text" id="edupageRelayInput" class="sheet-input" placeholder="https://your-relay.workers.dev" autocapitalize="none" autocorrect="off" spellcheck="false">
         </div>
         <button class="btn" id="edupageConnectBtn" type="submit">Connect</button>
+        <button class="btn btn-secondary edu-qr-btn" id="eduQrBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2.5v2.5M20.5 14.5v.01M14.5 20.5h6M20.5 17.5v3"/></svg><span>Sign in with a QR code</span></button>
         <div class="sheet-status" id="eduConnectStatus" role="status"></div>
         <p class="sec-note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Encrypted on the server, never kept on this device</p>
       </form>
+
+      <div id="eduQrView" hidden>
+        <p class="sheet-p">Open the EduPage app on a phone where you are signed in, tap the scan icon and point it at this code.</p>
+        <div class="edu-qr-box" id="eduQrBox" aria-live="polite"></div>
+        <a class="btn btn-secondary edu-qr-app" id="eduQrApp" href="#">Open in the EduPage app</a>
+        <div class="sheet-status" id="eduQrStatus" role="status"></div>
+        <div class="sheet-actions">
+          <button class="btn" id="eduQrNew" type="button" hidden>New QR code</button>
+          <button class="btn btn-secondary" id="eduQrBack" type="button">Use password instead</button>
+        </div>
+      </div>
 
       <div id="eduConnectedView" style="display:none;">
         <div class="edu-account" id="eduAccount"></div>
@@ -12034,6 +12057,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     'login-rejected': 'EduPage did not accept the sign-in right now. Try again in a few minutes.',
     'login-unavailable': 'EduPage did not accept the sign-in right now. Try again in a few minutes.',
     'timeout': 'EduPage is taking too long to answer. Try again in a moment.',
+    'session-ended': 'The EduPage sign-in from the QR code has ended. Scan a new QR code.',
+    'qr-expired': 'This QR code has expired. Show a new one.',
     'captcha-required': 'EduPage is asking for a captcha. Log in once on the EduPage website, then try again.',
     'two-factor-required': 'This account has two-factor login, which the relay cannot complete.',
     'unauthorized': 'This device is signed out. Connect EduPage again.',
@@ -12111,7 +12136,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var acts = document.createElement('div'); acts.className = 'tt-sync-note-acts';
       var go = document.createElement('button'); go.type = 'button'; go.className = 'go'; go.textContent = 'Sign in again'; go.setAttribute('data-relogin', '1');
       var fg = document.createElement('a'); fg.className = 'alt'; fg.textContent = 'Forgot password?'; fg.target = '_blank'; fg.rel = 'noopener'; fg.href = eduForgotUrl();
-      acts.appendChild(go); acts.appendChild(fg); ttSyncNote.appendChild(acts);
+      var qr = document.createElement('button'); qr.type = 'button'; qr.className = 'alt'; qr.textContent = 'QR code'; qr.setAttribute('data-qr', '1');
+      acts.appendChild(go); acts.appendChild(qr); acts.appendChild(fg); ttSyncNote.appendChild(acts);
     }
   }
   function eduForgotUrl() {
@@ -12122,7 +12148,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   var eduRelogin = false;
   function eduOpenRelogin() {
     eduRelogin = true;
-    refreshEduSheet(); openSheet(ttEdupageSheet);
+    eduQrShow(false); refreshEduSheet(); openSheet(ttEdupageSheet);
     setTimeout(function() { try { edupagePasswordInput.focus(); } catch (e) {} }, 350);
   }
   window.NotesinoEduRelogin = eduOpenRelogin;
@@ -12250,9 +12276,9 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function refreshEduSheet() {
     var conn = loadEduConn();
     var hr = document.getElementById('eduHandleRow'); if (hr) hr.hidden = !(loadUser() && window.NotesinoProfile && !window.NotesinoProfile.hasHandle());
-    var showForm = !conn || eduRelogin;
-    eduConnectView.style.display = showForm ? 'block' : 'none';
-    eduConnectedView.style.display = showForm ? 'none' : 'block';
+    var showForm = !conn || eduRelogin, qrOn = !!(eduQrView && !eduQrView.hidden);
+    eduConnectView.style.display = showForm && !qrOn ? 'block' : 'none';
+    eduConnectedView.style.display = showForm || qrOn ? 'none' : 'block';
     var fl = document.getElementById('eduForgotLink'); if (fl) fl.href = eduForgotUrl();
     if (showForm) {
       edupageRelayInput.value = eduKnownRelay();
@@ -12306,7 +12332,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       refreshSyncChip();
       eduReadMessages(false);
     } catch (err) {
-      showSyncNote('EduPage sync failed: ' + eduErrorText(err), err && err.step === 'bad-credentials');
+      showSyncNote('EduPage sync failed: ' + eduErrorText(err), err && (err.step === 'bad-credentials' || err.step === 'session-ended'));
       eduSyncStatus.textContent = eduErrorText(err);
       eduSyncStatus.className = 'sheet-status error';
       refreshSyncChip(loadEduConn() ? 'error' : undefined);
@@ -13024,6 +13050,154 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
 
   function eduDelay(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
 
+  /* a small QR code maker (byte mode, error correction M, versions 1-10),
+     following the QR spec as laid out in Nayuki's reference implementation */
+  function nsQr(text) {
+    var bytes = Array.prototype.slice.call(new TextEncoder().encode(text));
+    var ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+    function rawMods(v) { var r = (16 * v + 128) * v + 64; if (v >= 2) { var na = Math.floor(v / 7) + 2; r -= (25 * na - 10) * na - 55; if (v >= 7) r -= 36; } return r; }
+    function dataCw(v) { return Math.floor(rawMods(v) / 8) - ECC[v] * BLK[v]; }
+    var ver = 1; while (ver <= 10 && 4 + (ver < 10 ? 8 : 16) + bytes.length * 8 > dataCw(ver) * 8) ver++;
+    if (ver > 10) return null;
+    var bits = [];
+    function put(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(function(b) { put(b, 8); });
+    var cap = dataCw(ver) * 8;
+    put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+    for (var pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+    var data = []; for (var i = 0; i < bits.length; i += 8) { var v8 = 0; for (var k = 0; k < 8; k++) v8 = (v8 << 1) | bits[i + k]; data.push(v8); }
+    function mul(x, y) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; }
+    function divisor(deg) { var r = []; for (var i = 0; i < deg - 1; i++) r.push(0); r.push(1); var root = 1; for (var i2 = 0; i2 < deg; i2++) { for (var j = 0; j < r.length; j++) { r[j] = mul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; } root = mul(root, 0x02); } return r; }
+    function rem(d, dv) { var r = dv.map(function() { return 0; }); d.forEach(function(b) { var f = b ^ r.shift(); r.push(0); dv.forEach(function(c, i) { r[i] ^= mul(c, f); }); }); return r; }
+    var nb = BLK[ver], eccLen = ECC[ver], raw = Math.floor(rawMods(ver) / 8), nShort = nb - raw % nb, shortLen = Math.floor(raw / nb);
+    var dv = divisor(eccLen), blocks = [];
+    for (var b = 0, at = 0; b < nb; b++) { var dat = data.slice(at, at + shortLen - eccLen + (b < nShort ? 0 : 1)); at += dat.length; var e = rem(dat, dv); if (b < nShort) dat.push(0); blocks.push(dat.concat(e)); }
+    var all = []; for (var i3 = 0; i3 < blocks[0].length; i3++) blocks.forEach(function(bl, j) { if (i3 !== shortLen - eccLen || j >= nShort) all.push(bl[i3]); });
+    var size = ver * 4 + 17, mods = [], fn = [];
+    for (var y = 0; y < size; y++) { mods.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+    function setF(x, y, d) { mods[y][x] = d; fn[y][x] = true; }
+    for (var t = 0; t < size; t++) { setF(6, t, t % 2 === 0); setF(t, 6, t % 2 === 0); }
+    function finder(cx, cy) { for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var dist = Math.max(Math.abs(dx), Math.abs(dy)), xx = cx + dx, yy = cy + dy; if (xx >= 0 && xx < size && yy >= 0 && yy < size) setF(xx, yy, dist !== 2 && dist !== 4); } }
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    if (ver > 1) {
+      var na = Math.floor(ver / 7) + 2, step = Math.ceil((ver * 4 + 4) / (na * 2 - 2)) * 2, pos = [6];
+      for (var p = size - 7; pos.length < na; p -= step) pos.splice(1, 0, p);
+      pos.forEach(function(ay, ii) { pos.forEach(function(ax, jj) { if ((ii === 0 && jj === 0) || (ii === 0 && jj === pos.length - 1) || (ii === pos.length - 1 && jj === 0)) return; for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) setF(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }); });
+    }
+    function drawFormat(mask) {
+      var d = (0 << 3) | mask, r = d; for (var i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      var fb = ((d << 10) | r) ^ 0x5412, bit = function(i) { return ((fb >>> i) & 1) !== 0; };
+      for (var i1 = 0; i1 <= 5; i1++) setF(8, i1, bit(i1));
+      setF(8, 7, bit(6)); setF(8, 8, bit(7)); setF(7, 8, bit(8));
+      for (var i2 = 9; i2 < 15; i2++) setF(14 - i2, 8, bit(i2));
+      for (var i3 = 0; i3 < 8; i3++) setF(size - 1 - i3, 8, bit(i3));
+      for (var i4 = 8; i4 < 15; i4++) setF(8, size - 15 + i4, bit(i4));
+      setF(8, size - 8, true);
+    }
+    drawFormat(0);
+    if (ver >= 7) { var r7 = ver; for (var i7 = 0; i7 < 12; i7++) r7 = (r7 << 1) ^ ((r7 >>> 11) * 0x1F25); var vb = (ver << 12) | r7; for (var i8 = 0; i8 < 18; i8++) { var bt = ((vb >>> i8) & 1) !== 0, a = size - 11 + i8 % 3, c = Math.floor(i8 / 3); setF(a, c, bt); setF(c, a, bt); } }
+    var bi = 0;
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < size; vert++) for (var j2 = 0; j2 < 2; j2++) {
+        var x = right - j2, up = ((right + 1) & 2) === 0, yy2 = up ? size - 1 - vert : vert;
+        if (!fn[yy2][x] && bi < all.length * 8) { mods[yy2][x] = ((all[bi >>> 3] >>> (7 - (bi & 7))) & 1) !== 0; bi++; }
+      }
+    }
+    for (var yy3 = 0; yy3 < size; yy3++) for (var xx3 = 0; xx3 < size; xx3++) if (!fn[yy3][xx3] && (xx3 + yy3) % 2 === 0) mods[yy3][xx3] = !mods[yy3][xx3];
+    return { size: size, mods: mods };
+  }
+  function nsQrSvg(text) {
+    var q = nsQr(text); if (!q) return '';
+    var d = '', n = q.size + 8;
+    for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++) if (q.mods[y][x]) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z';
+    return '<svg viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="' + n + '" height="' + n + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+
+  /* 1.75: sign in by scanning a QR code with the EduPage app (no password needed) */
+  var eduQrState = { id: '', timer: 0, started: 0, gen: 0 };
+  var eduQrView = document.getElementById('eduQrView'), eduQrBox = document.getElementById('eduQrBox'), eduQrStatus = document.getElementById('eduQrStatus');
+  var eduQrNew = document.getElementById('eduQrNew'), eduQrApp = document.getElementById('eduQrApp');
+  function eduQrStop() { clearTimeout(eduQrState.timer); eduQrState.gen++; eduQrState.id = ''; }
+  function eduQrShow(on) {
+    if (!eduQrView) return;
+    eduQrView.hidden = !on;
+    if (!on) eduQrStop();
+    refreshEduSheet();
+  }
+  function eduQrRelay() { return sanitizeRelayUrl(edupageRelayInput.value) || eduKnownRelay(); }
+  async function eduQrStart() {
+    eduQrStop(); var gen = eduQrState.gen;
+    eduQrNew.hidden = true; eduQrApp.hidden = true; eduQrBox.className = 'edu-qr-box wait'; eduQrBox.innerHTML = '';
+    eduQrStatus.className = 'sheet-status'; eduQrStatus.textContent = '';
+    try {
+      var res = await fetch(eduQrRelay() + '/qr/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subdomain: edupageSubdomainInput.value.trim().toLowerCase() }) });
+      var data = await res.json().catch(function() { return null; });
+      if (gen !== eduQrState.gen) return;
+      if (!res.ok || !data || !data.ok) throw Object.assign(new Error((data && data.error) || 'The relay answered with an error.'), { step: data && data.step });
+      eduQrBox.className = 'edu-qr-box'; eduQrBox.innerHTML = nsQrSvg(data.qr);
+      eduQrApp.href = data.qr; eduQrApp.hidden = false;
+      eduQrStatus.textContent = 'Waiting for the EduPage app…';
+      eduQrState.id = data.id; eduQrState.started = Date.now();
+      eduQrState.timer = setTimeout(function() { eduQrPoll(gen); }, 2000);
+    } catch (e) {
+      if (gen !== eduQrState.gen) return;
+      eduQrBox.className = 'edu-qr-box'; eduQrStatus.className = 'sheet-status error'; eduQrStatus.textContent = e.step === 'qr-unavailable' ? 'EduPage does not offer QR sign-in for this school right now.' : eduErrorText(e); eduQrNew.hidden = false;
+    }
+  }
+  async function eduQrPoll(gen) {
+    if (gen !== eduQrState.gen || !eduQrState.id) return;
+    if (!ttEdupageSheet.classList.contains('open') || eduQrView.hidden) { eduQrStop(); return; }
+    if (Date.now() - eduQrState.started > 5 * 60 * 1000) { eduQrExpired('This QR code has expired. Show a new one.'); return; }
+    var data = null, res = null;
+    try {
+      res = await fetch(eduQrRelay() + '/qr/poll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: eduQrState.id, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), label: 'QR' }) });
+      data = await res.json().catch(function() { return null; });
+    } catch (e) {}
+    if (gen !== eduQrState.gen) return;
+    if (data && data.ok && data.token) {
+      eduQrStop(); eduQrBox.className = 'edu-qr-box done'; eduQrBox.textContent = '✓'; eduQrApp.hidden = true;
+      eduQrStatus.className = 'sheet-status ok'; eduQrStatus.textContent = 'Signed in. Fetching your timetable…';
+      await eduFinishConnect(eduQrRelay(), data, data.subdomain, data.username, eduQrStatus);
+      return;
+    }
+    if (data && data.ok === false && data.step === 'qr-expired') { eduQrExpired(data.error); return; }
+    eduQrState.timer = setTimeout(function() { eduQrPoll(gen); }, 2000);
+  }
+  function eduQrExpired(msg) {
+    eduQrStop(); eduQrBox.classList.add('old'); eduQrApp.hidden = true;
+    eduQrStatus.className = 'sheet-status error'; eduQrStatus.textContent = msg || 'This QR code has expired. Show a new one.'; eduQrNew.hidden = false;
+  }
+  document.getElementById('eduQrBtn').addEventListener('click', function() { eduQrShow(true); eduQrStart(); });
+  eduQrNew.addEventListener('click', eduQrStart);
+  document.getElementById('eduQrBack').addEventListener('click', function() { eduQrShow(false); });
+  window.NotesinoEduQr = function() { eduRelogin = !!loadEduConn(); openSheet(ttEdupageSheet); eduQrShow(true); eduQrStart(); };
+
+  /* after either sign-in: keep the device token, wait for the first timetable, show it */
+  async function eduFinishConnect(relayUrl, data, subdomain, username, statusEl) {
+    eduRelogin = false;
+    saveEduConn({ relayUrl: relayUrl, token: data.token, subdomain: subdomain, username: username, connectedAt: Date.now() });
+    try { localStorage.setItem(EDU_RELAY_HINT_KEY, relayUrl); } catch (err) {}
+    saveEduMeta({ subdomain: subdomain, username: username });
+    refreshSyncChip('busy');
+    statusEl.textContent = 'Connected. Fetching your timetable…';
+    var ready = null;
+    for (var i = 0; i < 20 && !ready; i++) {
+      await eduDelay(i === 0 ? 1200 : 2500);
+      try { var t = await eduApi('/timetable'); if (!t.pending) ready = t; } catch (e) {}
+    }
+    eduQrShow(false);
+    refreshEduSheet();
+    if (!ready) {
+      eduSyncStatus.textContent = 'Still fetching — it will appear here shortly.';
+      refreshSyncChip();
+      return;
+    }
+    eduBusy = false;
+    await eduSync('cache');
+    closeSheets();
+  }
+
   edupageConnectBtn.closest('form').addEventListener('submit', async function(e) {
     e.preventDefault();
     var hIn = document.getElementById('eduHandleInput');
@@ -13056,27 +13230,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         throw ex;
       }
       edupagePasswordInput.value = '';
-      eduRelogin = false;
-      saveEduConn({ relayUrl: relayUrl, token: data.token, subdomain: subdomain, username: username, connectedAt: Date.now() });
-      try { localStorage.setItem(EDU_RELAY_HINT_KEY, relayUrl); } catch (err) {}
-      saveEduMeta({ subdomain: subdomain, username: username });
-      refreshSyncChip('busy');
-      eduConnectStatus.textContent = 'Connected. Fetching your timetable…';
-      var ready = null;
-      for (var i = 0; i < 20 && !ready; i++) {
-        await eduDelay(i === 0 ? 1200 : 2500);
-        var t = await eduApi('/timetable');
-        if (!t.pending) ready = t;
-      }
-      refreshEduSheet();
-      if (!ready) {
-        eduSyncStatus.textContent = 'Still fetching — it will appear here shortly.';
-        refreshSyncChip();
-        return;
-      }
-      eduBusy = false;
-      await eduSync('cache');
-      closeSheets();
+      await eduFinishConnect(relayUrl, data, subdomain, username, eduConnectStatus);
     } catch (err) {
       eduConnectStatus.textContent = eduErrorText(err);
       eduConnectStatus.className = 'sheet-status error';
@@ -13117,16 +13271,17 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   eduThisWeekB.addEventListener('click', function() { eduSetThisWeek('B'); });
 
   ttSyncChip.addEventListener('click', function() {
-    if (!loadEduConn()) { eduRelogin = false; refreshEduSheet(); openSheet(ttEdupageSheet); return; }
+    if (!loadEduConn()) { eduRelogin = false; eduQrShow(false); refreshEduSheet(); openSheet(ttEdupageSheet); return; }
     eduSync('refresh');
   });
   ttSyncNote.addEventListener('click', function(e) {
     if (e.target.closest('a')) return;
     if (e.target.closest('[data-relogin]')) { eduOpenRelogin(); return; }
+    if (e.target.closest('[data-qr]')) { window.NotesinoEduQr(); return; }
     if (ttSyncNote.classList.contains('relogin')) return;
     eduSync('refresh');
   });
-  ttEdupageBtn.addEventListener('click', function() { eduRelogin = false; refreshEduSheet(); openSheet(ttEdupageSheet); });
+  ttEdupageBtn.addEventListener('click', function() { eduRelogin = false; eduQrShow(false); refreshEduSheet(); openSheet(ttEdupageSheet); });
 
   function eduInit() {
     refreshSyncChip();
@@ -20458,13 +20613,18 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       'This account has two-factor login, which the relay cannot complete.': 'Účet má dvojfázové prihlásenie, ktoré Notesino nevie dokončiť.',
       'This device is signed out. Connect EduPage again.': 'Toto zariadenie je odhlásené. Pripoj EduPage znova.',
       'No connection to the relay.': 'Bez spojenia so serverom.',
-      'EduPage is taking too long to answer.': 'EduPage odpovedá príliš dlho.'
+      'EduPage is taking too long to answer.': 'EduPage odpovedá príliš dlho.',
+      'The EduPage sign-in from the QR code has ended. Scan a new QR code.': 'Prihlásenie QR kódom skončilo. Naskenuj nový QR kód.'
     };
     NS_I18N.add(Object.assign({
       'Sign in again': 'Prihlásiť znova', 'Forgot password?': 'Zabudnuté heslo?', 'Forgot your password?': 'Zabudol si heslo?'
       , 'Lunch': 'Obed', 'Straight from EduPage': 'Priamo z EduPage', 'Connect EduPage to see and order lunch.': 'Pripoj EduPage a uvidíš a objednáš obed.',
       'Your school has no lunches on EduPage': 'Tvoja škola nemá obedy v EduPage', 'No menu yet': 'Jedálny lístok zatiaľ nie je', 'Loading…': 'Načítavam…',
       'Signed off': 'Odhlásený', 'Nothing ordered': 'Nič objednané', 'Sign off lunch': 'Odhlásiť obed', 'No lunch this day': 'V tento deň obed nie je',
+      'Sign in with a QR code': 'Prihlásiť sa QR kódom', 'QR code': 'QR kód', 'Open in the EduPage app': 'Otvoriť v aplikácii EduPage', 'New QR code': 'Nový QR kód', 'Use password instead': 'Radšej heslom',
+      'Open the EduPage app on a phone where you are signed in, tap the scan icon and point it at this code.': 'Otvor aplikáciu EduPage na telefóne, kde si prihlásený, ťukni na ikonu skenovania a namier ju na tento kód.',
+      'Waiting for the EduPage app…': 'Čakám na aplikáciu EduPage…', 'Signed in. Fetching your timetable…': 'Prihlásené. Načítavam rozvrh…', 'This QR code has expired. Show a new one.': 'QR kód vypršal. Zobraz nový.',
+      'EduPage does not offer QR sign-in for this school right now.': 'EduPage pre túto školu teraz neponúka prihlásenie QR kódom.',
       'Lunch signed off': 'Obed odhlásený', 'Back as it was': 'Vrátené späť', 'Mo': 'Po', 'Tu': 'Ut', 'We': 'St', 'Th': 'Št', 'Fr': 'Pi'
     }, EDU_ERR_SK), [[/^Lunch ([A-H]) ordered$/, 'Objednaný obed $1'], [/^of this lesson( · school ends (.+))?$/, function(m, x, t) { return 'z tejto hodiny' + (t ? ' · škola končí ' + t : ''); }], [/^of the break( · ends (.+))?$/, function(m, x, t) { return 'z prestávky' + (t ? ' · koniec ' + t : ''); }], [/^Change until (.+)$/, 'Zmeniť do $1'], [/^Changes closed (.+)$/, 'Zmeny uzavreté $1'],
       [/^(today|tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)( \d{1,2}\.\d{1,2}\.)?( · .+)?$/, function(m, w, d, rest) { var SKD = { today: 'dnes', tomorrow: 'zajtra', Monday: 'pondelok', Tuesday: 'utorok', Wednesday: 'streda', Thursday: 'štvrtok', Friday: 'piatok', Saturday: 'sobota', Sunday: 'nedeľa' }; return SKD[w] + (d || '') + (rest || ''); }],

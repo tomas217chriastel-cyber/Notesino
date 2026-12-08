@@ -4066,8 +4066,37 @@
   .mat-cap small { font-size: 12px; color: rgba(var(--ink-rgb), .55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mat-more { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 999px; background: rgba(20, 14, 40, .5); color: #fff; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .mat-empty { grid-column: 1 / -1; display: grid; justify-items: center; gap: 8px; padding: 48px 0; color: rgba(var(--ink-rgb), .45); font-weight: 600; }
-  .mat-add { position: fixed; right: max(20px, calc(env(safe-area-inset-right) + 20px)); bottom: calc(var(--tabbar-h, 58px) + env(safe-area-inset-bottom, 0px) + 22px); z-index: 30; width: 56px; height: 56px; border: 0; border-radius: 18px; background: var(--accent-solid); color: #fff; display: grid; place-items: center; box-shadow: 0 10px 26px color-mix(in srgb, var(--accent-solid) 40%, transparent); cursor: pointer; }
-  @media (min-width: 900px) { .mat-add { bottom: 28px; right: 32px; } }
+  /* 1.75: two big buttons, sections per subject, roomier tiles */
+  .mat-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 2px 0 16px; }
+  .mat-act { display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 12px; border: 0; border-radius: 20px; text-align: left; cursor: pointer; font: inherit; color: var(--ink-solid); background: color-mix(in srgb, var(--accent-solid) 10%, var(--panel-solid, #fff)); transition: transform .12s; }
+  .mat-act:active { transform: scale(.97); }
+  .mat-act-dev { background: var(--accent-solid); color: #fff; box-shadow: 0 10px 24px color-mix(in srgb, var(--accent-solid) 32%, transparent); }
+  .mat-act-ic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(255, 255, 255, .22); }
+  .mat-act-cam .mat-act-ic { background: var(--accent-solid); color: #fff; }
+  .mat-act b { display: block; font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+  .mat-act small { display: block; font-size: 12px; opacity: .75; margin-top: 1px; }
+  @media (max-width: 400px) { .mat-act { flex-direction: column; align-items: flex-start; gap: 8px; } }
+  .mat-sec { margin: 4px 0 18px; }
+  .mat-sec-h { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 2px 10px; border: 0; background: none; color: var(--ink-solid); font: inherit; cursor: pointer; text-align: left; }
+  .mat-sec-h b { font-size: 16px; font-weight: 750; }
+  .mat-sec-h small { margin-left: auto; min-width: 26px; height: 22px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; background: rgba(var(--ink-rgb), .07); font-size: 12px; font-weight: 700; color: rgba(var(--ink-rgb), .6); }
+  .mat-sec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sc); }
+  .mat-pdf .mat-open { display: grid; grid-template-rows: 1fr auto; padding: 10px; background: linear-gradient(160deg, #fff1f1, #ffe1e1); text-align: left; }
+  .mat-pdf .mat-pdf-ic { height: auto; align-self: center; }
+  .mat-pdf-name { font: 700 13px Inter, -apple-system, sans-serif; color: #7f1d1d; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  html[data-theme="dark"] body .mat-act-cam { background: rgba(255, 255, 255, .07); color: #ece8f7; }
+  html[data-theme="dark"] body .mat-act-cam .mat-act-ic { background: var(--accent-night, #b69cff); color: #120d22; }
+  html[data-theme="dark"] body .mat-more { background: rgba(20, 14, 40, .6); color: #fff; }
+  html[data-theme="dark"] .mat-pdf .mat-open { background: linear-gradient(160deg, rgba(239, 68, 68, .2), rgba(239, 68, 68, .1)); }
+  html[data-theme="dark"] .mat-pdf-name { color: #fecaca; }
+  .mat-empty b { font-size: 16px; color: var(--ink-solid); }
+  /* the way in: a bigger card on top of the notebook list, and a folder button above every page */
+  .nb-mat-entry { min-height: 60px; padding: 12px; border-radius: 16px; background: linear-gradient(135deg, var(--accent-solid), color-mix(in srgb, var(--accent-solid) 70%, #f472b6)) !important; color: #fff !important; box-shadow: 0 8px 20px color-mix(in srgb, var(--accent-solid) 28%, transparent); }
+  .nb-mat-entry .nb-mat-ic { width: 36px; height: 36px; border-radius: 12px; background: rgba(255, 255, 255, .22); }
+  .nb-mat-entry small { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
+  .nb-mat-entry.on { outline: 3px solid color-mix(in srgb, var(--accent-solid) 35%, transparent); outline-offset: 2px; }
+  .nb-mat-btn { color: var(--accent-solid); background: color-mix(in srgb, var(--accent-solid) 12%, transparent) !important; }
+  body.nb-mat-on .nb-mat-btn { display: none; }
   .mat-pop { position: fixed; z-index: 400; display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: var(--panel-solid, #fff); color: var(--ink-solid); box-shadow: 0 14px 38px rgba(36, 24, 66, .24); }
   .mat-pop[hidden] { display: none; }
   .mat-pop small { color: rgba(var(--ink-rgb), .55); font-weight: 600; font-size: 12px; }
@@ -9183,7 +9212,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   /* ----- adding photos ----- */
   var phPicker = document.createElement('input'); phPicker.type = 'file'; phPicker.accept = 'image/*'; phPicker.multiple = true; phPicker.hidden = true;
   var phCamera = document.createElement('input'); phCamera.type = 'file'; phCamera.accept = 'image/*'; phCamera.setAttribute('capture', 'environment'); phCamera.hidden = true;
-  var phFiles = document.createElement('input'); phFiles.type = 'file'; phFiles.multiple = true; phFiles.hidden = true;
+  var phFiles = document.createElement('input'); phFiles.type = 'file'; phFiles.multiple = true; phFiles.hidden = true; phFiles.accept = 'image/*,application/pdf,.pdf';
   document.body.appendChild(phPicker); document.body.appendChild(phCamera); document.body.appendChild(phFiles);
   var phTarget = null;
   /* how: 'cam' (true), 'files', or the gallery */
@@ -13895,7 +13924,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       /* First run, or an older version with no boards yet -- whatever is
          already sitting at STORAGE_KEY (if anything) becomes "My Board"
          in place, with nothing moved or rewritten. */
-      manifest = { boards: [{ id: 'default', name: 'My Board' }], activeBoardId: 'default' };
+      manifest = { boards: [{ id: 'default', name: window.NS_I18N ? NS_I18N.t('My notes') : 'My notes' }], activeBoardId: 'default' };
     }
     if (!manifest.activeBoardId || !manifest.boards.some(function(b) { return b.id === manifest.activeBoardId; })) {
       manifest.activeBoardId = manifest.boards[0].id;
@@ -15794,7 +15823,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (b && b.kind === 'materials') return; // subjects appear when something is filed there
     if (b && b.room && !(live.status === 'on' && live.boardId === b.id && live.you)) return; // a shared notebook brings its own pages
     var bid = nbBoardIdNow(), pid = 'p_' + bid + '_1';
-    NB.pages.push({ id: pid, title: b && b.subject ? b.name : 'First page', o: 1 });
+    NB.pages.push({ id: pid, title: b && b.subject ? b.name : (window.NS_I18N ? NS_I18N.t('First page') : 'First page'), o: 1 });
     NB.blocks.push({ id: 'b_' + bid + '_1', pg: pid, o: 1, t: 'text', html: '' });
     NB.pageId = pid;
     saveWorkspace();
@@ -15833,7 +15862,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     '<div class="nb-scrim" id="nbScrim"></div>' +
     '<main class="nb-main" id="nbMain"><div class="nb-paper" id="nbPaper">' +
       '<div class="nb-pagehead"><button type="button" class="nb-crumb" id="nbCrumb" aria-label="Notebooks" title="Notebooks"><span class="nb-crumb-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15M6 8.5h1.5M6 11.5h1.5"/></svg></span><span class="nb-dot"></span><span class="nb-crumb-path"></span><span class="nb-crumb-name"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
-      '<span class="nb-peers" id="nbPeers"></span><button type="button" class="nb-icon nb-aa" id="nbAa" aria-label="Font and size" title="Font and size">Aa</button><button type="button" class="nb-icon" id="nbPageMenuBtn" aria-label="Page options" title="Page options"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>' +
+      '<span class="nb-peers" id="nbPeers"></span><button type="button" class="nb-icon nb-mat-btn" id="nbMatBtn" aria-label="Materials" title="Materials"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button type="button" class="nb-icon nb-aa" id="nbAa" aria-label="Font and size" title="Font and size">Aa</button><button type="button" class="nb-icon" id="nbPageMenuBtn" aria-label="Page options" title="Page options"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>' +
       '<h1 class="nb-title" id="nbTitle" contenteditable="true" spellcheck="true" data-ph="Untitled page"></h1>' +
       '<div class="nb-blocks" id="nbBlocks"></div>' +
       '<button type="button" class="nb-addrow" id="nbAddRow"><span>+</span> Add a block <em>or type / in an empty line</em></button>' +
@@ -16020,7 +16049,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     nbBooks.innerHTML = '';
     /* 1.7: the materials library sits on top */
     var me = document.createElement('button'); me.type = 'button'; me.className = 'nb-mat-entry' + (cur && cur.kind === 'materials' ? ' on' : '');
-    me.innerHTML = '<span class="nb-mat-ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 13h10" stroke-linecap="round"/></svg></span><span>Materials</span>';
+    me.innerHTML = '<span class="nb-mat-ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 13h10" stroke-linecap="round"/></svg></span><span><b>Materials</b><small>Photos and PDFs</small></span>';
     me.addEventListener('click', function() { matOpen(''); });
     nbBooks.appendChild(me);
     var pinned = mine.filter(function(b) { return b.pinned; }).sort(byName);
@@ -16160,7 +16189,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var c = document.createElement('div'); c.className = 'nb-c'; el.appendChild(c);
     if (nbTexty(bl.t)) {
       var ed = document.createElement('div'); ed.className = 'nb-ed'; ed.contentEditable = 'true'; ed.spellcheck = bl.t !== 'code';
-      ed.setAttribute('data-ph', { h1: 'Title', h2: 'Heading', h3: 'Small heading', bullets: 'List', numbered: 'List', quote: 'Quote', code: 'Code', callout: 'Write something to notice' }[bl.t] || 'Write, or type / for blocks');
+      ed.setAttribute('data-ph', { h1: 'Title', h2: 'Heading', h3: 'Small heading', bullets: 'List', numbered: 'List', quote: 'Quote', code: 'Code', callout: 'Write something to notice' }[bl.t] || 'Write, or type / for blocks'); if (window.NS_I18N) ed.setAttribute('data-ph', NS_I18N.t(ed.getAttribute('data-ph')));
       ed.innerHTML = nbEdHtml(bl);
       if (bl.t === 'callout') {
         var col = NB_CO_COLORS.indexOf(bl.color) >= 0 ? bl.color : 'yellow'; el.classList.add('nb-co-' + col); el.dataset.emo = bl.emoji || '💡'; el.dataset.col = col;
@@ -17136,6 +17165,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     pdf: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M8.5 16.5h7M8.5 13h7" stroke-linecap="round"/></svg>',
     more: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
     plus: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    upload: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     empty: '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'
   };
   function matSizeText(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB'; }
@@ -17144,38 +17175,69 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     nbRenderCrumb();
     if (MAT.want) { var wp = matPageFor(MAT.want); MAT.filter = wp ? wp.id : ''; if (wp) MAT.want = ''; }
     if (MAT.filter && !nbPage(MAT.filter)) MAT.filter = '';
-    nbTitleEl.textContent = NS_I18N.t('Materials'); nbTitleEl.setAttribute('contenteditable', 'false');
+    nbTitleEl.textContent = (window.NS_I18N ? NS_I18N.t('Materials') : 'Materials'); nbTitleEl.setAttribute('contenteditable', 'false');
+    var ro = document.body.classList.contains('nb-ro');
     var box = document.createElement('div'); box.className = 'mat';
+    /* 1.75: two big ways in, right at the top */
+    if (!ro) {
+      var acts = document.createElement('div'); acts.className = 'mat-acts';
+      acts.innerHTML = '<button type="button" class="mat-act mat-act-dev"><span class="mat-act-ic">' + MAT_IC.upload + '</span><span><b>From device</b><small>Photos and PDFs</small></span></button>' +
+        '<button type="button" class="mat-act mat-act-cam"><span class="mat-act-ic">' + MAT_IC.camera + '</span><span><b>Camera</b><small>Take a photo</small></span></button>';
+      box.appendChild(acts);
+    }
     var chips = document.createElement('div'); chips.className = 'mat-chips'; chips.setAttribute('role', 'tablist');
-    var chip = function(id, label, on, extra) { var c = document.createElement('button'); c.type = 'button'; c.className = 'mat-chip' + (on ? ' on' : '') + (extra ? ' ' + extra : ''); c.dataset.mf = id; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', on ? 'true' : 'false'); var em = id && nbPage(id) && typeof apSubjEmoji === 'function' ? apSubjEmoji(nbPage(id).title) : ''; c.textContent = (em ? em + ' ' : '') + label; if (id && nbPage(id)) c.classList.add('no-i18n'); chips.appendChild(c); return c; };
+    var chip = function(id, label, on, extra) { var c = document.createElement('button'); c.type = 'button'; c.className = 'mat-chip' + (on ? ' on' : '') + (extra ? ' ' + extra : ''); c.dataset.mf = id; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', on ? 'true' : 'false'); var em = id && nbPage(id) && typeof apSubjEmoji === 'function' ? apSubjEmoji(nbPage(id).title) : ''; c.textContent = (em ? em + ' ' : '') + label; if (id && nbPage(id) && label !== 'Other') c.classList.add('no-i18n'); chips.appendChild(c); return c; };
     chip('', 'All', !MAT.filter && !MAT.want);
     nbSortedPages().forEach(function(p) { chip(p.id, p.title || 'Other', MAT.filter === p.id); });
-    if (MAT.want && !matPageFor(MAT.want)) { var vc = chip('', MAT.want, true, 'no-i18n'); vc.dataset.mf = 'want'; }
-    if (!document.body.classList.contains('nb-ro')) { var ac = document.createElement('button'); ac.type = 'button'; ac.className = 'mat-chip mat-chip-add'; ac.setAttribute('aria-label', 'Add a subject'); ac.textContent = '+'; chips.appendChild(ac); }
+    if (MAT.want && !matPageFor(MAT.want)) { var vc = chip('', MAT.want, true, MAT.want === 'Other' ? '' : 'no-i18n'); vc.dataset.mf = 'want'; }
+    if (!ro) { var ac = document.createElement('button'); ac.type = 'button'; ac.className = 'mat-chip mat-chip-add'; ac.setAttribute('aria-label', 'Add a subject'); ac.textContent = '+'; chips.appendChild(ac); }
     box.appendChild(chips);
-    var items = matItems(), grid = document.createElement('div'); grid.className = 'mat-grid';
-    if (!items.length) {
-      var em = document.createElement('div'); em.className = 'mat-empty'; em.innerHTML = MAT_IC.empty + '<span>Nothing here yet</span>'; grid.appendChild(em);
-    }
-    items.forEach(function(x) {
+    var items = matItems();
+    var tile = function(x) {
       var t = document.createElement('div'); t.className = 'mat-tile mat-' + x.k; t.dataset.b = x.b.id; t.dataset.i = x.it.id;
       var open = document.createElement('button'); open.type = 'button'; open.className = 'mat-open'; open.setAttribute('aria-label', 'Open ' + (x.it.name || ''));
       if (x.k === 'ph') { var im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.draggable = false; phShowInto(im, x.it.id, 'thumb'); open.appendChild(im); }
-      else { open.innerHTML = '<span class="mat-pdf-ic">' + MAT_IC.pdf + '<b>PDF</b></span>'; }
+      else {
+        open.innerHTML = '<span class="mat-pdf-ic">' + MAT_IC.pdf + '<b>PDF</b></span>';
+        var pn = document.createElement('span'); pn.className = 'mat-pdf-name no-i18n'; pn.textContent = x.it.name || 'PDF'; open.appendChild(pn);
+      }
       t.appendChild(open);
       var cap = document.createElement('div'); cap.className = 'mat-cap';
-      var nm = document.createElement('span'); nm.className = 'mat-name no-i18n'; nm.textContent = x.it.name || ''; cap.appendChild(nm);
-      if (!MAT.filter) { var sj = document.createElement('small'); sj.className = 'no-i18n'; sj.textContent = (x.pg.title || '') + (x.k === 'pdf' && x.it.bytes ? ' · ' + matSizeText(x.it.bytes) : ''); cap.appendChild(sj); }
-      else if (x.k === 'pdf' && x.it.bytes) { var sz = document.createElement('small'); sz.textContent = matSizeText(x.it.bytes); cap.appendChild(sz); }
+      if (x.k === 'ph') { var nm = document.createElement('span'); nm.className = 'mat-name no-i18n'; nm.textContent = x.it.name || ''; if (x.it.name) cap.appendChild(nm); }
+      var meta = [];
+      if (x.k === 'pdf' && x.it.bytes) meta.push(matSizeText(x.it.bytes));
+      if (x.it.at) { var d = new Date(x.it.at); meta.push(d.getDate() + '. ' + (d.getMonth() + 1) + '.'); }
+      if (meta.length) { var sm = document.createElement('small'); sm.className = 'no-i18n'; sm.textContent = meta.join(' · '); cap.appendChild(sm); }
       t.appendChild(cap);
       var mo = document.createElement('button'); mo.type = 'button'; mo.className = 'mat-more'; mo.setAttribute('aria-label', 'Options'); mo.innerHTML = MAT_IC.more; t.appendChild(mo);
-      grid.appendChild(t);
-    });
-    box.appendChild(grid);
-    var add = document.createElement('button'); add.type = 'button'; add.className = 'mat-add'; add.setAttribute('aria-label', 'Add photos and PDFs'); add.innerHTML = MAT_IC.plus;
-    if (document.body.classList.contains('nb-ro')) add.hidden = true;
-    box.appendChild(add);
+      return t;
+    };
+    if (!items.length) {
+      var em = document.createElement('div'); em.className = 'mat-empty'; em.innerHTML = MAT_IC.empty + '<b>Nothing here yet</b><span>Add photos and PDFs</span>'; box.appendChild(em);
+    } else if (!MAT.filter) {
+      /* "All": one section per subject */
+      var groups = {}, order = [];
+      items.forEach(function(x) { if (!groups[x.pg.id]) { groups[x.pg.id] = []; order.push(x.pg); } groups[x.pg.id].push(x); });
+      order.sort(function(a, b) { return (a.o || 0) - (b.o || 0); }).forEach(function(pg) {
+        var sec = document.createElement('section'); sec.className = 'mat-sec';
+        var h = document.createElement('button'); h.type = 'button'; h.className = 'mat-sec-h'; h.dataset.mf = pg.id;
+        h.style.setProperty('--sc', (typeof subjectColor === 'function' && subjectColor(pg.title)) || 'var(--accent-solid)');
+        var emj = typeof apSubjEmoji === 'function' ? apSubjEmoji(pg.title) : '';
+        h.innerHTML = '<span class="mat-sec-dot"></span>';
+        var hn = document.createElement('b'); hn.className = pg.title === 'Other' ? '' : 'no-i18n'; hn.textContent = (emj ? emj + ' ' : '') + (pg.title || 'Other'); h.appendChild(hn);
+        var hc = document.createElement('small'); hc.className = 'no-i18n'; hc.textContent = groups[pg.id].length; h.appendChild(hc);
+        sec.appendChild(h);
+        var g = document.createElement('div'); g.className = 'mat-grid'; groups[pg.id].forEach(function(x) { g.appendChild(tile(x)); }); sec.appendChild(g);
+        box.appendChild(sec);
+      });
+    } else {
+      var grid = document.createElement('div'); grid.className = 'mat-grid'; items.forEach(function(x) { grid.appendChild(tile(x)); }); box.appendChild(grid);
+    }
     nbBlocksEl.innerHTML = ''; nbBlocksEl.appendChild(box);
+  }
+  function matAdd(how) {
+    var pb = matEnsure(matCurrentSubject(), 'photos'); MAT.filter = pb.pg; MAT.want = ''; saveWorkspace();
+    folderPickPhotos(pb.id, how);
   }
   /* PDFs: kept on this device first (works offline), uploaded in parts */
   async function filesAddPdfs(targetId, files) {
@@ -17281,8 +17343,11 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (c) { if (c.dataset.mf === 'want') return; MAT.filter = c.dataset.mf; MAT.want = ''; matRender(); return; }
     var more = e.target.closest('.mat-more'); if (more) { var t = more.closest('.mat-tile'); matItemMenu(more, t.dataset.b, t.dataset.i); return; }
     var op = e.target.closest('.mat-open'); if (op) { var t2 = op.closest('.mat-tile'); if (t2.classList.contains('mat-pdf')) pdfOpen(t2.dataset.i); else openViewer(t2.dataset.b, t2.dataset.i); return; }
-    if (e.target.closest('.mat-add')) { var pb = matEnsure(matCurrentSubject(), 'photos'); MAT.filter = pb.pg; MAT.want = ''; saveWorkspace(); phAddMenu(e.target.closest('.mat-add'), pb.id); return; }
+    if (e.target.closest('.mat-act-dev')) { matAdd('files'); return; }
+    if (e.target.closest('.mat-act-cam')) { matAdd('cam'); return; }
+    var sh = e.target.closest('.mat-sec-h'); if (sh) { MAT.filter = sh.dataset.mf; MAT.want = ''; matRender(); nbBlocksEl.scrollIntoView({ block: 'start' }); return; }
   });
+  document.addEventListener('click', function(e) { if (e.target.closest && e.target.closest('#nbMatBtn')) matOpen(''); });
   /* a files block inside an ordinary notebook page */
   function nbFilesView(bl) {
     var box = document.createElement('div'); box.className = 'nb-files';
@@ -20625,6 +20690,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       'Open the EduPage app on a phone where you are signed in, tap the scan icon and point it at this code.': 'Otvor aplikáciu EduPage na telefóne, kde si prihlásený, ťukni na ikonu skenovania a namier ju na tento kód.',
       'Waiting for the EduPage app…': 'Čakám na aplikáciu EduPage…', 'Signed in. Fetching your timetable…': 'Prihlásené. Načítavam rozvrh…', 'This QR code has expired. Show a new one.': 'QR kód vypršal. Zobraz nový.',
       'EduPage does not offer QR sign-in for this school right now.': 'EduPage pre túto školu teraz neponúka prihlásenie QR kódom.',
+      'My notes': 'Moje poznámky', 'Heading': 'Nadpis', 'Small heading': 'Malý nadpis', 'List': 'Zoznam', 'Quote': 'Citát', 'Code': 'Kód', 'Title': 'Názov',
+      'From device': 'Zo zariadenia', 'Photos and PDFs': 'Fotky a PDF', 'Take a photo': 'Odfotiť', 'Camera': 'Fotoaparát',
       'Lunch signed off': 'Obed odhlásený', 'Back as it was': 'Vrátené späť', 'Mo': 'Po', 'Tu': 'Ut', 'We': 'St', 'Th': 'Št', 'Fr': 'Pi'
     }, EDU_ERR_SK), [[/^Lunch ([A-H]) ordered$/, 'Objednaný obed $1'], [/^of this lesson( · school ends (.+))?$/, function(m, x, t) { return 'z tejto hodiny' + (t ? ' · škola končí ' + t : ''); }], [/^of the break( · ends (.+))?$/, function(m, x, t) { return 'z prestávky' + (t ? ' · koniec ' + t : ''); }], [/^Change until (.+)$/, 'Zmeniť do $1'], [/^Changes closed (.+)$/, 'Zmeny uzavreté $1'],
       [/^(today|tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)( \d{1,2}\.\d{1,2}\.)?( · .+)?$/, function(m, w, d, rest) { var SKD = { today: 'dnes', tomorrow: 'zajtra', Monday: 'pondelok', Tuesday: 'utorok', Wednesday: 'streda', Thursday: 'štvrtok', Friday: 'piatok', Saturday: 'sobota', Sunday: 'nedeľa' }; return SKD[w] + (d || '') + (rest || ''); }],

@@ -1494,14 +1494,14 @@ export class Room {
   async fetch(request) {
     const url = new URL(request.url);
     const m0 = await this.meta();
-    if (m0 && (m0.createdAt || 0) < await wipeAt(this.env)) {
+    if (m0 && !isNew(m0)) {
       for (const ws of this.ctx.getWebSockets()) { try { ws.send(JSON.stringify({ t: 'closed' })); ws.close(1000, 'closed'); } catch (e) {} }
       await this.ctx.storage.deleteAll();
     }
     if (url.pathname === '/init' && request.method === 'POST') {
       if (await this.meta()) return new Response(JSON.stringify({ ok: false }), { status: 409 });
       const b = await request.json();
-      await this.ctx.storage.put('meta', { title: String(b.title || 'Shared board').slice(0, 60), owner: b.owner, ownerName: String(b.ownerName || '').slice(0, 80), createdAt: Date.now() });
+      await this.ctx.storage.put('meta', { title: String(b.title || 'Shared board').slice(0, 60), owner: b.owner, ownerName: String(b.ownerName || '').slice(0, 80), createdAt: Date.now(), g: APP_GEN });
       return new Response(JSON.stringify({ ok: true }));
     }
     if (url.pathname === '/info') {
@@ -1680,7 +1680,7 @@ const PHOTO_MAX = 1900 * 1024, MID_MAX = 900 * 1024, THUMB_MAX = 160 * 1024;
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 function vaultStub(env, id) {
   const s = env.PHOTOS.get(env.PHOTOS.idFromName('v' + (id.charCodeAt(0) % 32)));
-  return { fetch: async (u, init) => { const url = new URL(u); url.searchParams.set('wa', String(await wipeAt(env))); return s.fetch(url.toString(), init); } };
+  return s;
 }
 
 export class Vault {
@@ -1690,15 +1690,16 @@ export class Vault {
     this.sql.exec('CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, by TEXT, room TEXT, at INTEGER, type TEXT, full BLOB, thumb BLOB)');
     // each size in its own row: a row may hold at most 2 MB
     this.sql.exec('CREATE TABLE IF NOT EXISTS parts (id TEXT, size TEXT, type TEXT, data BLOB, PRIMARY KEY (id, size))');
+    // 1.75: what a 1.75 app uploads is marked; anything unmarked is from before the clean start
+    try { this.sql.exec('ALTER TABLE photos ADD COLUMN g INTEGER'); } catch (e) {}
   }
   row(id) { const r = this.sql.exec('SELECT id, by, room, at, type FROM photos WHERE id = ?', id).toArray(); return r[0] || null; }
   async fetch(request) {
     const url = new URL(request.url), id = url.searchParams.get('id') || '';
-    const wa = Number(url.searchParams.get('wa')) || 0;
-    if (wa && this.wipedFor !== wa) {
-      this.sql.exec('DELETE FROM parts WHERE id IN (SELECT id FROM photos WHERE at < ?)', wa);
-      this.sql.exec('DELETE FROM photos WHERE at < ?', wa);
-      this.wipedFor = wa;
+    if (!this.wiped) {
+      this.sql.exec('DELETE FROM parts WHERE id NOT IN (SELECT id FROM photos WHERE g >= ?)', APP_GEN);
+      this.sql.exec('DELETE FROM photos WHERE g IS NULL OR g < ?', APP_GEN);
+      this.wiped = true;
     }
     if (url.pathname === '/ping') return Response.json({ ok: true, left: this.sql.exec('SELECT COUNT(*) AS n FROM photos').toArray()[0].n });
     if (url.pathname === '/meta') { const r = this.row(id); return Response.json(r ? { ok: true, by: r.by, room: r.room } : { ok: false }, { status: r ? 200 : 404 }); }
@@ -1708,7 +1709,7 @@ export class Vault {
       if (r && r.by !== by) return Response.json({ ok: false, error: 'taken' }, { status: 409 });
       const form = await request.formData();
       const full = form.get('full');
-      this.sql.exec('INSERT OR REPLACE INTO photos (id, by, room, at, type, full, thumb) VALUES (?, ?, ?, ?, ?, NULL, NULL)', id, by, room, Date.now(), full.type || 'image/jpeg');
+      this.sql.exec('INSERT OR REPLACE INTO photos (id, by, room, at, type, full, thumb, g) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)', id, by, room, Date.now(), full.type || 'image/jpeg', APP_GEN);
       for (const size of ['full', 'mid', 'thumb']) {
         const f = form.get(size);
         if (!f || typeof f === 'string') continue;
@@ -1737,7 +1738,7 @@ export class Vault {
       if (r && r.by !== by) return Response.json({ ok: false, error: 'taken' }, { status: 409 });
       if (!r || part === 0) {
         this.sql.exec('DELETE FROM parts WHERE id = ?', id);
-        this.sql.exec('INSERT OR REPLACE INTO photos (id, by, room, at, type, full, thumb) VALUES (?, ?, ?, ?, ?, NULL, NULL)', id, by, room, Date.now(), 'application/pdf;parts=' + of);
+        this.sql.exec('INSERT OR REPLACE INTO photos (id, by, room, at, type, full, thumb, g) VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)', id, by, room, Date.now(), 'application/pdf;parts=' + of, APP_GEN);
       }
       this.sql.exec('INSERT OR REPLACE INTO parts (id, size, type, data) VALUES (?, ?, ?, ?)', id, 'p' + String(part).padStart(3, '0'), 'application/pdf', new Uint8Array(await request.arrayBuffer()));
       return Response.json({ ok: true });
@@ -1877,7 +1878,7 @@ async function handleShare(request, env, path) {
   const me = auth.id;
   if (path === '/share/incoming') {
     const o = await shwLoad(env, me), fr = await loadFriends(env, me), cards = {}, out = [];
-    if (wipeShares(o, await wipeAt(env))) await shwSave(env, me, o);
+    if (wipeShares(o)) await shwSave(env, me, o);
     for (const [room, v] of Object.entries(o.rooms)) {
       if (!fr.f.includes(v.o)) continue;
       if (!(v.o in cards)) cards[v.o] = await personCard(env, v.o);
@@ -1916,7 +1917,7 @@ async function handleShare(request, env, path) {
       }
       await Promise.all(Object.entries(byFriend).map(async ([friend, list]) => {
         const o = await shwLoad(env, friend);
-        for (const [room, perm, title] of list) { if (perm) o.rooms[room] = { o: me, t: title, p: perm, at: Date.now() }; else delete o.rooms[room]; }
+        for (const [room, perm, title] of list) { if (perm) o.rooms[room] = { o: me, t: title, p: perm, at: Date.now(), g: APP_GEN }; else delete o.rooms[room]; }
         await shwSave(env, friend, o);
       }));
       return withCors(json({ ok: true, done }, 200));
@@ -1933,7 +1934,7 @@ async function handleShare(request, env, path) {
       const title = String(it.title || 'Notebook').slice(0, 60);
       const res = await roomStub(env, room).fetch('https://room/acl', { method: 'POST', body: JSON.stringify({ by: me, friend, perm, title }) });
       if (!res.ok) { done[room] = 'refused'; continue; }
-      if (perm) o.rooms[room] = { o: me, t: title, p: perm, at: Date.now() }; else delete o.rooms[room];
+      if (perm) o.rooms[room] = { o: me, t: title, p: perm, at: Date.now(), g: APP_GEN }; else delete o.rooms[room];
       done[room] = perm || 'off';
     }
     await shwSave(env, friend, o);
@@ -2029,36 +2030,28 @@ async function openDoc(env, id, key, raw) {
 /* ---------- 1.75: a clean start for everyone ----------
    Every notebook and all materials made before 1.75 are deleted: synced
    notebook documents, live shared notebooks (rooms), what was shared with
-   friends, and the photos and PDFs. The moment is fixed the first time this
-   version runs (wipe175:at), so anything made after the update is never
-   touched. Old documents disappear the moment anyone reaches them, and a
-   background sweep (cron) deletes the rest. An app older than 1.75 cannot
-   send notebooks, rooms or photos back any more. */
-const WIPE_KEY = 'wipe175:at', WIPE_SWEEP_KEY = 'wipe175:sweep', NOTE_DOC_RE = /^(manifest|board:.+)$/, APP_GEN = 175;
-let wipeAtCache = 0;
-async function wipeAt(env) {
-  if (wipeAtCache) return wipeAtCache;
-  let v = Number(await env.PUSH_KV.get(WIPE_KEY)) || 0;
-  if (!v) { v = Date.now(); await env.PUSH_KV.put(WIPE_KEY, String(v)); }
-  wipeAtCache = v;
-  return v;
-}
+   friends, and the photos and PDFs. What a 1.75 app writes carries a mark
+   (g: 175); whatever has no mark is from before and goes, the moment anyone
+   reaches it, and a background sweep (cron) deletes the rest. No clocks are
+   compared, so nothing made after the update can be caught by mistake. An app
+   older than 1.75 cannot send notebooks, rooms or photos any more. */
+const WIPE_SWEEP_KEY = 'wipe175:sweep', NOTE_DOC_RE = /^(manifest|board:.+)$/, APP_GEN = 175;
+const isNew = (x) => !!x && Number(x.g) >= APP_GEN;
 async function wipeIndex(env, id, index) {
-  const at = await wipeAt(env); let n = 0;
+  let n = 0;
   for (const k of Object.keys(index)) {
-    if (NOTE_DOC_RE.test(k) && (index[k].t || 0) < at) { await env.PUSH_KV.delete(syncDocKey(id, k)); delete index[k]; n++; }
+    if (NOTE_DOC_RE.test(k) && !isNew(index[k])) { await env.PUSH_KV.delete(syncDocKey(id, k)); delete index[k]; n++; }
   }
   if (n) await env.PUSH_KV.put(syncIndexKey(id), JSON.stringify(index));
   return n;
 }
-function wipeShares(o, at) { let n = 0; for (const [room, v] of Object.entries(o.rooms)) { if (!v || (v.at || 0) < at) { delete o.rooms[room]; n++; } } return n; }
+function wipeShares(o) { let n = 0; for (const [room, v] of Object.entries(o.rooms)) { if (!isNew(v)) { delete o.rooms[room]; n++; } } return n; }
 async function wipeSweep(env) {
-  const at = await wipeAt(env);
   let st = {}; try { st = JSON.parse((await env.PUSH_KV.get(WIPE_SWEEP_KEY)) || '{}') || {}; } catch (e) { st = {}; }
   if (st.done) return st;
   let budget = 36;
   st.vault = st.vault || 0;
-  while (env.PHOTOS && st.vault < 32 && budget > 0) { try { await env.PHOTOS.get(env.PHOTOS.idFromName('v' + st.vault)).fetch('https://vault/ping?wa=' + at); } catch (e) {} st.vault++; budget--; }
+  while (env.PHOTOS && st.vault < 32 && budget > 0) { try { await env.PHOTOS.get(env.PHOTOS.idFromName('v' + st.vault)).fetch('https://vault/ping'); } catch (e) {} st.vault++; budget--; }
   if (!env.PHOTOS) st.vault = 32;
   for (const kind of ['udx', 'shw']) {
     if (st[kind + 'Done'] || budget < 6) continue;
@@ -2066,7 +2059,7 @@ async function wipeSweep(env) {
     for (const key of listed.keys) {
       const id = key.name.slice(4);
       if (kind === 'udx') budget -= 2 + await wipeIndex(env, id, await loadSyncIndex(env, id));
-      else { const o = await shwLoad(env, id); if (wipeShares(o, at)) await shwSave(env, id, o); budget -= 2; }
+      else { const o = await shwLoad(env, id); if (wipeShares(o)) await shwSave(env, id, o); budget -= 2; }
     }
     if (listed.list_complete) { st[kind + 'Done'] = 1; st[kind + 'Cur'] = ''; } else st[kind + 'Cur'] = listed.cursor;
   }
@@ -2080,7 +2073,7 @@ async function handleSyncIndex(request, env) {
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
   const index = await loadSyncIndex(env, auth.id);
   await wipeIndex(env, auth.id, index);
-  return withCors(json({ ok: true, docs: index, wipeAt: await wipeAt(env) }, 200));
+  return withCors(json({ ok: true, docs: index, wipe: APP_GEN }, 200));
 }
 
 async function handleSyncPull(request, env) {
@@ -2130,7 +2123,7 @@ async function handleSyncPush(request, env) {
     const t = Math.max(Date.now(), (cur ? cur.t : 0) + 1);
     await env.PUSH_KV.put(syncDocKey(auth.id, key), await sealDoc(env, auth.id, key, doc.d));
     total += doc.d.length - (cur ? cur.size || 0 : 0);
-    index[key] = { t, size: doc.d.length };
+    index[key] = NOTE_DOC_RE.test(key) ? { t, size: doc.d.length, g: APP_GEN } : { t, size: doc.d.length };
     results[key] = { ok: true, t };
     changed = true;
   }

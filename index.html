@@ -4012,6 +4012,15 @@
   .nb-toggle.open .nb-tg-body { display: block; }
   .nb-fmt .nb-tc b { font: 800 16px "Poppins", sans-serif; text-decoration: underline 3px; text-underline-offset: 3px; }
   .nb-ico-h3::before { content: "H3"; } .nb-ico-numbered::before { content: "1."; } .nb-ico-quote::before { content: "\201C"; } .nb-ico-callout::before { content: "\1F4A1"; } .nb-ico-toggle::before { content: "\25B8"; } .nb-ico-code::before { content: "</>"; font-size: 11px; }
+  /* next test + grade trends (1.7) */
+  .td-test-row { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+  .td-ring { position: relative; flex: none; width: 52px; height: 52px; color: color-mix(in srgb, var(--sc, var(--accent-solid)), #6d28d9 40%); }
+  .td-ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 17px "Poppins", sans-serif; color: var(--ink-solid); }
+  .td-test-t { flex: 1; min-width: 0; display: grid; }
+  .td-test-t .td-small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .td-test-go { flex: none; display: inline-grid; place-items: center; height: 36px; padding: 0 14px; border-radius: 12px; background: var(--accent-solid); color: #fff; font: 700 13.5px inherit; cursor: pointer; }
+  .gr-last { font: 700 12.5px inherit; padding: 1px 7px; border-radius: 7px; background: rgba(var(--ink-rgb), .07); }
+  .gr-trend { font-size: 11px; } .gr-trend.up { color: #16a34a; } .gr-trend.down { color: #dc2626; }
   /* materials (1.7) */
   body.nb-mat-on #nbAddRow, body.nb-mat-on .nb-pager, body.nb-mat-on #nbAa, body.nb-mat-on #nbPageMenuBtn { display: none !important; }
   .nb-mat-entry { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; margin: 0 0 8px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--accent-solid) 9%, transparent); color: var(--ink-solid); font: 700 14px inherit; cursor: pointer; text-align: left; }
@@ -10601,7 +10610,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     head.appendChild(ttEl('h2', 'sheet-h', 'Grades'));
     head.appendChild(ttEl('div', 'sheet-sub', all.length ? 'Average ' + fmtAvg(gradeAverage(all)) + ' · ' + all.length + ' grade' + (all.length === 1 ? '' : 's') : 'No grades yet'));
     ttSheetBody.appendChild(head);
-    var upcoming = loadTests().filter(function(t) { var d = parseEduDate(t.date); return d && d >= new Date(new Date().setHours(0, 0, 0, 0)); }).slice(0, 5);
+    var upcoming = loadTests().filter(function(t) { var d = parseEduDate(t.date); return d && d >= new Date(new Date().setHours(0, 0, 0, 0)); }).sort(function(a, b) { return parseEduDate(a.date) - parseEduDate(b.date); }).slice(0, 5);
     if (upcoming.length) {
       ttSheetBody.appendChild(ttEl('h3', 'sheet-h3', 'Coming tests'));
       upcoming.forEach(function(t) {
@@ -10621,6 +10630,11 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       sum.appendChild(ttEl('span', 'gr-dot'));
       sum.appendChild(ttEl('span', 'gr-name', n));
       sum.appendChild(ttEl('span', 'gr-count', list.length + '×'));
+      /* 1.7: did the latest grade pull the average up or down? (1 is best) */
+      var byDate = list.slice().sort(function(a, b) { return (parseEduDate(b.date) || 0) - (parseEduDate(a.date) || 0); });
+      var lastG = byDate[0], aAll = gradeAverage(list), aPrev = gradeAverage(byDate.slice(1));
+      if (lastG && lastG.value) sum.appendChild(ttEl('span', 'gr-last no-i18n', lastG.value));
+      if (aAll != null && aPrev != null && Math.abs(aPrev - aAll) >= 0.05) { var up = aAll < aPrev; var ar = ttEl('span', 'gr-trend ' + (up ? 'up' : 'down'), up ? '▲' : '▼'); ar.setAttribute('aria-label', up ? 'Getting better' : 'Getting worse'); sum.appendChild(ar); }
       sum.appendChild(ttEl('span', 'gr-avg', avgLabel(list)));
       det.appendChild(sum);
       list.forEach(function(g) {
@@ -10763,6 +10777,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   var DASH_TYPES = {
     week: { n: 'Week', ic: 'cal', size: 'w', one: 1 },
     hero: { n: 'Lesson now', ic: 'clock', size: 'w', one: 1 },
+    test: { n: 'Next test', ic: 'flag', size: 'w', one: 1 },
     next: { n: 'Next lesson', ic: 'next', size: 's', one: 1 },
     timeleft: { n: 'Time left', ic: 'hourglass', size: 's', one: 1 },
     homework: { n: 'Homework', ic: 'hw', size: 's', one: 1 },
@@ -10776,13 +10791,17 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     countdown: { n: 'Countdown', ic: 'flag', size: 's' }
   };
   var DASH_W = DASH_TYPES;
-  var DASH_ORDER = ['week', 'hero', 'next', 'timeleft', 'homework', 'reminders', 'note', 'grades', 'messages'];
+  var DASH_ORDER = ['week', 'hero', 'test', 'next', 'timeleft', 'homework', 'reminders', 'note', 'grades', 'messages'];
   function dashIco(k, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 20) + '" height="' + (sz || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (DASH_ICONS[k] || '') + '</svg>'; }
   function dashNewId(t) { return DASH_TYPES[t] && DASH_TYPES[t].one ? t : t + '_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
   function dashCfg() {
     var d = settings.dash && typeof settings.dash === 'object' ? settings.dash : {};
     var items;
-    if (Array.isArray(d.items)) items = d.items.filter(function(it) { return it && DASH_TYPES[it.t] && it.id; });
+    if (Array.isArray(d.items)) {
+      items = d.items.filter(function(it) { return it && DASH_TYPES[it.t] && it.id; });
+      /* 1.7: the next-test card arrives once, after "Lesson now"; removing it later keeps it removed */
+      if (!d.v17 && !items.some(function(it) { return it.t === 'test'; })) { var hi = items.findIndex(function(it) { return it.t === 'hero'; }); items.splice(hi + 1, 0, { id: 'test', t: 'test', size: 'w' }); }
+    }
     else {
       /* older saves kept order / hidden / size: turn them into elements */
       var order = Array.isArray(d.order) ? d.order.filter(function(id) { return DASH_TYPES[id]; }) : [];
@@ -10790,6 +10809,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       else DASH_ORDER.forEach(function(id) { if (order.indexOf(id) === -1 && id !== 'timeleft') order.push(id); });
       items = order.filter(function(id) { return !(d.hidden || {})[id]; }).map(function(id) { return { id: id, t: id, size: (d.size || {})[id] || DASH_TYPES[id].size }; });
     }
+    if (settings.dash && typeof settings.dash === 'object' && !settings.dash.v17) settings.dash.v17 = 1;
     return { items: items, style: d.style || 'cards', density: d.density || 'cozy', text: d.text || 'm', greet: d.greet !== false, date: d.date !== false, icons: d.icons !== false };
   }
   /* ----- what the iPhone widgets draw: the same timetable (week A and B), colours and dashboard
@@ -11221,6 +11241,27 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       grT.appendChild(ttEl('span', 'td-small', 'Latest ' + (lg.short || lg.subject) + ' ' + lg.value + (lg.title ? ' · ' + lg.title : '')));
     } else grT.appendChild(ttEl('span', 'td-small', loadEduConn() ? 'No grades yet' : 'Connect EduPage'));
     T.grades = grT;
+    /* 1.7: the next test, how many days are left, and one "Study" button */
+    var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var nt = loadTests().map(function(t) { return { t: t, d: parseEduDate(t.date) }; }).filter(function(x) { return x.d && x.d >= todayStart; }).sort(function(a, b) { return a.d - b.d; })[0];
+    var testT = tdTile('td-ntest td-wide', 'Next test', nt ? null : openGradesSheet);
+    if (nt) {
+      var days = Math.round((new Date(nt.d.getFullYear(), nt.d.getMonth(), nt.d.getDate()) - todayStart) / 864e5);
+      var frac = Math.max(0.06, Math.min(1, 1 - days / 14)), circ = 2 * Math.PI * 22;
+      var ring = ttEl('span', 'td-ring'); ring.innerHTML = '<svg viewBox="0 0 52 52" width="52" height="52"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="5"/><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (circ * frac).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 26 26)"/></svg>';
+      ring.appendChild(ttEl('b', null, String(days)));
+      var tb = ttEl('span', 'td-test-t');
+      tb.appendChild(ttEl('span', 'td-big no-i18n', nt.t.subject || nt.t.kind || 'Test'));
+      tb.appendChild(ttEl('span', 'td-small', (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days') + (nt.t.title ? ' · ' : '')));
+      if (nt.t.title) tb.lastChild.appendChild(ttEl('span', 'no-i18n', nt.t.title.slice(0, 60)));
+      var row = ttEl('span', 'td-test-row'); row.appendChild(ring); row.appendChild(tb);
+      var go = ttEl('span', 'td-test-go', 'Study'); go.setAttribute('role', 'button'); go.tabIndex = 0;
+      go.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go.click(); } });
+      go.addEventListener('click', function(e) { e.stopPropagation(); if (window.NotesinoMaterials) window.NotesinoMaterials(nt.t.subject || 'Other'); });
+      row.appendChild(go); testT.appendChild(row);
+      testT.style.setProperty('--sc', subjectColor(nt.t.subject) || 'var(--accent-solid)');
+    } else testT.appendChild(ttEl('span', 'td-small', loadEduConn() ? 'No tests coming up' : 'Connect EduPage'));
+    T.test = testT;
 
     /* latest school message */
     var msg = null;
@@ -16710,7 +16751,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     nbRenderCrumb();
     if (MAT.want) { var wp = matPageFor(MAT.want); MAT.filter = wp ? wp.id : ''; if (wp) MAT.want = ''; }
     if (MAT.filter && !nbPage(MAT.filter)) MAT.filter = '';
-    nbTitleEl.textContent = 'Materials'; nbTitleEl.setAttribute('contenteditable', 'false');
+    nbTitleEl.textContent = NS_I18N.t('Materials'); nbTitleEl.setAttribute('contenteditable', 'false');
     var box = document.createElement('div'); box.className = 'mat';
     var chips = document.createElement('div'); chips.className = 'mat-chips'; chips.setAttribute('role', 'tablist');
     var chip = function(id, label, on, extra) { var c = document.createElement('button'); c.type = 'button'; c.className = 'mat-chip' + (on ? ' on' : '') + (extra ? ' ' + extra : ''); c.dataset.mf = id; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', on ? 'true' : 'false'); var em = id && nbPage(id) && typeof apSubjEmoji === 'function' ? apSubjEmoji(nbPage(id).title) : ''; c.textContent = (em ? em + ' ' : '') + label; if (id && nbPage(id)) c.classList.add('no-i18n'); chips.appendChild(c); return c; };
@@ -20055,6 +20096,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       [new RegExp('^' + D + ' (\\d{1,2})$'), function(m, d, n) { return DAYS[d] + ' ' + n + '.'; }],
       [new RegExp('^' + D + ' (\\d{1,2}) ' + M + '$'), function(m, d, n, mo) { return DAYS[d] + ' ' + n + '. ' + MONTHS[mo]; }],
       [new RegExp('^' + D + '$'), function(m, d) { return DAYS[d]; }],
+      [new RegExp('^' + D + ' (\\d{1,2}\\.\\d{1,2}\\.)$'), function(m, d, x) { return DAYS[d] + ' ' + x; }],
+      [/^Average (.+) · (\d+) grades?$/, function(m, a, n) { return 'Priemer ' + a + ' · ' + n + ' ' + (n == 1 ? 'známka' : n < 5 ? 'známky' : 'známok'); }],
       [new RegExp('^(\\d{1,2}) ' + M + '$'), function(m, n, mo) { return n + '. ' + MONTHS[mo]; }],
       [/^Week ([AB])$/, 'Týždeň $1'], [/^Timetable \(Week ([AB])\)$/, 'Rozvrh (týždeň $1)'],
       [/^Options for (.+)$/, 'Možnosti: $1'], [/^Rename (.+)$/, 'Premenovať $1'], [/^Delete (?!the |with )(.+)$/, 'Vymazať $1'], [/^Profile of (.+)$/, 'Profil: $1'], [/^Colour of (.+)$/, 'Farba: $1'],
@@ -20096,10 +20139,11 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       'Share every notebook at once. One link or one invite gives a friend all of them, and they all stay live.': 'Zdieľaj všetky zošity naraz. Jeden odkaz alebo pozvánka dá priateľovi všetky a všetky ostanú živé.', 'Link to all notebooks': 'Odkaz na všetky zošity',
       'Advent calendar, 7 gifts waiting': 'Adventný kalendár, 7 darčekov čaká', 'Profile of': 'Profil:',
       'Notifications are not set up on the server yet.': 'Upozornenia ešte nie sú na serveri nastavené.', 'Ready': 'Hotovo',
+      'Next test': 'Najbližší test', 'Study': 'Učiť sa', 'today': 'dnes', 'tomorrow': 'zajtra', 'No tests coming up': 'Žiadne testy na obzore', 'Getting better': 'Zlepšuje sa', 'Getting worse': 'Zhoršuje sa',
       'Materials': 'Materiály', 'All': 'Všetko', 'Other': 'Iné', 'Nothing here yet': 'Zatiaľ tu nič nie je', 'Add photos and PDFs': 'Pridať fotky a PDF', 'Add a subject': 'Pridať predmet', 'All subjects are here': 'Všetky predmety už sú tu',
       'Move to': 'Presunúť do', 'Name': 'Názov', 'That PDF is too big (max 25 MB)': 'PDF je príliš veľké (max 25 MB)', 'That file is not a PDF': 'Tento súbor nie je PDF', 'Added 1 PDF': 'Pridané 1 PDF', 'That PDF is not on this device yet': 'Toto PDF ešte nie je v tomto zariadení',
       'Open PDFs in the browser version for now': 'PDF zatiaľ otváraj vo verzii v prehliadači', 'Pick a photo, picture or PDF': 'Vyber fotku, obrázok alebo PDF'
-    }, [[/^Added (\d+) PDFs$/, function(m, n) { return 'Pridané ' + n + ' PDF'; }], [/^Moved to (.+)$/, 'Presunuté: $1'], [/^Open (.+)$/, 'Otvoriť $1'], [/^Advent calendar, (\d+) gifts? waiting$/, function(m, n) { return 'Adventný kalendár, čaká ' + n + ' ' + (n == 1 ? 'darček' : n < 5 ? 'darčeky' : 'darčekov'); }]]);
+    }, [[/^in (\d+) days$/, function(m, n) { return 'o ' + n + ' ' + (n < 5 ? 'dni' : 'dní'); }], [/^in (\d+) days ·$/, function(m, n) { return 'o ' + n + ' ' + (n < 5 ? 'dni' : 'dní') + ' ·'; }], [/^(today|tomorrow) ·$/, function(m, w) { return (w === 'today' ? 'dnes' : 'zajtra') + ' ·'; }], [/^Added (\d+) PDFs$/, function(m, n) { return 'Pridané ' + n + ' PDF'; }], [/^Moved to (.+)$/, 'Presunuté: $1'], [/^Open (.+)$/, 'Otvoriť $1'], [/^Advent calendar, (\d+) gifts? waiting$/, function(m, n) { return 'Adventný kalendár, čaká ' + n + ' ' + (n == 1 ? 'darček' : n < 5 ? 'darčeky' : 'darčekov'); }]]);
   })();
 </script>
 </body>

@@ -19119,7 +19119,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   /* ---------- 1.5: getting started (language → account → EduPage → look),
      the language picker, "What's new" and the sync cloud in the top bar ---------- */
   (function() {
-    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_5';
+    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_7';
     var auto = !navigator.webdriver || /[?&]welcome=1/.test(location.search);
     function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function sv(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -19139,6 +19139,10 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       undo: '<polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>',
       cloud: '<path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/>',
       bell: '<path d="M12 2a6 6 0 0 0-6 6c0 5-2 6-2 7h16s-2-1-2-7a6 6 0 0 0-6-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+      folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+      flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
+      trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+      smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="10" r=".8" fill="currentColor"/><circle cx="15" cy="10" r=".8" fill="currentColor"/>',
       dock: '<rect x="3.5" y="3.5" width="7.5" height="9" rx="2"/><rect x="13" y="3.5" width="7.5" height="5.5" rx="2"/><rect x="13" y="11" width="7.5" height="9.5" rx="2"/><rect x="3.5" y="14.5" width="7.5" height="6" rx="2"/>'
     };
     var dots = function(n) { var h = '<div class="ob-dots" aria-hidden="true">'; for (var i = 1; i <= 4; i++) h += '<i' + (i === n ? ' class="on"' : i < n ? ' class="done"' : '') + '></i>'; return h + '</div>'; };
@@ -19211,8 +19215,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     function finish() { sv(OB_KEY, 'done'); sv(WELCOME_KEY, '1'); sv(NEW_KEY, '1'); showToast('Ready'); }
 
     /* What's new: once after the update, and any time from Settings */
-    var NEWS = [['globe', 'Slovenčina & English'], ['pointer', 'Write together without interruptions'], ['photo', 'One button for photos'], ['download', 'Import from Notion'], ['blocks', 'Toggles, callouts, code and colours'], ['undo', 'Delete with Undo'], ['bell', 'Notifications on iPhone and computer'], ['cloud', 'Sync status in the top bar'], ['dock', 'Smoother dashboard dock']];
-    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.5</h2>' +
+    var NEWS = [['folder', 'Materials: photos and PDFs per subject'], ['flag', 'Next test with days left and Study'], ['trend', 'Grade trends per subject'], ['palette', 'Six one-tap looks'], ['dock', 'Floating tab bar, icons only if you like'], ['smile', 'An emoji for every subject'], ['photo', 'Accent colour from your wallpaper']];
+    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.7</h2>' +
       '<ul class="ob-news">' + NEWS.map(function(n) { return '<li><span>' + SV(IC[n[0]], 20) + '</span>' + n[1] + '</li>'; }).join('') + '</ul><button class="btn" type="button" data-ob="ok">OK</button>');
     newSheet.addEventListener('click', function(e) { if (e.target.closest('[data-ob="ok"]')) closeSheets(); });
     function openNews() { sv(NEW_KEY, '1'); openSheet(newSheet); }
@@ -20215,6 +20219,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       'Advent calendar, 7 gifts waiting': 'Adventný kalendár, 7 darčekov čaká', 'Profile of': 'Profil:',
       'Notifications are not set up on the server yet.': 'Upozornenia ešte nie sú na serveri nastavené.', 'Ready': 'Hotovo',
       'Cancelled': 'Zrušené', 'Room': 'Učebňa', 'this week': 'tento týždeň', 'next week': 'budúci týždeň',
+      'What\'s new in 1.7': 'Čo je nové v 1.7', 'Materials: photos and PDFs per subject': 'Materiály: fotky a PDF podľa predmetov', 'Next test with days left and Study': 'Najbližší test s odpočtom a Učiť sa', 'Grade trends per subject': 'Vývoj známok podľa predmetov',
+      'Six one-tap looks': 'Šesť vzhľadov na jedno ťuknutie', 'Floating tab bar, icons only if you like': 'Plávajúca lišta, ak chceš len ikony', 'An emoji for every subject': 'Emoji pre každý predmet', 'Accent colour from your wallpaper': 'Farba akcentu z tvojej tapety',
       'Presets': 'Predvoľby', 'Tab bar': 'Lišta kariet', 'Style': 'Štýl', 'Classic': 'Klasická', 'Floating': 'Plávajúca', 'Labels': 'Popisy', 'Photo colour': 'Farba z fotky', 'Minimal': 'Minimal', 'Pastel': 'Pastel', 'Midnight': 'Polnoc', 'Paper': 'Papier', 'Forest': 'Les', 'Neon': 'Neón', 'Look: {n}': 'Vzhľad: {n}',
       'Next test': 'Najbližší test', 'Study': 'Učiť sa', 'today': 'dnes', 'tomorrow': 'zajtra', 'No tests coming up': 'Žiadne testy na obzore', 'Getting better': 'Zlepšuje sa', 'Getting worse': 'Zhoršuje sa',
       'Materials': 'Materiály', 'All': 'Všetko', 'Other': 'Iné', 'Nothing here yet': 'Zatiaľ tu nič nie je', 'Add photos and PDFs': 'Pridať fotky a PDF', 'Add a subject': 'Pridať predmet', 'All subjects are here': 'Všetky predmety už sú tu',

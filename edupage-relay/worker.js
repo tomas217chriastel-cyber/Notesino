@@ -1671,9 +1671,65 @@ export class Vault {
       if (!r || !r.b) return new Response('Not found', { status: 404 });
       return new Response(r.b, { headers: { 'Content-Type': want === 'thumb' ? 'image/jpeg' : r.type } });
     }
+    /* PDFs (1.7): sent in parts of up to 1.9 MB (a row holds at most 2 MB), read back joined */
+    if (url.pathname === '/fput' && request.method === 'POST') {
+      const by = url.searchParams.get('by'), room = url.searchParams.get('room') || '';
+      const part = Number(url.searchParams.get('part')), of = Number(url.searchParams.get('of'));
+      const r = this.row(id);
+      if (r && r.by !== by) return Response.json({ ok: false, error: 'taken' }, { status: 409 });
+      if (!r || part === 0) {
+        this.sql.exec('DELETE FROM parts WHERE id = ?', id);
+        this.sql.exec('INSERT OR REPLACE INTO photos (id, by, room, at, type, full, thumb) VALUES (?, ?, ?, ?, ?, NULL, NULL)', id, by, room, Date.now(), 'application/pdf;parts=' + of);
+      }
+      this.sql.exec('INSERT OR REPLACE INTO parts (id, size, type, data) VALUES (?, ?, ?, ?)', id, 'p' + String(part).padStart(3, '0'), 'application/pdf', new Uint8Array(await request.arrayBuffer()));
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === '/fget') {
+      const r = this.row(id), m = r && /parts=(\d+)/.exec(r.type || '');
+      if (!m) return new Response('Not found', { status: 404 });
+      const rows = this.sql.exec("SELECT data FROM parts WHERE id = ? AND size LIKE 'p%' ORDER BY size", id).toArray();
+      if (rows.length !== Number(m[1])) return new Response('Not complete', { status: 404 });
+      const total = rows.reduce((n, x) => n + x.data.byteLength, 0), out = new Uint8Array(total);
+      let at = 0; for (const x of rows) { out.set(new Uint8Array(x.data), at); at += x.data.byteLength; }
+      return new Response(out, { headers: { 'Content-Type': 'application/pdf' } });
+    }
     if (url.pathname === '/delete' && request.method === 'POST') { this.sql.exec('DELETE FROM photos WHERE id = ?', id); this.sql.exec('DELETE FROM parts WHERE id = ?', id); return Response.json({ ok: true }); }
     return new Response('Not found', { status: 404 });
   }
+}
+
+/* PDFs for the materials library: same storage and the same delete rules as photos */
+const FILE_PART_MAX = 1950 * 1024, FILE_PARTS_MAX = 14;
+async function handleFiles(request, env, path) {
+  if (!env.PHOTOS) return withCors(json({ ok: false, step: 'photos-unavailable', error: 'Photo storage is not enabled on this relay yet.' }, 503));
+  const m = /^\/files\/([A-Za-z0-9_-]{20,40})$/.exec(path);
+  if (!m) return withCors(json({ ok: false, error: 'Not found' }, 404));
+  const id = m[1];
+  if (request.method === 'DELETE') return handlePhotos(request, env, '/photos/' + id);
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Sign in with Google to use files.' }, 401));
+  const stub = vaultStub(env, id), q = 'https://vault/?id=' + encodeURIComponent(id);
+  if (request.method === 'GET') {
+    const res = await stub.fetch(q.replace('/?', '/fget?'));
+    if (!res.ok) return withCors(json({ ok: false, step: 'not-found', error: 'File not found.' }, 404));
+    return withCors(new Response(res.body, { headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'private, max-age=31536000, immutable' } }));
+  }
+  if (request.method === 'PUT' || request.method === 'POST') {
+    const url = new URL(request.url), part = Number(url.searchParams.get('part')), of = Number(url.searchParams.get('of')), room = String(url.searchParams.get('room') || '');
+    if (!Number.isInteger(part) || !Number.isInteger(of) || of < 1 || of > FILE_PARTS_MAX || part < 0 || part >= of) return withCors(json({ ok: false, error: 'Up to 25 MB per file.' }, 413));
+    const body = new Uint8Array(await request.arrayBuffer());
+    if (!body.byteLength || body.byteLength > FILE_PART_MAX) return withCors(json({ ok: false, error: 'Part too large.' }, 413));
+    if (part === 0 && !(body[0] === 0x25 && body[1] === 0x50 && body[2] === 0x44 && body[3] === 0x46)) return withCors(json({ ok: false, error: 'Only PDF files.' }, 415));
+    if (room) {
+      if (!/^[a-z0-9]{16}$/.test(room) || !env.ROOM) return withCors(json({ ok: false, error: 'Unknown shared board.' }, 400));
+      const info = await roomStub(env, room).fetch('https://room/info');
+      if (!info.ok) return withCors(json({ ok: false, error: 'That shared board does not exist any more.' }, 404));
+    }
+    const res = await stub.fetch(q.replace('/?', '/fput?') + '&by=' + encodeURIComponent(auth.id) + '&room=' + encodeURIComponent(room) + '&part=' + part + '&of=' + of, { method: 'POST', body });
+    if (res.status === 409) return withCors(json({ ok: false, error: 'That file id belongs to someone else.' }, 409));
+    return withCors(json({ ok: res.ok, id, part }, res.ok ? 200 : 500));
+  }
+  return withCors(json({ ok: false, error: 'Use GET, PUT or DELETE.' }, 405));
 }
 
 async function handlePhotos(request, env, path) {
@@ -2470,7 +2526,7 @@ async function handleApple(request, env, path) {
 }
 
 const RATE = new Map();
-const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300]];
+const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300], [/^\/files\//, 200]];
 function rateLimited(request, path) {
   let limit = 900, bucket = '*';
   for (const [re, n] of RATE_RULES) if (re.test(path)) { limit = n; bucket = re.source; break; }
@@ -2520,6 +2576,7 @@ const RELAY = {
       if (path === '/timetable') return await handleTimetableGet(request, env);
       if (path === '/rooms' || path.startsWith('/rooms/')) return await handleRooms(request, env, path);
       if (path.startsWith('/photos/')) return await handlePhotos(request, env, path);
+      if (path.startsWith('/files/')) return await handleFiles(request, env, path);
       if (path === '/widget') return await handleWidget(request, env);
       if (path === '/me/widget-token') return await handleWidgetToken(request, env);
       if (path === '/me/widget-data') return await handleWidgetData(request, env);

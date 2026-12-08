@@ -2342,6 +2342,93 @@ async function refreshAccounts(env) {
   }
 }
 
+
+/* ---------- School lunch (EduPage canteen) ----------
+   Mirrors edupage-api lunches.py: the /menu/ page carries the menu and what
+   you ordered (edupageData.<school>.novyListok); ordering, changing or
+   signing off posts akcia=ulozJedlaStravnika for one day. */
+const LUNCH_CACHE_MS = 20 * 60 * 1000;
+const lunchKey = (id, d) => 'lunch:' + id + ':' + d;
+function lunchShape(listok, from, days) {
+  const out = [];
+  const d0 = new Date(from + 'T12:00:00Z');
+  for (let i = 0; i < days; i++) {
+    const iso = new Date(d0.getTime() + i * 86400000).toISOString().slice(0, 10);
+    const day = listok[iso];
+    if (!day || typeof day !== 'object') continue;
+    const meals = [];
+    for (const k of ['1', '2', '3']) {
+      const m = day[k];
+      if (!m || m.isCooking === false) continue;
+      const rec = m.evidencia || null;
+      const st = rec ? rec.stav : null;
+      const rows = (Array.isArray(m.rows) ? m.rows : []).filter(Boolean).map(r => ({
+        n: r.menusStr ? String(r.menusStr).replace(/[:\s]+$/, '').trim() : '',
+        name: String(r.nazov || '').trim(), al: String(r.alergenyStr || '').trim(), w: String(r.hmotnostiStr || '').trim()
+      })).filter(r => r.name);
+      meals.push({
+        k, title: String(m.nazov || ''), from: m.vydaj_od || '', to: m.vydaj_do || '', until: m.zmen_do || '',
+        choices: Object.keys(m.choosableMenus || {}), ordered: st === 'V' ? (rec.obj || 'A') : null, off: !!rec && st !== 'V',
+        rows
+      });
+    }
+    if (meals.length) out.push({ date: iso, meals });
+  }
+  return out;
+}
+async function lunchFetch(session, subdomain, from) {
+  const res = await jarFetch(session.jar, session.base + '/menu/?date=' + from.replace(/-/g, ''));
+  if (!res.ok) throw new StepError('lunch-page', 'HTTP ' + res.status + ' loading the lunch menu');
+  const html = await res.text();
+  const at = html.indexOf('edupageData:');
+  if (at === -1) return { none: true };
+  const raw = extractBalancedJsonObject(html, at);
+  let data; try { data = JSON.parse(raw); } catch (e) { throw new StepError('lunch-parse', 'Could not read the lunch menu.'); }
+  const school = data[subdomain] || data[Object.keys(data)[0]] || {};
+  const listok = school.novyListok;
+  if (!listok || typeof listok !== 'object') return { none: true };
+  const boarder = listok.addInfo && listok.addInfo.stravnikid;
+  return { boarder: boarder ? String(boarder) : '', listok };
+}
+async function handleLunch(request, env, path) {
+  const auth = await authenticate(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
+  const acct = auth.acct;
+  if (path === '/lunch' && request.method === 'GET') {
+    const q = new URL(request.url).searchParams.get('from') || '';
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : new Date().toISOString().slice(0, 10);
+    const fresh = new URL(request.url).searchParams.get('fresh') === '1';
+    if (!fresh) {
+      const c = await env.PUSH_KV.get(lunchKey(auth.id, from));
+      if (c) { try { const o = JSON.parse(c); if (Date.now() - o.at < LUNCH_CACHE_MS) return withCors(json(Object.assign({ ok: true, cached: true }, o.v), 200)); } catch (e) {} }
+    }
+    const session = await eduSession(env, acct);
+    const got = await lunchFetch(session, acct.subdomain, from);
+    const v = got.none ? { none: true, days: [] } : { days: lunchShape(got.listok, from, 14), updatedAt: Date.now() };
+    await env.PUSH_KV.put(lunchKey(auth.id, from), JSON.stringify({ at: Date.now(), v }), { expirationTtl: 3600 });
+    return withCors(json(Object.assign({ ok: true }, v), 200));
+  }
+  if (path === '/lunch/order' && request.method === 'POST') {
+    let body; try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
+    const date = String((body && body.date) || ''), meal = String((body && body.meal) || '2'), choice = String((body && body.choice) || '');
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(String(body && body.from || '')) ? body.from : date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[123]$/.test(meal) || !/^([A-H]|AX)$/.test(choice)) return withCors(json({ ok: false, step: 'lunch-fields', error: 'Pick a day and a menu.' }, 400));
+    const session = await eduSession(env, acct);
+    const got = await lunchFetch(session, acct.subdomain, date);
+    if (got.none || !got.boarder) return withCors(json({ ok: false, step: 'lunch-none', error: 'Your school has no lunches on EduPage.' }, 400));
+    const res = await jarFetch(session.jar, session.base + '/menu/', {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: toFormUrlEncoded({ akcia: 'ulozJedlaStravnika', jedlaStravnika: JSON.stringify({ stravnikid: got.boarder, mysqlDate: date, jids: { [meal]: choice }, view: 'pc_listok', pravo: 'Student' }) })
+    });
+    let ans = null; try { ans = JSON.parse(await res.text()); } catch (e) {}
+    if (!ans || ans.error !== '') return withCors(json({ ok: false, step: 'lunch-refused', error: 'EduPage did not accept the change' + (ans && ans.error ? ': ' + String(ans.error).slice(0, 120) : '') + '.' }, 502));
+    const again = await lunchFetch(session, acct.subdomain, from);
+    const v = again.none ? { none: true, days: [] } : { days: lunchShape(again.listok, from, 14), updatedAt: Date.now() };
+    await env.PUSH_KV.put(lunchKey(auth.id, from), JSON.stringify({ at: Date.now(), v }), { expirationTtl: 3600 });
+    return withCors(json(Object.assign({ ok: true }, v), 200));
+  }
+  return withCors(json({ ok: false, error: 'Not found' }, 404));
+}
 /* ---------- Safety layer ----------
    Every answer gets safe headers (no sniffing, no referrer, no caching of
    private JSON) and every caller a request budget per minute, tighter on
@@ -2552,7 +2639,7 @@ async function handleApple(request, env, path) {
 }
 
 const RATE = new Map();
-const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300], [/^\/files\//, 200], [/^\/probe175$/, 40]];
+const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300], [/^\/files\//, 200], [/^\/probe175$/, 40], [/^\/lunch/, 30]];
 function rateLimited(request, path) {
   let limit = 900, bucket = '*';
   for (const [re, n] of RATE_RULES) if (re.test(path)) { limit = n; bucket = re.source; break; }
@@ -2656,6 +2743,7 @@ const RELAY = {
       if (path === '/users') return await handleUsers(request, env);
       if (path === '/messages') return await handleMessagesGet(request, env);
       if (path === '/grades') return await handleGradesGet(request, env);
+      if (path === '/lunch' || path === '/lunch/order') return await handleLunch(request, env, path);
       if (path === '/timetable/refresh') return await handleTimetableRefresh(request, env);
       if (path === '/push/subscribe') return await handlePushSubscribe(request, env);
       if (path === '/push/sync') return await handlePushSync(request, env);

@@ -19596,12 +19596,14 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   /* ---------- 1.5: getting started (language → account → EduPage → look),
      the language picker, "What's new" and the sync cloud in the top bar ---------- */
   (function() {
-    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_7';
+    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_75';
     var auto = !navigator.webdriver || /[?&]welcome=1/.test(location.search);
     function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function sv(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
     var SV = function(d, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 26) + '" height="' + (size || 26) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
     var IC = {
+      lunch: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/>',
+      qr: '<rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2.5v2.5M20.5 17.5v3h-6"/>',
       globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
       school: '<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>',
       palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.5-1.2-1.6-1.2-3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/>',
@@ -19692,8 +19694,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     function finish() { sv(OB_KEY, 'done'); sv(WELCOME_KEY, '1'); sv(NEW_KEY, '1'); showToast('Ready'); }
 
     /* What's new: once after the update, and any time from Settings */
-    var NEWS = [['folder', 'Materials: photos and PDFs per subject'], ['flag', 'Next test with days left and Study'], ['trend', 'Grade trends per subject'], ['palette', 'Six one-tap looks'], ['dock', 'Floating tab bar, icons only if you like'], ['smile', 'An emoji for every subject'], ['photo', 'Accent colour from your wallpaper']];
-    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.7</h2>' +
+    var NEWS = [['lunch', 'School lunch: see the menu, order or sign off'], ['qr', 'Sign in to EduPage with a QR code'], ['school', 'EduPage sign-in fixed, re-login in one tap'], ['folder', 'Materials easier to find, add from device or camera'], ['sparkle', 'A clean start: everyone\'s notes were reset']];
+    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.75</h2>' +
       '<ul class="ob-news">' + NEWS.map(function(n) { return '<li><span>' + SV(IC[n[0]], 20) + '</span>' + n[1] + '</li>'; }).join('') + '</ul><button class="btn" type="button" data-ob="ok">OK</button>');
     newSheet.addEventListener('click', function(e) { if (e.target.closest('[data-ob="ok"]')) closeSheets(); });
     function openNews() { sv(NEW_KEY, '1'); openSheet(newSheet); }
@@ -20730,6 +20732,9 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       'Waiting for the EduPage app…': 'Čakám na aplikáciu EduPage…', 'Signed in. Fetching your timetable…': 'Prihlásené. Načítavam rozvrh…', 'This QR code has expired. Show a new one.': 'QR kód vypršal. Zobraz nový.',
       'EduPage does not offer QR sign-in for this school right now.': 'EduPage pre túto školu teraz neponúka prihlásenie QR kódom.',
       'My notes': 'Moje poznámky', 'Heading': 'Nadpis', 'Small heading': 'Malý nadpis', 'List': 'Zoznam', 'Quote': 'Citát', 'Code': 'Kód', 'Title': 'Názov',
+      'What\'s new in 1.75': 'Čo je nové v 1.75', 'School lunch: see the menu, order or sign off': 'Školský obed: jedálny lístok, objednanie aj odhlásenie', 'Sign in to EduPage with a QR code': 'Prihlásenie do EduPage QR kódom',
+      'EduPage sign-in fixed, re-login in one tap': 'Opravené prihlásenie do EduPage, nové prihlásenie jedným ťuknutím', 'Materials easier to find, add from device or camera': 'Materiály ľahšie nájdeš, pridáš zo zariadenia aj fotoaparátom',
+      'A clean start: everyone\'s notes were reset': 'Čistý začiatok: poznámky všetkých sme vymazali',
       'From device': 'Zo zariadenia', 'Photos and PDFs': 'Fotky a PDF', 'Take a photo': 'Odfotiť', 'Camera': 'Fotoaparát',
       'Lunch signed off': 'Obed odhlásený', 'Back as it was': 'Vrátené späť', 'Mo': 'Po', 'Tu': 'Ut', 'We': 'St', 'Th': 'Št', 'Fr': 'Pi'
     }, EDU_ERR_SK), [[/^Lunch ([A-H]) ordered$/, 'Objednaný obed $1'], [/^of this lesson( · school ends (.+))?$/, function(m, x, t) { return 'z tejto hodiny' + (t ? ' · škola končí ' + t : ''); }], [/^of the break( · ends (.+))?$/, function(m, x, t) { return 'z prestávky' + (t ? ' · koniec ' + t : ''); }], [/^Change until (.+)$/, 'Zmeniť do $1'], [/^Changes closed (.+)$/, 'Zmeny uzavreté $1'],

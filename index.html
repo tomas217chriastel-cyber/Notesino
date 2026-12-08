@@ -2973,9 +2973,14 @@
   .tt-controls .add-menu-wrap { margin-left: auto; }
   .tt-controls .sync-chip { margin-left: auto; }
   .tt-controls .sync-chip + .add-menu-wrap { margin-left: 0; }
-  .tt-controls .add-menu { top: calc(100% + 8px); right: 0; }
+  .tt-controls .add-menu { top: calc(100% + 8px); right: 0; left: auto; transform-origin: top right; }
   .tt-edit-only { display: none; }
   .tt-editing .tt-edit-only { display: contents; }
+  .tt-sync-note-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .tt-sync-note-acts button, .tt-sync-note-acts a { border: 0; border-radius: 999px; padding: 7px 14px; font: 600 12.5px Inter, -apple-system, sans-serif; cursor: pointer; text-decoration: none; }
+  .tt-sync-note-acts .go { background: var(--accent-solid, #7c3aed); color: #fff; }
+  .tt-sync-note-acts .alt { background: rgba(138, 75, 0, .1); color: #8a4b00; }
+  .edu-forgot { display: inline-block; margin: 2px 0 10px; font-size: 13px; color: var(--accent-solid, #7c3aed); text-decoration: none; font-weight: 600; }
   .tt-sync-note {
     padding: 8px 12px;
     border-radius: 10px;
@@ -5026,6 +5031,7 @@
         <input type="text" id="edupageUsernameInput" class="sheet-input" placeholder="EduPage username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
         <label class="sheet-label" for="edupagePasswordInput">Password</label>
         <input type="password" id="edupagePasswordInput" class="sheet-input" placeholder="EduPage password" autocomplete="current-password">
+        <a class="edu-forgot" id="eduForgotLink" href="https://www.edupage.org/" target="_blank" rel="noopener">Forgot your password?</a>
         <div id="eduHandleRow" hidden>
           <label class="sheet-label" for="eduHandleInput">Your Notesino username</label>
           <input type="text" id="eduHandleInput" class="sheet-input" placeholder="e.g. alex.studies" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
@@ -11852,7 +11858,9 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
 
   var EDU_STEP_TEXT = {
     'bad-credentials': 'EduPage rejected that username or password.',
-    'login-rejected': 'EduPage rejected that username or password.',
+    'login-rejected': 'EduPage did not accept the sign-in right now. Try again in a few minutes.',
+    'login-unavailable': 'EduPage did not accept the sign-in right now. Try again in a few minutes.',
+    'timeout': 'EduPage is taking too long to answer. Try again in a moment.',
     'captcha-required': 'EduPage is asking for a captcha. Log in once on the EduPage website, then try again.',
     'two-factor-required': 'This account has two-factor login, which the relay cannot complete.',
     'unauthorized': 'This device is signed out. Connect EduPage again.',
@@ -11871,11 +11879,21 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (!conn) { var e0 = new Error('Not connected'); e0.step = 'unauthorized'; throw e0; }
     var headers = { 'Authorization': 'Bearer ' + conn.token };
     if (opts.body) headers['Content-Type'] = 'application/json';
-    var res = await fetch(conn.relayUrl + path, {
-      method: opts.method || 'GET',
-      headers: headers,
-      body: opts.body ? JSON.stringify(opts.body) : undefined
-    });
+    var ac = window.AbortController ? new AbortController() : null;
+    var acT = ac ? setTimeout(function() { ac.abort(); }, opts.timeout || 60000) : 0;
+    var res;
+    try {
+      res = await fetch(conn.relayUrl + path, {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        signal: ac ? ac.signal : undefined
+      });
+    } catch (fe) {
+      var e3 = new Error(fe && fe.name === 'AbortError' ? 'EduPage is taking too long to answer.' : 'No connection to the relay.');
+      e3.step = fe && fe.name === 'AbortError' ? 'timeout' : 'offline';
+      throw e3;
+    } finally { clearTimeout(acT); }
     var data = await res.json().catch(function() { return null; });
     if (res.status === 401) {
       clearEduConn();
@@ -11912,10 +11930,29 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     ttSyncChip.textContent = meta.updatedAt ? ('↻ Synced ' + eduFormatTime(meta.updatedAt)) : '↻ Sync';
   }
 
-  function showSyncNote(text) {
+  function showSyncNote(text, relogin) {
     ttSyncNote.textContent = text || '';
     ttSyncNote.style.display = text ? 'block' : 'none';
+    ttSyncNote.classList.toggle('relogin', !!relogin);
+    if (text && relogin) {
+      var acts = document.createElement('div'); acts.className = 'tt-sync-note-acts';
+      var go = document.createElement('button'); go.type = 'button'; go.className = 'go'; go.textContent = 'Sign in again'; go.setAttribute('data-relogin', '1');
+      var fg = document.createElement('a'); fg.className = 'alt'; fg.textContent = 'Forgot password?'; fg.target = '_blank'; fg.rel = 'noopener'; fg.href = eduForgotUrl();
+      acts.appendChild(go); acts.appendChild(fg); ttSyncNote.appendChild(acts);
+    }
   }
+  function eduForgotUrl() {
+    var sub = (loadEduConn() || {}).subdomain || loadEduMeta().subdomain || '';
+    return /^[a-z0-9-]{1,60}$/.test(sub) ? 'https://' + sub + '.edupage.org/login/?cmd=MainLogin' : 'https://www.edupage.org/';
+  }
+  /* the password stopped working: the same sheet, already filled in, cursor on the password */
+  var eduRelogin = false;
+  function eduOpenRelogin() {
+    eduRelogin = true;
+    refreshEduSheet(); openSheet(ttEdupageSheet);
+    setTimeout(function() { try { edupagePasswordInput.focus(); } catch (e) {} }, 350);
+  }
+  window.NotesinoEduRelogin = eduOpenRelogin;
 
   /* Week A/B: the letter of any Monday follows from one stored anchor date
      (kept across syncs, so A stays A), not from which week happens to be
@@ -12040,13 +12077,15 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function refreshEduSheet() {
     var conn = loadEduConn();
     var hr = document.getElementById('eduHandleRow'); if (hr) hr.hidden = !(loadUser() && window.NotesinoProfile && !window.NotesinoProfile.hasHandle());
-    eduConnectView.style.display = conn ? 'none' : 'block';
-    eduConnectedView.style.display = conn ? 'block' : 'none';
-    if (!conn) {
+    var showForm = !conn || eduRelogin;
+    eduConnectView.style.display = showForm ? 'block' : 'none';
+    eduConnectedView.style.display = showForm ? 'none' : 'block';
+    var fl = document.getElementById('eduForgotLink'); if (fl) fl.href = eduForgotUrl();
+    if (showForm) {
       edupageRelayInput.value = eduKnownRelay();
       document.getElementById('eduRelayRow').style.display = edupageRelayInput.value ? 'none' : 'block';
-      edupageSubdomainInput.value = loadEduMeta().subdomain || '';
-      edupageUsernameInput.value = loadEduMeta().username || '';
+      edupageSubdomainInput.value = (conn && conn.subdomain) || loadEduMeta().subdomain || '';
+      edupageUsernameInput.value = (conn && conn.username) || loadEduMeta().username || '';
       edupagePasswordInput.value = '';
       eduConnectStatus.textContent = '';
       eduConnectStatus.className = 'sheet-status';
@@ -12094,7 +12133,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       refreshSyncChip();
       eduReadMessages(false);
     } catch (err) {
-      showSyncNote('EduPage sync failed: ' + eduErrorText(err));
+      showSyncNote('EduPage sync failed: ' + eduErrorText(err), err && err.step === 'bad-credentials');
       eduSyncStatus.textContent = eduErrorText(err);
       eduSyncStatus.className = 'sheet-status error';
       refreshSyncChip(loadEduConn() ? 'error' : undefined);
@@ -12844,6 +12883,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         throw ex;
       }
       edupagePasswordInput.value = '';
+      eduRelogin = false;
       saveEduConn({ relayUrl: relayUrl, token: data.token, subdomain: subdomain, username: username, connectedAt: Date.now() });
       try { localStorage.setItem(EDU_RELAY_HINT_KEY, relayUrl); } catch (err) {}
       saveEduMeta({ subdomain: subdomain, username: username });
@@ -12904,11 +12944,16 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   eduThisWeekB.addEventListener('click', function() { eduSetThisWeek('B'); });
 
   ttSyncChip.addEventListener('click', function() {
-    if (!loadEduConn()) { refreshEduSheet(); openSheet(ttEdupageSheet); return; }
+    if (!loadEduConn()) { eduRelogin = false; refreshEduSheet(); openSheet(ttEdupageSheet); return; }
     eduSync('refresh');
   });
-  ttSyncNote.addEventListener('click', function() { eduSync('refresh'); });
-  ttEdupageBtn.addEventListener('click', function() { refreshEduSheet(); openSheet(ttEdupageSheet); });
+  ttSyncNote.addEventListener('click', function(e) {
+    if (e.target.closest('a')) return;
+    if (e.target.closest('[data-relogin]')) { eduOpenRelogin(); return; }
+    if (ttSyncNote.classList.contains('relogin')) return;
+    eduSync('refresh');
+  });
+  ttEdupageBtn.addEventListener('click', function() { eduRelogin = false; refreshEduSheet(); openSheet(ttEdupageSheet); });
 
   function eduInit() {
     refreshSyncChip();
@@ -20231,6 +20276,20 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       [/^Room (.*)$/, function(m, r) { return 'Učebňa ' + r.replace(/ · starts /, ' · začína o ').replace(/ · ends /, ' · končí o '); }],
       [/^(.*) · starts (\d{1,2}:\d{2})$/, '$1 · začína o $2'],
       [new RegExp('^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) · Week ([AB])$'), function(m, d, n, mo, w) { var DD = { Monday: 'Pondelok', Tuesday: 'Utorok', Wednesday: 'Streda', Thursday: 'Štvrtok', Friday: 'Piatok', Saturday: 'Sobota', Sunday: 'Nedeľa' }, MM = { January: 'januára', February: 'februára', March: 'marca', April: 'apríla', May: 'mája', June: 'júna', July: 'júla', August: 'augusta', September: 'septembra', October: 'októbra', November: 'novembra', December: 'decembra' }; return DD[d] + ' ' + n + '. ' + MM[mo] + ' · Týždeň ' + w; }], [/^Emoji for (.+)$/, 'Emoji pre $1'], [/^Open (.+)$/, 'Otvoriť $1'], [/^Advent calendar, (\d+) gifts? waiting$/, function(m, n) { return 'Adventný kalendár, čaká ' + n + ' ' + (n == 1 ? 'darček' : n < 5 ? 'darčeky' : 'darčekov'); }]]);
+    /* 1.75 */
+    var EDU_ERR_SK = {
+      'EduPage rejected that username or password.': 'EduPage neprijal meno alebo heslo.',
+      'EduPage did not accept the sign-in right now. Try again in a few minutes.': 'EduPage teraz neprijal prihlásenie. Skús to o pár minút.',
+      'EduPage is taking too long to answer. Try again in a moment.': 'EduPage odpovedá príliš dlho. Skús to o chvíľu.',
+      'EduPage is asking for a captcha. Log in once on the EduPage website, then try again.': 'EduPage žiada captchu. Prihlás sa raz na webe EduPage a skús znova.',
+      'This account has two-factor login, which the relay cannot complete.': 'Účet má dvojfázové prihlásenie, ktoré Notesino nevie dokončiť.',
+      'This device is signed out. Connect EduPage again.': 'Toto zariadenie je odhlásené. Pripoj EduPage znova.',
+      'No connection to the relay.': 'Bez spojenia so serverom.',
+      'EduPage is taking too long to answer.': 'EduPage odpovedá príliš dlho.'
+    };
+    NS_I18N.add(Object.assign({
+      'Sign in again': 'Prihlásiť znova', 'Forgot password?': 'Zabudnuté heslo?', 'Forgot your password?': 'Zabudol si heslo?'
+    }, EDU_ERR_SK), [[/^EduPage sync failed: (.+)$/, function(m, x) { return 'Synchronizácia EduPage zlyhala: ' + (EDU_ERR_SK[x] || x); }], [/^Now: (.+)$/, 'Teraz: $1']]);
   })();
 </script>
 </body>

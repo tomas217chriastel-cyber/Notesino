@@ -230,54 +230,72 @@ async function loginToEdupage({ subdomain, username, password }) {
 
   let res = await jarFetch(jar, base + '/login/?cmd=MainLogin');
   if (!res.ok) throw new StepError('login-page', 'HTTP ' + res.status + ' loading the login page');
+  const loginPageHtml = await res.text();
 
-  const tokenBody = await encodeRpcBody({ username, edupage: '' });
-  res = await jarFetch(jar, base + '/login/?cmd=MainLogin&akcia=getToken', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: tokenBody
-  });
-  let decoded = await decodeRpcResponse(await res.text());
-  let tokenJson;
-  try { tokenJson = JSON.parse(decoded); } catch (e) {
-    throw new StepError('get-token-parse', 'EduPage did not return JSON for getToken: ' + decoded.slice(0, 200));
-  }
-  const userToken = tokenJson && tokenJson.token;
-  if (!userToken) throw new StepError('get-token-missing', JSON.stringify(tokenJson).slice(0, 200));
+  /* 1) the RPC login the website uses today (mainlogin.js). Any error it
+     answers with -- an expired form token, a busy server -- is NOT taken as a
+     wrong password: like the reference library, we then try the older form
+     login, and only EduPage's own "bad=1" answer means a wrong password. */
+  let landing = null;
+  let rpcError = '';
+  try {
+    const tokenBody = await encodeRpcBody({ username, edupage: '' });
+    res = await jarFetch(jar, base + '/login/?cmd=MainLogin&akcia=getToken', {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenBody
+    });
+    const tokenJson = JSON.parse(decodeRpcResponse(await res.text()));
+    const userToken = tokenJson && tokenJson.token;
+    if (!userToken) throw new Error('no token');
+    const loginBody = await encodeRpcBody({
+      username, password, userToken, edupage: '', ctxt: '', tu: null, gu: null, au: null
+    });
+    res = await jarFetch(jar, base + '/login/?cmd=MainLogin&akcia=login', {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: loginBody
+    });
+    const loginJson = JSON.parse(decodeRpcResponse(await res.text()));
+    rpcError = (loginJson && loginJson.err && loginJson.err.error_id) || '';
+    const redirectUrl = loginJson && loginJson.redirectUrl;
+    if (!rpcError && redirectUrl) {
+      const redirectAbs = new URL(redirectUrl, base).toString();
+      res = await jarFetch(jar, redirectAbs);
+      landing = await followRedirects(jar, res, redirectAbs);
+    }
+  } catch (e) { rpcError = rpcError || 'rpc'; }
 
-  const loginBody = await encodeRpcBody({
-    username, password, userToken, edupage: '', ctxt: '', tu: null, gu: null, au: null
-  });
-  res = await jarFetch(jar, base + '/login/?cmd=MainLogin&akcia=login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: loginBody
-  });
-  decoded = await decodeRpcResponse(await res.text());
-  let loginJson;
-  try { loginJson = JSON.parse(decoded); } catch (e) {
-    throw new StepError('login-parse', 'EduPage did not return JSON for login: ' + decoded.slice(0, 200));
+  /* 2) the older form login, with the page's csrf token */
+  if (!landing) {
+    let csrf = '';
+    try { csrf = loginPageHtml.split('"csrftoken":"', 2)[1].split('"', 1)[0]; } catch (e) {}
+    if (!csrf) {
+      res = await jarFetch(jar, base + '/login/?cmd=MainLogin');
+      const again = await res.text();
+      try { csrf = again.split('"csrftoken":"', 2)[1].split('"', 1)[0]; } catch (e) {}
+    }
+    if (!csrf) throw new StepError('login-unavailable', 'EduPage did not accept the sign-in right now' + (rpcError ? ' (' + rpcError + ')' : '') + '. Try again later.');
+    const formUrl = base + '/login/edubarLogin.php';
+    res = await jarFetch(jar, formUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: toFormUrlEncoded({ csrfauth: csrf, username, password })
+    });
+    landing = await followRedirects(jar, res, formUrl);
   }
-  if (loginJson && loginJson.err && loginJson.err.error_id) {
-    throw new StepError('login-rejected', 'EduPage error: ' + loginJson.err.error_id);
-  }
-  const redirectUrl = loginJson && loginJson.redirectUrl;
-  if (!redirectUrl) throw new StepError('login-no-redirect', JSON.stringify(loginJson).slice(0, 200));
 
-  const redirectAbs = new URL(redirectUrl, base).toString();
-  res = await jarFetch(jar, redirectAbs);
-  res = await followRedirects(jar, res, redirectAbs);
-  const homeHtml = await res.text();
-  if (/[?&]bad=1(&|$)/.test(res.url || '') || homeHtml.includes('bad=1')) {
-    throw new StepError('bad-credentials', 'EduPage rejected the username/password.');
-  }
-  if (/[?&](cap=1|lerr=b43b43)/.test(res.url || '')) {
+  const finalUrl = landing.url || '';
+  if (/[?&](cap=1|lerr=b43b43)/.test(finalUrl)) {
     throw new StepError('captcha-required', 'EduPage is asking for a captcha -- log in once in a real browser, then try again.');
   }
-  if (res.url && /\/login\/twofactor/.test(res.url)) {
+  if (/[?&]bad=1(&|$)/.test(finalUrl)) {
+    throw new StepError('bad-credentials', 'EduPage rejected the username/password.');
+  }
+  if (/\/login\/twofactor/.test(finalUrl)) {
     throw new StepError('two-factor-required', 'This account has two-factor login enabled, which this relay cannot complete.');
   }
+  return parseUserhome(jar, base, await landing.text());
+}
 
+/* the signed-in home page carries everything we need in userhome({...}) */
+function parseUserhome(jar, base, homeHtml) {
   const uhMarker = 'userhome(';
   const uhIdx = homeHtml.indexOf(uhMarker);
   if (uhIdx === -1) throw new StepError('userhome-missing', 'Could not find the post-login data block. EduPage may have changed its page.');
@@ -1002,9 +1020,15 @@ async function syncWithSession(env, id, acct, session) {
 }
 
 async function refreshAccount(env, id, acct) {
+  const session = await eduSession(env, acct);
+  const out = await syncWithSession(env, id, acct, session);
+  if (acct.needsRelogin) { delete acct.needsRelogin; await saveAcct(env, id, acct); }
+  return out;
+}
+/* a signed-in EduPage session for a stored account */
+async function eduSession(env, acct) {
   const password = await decryptCredential(env, acct.encPassword);
-  const session = await loginToEdupage({ subdomain: acct.subdomain, username: acct.username, password });
-  return syncWithSession(env, id, acct, session);
+  return loginToEdupage({ subdomain: acct.subdomain, username: acct.username, password });
 }
 
 function publicCache(cache) {
@@ -2273,8 +2297,8 @@ async function handleTimetableRefresh(request, env) {
     return withCors(json(publicCache(cache), 200));
   } catch (err) {
     const step = err && err.step ? err.step : 'unknown';
-    if (step === 'bad-credentials' || step === 'login-rejected') {
-      auth.acct.needsRelogin = true;
+    if (step === 'bad-credentials') {
+      auth.acct.needsRelogin = Date.now();
       await saveAcct(env, auth.id, auth.acct);
     }
     return withCors(json({ ok: false, step, error: (err && err.message) || String(err) }, 502));
@@ -2292,7 +2316,9 @@ async function refreshAccounts(env) {
     for (const key of listed.keys) {
       const id = key.name.slice('acct:'.length);
       const acct = await loadAcct(env, id);
-      if (!acct || acct.needsRelogin) continue;
+      /* a number = EduPage really said "wrong password" (wait for the person);
+         true = flagged by the old, too-eager check: worth one more try */
+      if (!acct || typeof acct.needsRelogin === 'number') continue;
       const cache = await loadCache(env, id);
       const at = cache && cache.updatedAt ? cache.updatedAt : 0;
       if (!oldest || at < oldest.at) oldest = { id, acct, at };
@@ -2309,8 +2335,8 @@ async function refreshAccounts(env) {
       }
     }
   } catch (err) {
-    if (err && (err.step === 'bad-credentials' || err.step === 'login-rejected')) {
-      oldest.acct.needsRelogin = true;
+    if (err && err.step === 'bad-credentials') {
+      oldest.acct.needsRelogin = Date.now();
       await saveAcct(env, oldest.id, oldest.acct);
     }
   }

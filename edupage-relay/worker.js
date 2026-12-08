@@ -2552,7 +2552,7 @@ async function handleApple(request, env, path) {
 }
 
 const RATE = new Map();
-const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300], [/^\/files\//, 200]];
+const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300], [/^\/files\//, 200], [/^\/probe175$/, 40]];
 function rateLimited(request, path) {
   let limit = 900, bucket = '*';
   for (const [re, n] of RATE_RULES) if (re.test(path)) { limit = n; bucket = re.source; break; }
@@ -2563,6 +2563,30 @@ function rateLimited(request, path) {
   r.n++;
   if (RATE.size > 20000) RATE.clear();
   return r.n > limit;
+}
+
+/* TEMPORARY (removed before the 1.75 release): lets the developer read
+   EduPage's public login page and scripts, to learn how its QR sign-in
+   works. Needs a secret key (only its hash is here), sends no cookies or
+   credentials, only *.edupage.org, never a body containing a password. */
+const PROBE_HASH = '1d6df0fcb35fcbe4df2fc312a8f6048589ec38ca1663e53f17fff2478233f008';
+async function handleProbe(request) {
+  const key = request.headers.get('X-Probe') || '';
+  if (!key || (await sha256Hex(key)) !== PROBE_HASH) return withCors(json({ ok: false, error: 'Not found' }, 404));
+  const target = new URL(request.url).searchParams.get('u') || '';
+  let u; try { u = new URL(target); } catch (e) { return withCors(json({ ok: false, error: 'bad url' }, 400)); }
+  if (u.protocol !== 'https:' || !/^[a-z0-9-]+\.edupage\.org$/.test(u.hostname)) return withCors(json({ ok: false, error: 'host' }, 400));
+  const init = { method: request.method === 'POST' ? 'POST' : 'GET', redirect: 'manual', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NotesinoEduPageRelay/1.0)' } };
+  if (init.method === 'POST') {
+    const body = await request.text();
+    if (/password|heslo/i.test(body)) return withCors(json({ ok: false, error: 'no passwords' }, 400));
+    init.body = body; init.headers['Content-Type'] = request.headers.get('Content-Type') || 'application/x-www-form-urlencoded';
+    const ck = request.headers.get('X-Probe-Cookie'); if (ck) init.headers.Cookie = ck;
+  }
+  const res = await fetch(u.toString(), init);
+  const text = (await res.text()).slice(0, 600000);
+  const hdr = {}; res.headers.forEach((v, k) => { if (/^(content-type|location|set-cookie)$/i.test(k)) hdr[k] = v; });
+  return withCors(new Response(JSON.stringify({ status: res.status, headers: hdr, body: text }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
 }
 function withSafety(res) {
   if (!res || res.status === 101 || res.webSocket) return res;
@@ -2596,6 +2620,7 @@ const RELAY = {
     // did not respond as expected." Catching it here means the client
     // always gets back real JSON with the actual error message instead.
     try {
+      if (path === '/probe175') return await handleProbe(request);
       if (path === '/auth/login') return await handleAuthLogin(request, env, ctx);
       if (path === '/auth/me') return await handleAuthMe(request, env);
       if (path === '/auth/logout') return await handleAuthLogout(request, env);

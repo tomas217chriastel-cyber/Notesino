@@ -110,6 +110,43 @@
   })();
 </script>
 <script>
+/* 1.75: a clean start. Every notebook and all materials made before 1.75 are
+   removed from this device once (the relay removes its copies too). Kept: the
+   timetable, reminders, settings and look, your account, friends and EduPage. */
+(function() {
+  var FLAG = 'notesino_wipe_v175';
+  try {
+    if (localStorage.getItem(FLAG)) return;
+    var get = function(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+    var cur = get('claude_workspace_v2') || {}, keepTt = cur.timetable ? cur : null;
+    var drop = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k) continue;
+      if (k.indexOf('claude_workspace_board_') === 0) { if (!keepTt) { var st = get(k); if (st && st.timetable) keepTt = st; } drop.push(k); }
+      else if (k.indexOf('notesino_live_synced_') === 0 || k.indexOf('notesino-backup-') === 0) drop.push(k);
+    }
+    ['claude_workspace_snapshots_v1', 'notesino_precloud_backup_v1', 'notesino_nb_lastpage_v1', 'notesino_nb_open_v1', 'notesino_photo_delq_v1',
+     'notesino_share_sent_v1', 'notesino_pending_room_v1', 'notesino_pending_rooms_v1', 'notesino_xf_nb_open_v1'].forEach(function(k) { drop.push(k); });
+    var src = keepTt || {}, fresh = { pages: [], blocks: [], nbMigrated: true, notes: [], stickyCanvases: [], textLines: [], tables: [], checklists: [], images: [], videos: [], folders: [] };
+    ['timetable', 'termSettings', 'activeSubjectId'].forEach(function(k) { if (src[k] !== undefined) fresh[k] = src[k]; });
+    if (Array.isArray(src.subjects)) fresh.subjects = src.subjects.map(function(x) { return { id: x.id, name: x.name, color: x.color, note: '', quickNote: '' }; });
+    var name = 'My notes'; try { if (window.NS_I18N) name = NS_I18N.t('My notes'); } catch (e) {}
+    drop.forEach(function(k) { try { localStorage.removeItem(k); } catch (e) {} });
+    localStorage.setItem('claude_workspace_v2', JSON.stringify(fresh));
+    localStorage.setItem('claude_workspace_boards_v1', JSON.stringify({ boards: [{ id: 'nb175', name: name }], activeBoardId: 'nb175' }));
+    /* sync: forget what we knew about the old notebook documents */
+    ['notesino_sync_meta_v1', 'notesino_sync_mod_v1'].forEach(function(mk) {
+      var m = get(mk); if (!m || typeof m !== 'object') return;
+      Object.keys(m).forEach(function(k) { if (k === 'manifest' || k.indexOf('board:') === 0) delete m[k]; });
+      localStorage.setItem(mk, JSON.stringify(m));
+    });
+    try { if (window.indexedDB) indexedDB.deleteDatabase('notesino-photos'); } catch (e) {}
+    localStorage.setItem(FLAG, String(Date.now()));
+  } catch (e) {}
+})();
+</script>
+<script>
   /* Appearance: apply the dark theme (and its saved stylesheet) before the
      first paint, so there is no white flash. */
   (function() {
@@ -9007,7 +9044,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (rec.pdf) {
       var parts = Math.max(1, Math.ceil(rec.pdf.size / PDF_PART));
       for (var pi = 0; pi < parts; pi++) {
-        var pr = await fetch(u.relayUrl + '/files/' + rec.id + '?part=' + pi + '&of=' + parts + (rec.room ? '&room=' + rec.room : ''), { method: 'PUT', body: rec.pdf.slice(pi * PDF_PART, (pi + 1) * PDF_PART), headers: { Authorization: 'Bearer ' + u.token } });
+        var pr = await fetch(u.relayUrl + '/files/' + rec.id + '?g=175&part=' + pi + '&of=' + parts + (rec.room ? '&room=' + rec.room : ''), { method: 'PUT', body: rec.pdf.slice(pi * PDF_PART, (pi + 1) * PDF_PART), headers: { Authorization: 'Bearer ' + u.token } });
         if (!pr.ok) { if (pr.status === 409 || pr.status === 413 || pr.status === 415) break; return false; }
       }
       rec.pending = false; await phPut(rec); return true;
@@ -9018,7 +9055,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (rec.mid) fd.append('mid', rec.mid, 'mid' + ext(rec.mid));
     if (rec.thumb) fd.append('thumb', rec.thumb, 'thumb' + ext(rec.thumb));
     if (rec.room) fd.append('room', rec.room);
-    var res = await fetch(u.relayUrl + '/photos/' + rec.id, { method: 'PUT', body: fd, headers: { Authorization: 'Bearer ' + u.token } });
+    var res = await fetch(u.relayUrl + '/photos/' + rec.id + '?g=175', { method: 'PUT', body: fd, headers: { Authorization: 'Bearer ' + u.token } });
     if (res.ok || res.status === 409 || res.status === 413 || res.status === 415) { rec.pending = false; await phPut(rec); return true; }
     return false;
   }
@@ -14538,7 +14575,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     createRoomBtn.disabled = true;
     setStatus(shareStatusTheirs, 'Creating…', '');
     try {
-      var data = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name }) });
+      var data = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name, gen: 175 }) });
       b.room = { id: data.roomId, title: b.name, mine: true };
       saveBoardsManifest();
       liveConnect(b.id, data.roomId, b.name, true);
@@ -14953,7 +14990,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         for (var i = 0; i < own.length; i++) {
           var b = own[i], perm = sharePerm(fid, b.id);
           if (perm === 'off') continue;
-          if (!b.room) { var made = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name }) }); b.room = { id: made.roomId, title: b.name, mine: true }; saveBoardsManifest(); }
+          if (!b.room) { var made = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name, gen: 175 }) }); b.room = { id: made.roomId, title: b.name, mine: true }; saveBoardsManifest(); }
           want[b.room.id] = { p: perm, t: b.name };
         }
         wantBy[fid] = want;
@@ -15245,8 +15282,10 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var note = '';
     try {
       try { await syncEdu(); } catch (e) { note = 'EduPage link: ' + e.message; }
-      var index = (await syncApi('/me/sync')).docs || {};
+      var idxRes = await syncApi('/me/sync'), index = idxRes.docs || {};
       var local = syncLocalDocs();
+      /* 1.75: until the relay has its clean start too, notebooks wait (so old ones cannot come back) */
+      if (!idxRes.wipeAt) [index, local].forEach(function(o) { Object.keys(o).forEach(function(k) { if (k === 'manifest' || k.indexOf('board:') === 0) delete o[k]; }); });
       var meta = syncLoad(SYNC_META_KEY), mod = syncLoad(SYNC_MOD_KEY);
       var first = Object.keys(meta).length === 0;
       var mode = null; // 'cloud' | 'device' on a first sync where both sides hold data
@@ -15306,7 +15345,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var pushKeys = Object.keys(pushes);
       var tooBig = 0, conflicts = 0;
       if (pushKeys.length) {
-        var res = (await syncApi('/me/sync/push', { docs: pushes })).results || {};
+        var res = (await syncApi('/me/sync/push', { docs: pushes, gen: 175 })).results || {};
         pushKeys.forEach(function(k) {
           var r = res[k] || {};
           if (r.ok && pushes[k].deleted) { delete meta[k]; }

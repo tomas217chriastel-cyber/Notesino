@@ -1493,6 +1493,11 @@ export class Room {
 
   async fetch(request) {
     const url = new URL(request.url);
+    const m0 = await this.meta();
+    if (m0 && (m0.createdAt || 0) < await wipeAt(this.env)) {
+      for (const ws of this.ctx.getWebSockets()) { try { ws.send(JSON.stringify({ t: 'closed' })); ws.close(1000, 'closed'); } catch (e) {} }
+      await this.ctx.storage.deleteAll();
+    }
     if (url.pathname === '/init' && request.method === 'POST') {
       if (await this.meta()) return new Response(JSON.stringify({ ok: false }), { status: 409 });
       const b = await request.json();
@@ -1673,7 +1678,10 @@ export function folderKeepsPhotos(prev, next, batchIds) {
 const PHOTO_ID_RE = /^[A-Za-z0-9_-]{20,40}$/;
 const PHOTO_MAX = 1900 * 1024, MID_MAX = 900 * 1024, THUMB_MAX = 160 * 1024;
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-function vaultStub(env, id) { return env.PHOTOS.get(env.PHOTOS.idFromName('v' + (id.charCodeAt(0) % 32))); }
+function vaultStub(env, id) {
+  const s = env.PHOTOS.get(env.PHOTOS.idFromName('v' + (id.charCodeAt(0) % 32)));
+  return { fetch: async (u, init) => { const url = new URL(u); url.searchParams.set('wa', String(await wipeAt(env))); return s.fetch(url.toString(), init); } };
+}
 
 export class Vault {
   constructor(ctx) {
@@ -1686,6 +1694,13 @@ export class Vault {
   row(id) { const r = this.sql.exec('SELECT id, by, room, at, type FROM photos WHERE id = ?', id).toArray(); return r[0] || null; }
   async fetch(request) {
     const url = new URL(request.url), id = url.searchParams.get('id') || '';
+    const wa = Number(url.searchParams.get('wa')) || 0;
+    if (wa && this.wipedFor !== wa) {
+      this.sql.exec('DELETE FROM parts WHERE id IN (SELECT id FROM photos WHERE at < ?)', wa);
+      this.sql.exec('DELETE FROM photos WHERE at < ?', wa);
+      this.wipedFor = wa;
+    }
+    if (url.pathname === '/ping') return Response.json({ ok: true, left: this.sql.exec('SELECT COUNT(*) AS n FROM photos').toArray()[0].n });
     if (url.pathname === '/meta') { const r = this.row(id); return Response.json(r ? { ok: true, by: r.by, room: r.room } : { ok: false }, { status: r ? 200 : 404 }); }
     if (url.pathname === '/put' && request.method === 'POST') {
       const by = url.searchParams.get('by'), room = url.searchParams.get('room') || '';
@@ -1758,6 +1773,7 @@ async function handleFiles(request, env, path) {
     return withCors(new Response(res.body, { headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'private, max-age=31536000, immutable' } }));
   }
   if (request.method === 'PUT' || request.method === 'POST') {
+    if ((Number(new URL(request.url).searchParams.get('g')) || 0) < APP_GEN) return updateApp();
     const url = new URL(request.url), part = Number(url.searchParams.get('part')), of = Number(url.searchParams.get('of')), room = String(url.searchParams.get('room') || '');
     if (!Number.isInteger(part) || !Number.isInteger(of) || of < 1 || of > FILE_PARTS_MAX || part < 0 || part >= of) return withCors(json({ ok: false, error: 'Up to 25 MB per file.' }, 413));
     const body = new Uint8Array(await request.arrayBuffer());
@@ -1792,6 +1808,7 @@ async function handlePhotos(request, env, path) {
     return withCors(out);
   }
   if (request.method === 'PUT' || request.method === 'POST') {
+    if ((Number(new URL(request.url).searchParams.get('g')) || 0) < APP_GEN) return updateApp();
     let form;
     try { form = await request.formData(); } catch (e) { return withCors(json({ ok: false, error: 'Send the photo as form data.' }, 400)); }
     const full = form.get('full'), mid = form.get('mid'), thumb = form.get('thumb'), room = String(form.get('room') || '');
@@ -1860,6 +1877,7 @@ async function handleShare(request, env, path) {
   const me = auth.id;
   if (path === '/share/incoming') {
     const o = await shwLoad(env, me), fr = await loadFriends(env, me), cards = {}, out = [];
+    if (wipeShares(o, await wipeAt(env))) await shwSave(env, me, o);
     for (const [room, v] of Object.entries(o.rooms)) {
       if (!fr.f.includes(v.o)) continue;
       if (!(v.o in cards)) cards[v.o] = await personCard(env, v.o);
@@ -1931,6 +1949,7 @@ async function handleRooms(request, env, path) {
     if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Sign in with Google to share a board.' }, 401));
     let body = {};
     try { body = await request.json(); } catch (e) {}
+    if ((Number(body && body.gen) || 0) < APP_GEN) return updateApp();
     const id = newRoomId();
     await roomStub(env, id).fetch('https://room/init', { method: 'POST', body: JSON.stringify({ owner: auth.id, ownerName: auth.user.name, title: body.title }) });
     return withCors(json({ ok: true, roomId: id }, 200));
@@ -2006,10 +2025,62 @@ async function openDoc(env, id, key, raw) {
   return new TextDecoder().decode(pt);
 }
 
+
+/* ---------- 1.75: a clean start for everyone ----------
+   Every notebook and all materials made before 1.75 are deleted: synced
+   notebook documents, live shared notebooks (rooms), what was shared with
+   friends, and the photos and PDFs. The moment is fixed the first time this
+   version runs (wipe175:at), so anything made after the update is never
+   touched. Old documents disappear the moment anyone reaches them, and a
+   background sweep (cron) deletes the rest. An app older than 1.75 cannot
+   send notebooks, rooms or photos back any more. */
+const WIPE_KEY = 'wipe175:at', WIPE_SWEEP_KEY = 'wipe175:sweep', NOTE_DOC_RE = /^(manifest|board:.+)$/, APP_GEN = 175;
+let wipeAtCache = 0;
+async function wipeAt(env) {
+  if (wipeAtCache) return wipeAtCache;
+  let v = Number(await env.PUSH_KV.get(WIPE_KEY)) || 0;
+  if (!v) { v = Date.now(); await env.PUSH_KV.put(WIPE_KEY, String(v)); }
+  wipeAtCache = v;
+  return v;
+}
+async function wipeIndex(env, id, index) {
+  const at = await wipeAt(env); let n = 0;
+  for (const k of Object.keys(index)) {
+    if (NOTE_DOC_RE.test(k) && (index[k].t || 0) < at) { await env.PUSH_KV.delete(syncDocKey(id, k)); delete index[k]; n++; }
+  }
+  if (n) await env.PUSH_KV.put(syncIndexKey(id), JSON.stringify(index));
+  return n;
+}
+function wipeShares(o, at) { let n = 0; for (const [room, v] of Object.entries(o.rooms)) { if (!v || (v.at || 0) < at) { delete o.rooms[room]; n++; } } return n; }
+async function wipeSweep(env) {
+  const at = await wipeAt(env);
+  let st = {}; try { st = JSON.parse((await env.PUSH_KV.get(WIPE_SWEEP_KEY)) || '{}') || {}; } catch (e) { st = {}; }
+  if (st.done) return st;
+  let budget = 36;
+  st.vault = st.vault || 0;
+  while (env.PHOTOS && st.vault < 32 && budget > 0) { try { await env.PHOTOS.get(env.PHOTOS.idFromName('v' + st.vault)).fetch('https://vault/ping?wa=' + at); } catch (e) {} st.vault++; budget--; }
+  if (!env.PHOTOS) st.vault = 32;
+  for (const kind of ['udx', 'shw']) {
+    if (st[kind + 'Done'] || budget < 6) continue;
+    const listed = await env.PUSH_KV.list({ prefix: kind + ':', cursor: st[kind + 'Cur'] || undefined, limit: 3 }); budget--;
+    for (const key of listed.keys) {
+      const id = key.name.slice(4);
+      if (kind === 'udx') budget -= 2 + await wipeIndex(env, id, await loadSyncIndex(env, id));
+      else { const o = await shwLoad(env, id); if (wipeShares(o, at)) await shwSave(env, id, o); budget -= 2; }
+    }
+    if (listed.list_complete) { st[kind + 'Done'] = 1; st[kind + 'Cur'] = ''; } else st[kind + 'Cur'] = listed.cursor;
+  }
+  if (st.vault >= 32 && st.udxDone && st.shwDone) st.done = Date.now();
+  await env.PUSH_KV.put(WIPE_SWEEP_KEY, JSON.stringify(st));
+  return st;
+}
+const updateApp = () => withCors(json({ ok: false, step: 'update-app', error: 'Update Notesino to the newest version.' }, 426));
 async function handleSyncIndex(request, env) {
   const auth = await authenticateUser(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
-  return withCors(json({ ok: true, docs: await loadSyncIndex(env, auth.id) }, 200));
+  const index = await loadSyncIndex(env, auth.id);
+  await wipeIndex(env, auth.id, index);
+  return withCors(json({ ok: true, docs: index, wipeAt: await wipeAt(env) }, 200));
 }
 
 async function handleSyncPull(request, env) {
@@ -2019,6 +2090,7 @@ async function handleSyncPull(request, env) {
   let body; try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
   const keys = (Array.isArray(body && body.keys) ? body.keys : []).filter(k => SYNC_KEY_RE.test(k)).slice(0, SYNC_MAX_DOCS);
   const index = await loadSyncIndex(env, auth.id);
+  await wipeIndex(env, auth.id, index);
   const docs = {};
   for (const k of keys) {
     if (!index[k]) continue;
@@ -2035,12 +2107,15 @@ async function handleSyncPush(request, env) {
   let body; try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
   const input = (body && body.docs && typeof body.docs === 'object') ? body.docs : {};
   const index = await loadSyncIndex(env, auth.id);
+  await wipeIndex(env, auth.id, index);
+  const gen = Number(body && body.gen) || 0;
   const results = {};
   let total = Object.values(index).reduce((a, x) => a + (x.size || 0), 0);
   let changed = false;
   for (const key of Object.keys(input).slice(0, SYNC_MAX_DOCS)) {
     const doc = input[key];
     if (!SYNC_KEY_RE.test(key) || !doc) { results[key] = { ok: false, error: 'bad-key' }; continue; }
+    if (NOTE_DOC_RE.test(key) && gen < APP_GEN) { results[key] = { ok: false, error: 'update-app' }; continue; }
     if (doc.deleted) {
       if (index[key]) { await env.PUSH_KV.delete(syncDocKey(auth.id, key)); total -= index[key].size || 0; delete index[key]; changed = true; }
       results[key] = { ok: true, deleted: true };
@@ -2870,6 +2945,7 @@ const RELAY = {
   /* every 5 minutes: due notifications go out; every 10: EduPage refresh */
   async scheduled(event, env, ctx) {
     ctx.waitUntil(sweepAndSendPushes(env));
+    ctx.waitUntil(wipeSweep(env).catch(() => {}));
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 5) ctx.waitUntil(refreshAccounts(env));
   }
 };

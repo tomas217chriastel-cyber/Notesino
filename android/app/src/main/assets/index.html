@@ -110,6 +110,43 @@
   })();
 </script>
 <script>
+/* 1.75: a clean start. Every notebook and all materials made before 1.75 are
+   removed from this device once (the relay removes its copies too). Kept: the
+   timetable, reminders, settings and look, your account, friends and EduPage. */
+(function() {
+  var FLAG = 'notesino_wipe_v175';
+  try {
+    if (localStorage.getItem(FLAG)) return;
+    var get = function(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+    var cur = get('claude_workspace_v2') || {}, keepTt = cur.timetable ? cur : null;
+    var drop = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k) continue;
+      if (k.indexOf('claude_workspace_board_') === 0) { if (!keepTt) { var st = get(k); if (st && st.timetable) keepTt = st; } drop.push(k); }
+      else if (k.indexOf('notesino_live_synced_') === 0 || k.indexOf('notesino-backup-') === 0) drop.push(k);
+    }
+    ['claude_workspace_snapshots_v1', 'notesino_precloud_backup_v1', 'notesino_nb_lastpage_v1', 'notesino_nb_open_v1', 'notesino_photo_delq_v1',
+     'notesino_share_sent_v1', 'notesino_pending_room_v1', 'notesino_pending_rooms_v1', 'notesino_xf_nb_open_v1'].forEach(function(k) { drop.push(k); });
+    var src = keepTt || {}, fresh = { pages: [], blocks: [], nbMigrated: true, notes: [], stickyCanvases: [], textLines: [], tables: [], checklists: [], images: [], videos: [], folders: [] };
+    ['timetable', 'termSettings', 'activeSubjectId'].forEach(function(k) { if (src[k] !== undefined) fresh[k] = src[k]; });
+    if (Array.isArray(src.subjects)) fresh.subjects = src.subjects.map(function(x) { return { id: x.id, name: x.name, color: x.color, note: '', quickNote: '' }; });
+    var name = 'My notes'; try { if (window.NS_I18N) name = NS_I18N.t('My notes'); } catch (e) {}
+    drop.forEach(function(k) { try { localStorage.removeItem(k); } catch (e) {} });
+    localStorage.setItem('claude_workspace_v2', JSON.stringify(fresh));
+    localStorage.setItem('claude_workspace_boards_v1', JSON.stringify({ boards: [{ id: 'nb175', name: name }], activeBoardId: 'nb175' }));
+    /* sync: forget what we knew about the old notebook documents */
+    ['notesino_sync_meta_v1', 'notesino_sync_mod_v1'].forEach(function(mk) {
+      var m = get(mk); if (!m || typeof m !== 'object') return;
+      Object.keys(m).forEach(function(k) { if (k === 'manifest' || k.indexOf('board:') === 0) delete m[k]; });
+      localStorage.setItem(mk, JSON.stringify(m));
+    });
+    try { if (window.indexedDB) indexedDB.deleteDatabase('notesino-photos'); } catch (e) {}
+    localStorage.setItem(FLAG, String(Date.now()));
+  } catch (e) {}
+})();
+</script>
+<script>
   /* Appearance: apply the dark theme (and its saved stylesheet) before the
      first paint, so there is no white flash. */
   (function() {
@@ -2973,9 +3010,14 @@
   .tt-controls .add-menu-wrap { margin-left: auto; }
   .tt-controls .sync-chip { margin-left: auto; }
   .tt-controls .sync-chip + .add-menu-wrap { margin-left: 0; }
-  .tt-controls .add-menu { top: calc(100% + 8px); right: 0; }
+  .tt-controls .add-menu { top: calc(100% + 8px); right: 0; left: auto; transform-origin: top right; }
   .tt-edit-only { display: none; }
   .tt-editing .tt-edit-only { display: contents; }
+  .tt-sync-note-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .tt-sync-note-acts button, .tt-sync-note-acts a { border: 0; border-radius: 999px; padding: 7px 14px; font: 600 12.5px Inter, -apple-system, sans-serif; cursor: pointer; text-decoration: none; }
+  .tt-sync-note-acts .go { background: var(--accent-solid, #7c3aed); color: #fff; }
+  .tt-sync-note-acts .alt { background: rgba(138, 75, 0, .1); color: #8a4b00; }
+  .edu-forgot { display: inline-block; margin: 2px 0 10px; font-size: 13px; color: var(--accent-solid, #7c3aed); text-decoration: none; font-weight: 600; }
   .tt-sync-note {
     padding: 8px 12px;
     border-radius: 10px;
@@ -4061,8 +4103,37 @@
   .mat-cap small { font-size: 12px; color: rgba(var(--ink-rgb), .55); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mat-more { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 999px; background: rgba(20, 14, 40, .5); color: #fff; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .mat-empty { grid-column: 1 / -1; display: grid; justify-items: center; gap: 8px; padding: 48px 0; color: rgba(var(--ink-rgb), .45); font-weight: 600; }
-  .mat-add { position: fixed; right: max(20px, calc(env(safe-area-inset-right) + 20px)); bottom: calc(var(--tabbar-h, 58px) + env(safe-area-inset-bottom, 0px) + 22px); z-index: 30; width: 56px; height: 56px; border: 0; border-radius: 18px; background: var(--accent-solid); color: #fff; display: grid; place-items: center; box-shadow: 0 10px 26px color-mix(in srgb, var(--accent-solid) 40%, transparent); cursor: pointer; }
-  @media (min-width: 900px) { .mat-add { bottom: 28px; right: 32px; } }
+  /* 1.75: two big buttons, sections per subject, roomier tiles */
+  .mat-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 2px 0 16px; }
+  .mat-act { display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 12px; border: 0; border-radius: 20px; text-align: left; cursor: pointer; font: inherit; color: var(--ink-solid); background: color-mix(in srgb, var(--accent-solid) 10%, var(--panel-solid, #fff)); transition: transform .12s; }
+  .mat-act:active { transform: scale(.97); }
+  .mat-act-dev { background: var(--accent-solid); color: #fff; box-shadow: 0 10px 24px color-mix(in srgb, var(--accent-solid) 32%, transparent); }
+  .mat-act-ic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(255, 255, 255, .22); }
+  .mat-act-cam .mat-act-ic { background: var(--accent-solid); color: #fff; }
+  .mat-act b { display: block; font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+  .mat-act small { display: block; font-size: 12px; opacity: .75; margin-top: 1px; }
+  @media (max-width: 400px) { .mat-act { flex-direction: column; align-items: flex-start; gap: 8px; } }
+  .mat-sec { margin: 4px 0 18px; }
+  .mat-sec-h { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 2px 10px; border: 0; background: none; color: var(--ink-solid); font: inherit; cursor: pointer; text-align: left; }
+  .mat-sec-h b { font-size: 16px; font-weight: 750; }
+  .mat-sec-h small { margin-left: auto; min-width: 26px; height: 22px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; background: rgba(var(--ink-rgb), .07); font-size: 12px; font-weight: 700; color: rgba(var(--ink-rgb), .6); }
+  .mat-sec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sc); }
+  .mat-pdf .mat-open { display: grid; grid-template-rows: 1fr auto; padding: 10px; background: linear-gradient(160deg, #fff1f1, #ffe1e1); text-align: left; }
+  .mat-pdf .mat-pdf-ic { height: auto; align-self: center; }
+  .mat-pdf-name { font: 700 13px Inter, -apple-system, sans-serif; color: #7f1d1d; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  html[data-theme="dark"] body .mat-act-cam { background: rgba(255, 255, 255, .07); color: #ece8f7; }
+  html[data-theme="dark"] body .mat-act-cam .mat-act-ic { background: var(--accent-night, #b69cff); color: #120d22; }
+  html[data-theme="dark"] body .mat-more { background: rgba(20, 14, 40, .6); color: #fff; }
+  html[data-theme="dark"] .mat-pdf .mat-open { background: linear-gradient(160deg, rgba(239, 68, 68, .2), rgba(239, 68, 68, .1)); }
+  html[data-theme="dark"] .mat-pdf-name { color: #fecaca; }
+  .mat-empty b { font-size: 16px; color: var(--ink-solid); }
+  /* the way in: a bigger card on top of the notebook list, and a folder button above every page */
+  .nb-mat-entry { min-height: 60px; padding: 12px; border-radius: 16px; background: linear-gradient(135deg, var(--accent-solid), color-mix(in srgb, var(--accent-solid) 70%, #f472b6)) !important; color: #fff !important; box-shadow: 0 8px 20px color-mix(in srgb, var(--accent-solid) 28%, transparent); }
+  .nb-mat-entry .nb-mat-ic { width: 36px; height: 36px; border-radius: 12px; background: rgba(255, 255, 255, .22); }
+  .nb-mat-entry small { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
+  .nb-mat-entry.on { outline: 3px solid color-mix(in srgb, var(--accent-solid) 35%, transparent); outline-offset: 2px; }
+  .nb-mat-btn { color: var(--accent-solid); background: color-mix(in srgb, var(--accent-solid) 12%, transparent) !important; }
+  body.nb-mat-on .nb-mat-btn { display: none; }
   .mat-pop { position: fixed; z-index: 400; display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: var(--panel-solid, #fff); color: var(--ink-solid); box-shadow: 0 14px 38px rgba(36, 24, 66, .24); }
   .mat-pop[hidden] { display: none; }
   .mat-pop small { color: rgba(var(--ink-rgb), .55); font-weight: 600; font-size: 12px; }
@@ -4741,6 +4812,46 @@
   .mo-toast.show { transform: translate(-50%, 0); opacity: 1; }
   .mo-toast.has-undo.show { pointer-events: auto; display: flex; align-items: center; gap: 14px; }
   .mo-toast-undo { border: 0; background: rgba(255,255,255,.16); color: #fff; font: 700 13px inherit; padding: 6px 12px; border-radius: 9px; cursor: pointer; }
+
+  /* 1.75: school lunch */
+  .td-lunch { --lc: #f59e0b; }
+  .td-lunch-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .td-lunch-badge { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font: 800 20px Inter, -apple-system, sans-serif; background: var(--lc); color: #fff; }
+  .td-lunch-badge.off { background: rgba(var(--ink-rgb), .08); color: rgba(var(--ink-rgb), .45); }
+  .td-lunch-t { display: grid; gap: 2px; min-width: 0; text-align: left; }
+  .td-lunch-t .td-big { font-size: 16px; line-height: 1.25; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .lunch-days { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; margin: 0 -2px; scrollbar-width: none; }
+  .lunch-days::-webkit-scrollbar { display: none; }
+  .lunch-day { flex: none; display: grid; justify-items: center; gap: 2px; min-width: 54px; padding: 8px 6px; border: 0; border-radius: 16px; background: rgba(var(--ink-rgb), .05); color: var(--ink-solid); font: 600 12px Inter, -apple-system, sans-serif; cursor: pointer; }
+  .lunch-day.on { background: #f59e0b; color: #fff; }
+  .lunch-day-n { font-size: 16px; font-weight: 800; }
+  .lunch-day-o { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .55); color: #92400e; }
+  .lunch-day-o.off { opacity: .45; }
+  .lunch-info { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: rgba(var(--ink-rgb), .7); margin: 2px 0 10px; }
+  .lunch-until.locked { color: #b91c1c; font-weight: 600; }
+  .lunch-soup { padding: 10px 14px; border-radius: 14px; background: rgba(var(--ink-rgb), .04); font-size: 14px; margin-bottom: 10px; }
+  .lunch-opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 8px; border: 2px solid transparent; border-radius: 18px; background: rgba(var(--ink-rgb), .04); color: var(--ink-solid); font: 500 14px Inter, -apple-system, sans-serif; cursor: pointer; transition: border-color .15s, background .15s, opacity .15s; }
+  .lunch-opt.on { border-color: #f59e0b; background: rgba(245, 158, 11, .12); }
+  .lunch-opt.busy { opacity: .55; }
+  .lunch-opt:disabled { cursor: default; opacity: .6; }
+  .lunch-opt.on:disabled { opacity: 1; }
+  .lunch-opt-l { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #f59e0b; color: #fff; font-weight: 800; font-size: 16px; }
+  .lunch-opt-t { display: grid; gap: 3px; flex: 1; min-width: 0; }
+  .lunch-opt-t span { font-size: 12px; color: rgba(var(--ink-rgb), .55); }
+  .lunch-opt-ok { flex: none; color: #d97706; font-weight: 800; font-size: 18px; }
+  .lunch-off { width: 100%; margin-top: 4px; }
+  html[data-theme="dark"] body .lunch-opt.on { background: rgba(245, 158, 11, .18); }
+
+  /* 1.75: QR sign-in */
+  .edu-qr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 8px; }
+  .edu-qr-box { display: grid; place-items: center; width: min(260px, 70vw); aspect-ratio: 1; margin: 6px auto 12px; padding: 10px; border-radius: 20px; background: #fff; box-shadow: 0 6px 24px rgba(76, 29, 149, .14); }
+  .edu-qr-box svg { width: 100%; height: 100%; display: block; }
+  .edu-qr-box.done { color: #16a34a; font: 800 54px Inter, -apple-system, sans-serif; }
+  .edu-qr-box.wait::after { content: ''; width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(var(--accent-rgb), .25); border-top-color: var(--accent-solid); animation: eduqrspin .8s linear infinite; }
+  .edu-qr-box.old svg { opacity: .18; filter: blur(2px); }
+  @keyframes eduqrspin { to { transform: rotate(360deg); } }
+  .edu-qr-app { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-bottom: 4px; min-height: 0; padding-top: 12px; padding-bottom: 12px; line-height: 1.2; }
+  .edu-qr-app[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -5026,6 +5137,7 @@
         <input type="text" id="edupageUsernameInput" class="sheet-input" placeholder="EduPage username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
         <label class="sheet-label" for="edupagePasswordInput">Password</label>
         <input type="password" id="edupagePasswordInput" class="sheet-input" placeholder="EduPage password" autocomplete="current-password">
+        <a class="edu-forgot" id="eduForgotLink" href="https://www.edupage.org/" target="_blank" rel="noopener">Forgot your password?</a>
         <div id="eduHandleRow" hidden>
           <label class="sheet-label" for="eduHandleInput">Your Notesino username</label>
           <input type="text" id="eduHandleInput" class="sheet-input" placeholder="e.g. alex.studies" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
@@ -5035,9 +5147,21 @@
           <input type="text" id="edupageRelayInput" class="sheet-input" placeholder="https://your-relay.workers.dev" autocapitalize="none" autocorrect="off" spellcheck="false">
         </div>
         <button class="btn" id="edupageConnectBtn" type="submit">Connect</button>
+        <button class="btn btn-secondary edu-qr-btn" id="eduQrBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2.5v2.5M20.5 14.5v.01M14.5 20.5h6M20.5 17.5v3"/></svg><span>Sign in with a QR code</span></button>
         <div class="sheet-status" id="eduConnectStatus" role="status"></div>
         <p class="sec-note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Encrypted on the server, never kept on this device</p>
       </form>
+
+      <div id="eduQrView" hidden>
+        <p class="sheet-p">Open the EduPage app on a phone where you are signed in, tap the scan icon and point it at this code.</p>
+        <div class="edu-qr-box" id="eduQrBox" aria-live="polite"></div>
+        <a class="btn btn-secondary edu-qr-app" id="eduQrApp" href="#">Open in the EduPage app</a>
+        <div class="sheet-status" id="eduQrStatus" role="status"></div>
+        <div class="sheet-actions">
+          <button class="btn" id="eduQrNew" type="button" hidden>New QR code</button>
+          <button class="btn btn-secondary" id="eduQrBack" type="button">Use password instead</button>
+        </div>
+      </div>
 
       <div id="eduConnectedView" style="display:none;">
         <div class="edu-account" id="eduAccount"></div>
@@ -8920,7 +9044,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (rec.pdf) {
       var parts = Math.max(1, Math.ceil(rec.pdf.size / PDF_PART));
       for (var pi = 0; pi < parts; pi++) {
-        var pr = await fetch(u.relayUrl + '/files/' + rec.id + '?part=' + pi + '&of=' + parts + (rec.room ? '&room=' + rec.room : ''), { method: 'PUT', body: rec.pdf.slice(pi * PDF_PART, (pi + 1) * PDF_PART), headers: { Authorization: 'Bearer ' + u.token } });
+        var pr = await fetch(u.relayUrl + '/files/' + rec.id + '?g=175&part=' + pi + '&of=' + parts + (rec.room ? '&room=' + rec.room : ''), { method: 'PUT', body: rec.pdf.slice(pi * PDF_PART, (pi + 1) * PDF_PART), headers: { Authorization: 'Bearer ' + u.token } });
         if (!pr.ok) { if (pr.status === 409 || pr.status === 413 || pr.status === 415) break; return false; }
       }
       rec.pending = false; await phPut(rec); return true;
@@ -8931,7 +9055,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (rec.mid) fd.append('mid', rec.mid, 'mid' + ext(rec.mid));
     if (rec.thumb) fd.append('thumb', rec.thumb, 'thumb' + ext(rec.thumb));
     if (rec.room) fd.append('room', rec.room);
-    var res = await fetch(u.relayUrl + '/photos/' + rec.id, { method: 'PUT', body: fd, headers: { Authorization: 'Bearer ' + u.token } });
+    var res = await fetch(u.relayUrl + '/photos/' + rec.id + '?g=175', { method: 'PUT', body: fd, headers: { Authorization: 'Bearer ' + u.token } });
     if (res.ok || res.status === 409 || res.status === 413 || res.status === 415) { rec.pending = false; await phPut(rec); return true; }
     return false;
   }
@@ -9125,7 +9249,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   /* ----- adding photos ----- */
   var phPicker = document.createElement('input'); phPicker.type = 'file'; phPicker.accept = 'image/*'; phPicker.multiple = true; phPicker.hidden = true;
   var phCamera = document.createElement('input'); phCamera.type = 'file'; phCamera.accept = 'image/*'; phCamera.setAttribute('capture', 'environment'); phCamera.hidden = true;
-  var phFiles = document.createElement('input'); phFiles.type = 'file'; phFiles.multiple = true; phFiles.hidden = true;
+  var phFiles = document.createElement('input'); phFiles.type = 'file'; phFiles.multiple = true; phFiles.hidden = true; phFiles.accept = 'image/*,application/pdf,.pdf';
   document.body.appendChild(phPicker); document.body.appendChild(phCamera); document.body.appendChild(phFiles);
   var phTarget = null;
   /* how: 'cam' (true), 'files', or the gallery */
@@ -10681,6 +10805,143 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     openSheet(ttSheet);
   }
 
+
+  /* ---------- 1.75: school lunch (the EduPage canteen) ----------
+     The relay reads the menu and what you ordered from EduPage and sends your
+     changes straight back. Kept here for 20 minutes; Undo sends the old choice. */
+  var LUNCH_KEY = 'notesino_lunch_v1', lunchBusy = false, lunchDay = '';
+  function lunchMonday(d) { d = new Date(d || Date.now()); var wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return isoDateLocal(d); }
+  function lunchLoad() { try { return JSON.parse(localStorage.getItem(LUNCH_KEY) || 'null'); } catch (e) { return null; } }
+  function lunchSave(o) { try { localStorage.setItem(LUNCH_KEY, JSON.stringify(o)); } catch (e) {} }
+  function lunchFrom() { var t = new Date(); return isoDateLocal(t); }
+  async function lunchRefresh(force) {
+    if (lunchBusy || !loadEduConn()) return lunchLoad();
+    var c = lunchLoad(), from = lunchFrom();
+    if (!force && c && c.from === from && Date.now() - c.at < 20 * 60 * 1000) return c;
+    lunchBusy = true;
+    try {
+      var data = await eduApi('/lunch?from=' + from + (force ? '&fresh=1' : ''), { timeout: 45000 });
+      c = { at: Date.now(), from: from, none: !!data.none, days: data.days || [] }; lunchSave(c);
+    } catch (e) { if (c) { c.err = eduErrorText(e); } }
+    finally { lunchBusy = false; }
+    return c;
+  }
+  function lunchMeal(day) { return day && (day.meals.filter(function(m) { return m.k === '2'; })[0] || day.meals[0]); }
+  function lunchRowsFor(meal, letter) { return (meal.rows || []).filter(function(r) { return r.n === letter; }); }
+  function lunchSoup(meal) { return (meal.rows || []).filter(function(r) { return !r.n; }); }
+  function lunchUntil(meal) { var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/.exec(meal.until || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
+  function lunchLocked(meal) { var u = lunchUntil(meal); return !!u && Date.now() > u.getTime(); }
+  function lunchDayLabel(iso) {
+    var d = parseLocalDate(iso), t = new Date(); t.setHours(0, 0, 0, 0);
+    var diff = Math.round((d - t) / 864e5);
+    return diff === 0 ? 'today' : diff === 1 ? 'tomorrow' : DAY_FULL_NAMES[JS_DAY_TO_CODE[d.getDay()]] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
+  }
+  /* the day the tile shows: today until lunch is over, then the next day with a menu */
+  function lunchPickDay(c) {
+    if (!c || !c.days || !c.days.length) return null;
+    var today = isoDateLocal(new Date()), nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    for (var i = 0; i < c.days.length; i++) {
+      var d = c.days[i]; if (d.date < today) continue;
+      if (d.date === today) { var m = lunchMeal(d), end = tdMin(m && m.to); if (end != null && nowMin > end) continue; }
+      return d;
+    }
+    return null;
+  }
+  function lunchTile() {
+    var c = lunchLoad();
+    var t = tdTile('td-lunch td-wide', 'Lunch', function() { openLunchSheet(); });
+    var day = lunchPickDay(c), meal = lunchMeal(day);
+    if (!loadEduConn()) t.appendChild(ttEl('span', 'td-small', 'Connect EduPage'));
+    else if (c && c.none) t.appendChild(ttEl('span', 'td-small', 'Your school has no lunches on EduPage'));
+    else if (!meal) { t.appendChild(ttEl('span', 'td-small', c ? 'No menu yet' : 'Loading…')); }
+    else {
+      var row = ttEl('span', 'td-lunch-row');
+      var badge = ttEl('span', 'td-lunch-badge no-i18n', meal.ordered || '–'); if (!meal.ordered) badge.classList.add('off');
+      var tx = ttEl('span', 'td-lunch-t');
+      var name = meal.ordered ? lunchRowsFor(meal, meal.ordered).map(function(r) { return r.name; }).join(', ') : '';
+      tx.appendChild(ttEl('span', 'td-big ' + (name ? 'no-i18n' : ''), name || (meal.off ? 'Signed off' : 'Nothing ordered')));
+      tx.appendChild(ttEl('span', 'td-small', lunchDayLabel(day.date) + (meal.from ? ' · ' + meal.from + '–' + meal.to : '')));
+      row.appendChild(badge); row.appendChild(tx); t.appendChild(row);
+    }
+    if (loadEduConn() && (!c || c.from !== lunchFrom() || Date.now() - c.at > 20 * 60 * 1000)) {
+      lunchRefresh(false).then(function(n) { if (n && document.body.contains(t)) { var nt = lunchTile(); nt.className = t.className; t.replaceWith(nt); } });
+    }
+    return t;
+  }
+  async function lunchOrder(date, meal, choice, undoOf) {
+    var c = lunchLoad();
+    try {
+      var data = await eduApi('/lunch/order', { method: 'POST', body: { date: date, meal: meal.k, choice: choice, from: lunchFrom() }, timeout: 45000 });
+      lunchSave({ at: Date.now(), from: lunchFrom(), none: !!data.none, days: data.days || [] });
+      if (!undoOf) {
+        var prev = meal.ordered || 'AX';
+        showToast(choice === 'AX' ? 'Lunch signed off' : 'Lunch ' + choice + ' ordered', function() { lunchOrder(date, meal, prev, true); });
+      } else showToast('Back as it was');
+    } catch (e) { showToast(eduErrorText(e)); }
+    if (document.body.classList.contains('lunch-open')) openLunchSheet(lunchDay);
+    renderToday();
+  }
+  function openLunchSheet(dayIso) {
+    var c = lunchLoad();
+    ttSheetBody.innerHTML = '';
+    var head = ttEl('div', 'sheet-lesson-head'); head.style.setProperty('--lc', '#fff1dc');
+    head.appendChild(ttEl('h2', 'sheet-h', 'Lunch'));
+    head.appendChild(ttEl('div', 'sheet-sub', c && c.at ? 'Straight from EduPage' : 'Loading…'));
+    ttSheetBody.appendChild(head);
+    if (!loadEduConn()) { ttSheetBody.appendChild(ttEl('p', 'sheet-p', 'Connect EduPage to see and order lunch.')); }
+    else if (c && c.none) { ttSheetBody.appendChild(ttEl('p', 'sheet-p', 'Your school has no lunches on EduPage')); }
+    else if (c && c.days && c.days.length) {
+      var today = isoDateLocal(new Date());
+      var days = c.days.filter(function(d) { return d.date >= today; });
+      var pick = days.filter(function(d) { return d.date === dayIso; })[0] || lunchPickDay(c) || days[0];
+      lunchDay = pick ? pick.date : '';
+      var chips = ttEl('div', 'lunch-days');
+      days.forEach(function(d) {
+        var dd = parseLocalDate(d.date), m = lunchMeal(d);
+        var b = ttEl('button', 'lunch-day' + (d === pick ? ' on' : '')); b.type = 'button';
+        b.appendChild(ttEl('span', 'lunch-day-w', DAY_FULL_NAMES[JS_DAY_TO_CODE[dd.getDay()]].slice(0, 2)));
+        b.appendChild(ttEl('span', 'lunch-day-n no-i18n', dd.getDate() + '.'));
+        b.appendChild(ttEl('span', 'lunch-day-o no-i18n' + (m && m.ordered ? '' : ' off'), m && m.ordered ? m.ordered : '–'));
+        b.addEventListener('click', function() { openLunchSheet(d.date); });
+        chips.appendChild(b);
+      });
+      ttSheetBody.appendChild(chips);
+      var meal = lunchMeal(pick);
+      if (meal) {
+        var locked = lunchLocked(meal), u = lunchUntil(meal);
+        var info = ttEl('div', 'lunch-info');
+        info.appendChild(ttEl('span', null, lunchDayLabel(pick.date)));
+        if (meal.from) info.appendChild(ttEl('span', 'no-i18n', meal.from + '–' + meal.to));
+        if (u) info.appendChild(ttEl('span', 'lunch-until' + (locked ? ' locked' : ''), (locked ? 'Changes closed ' : 'Change until ') + icsPad(u.getHours()) + ':' + icsPad(u.getMinutes()) + (isoDateLocal(u) !== pick.date ? ' · ' + u.getDate() + '.' + (u.getMonth() + 1) + '.' : '')));
+        ttSheetBody.appendChild(info);
+        var soup = lunchSoup(meal);
+        if (soup.length) { var sp = ttEl('div', 'lunch-soup'); soup.forEach(function(r) { sp.appendChild(ttEl('div', 'no-i18n', r.name)); }); ttSheetBody.appendChild(sp); }
+        (meal.choices.length ? meal.choices : ['A']).forEach(function(letter) {
+          var rows = lunchRowsFor(meal, letter);
+          var card = ttEl('button', 'lunch-opt' + (meal.ordered === letter ? ' on' : '')); card.type = 'button'; card.disabled = locked;
+          card.appendChild(ttEl('span', 'lunch-opt-l no-i18n', letter));
+          var tx = ttEl('span', 'lunch-opt-t');
+          tx.appendChild(ttEl('b', 'no-i18n', rows.map(function(r) { return r.name; }).join(', ') || 'Menu ' + letter));
+          var meta = rows.map(function(r) { return [r.w, r.al ? 'A: ' + r.al : ''].filter(Boolean).join(' · '); }).filter(Boolean).join(' · ');
+          if (meta) tx.appendChild(ttEl('span', 'no-i18n', meta));
+          card.appendChild(tx);
+          if (meal.ordered === letter) card.appendChild(ttEl('span', 'lunch-opt-ok', '✓'));
+          card.addEventListener('click', function() { if (meal.ordered === letter || locked) return; card.classList.add('busy'); lunchOrder(pick.date, meal, letter); });
+          ttSheetBody.appendChild(card);
+        });
+        var off = ttEl('button', 'btn btn-secondary lunch-off', meal.ordered ? 'Sign off lunch' : 'Signed off'); off.type = 'button'; off.disabled = locked || !meal.ordered;
+        off.addEventListener('click', function() { off.disabled = true; lunchOrder(pick.date, meal, 'AX'); });
+        ttSheetBody.appendChild(off);
+      } else ttSheetBody.appendChild(ttEl('p', 'sheet-p', 'No lunch this day'));
+    } else ttSheetBody.appendChild(ttEl('p', 'sheet-p', c && c.err ? c.err : 'Loading…'));
+    var actions = ttEl('div', 'sheet-actions'); var close = ttEl('button', 'btn', 'Close'); close.type = 'button'; close.addEventListener('click', closeSheets);
+    actions.appendChild(close); ttSheetBody.appendChild(actions);
+    if (!ttSheet.classList.contains('open')) openSheet(ttSheet);
+    document.body.classList.add('lunch-open');
+    if (!c || Date.now() - c.at > 20 * 60 * 1000 || (c.err && !c.days.length)) lunchRefresh(!!c).then(function(n) { if (n && document.body.classList.contains('lunch-open')) openLunchSheet(dayIso); });
+  }
+  window.NotesinoLunch = { open: openLunchSheet, refresh: lunchRefresh };
+
   /* ---------- Today: the home dashboard ----------
      A bento board of what matters right now: the lesson in progress (or the
      next one), what comes after it, homework, upcoming reminders, a pinned
@@ -10762,6 +11023,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
      Which widgets show, in what order, how wide, and how the whole board
      looks. Kept in settings.dash, so it follows the account. */
   var DASH_ICONS = {
+    lunch: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/>',
     move: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
@@ -10798,6 +11060,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     week: { n: 'Week', ic: 'cal', size: 'w', one: 1 },
     hero: { n: 'Lesson now', ic: 'clock', size: 'w', one: 1 },
     test: { n: 'Next test', ic: 'flag', size: 'w', one: 1 },
+    lunch: { n: 'Lunch', ic: 'lunch', size: 'w', one: 1 },
     next: { n: 'Next lesson', ic: 'next', size: 's', one: 1 },
     timeleft: { n: 'Time left', ic: 'hourglass', size: 's', one: 1 },
     homework: { n: 'Homework', ic: 'hw', size: 's', one: 1 },
@@ -10811,7 +11074,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     countdown: { n: 'Countdown', ic: 'flag', size: 's' }
   };
   var DASH_W = DASH_TYPES;
-  var DASH_ORDER = ['week', 'hero', 'test', 'next', 'timeleft', 'homework', 'reminders', 'note', 'grades', 'messages'];
+  var DASH_ORDER = ['week', 'hero', 'test', 'lunch', 'next', 'timeleft', 'homework', 'reminders', 'note', 'grades', 'messages'];
   function dashIco(k, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 20) + '" height="' + (sz || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (DASH_ICONS[k] || '') + '</svg>'; }
   function dashNewId(t) { return DASH_TYPES[t] && DASH_TYPES[t].one ? t : t + '_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
   function dashCfg() {
@@ -10821,6 +11084,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       items = d.items.filter(function(it) { return it && DASH_TYPES[it.t] && it.id; });
       /* 1.7: the next-test card arrives once, after "Lesson now"; removing it later keeps it removed */
       if (!d.v17 && !items.some(function(it) { return it.t === 'test'; })) { var hi = items.findIndex(function(it) { return it.t === 'hero'; }); items.splice(hi + 1, 0, { id: 'test', t: 'test', size: 'w' }); }
+      /* 1.75: school lunch arrives once, after the next test */
+      if (!d.v175 && !items.some(function(it) { return it.t === 'lunch'; })) { var ti = items.findIndex(function(it) { return it.t === 'test'; }); if (ti < 0) ti = items.findIndex(function(it) { return it.t === 'hero'; }); items.splice(ti + 1, 0, { id: 'lunch', t: 'lunch', size: 'w' }); }
     }
     else {
       /* older saves kept order / hidden / size: turn them into elements */
@@ -10830,6 +11095,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       items = order.filter(function(id) { return !(d.hidden || {})[id]; }).map(function(id) { return { id: id, t: id, size: (d.size || {})[id] || DASH_TYPES[id].size }; });
     }
     if (settings.dash && typeof settings.dash === 'object' && !settings.dash.v17) settings.dash.v17 = 1;
+    if (settings.dash && typeof settings.dash === 'object' && !settings.dash.v175) settings.dash.v175 = 1;
     return { items: items, style: d.style || 'cards', density: d.density || 'cozy', text: d.text || 'm', greet: d.greet !== false, date: d.date !== false, icons: d.icons !== false };
   }
   /* ----- what the iPhone widgets draw: the same timetable (week A and B), colours and dashboard
@@ -11282,6 +11548,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       testT.style.setProperty('--sc', subjectColor(nt.t.subject) || 'var(--accent-solid)');
     } else testT.appendChild(ttEl('span', 'td-small', loadEduConn() ? 'No tests coming up' : 'Connect EduPage'));
     T.test = testT;
+    T.lunch = lunchTile();
 
     /* latest school message */
     var msg = null;
@@ -11334,6 +11601,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function closeSheets() {
     Array.prototype.forEach.call(document.querySelectorAll('.sheet.open'), function(sh) { sh.classList.remove('open'); });
     sheetBackdrop.classList.remove('open');
+    document.body.classList.remove('lunch-open');
   }
   function openSheet(el) {
     closeSheets();
@@ -11852,7 +12120,11 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
 
   var EDU_STEP_TEXT = {
     'bad-credentials': 'EduPage rejected that username or password.',
-    'login-rejected': 'EduPage rejected that username or password.',
+    'login-rejected': 'EduPage did not accept the sign-in right now. Try again in a few minutes.',
+    'login-unavailable': 'EduPage did not accept the sign-in right now. Try again in a few minutes.',
+    'timeout': 'EduPage is taking too long to answer. Try again in a moment.',
+    'session-ended': 'The EduPage sign-in from the QR code has ended. Scan a new QR code.',
+    'qr-expired': 'This QR code has expired. Show a new one.',
     'captcha-required': 'EduPage is asking for a captcha. Log in once on the EduPage website, then try again.',
     'two-factor-required': 'This account has two-factor login, which the relay cannot complete.',
     'unauthorized': 'This device is signed out. Connect EduPage again.',
@@ -11871,11 +12143,21 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (!conn) { var e0 = new Error('Not connected'); e0.step = 'unauthorized'; throw e0; }
     var headers = { 'Authorization': 'Bearer ' + conn.token };
     if (opts.body) headers['Content-Type'] = 'application/json';
-    var res = await fetch(conn.relayUrl + path, {
-      method: opts.method || 'GET',
-      headers: headers,
-      body: opts.body ? JSON.stringify(opts.body) : undefined
-    });
+    var ac = window.AbortController ? new AbortController() : null;
+    var acT = ac ? setTimeout(function() { ac.abort(); }, opts.timeout || 60000) : 0;
+    var res;
+    try {
+      res = await fetch(conn.relayUrl + path, {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        signal: ac ? ac.signal : undefined
+      });
+    } catch (fe) {
+      var e3 = new Error(fe && fe.name === 'AbortError' ? 'EduPage is taking too long to answer.' : 'No connection to the relay.');
+      e3.step = fe && fe.name === 'AbortError' ? 'timeout' : 'offline';
+      throw e3;
+    } finally { clearTimeout(acT); }
     var data = await res.json().catch(function() { return null; });
     if (res.status === 401) {
       clearEduConn();
@@ -11912,10 +12194,30 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     ttSyncChip.textContent = meta.updatedAt ? ('↻ Synced ' + eduFormatTime(meta.updatedAt)) : '↻ Sync';
   }
 
-  function showSyncNote(text) {
+  function showSyncNote(text, relogin) {
     ttSyncNote.textContent = text || '';
     ttSyncNote.style.display = text ? 'block' : 'none';
+    ttSyncNote.classList.toggle('relogin', !!relogin);
+    if (text && relogin) {
+      var acts = document.createElement('div'); acts.className = 'tt-sync-note-acts';
+      var go = document.createElement('button'); go.type = 'button'; go.className = 'go'; go.textContent = 'Sign in again'; go.setAttribute('data-relogin', '1');
+      var fg = document.createElement('a'); fg.className = 'alt'; fg.textContent = 'Forgot password?'; fg.target = '_blank'; fg.rel = 'noopener'; fg.href = eduForgotUrl();
+      var qr = document.createElement('button'); qr.type = 'button'; qr.className = 'alt'; qr.textContent = 'QR code'; qr.setAttribute('data-qr', '1');
+      acts.appendChild(go); acts.appendChild(qr); acts.appendChild(fg); ttSyncNote.appendChild(acts);
+    }
   }
+  function eduForgotUrl() {
+    var sub = (loadEduConn() || {}).subdomain || loadEduMeta().subdomain || '';
+    return /^[a-z0-9-]{1,60}$/.test(sub) ? 'https://' + sub + '.edupage.org/login/?cmd=MainLogin' : 'https://www.edupage.org/';
+  }
+  /* the password stopped working: the same sheet, already filled in, cursor on the password */
+  var eduRelogin = false;
+  function eduOpenRelogin() {
+    eduRelogin = true;
+    eduQrShow(false); refreshEduSheet(); openSheet(ttEdupageSheet);
+    setTimeout(function() { try { edupagePasswordInput.focus(); } catch (e) {} }, 350);
+  }
+  window.NotesinoEduRelogin = eduOpenRelogin;
 
   /* Week A/B: the letter of any Monday follows from one stored anchor date
      (kept across syncs, so A stays A), not from which week happens to be
@@ -12040,13 +12342,15 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function refreshEduSheet() {
     var conn = loadEduConn();
     var hr = document.getElementById('eduHandleRow'); if (hr) hr.hidden = !(loadUser() && window.NotesinoProfile && !window.NotesinoProfile.hasHandle());
-    eduConnectView.style.display = conn ? 'none' : 'block';
-    eduConnectedView.style.display = conn ? 'block' : 'none';
-    if (!conn) {
+    var showForm = !conn || eduRelogin, qrOn = !!(eduQrView && !eduQrView.hidden);
+    eduConnectView.style.display = showForm && !qrOn ? 'block' : 'none';
+    eduConnectedView.style.display = showForm || qrOn ? 'none' : 'block';
+    var fl = document.getElementById('eduForgotLink'); if (fl) fl.href = eduForgotUrl();
+    if (showForm) {
       edupageRelayInput.value = eduKnownRelay();
       document.getElementById('eduRelayRow').style.display = edupageRelayInput.value ? 'none' : 'block';
-      edupageSubdomainInput.value = loadEduMeta().subdomain || '';
-      edupageUsernameInput.value = loadEduMeta().username || '';
+      edupageSubdomainInput.value = (conn && conn.subdomain) || loadEduMeta().subdomain || '';
+      edupageUsernameInput.value = (conn && conn.username) || loadEduMeta().username || '';
       edupagePasswordInput.value = '';
       eduConnectStatus.textContent = '';
       eduConnectStatus.className = 'sheet-status';
@@ -12094,7 +12398,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       refreshSyncChip();
       eduReadMessages(false);
     } catch (err) {
-      showSyncNote('EduPage sync failed: ' + eduErrorText(err));
+      showSyncNote('EduPage sync failed: ' + eduErrorText(err), err && (err.step === 'bad-credentials' || err.step === 'session-ended'));
       eduSyncStatus.textContent = eduErrorText(err);
       eduSyncStatus.className = 'sheet-status error';
       refreshSyncChip(loadEduConn() ? 'error' : undefined);
@@ -12812,6 +13116,154 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
 
   function eduDelay(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
 
+  /* a small QR code maker (byte mode, error correction M, versions 1-10),
+     following the QR spec as laid out in Nayuki's reference implementation */
+  function nsQr(text) {
+    var bytes = Array.prototype.slice.call(new TextEncoder().encode(text));
+    var ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+    function rawMods(v) { var r = (16 * v + 128) * v + 64; if (v >= 2) { var na = Math.floor(v / 7) + 2; r -= (25 * na - 10) * na - 55; if (v >= 7) r -= 36; } return r; }
+    function dataCw(v) { return Math.floor(rawMods(v) / 8) - ECC[v] * BLK[v]; }
+    var ver = 1; while (ver <= 10 && 4 + (ver < 10 ? 8 : 16) + bytes.length * 8 > dataCw(ver) * 8) ver++;
+    if (ver > 10) return null;
+    var bits = [];
+    function put(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(function(b) { put(b, 8); });
+    var cap = dataCw(ver) * 8;
+    put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+    for (var pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+    var data = []; for (var i = 0; i < bits.length; i += 8) { var v8 = 0; for (var k = 0; k < 8; k++) v8 = (v8 << 1) | bits[i + k]; data.push(v8); }
+    function mul(x, y) { var z = 0; for (var i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; }
+    function divisor(deg) { var r = []; for (var i = 0; i < deg - 1; i++) r.push(0); r.push(1); var root = 1; for (var i2 = 0; i2 < deg; i2++) { for (var j = 0; j < r.length; j++) { r[j] = mul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; } root = mul(root, 0x02); } return r; }
+    function rem(d, dv) { var r = dv.map(function() { return 0; }); d.forEach(function(b) { var f = b ^ r.shift(); r.push(0); dv.forEach(function(c, i) { r[i] ^= mul(c, f); }); }); return r; }
+    var nb = BLK[ver], eccLen = ECC[ver], raw = Math.floor(rawMods(ver) / 8), nShort = nb - raw % nb, shortLen = Math.floor(raw / nb);
+    var dv = divisor(eccLen), blocks = [];
+    for (var b = 0, at = 0; b < nb; b++) { var dat = data.slice(at, at + shortLen - eccLen + (b < nShort ? 0 : 1)); at += dat.length; var e = rem(dat, dv); if (b < nShort) dat.push(0); blocks.push(dat.concat(e)); }
+    var all = []; for (var i3 = 0; i3 < blocks[0].length; i3++) blocks.forEach(function(bl, j) { if (i3 !== shortLen - eccLen || j >= nShort) all.push(bl[i3]); });
+    var size = ver * 4 + 17, mods = [], fn = [];
+    for (var y = 0; y < size; y++) { mods.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+    function setF(x, y, d) { mods[y][x] = d; fn[y][x] = true; }
+    for (var t = 0; t < size; t++) { setF(6, t, t % 2 === 0); setF(t, 6, t % 2 === 0); }
+    function finder(cx, cy) { for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var dist = Math.max(Math.abs(dx), Math.abs(dy)), xx = cx + dx, yy = cy + dy; if (xx >= 0 && xx < size && yy >= 0 && yy < size) setF(xx, yy, dist !== 2 && dist !== 4); } }
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    if (ver > 1) {
+      var na = Math.floor(ver / 7) + 2, step = Math.ceil((ver * 4 + 4) / (na * 2 - 2)) * 2, pos = [6];
+      for (var p = size - 7; pos.length < na; p -= step) pos.splice(1, 0, p);
+      pos.forEach(function(ay, ii) { pos.forEach(function(ax, jj) { if ((ii === 0 && jj === 0) || (ii === 0 && jj === pos.length - 1) || (ii === pos.length - 1 && jj === 0)) return; for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) setF(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }); });
+    }
+    function drawFormat(mask) {
+      var d = (0 << 3) | mask, r = d; for (var i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      var fb = ((d << 10) | r) ^ 0x5412, bit = function(i) { return ((fb >>> i) & 1) !== 0; };
+      for (var i1 = 0; i1 <= 5; i1++) setF(8, i1, bit(i1));
+      setF(8, 7, bit(6)); setF(8, 8, bit(7)); setF(7, 8, bit(8));
+      for (var i2 = 9; i2 < 15; i2++) setF(14 - i2, 8, bit(i2));
+      for (var i3 = 0; i3 < 8; i3++) setF(size - 1 - i3, 8, bit(i3));
+      for (var i4 = 8; i4 < 15; i4++) setF(8, size - 15 + i4, bit(i4));
+      setF(8, size - 8, true);
+    }
+    drawFormat(0);
+    if (ver >= 7) { var r7 = ver; for (var i7 = 0; i7 < 12; i7++) r7 = (r7 << 1) ^ ((r7 >>> 11) * 0x1F25); var vb = (ver << 12) | r7; for (var i8 = 0; i8 < 18; i8++) { var bt = ((vb >>> i8) & 1) !== 0, a = size - 11 + i8 % 3, c = Math.floor(i8 / 3); setF(a, c, bt); setF(c, a, bt); } }
+    var bi = 0;
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < size; vert++) for (var j2 = 0; j2 < 2; j2++) {
+        var x = right - j2, up = ((right + 1) & 2) === 0, yy2 = up ? size - 1 - vert : vert;
+        if (!fn[yy2][x] && bi < all.length * 8) { mods[yy2][x] = ((all[bi >>> 3] >>> (7 - (bi & 7))) & 1) !== 0; bi++; }
+      }
+    }
+    for (var yy3 = 0; yy3 < size; yy3++) for (var xx3 = 0; xx3 < size; xx3++) if (!fn[yy3][xx3] && (xx3 + yy3) % 2 === 0) mods[yy3][xx3] = !mods[yy3][xx3];
+    return { size: size, mods: mods };
+  }
+  function nsQrSvg(text) {
+    var q = nsQr(text); if (!q) return '';
+    var d = '', n = q.size + 8;
+    for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++) if (q.mods[y][x]) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z';
+    return '<svg viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="' + n + '" height="' + n + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  }
+
+  /* 1.75: sign in by scanning a QR code with the EduPage app (no password needed) */
+  var eduQrState = { id: '', timer: 0, started: 0, gen: 0 };
+  var eduQrView = document.getElementById('eduQrView'), eduQrBox = document.getElementById('eduQrBox'), eduQrStatus = document.getElementById('eduQrStatus');
+  var eduQrNew = document.getElementById('eduQrNew'), eduQrApp = document.getElementById('eduQrApp');
+  function eduQrStop() { clearTimeout(eduQrState.timer); eduQrState.gen++; eduQrState.id = ''; }
+  function eduQrShow(on) {
+    if (!eduQrView) return;
+    eduQrView.hidden = !on;
+    if (!on) eduQrStop();
+    refreshEduSheet();
+  }
+  function eduQrRelay() { return sanitizeRelayUrl(edupageRelayInput.value) || eduKnownRelay(); }
+  async function eduQrStart() {
+    eduQrStop(); var gen = eduQrState.gen;
+    eduQrNew.hidden = true; eduQrApp.hidden = true; eduQrBox.className = 'edu-qr-box wait'; eduQrBox.innerHTML = '';
+    eduQrStatus.className = 'sheet-status'; eduQrStatus.textContent = '';
+    try {
+      var res = await fetch(eduQrRelay() + '/qr/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subdomain: edupageSubdomainInput.value.trim().toLowerCase() }) });
+      var data = await res.json().catch(function() { return null; });
+      if (gen !== eduQrState.gen) return;
+      if (!res.ok || !data || !data.ok) throw Object.assign(new Error((data && data.error) || 'The relay answered with an error.'), { step: data && data.step });
+      eduQrBox.className = 'edu-qr-box'; eduQrBox.innerHTML = nsQrSvg(data.qr);
+      eduQrApp.href = data.qr; eduQrApp.hidden = false;
+      eduQrStatus.textContent = 'Waiting for the EduPage app…';
+      eduQrState.id = data.id; eduQrState.started = Date.now();
+      eduQrState.timer = setTimeout(function() { eduQrPoll(gen); }, 2000);
+    } catch (e) {
+      if (gen !== eduQrState.gen) return;
+      eduQrBox.className = 'edu-qr-box'; eduQrStatus.className = 'sheet-status error'; eduQrStatus.textContent = e.step === 'qr-unavailable' ? 'EduPage does not offer QR sign-in for this school right now.' : eduErrorText(e); eduQrNew.hidden = false;
+    }
+  }
+  async function eduQrPoll(gen) {
+    if (gen !== eduQrState.gen || !eduQrState.id) return;
+    if (!ttEdupageSheet.classList.contains('open') || eduQrView.hidden) { eduQrStop(); return; }
+    if (Date.now() - eduQrState.started > 5 * 60 * 1000) { eduQrExpired('This QR code has expired. Show a new one.'); return; }
+    var data = null, res = null;
+    try {
+      res = await fetch(eduQrRelay() + '/qr/poll', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: eduQrState.id, tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), label: 'QR' }) });
+      data = await res.json().catch(function() { return null; });
+    } catch (e) {}
+    if (gen !== eduQrState.gen) return;
+    if (data && data.ok && data.token) {
+      eduQrStop(); eduQrBox.className = 'edu-qr-box done'; eduQrBox.textContent = '✓'; eduQrApp.hidden = true;
+      eduQrStatus.className = 'sheet-status ok'; eduQrStatus.textContent = 'Signed in. Fetching your timetable…';
+      await eduFinishConnect(eduQrRelay(), data, data.subdomain, data.username, eduQrStatus);
+      return;
+    }
+    if (data && data.ok === false && data.step === 'qr-expired') { eduQrExpired(data.error); return; }
+    eduQrState.timer = setTimeout(function() { eduQrPoll(gen); }, 2000);
+  }
+  function eduQrExpired(msg) {
+    eduQrStop(); eduQrBox.classList.add('old'); eduQrApp.hidden = true;
+    eduQrStatus.className = 'sheet-status error'; eduQrStatus.textContent = msg || 'This QR code has expired. Show a new one.'; eduQrNew.hidden = false;
+  }
+  document.getElementById('eduQrBtn').addEventListener('click', function() { eduQrShow(true); eduQrStart(); });
+  eduQrNew.addEventListener('click', eduQrStart);
+  document.getElementById('eduQrBack').addEventListener('click', function() { eduQrShow(false); });
+  window.NotesinoEduQr = function() { eduRelogin = !!loadEduConn(); openSheet(ttEdupageSheet); eduQrShow(true); eduQrStart(); };
+
+  /* after either sign-in: keep the device token, wait for the first timetable, show it */
+  async function eduFinishConnect(relayUrl, data, subdomain, username, statusEl) {
+    eduRelogin = false;
+    saveEduConn({ relayUrl: relayUrl, token: data.token, subdomain: subdomain, username: username, connectedAt: Date.now() });
+    try { localStorage.setItem(EDU_RELAY_HINT_KEY, relayUrl); } catch (err) {}
+    saveEduMeta({ subdomain: subdomain, username: username });
+    refreshSyncChip('busy');
+    statusEl.textContent = 'Connected. Fetching your timetable…';
+    var ready = null;
+    for (var i = 0; i < 20 && !ready; i++) {
+      await eduDelay(i === 0 ? 1200 : 2500);
+      try { var t = await eduApi('/timetable'); if (!t.pending) ready = t; } catch (e) {}
+    }
+    eduQrShow(false);
+    refreshEduSheet();
+    if (!ready) {
+      eduSyncStatus.textContent = 'Still fetching — it will appear here shortly.';
+      refreshSyncChip();
+      return;
+    }
+    eduBusy = false;
+    await eduSync('cache');
+    closeSheets();
+  }
+
   edupageConnectBtn.closest('form').addEventListener('submit', async function(e) {
     e.preventDefault();
     var hIn = document.getElementById('eduHandleInput');
@@ -12844,26 +13296,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         throw ex;
       }
       edupagePasswordInput.value = '';
-      saveEduConn({ relayUrl: relayUrl, token: data.token, subdomain: subdomain, username: username, connectedAt: Date.now() });
-      try { localStorage.setItem(EDU_RELAY_HINT_KEY, relayUrl); } catch (err) {}
-      saveEduMeta({ subdomain: subdomain, username: username });
-      refreshSyncChip('busy');
-      eduConnectStatus.textContent = 'Connected. Fetching your timetable…';
-      var ready = null;
-      for (var i = 0; i < 20 && !ready; i++) {
-        await eduDelay(i === 0 ? 1200 : 2500);
-        var t = await eduApi('/timetable');
-        if (!t.pending) ready = t;
-      }
-      refreshEduSheet();
-      if (!ready) {
-        eduSyncStatus.textContent = 'Still fetching — it will appear here shortly.';
-        refreshSyncChip();
-        return;
-      }
-      eduBusy = false;
-      await eduSync('cache');
-      closeSheets();
+      await eduFinishConnect(relayUrl, data, subdomain, username, eduConnectStatus);
     } catch (err) {
       eduConnectStatus.textContent = eduErrorText(err);
       eduConnectStatus.className = 'sheet-status error';
@@ -12904,11 +13337,17 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   eduThisWeekB.addEventListener('click', function() { eduSetThisWeek('B'); });
 
   ttSyncChip.addEventListener('click', function() {
-    if (!loadEduConn()) { refreshEduSheet(); openSheet(ttEdupageSheet); return; }
+    if (!loadEduConn()) { eduRelogin = false; eduQrShow(false); refreshEduSheet(); openSheet(ttEdupageSheet); return; }
     eduSync('refresh');
   });
-  ttSyncNote.addEventListener('click', function() { eduSync('refresh'); });
-  ttEdupageBtn.addEventListener('click', function() { refreshEduSheet(); openSheet(ttEdupageSheet); });
+  ttSyncNote.addEventListener('click', function(e) {
+    if (e.target.closest('a')) return;
+    if (e.target.closest('[data-relogin]')) { eduOpenRelogin(); return; }
+    if (e.target.closest('[data-qr]')) { window.NotesinoEduQr(); return; }
+    if (ttSyncNote.classList.contains('relogin')) return;
+    eduSync('refresh');
+  });
+  ttEdupageBtn.addEventListener('click', function() { eduRelogin = false; eduQrShow(false); refreshEduSheet(); openSheet(ttEdupageSheet); });
 
   function eduInit() {
     refreshSyncChip();
@@ -13522,7 +13961,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       /* First run, or an older version with no boards yet -- whatever is
          already sitting at STORAGE_KEY (if anything) becomes "My Board"
          in place, with nothing moved or rewritten. */
-      manifest = { boards: [{ id: 'default', name: 'My Board' }], activeBoardId: 'default' };
+      manifest = { boards: [{ id: 'default', name: window.NS_I18N ? NS_I18N.t('My notes') : 'My notes' }], activeBoardId: 'default' };
     }
     if (!manifest.activeBoardId || !manifest.boards.some(function(b) { return b.id === manifest.activeBoardId; })) {
       manifest.activeBoardId = manifest.boards[0].id;
@@ -14136,7 +14575,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     createRoomBtn.disabled = true;
     setStatus(shareStatusTheirs, 'Creating…', '');
     try {
-      var data = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name }) });
+      var data = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name, gen: 175 }) });
       b.room = { id: data.roomId, title: b.name, mine: true };
       saveBoardsManifest();
       liveConnect(b.id, data.roomId, b.name, true);
@@ -14551,7 +14990,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         for (var i = 0; i < own.length; i++) {
           var b = own[i], perm = sharePerm(fid, b.id);
           if (perm === 'off') continue;
-          if (!b.room) { var made = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name }) }); b.room = { id: made.roomId, title: b.name, mine: true }; saveBoardsManifest(); }
+          if (!b.room) { var made = await liveApi('/rooms', { method: 'POST', body: JSON.stringify({ title: b.name, gen: 175 }) }); b.room = { id: made.roomId, title: b.name, mine: true }; saveBoardsManifest(); }
           want[b.room.id] = { p: perm, t: b.name };
         }
         wantBy[fid] = want;
@@ -14843,8 +15282,10 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var note = '';
     try {
       try { await syncEdu(); } catch (e) { note = 'EduPage link: ' + e.message; }
-      var index = (await syncApi('/me/sync')).docs || {};
+      var idxRes = await syncApi('/me/sync'), index = idxRes.docs || {};
       var local = syncLocalDocs();
+      /* 1.75: until the relay has its clean start too, notebooks wait (so old ones cannot come back) */
+      if (!idxRes.wipe) [index, local].forEach(function(o) { Object.keys(o).forEach(function(k) { if (k === 'manifest' || k.indexOf('board:') === 0) delete o[k]; }); });
       var meta = syncLoad(SYNC_META_KEY), mod = syncLoad(SYNC_MOD_KEY);
       var first = Object.keys(meta).length === 0;
       var mode = null; // 'cloud' | 'device' on a first sync where both sides hold data
@@ -14904,7 +15345,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var pushKeys = Object.keys(pushes);
       var tooBig = 0, conflicts = 0;
       if (pushKeys.length) {
-        var res = (await syncApi('/me/sync/push', { docs: pushes })).results || {};
+        var res = (await syncApi('/me/sync/push', { docs: pushes, gen: 175 })).results || {};
         pushKeys.forEach(function(k) {
           var r = res[k] || {};
           if (r.ok && pushes[k].deleted) { delete meta[k]; }
@@ -15421,7 +15862,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (b && b.kind === 'materials') return; // subjects appear when something is filed there
     if (b && b.room && !(live.status === 'on' && live.boardId === b.id && live.you)) return; // a shared notebook brings its own pages
     var bid = nbBoardIdNow(), pid = 'p_' + bid + '_1';
-    NB.pages.push({ id: pid, title: b && b.subject ? b.name : 'First page', o: 1 });
+    NB.pages.push({ id: pid, title: b && b.subject ? b.name : (window.NS_I18N ? NS_I18N.t('First page') : 'First page'), o: 1 });
     NB.blocks.push({ id: 'b_' + bid + '_1', pg: pid, o: 1, t: 'text', html: '' });
     NB.pageId = pid;
     saveWorkspace();
@@ -15460,7 +15901,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     '<div class="nb-scrim" id="nbScrim"></div>' +
     '<main class="nb-main" id="nbMain"><div class="nb-paper" id="nbPaper">' +
       '<div class="nb-pagehead"><button type="button" class="nb-crumb" id="nbCrumb" aria-label="Notebooks" title="Notebooks"><span class="nb-crumb-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15M6 8.5h1.5M6 11.5h1.5"/></svg></span><span class="nb-dot"></span><span class="nb-crumb-path"></span><span class="nb-crumb-name"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
-      '<span class="nb-peers" id="nbPeers"></span><button type="button" class="nb-icon nb-aa" id="nbAa" aria-label="Font and size" title="Font and size">Aa</button><button type="button" class="nb-icon" id="nbPageMenuBtn" aria-label="Page options" title="Page options"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>' +
+      '<span class="nb-peers" id="nbPeers"></span><button type="button" class="nb-icon nb-mat-btn" id="nbMatBtn" aria-label="Materials" title="Materials"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button type="button" class="nb-icon nb-aa" id="nbAa" aria-label="Font and size" title="Font and size">Aa</button><button type="button" class="nb-icon" id="nbPageMenuBtn" aria-label="Page options" title="Page options"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>' +
       '<h1 class="nb-title" id="nbTitle" contenteditable="true" spellcheck="true" data-ph="Untitled page"></h1>' +
       '<div class="nb-blocks" id="nbBlocks"></div>' +
       '<button type="button" class="nb-addrow" id="nbAddRow"><span>+</span> Add a block <em>or type / in an empty line</em></button>' +
@@ -15647,7 +16088,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     nbBooks.innerHTML = '';
     /* 1.7: the materials library sits on top */
     var me = document.createElement('button'); me.type = 'button'; me.className = 'nb-mat-entry' + (cur && cur.kind === 'materials' ? ' on' : '');
-    me.innerHTML = '<span class="nb-mat-ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 13h10" stroke-linecap="round"/></svg></span><span>Materials</span>';
+    me.innerHTML = '<span class="nb-mat-ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 13h10" stroke-linecap="round"/></svg></span><span><b>Materials</b><small>Photos and PDFs</small></span>';
     me.addEventListener('click', function() { matOpen(''); });
     nbBooks.appendChild(me);
     var pinned = mine.filter(function(b) { return b.pinned; }).sort(byName);
@@ -15787,7 +16228,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var c = document.createElement('div'); c.className = 'nb-c'; el.appendChild(c);
     if (nbTexty(bl.t)) {
       var ed = document.createElement('div'); ed.className = 'nb-ed'; ed.contentEditable = 'true'; ed.spellcheck = bl.t !== 'code';
-      ed.setAttribute('data-ph', { h1: 'Title', h2: 'Heading', h3: 'Small heading', bullets: 'List', numbered: 'List', quote: 'Quote', code: 'Code', callout: 'Write something to notice' }[bl.t] || 'Write, or type / for blocks');
+      ed.setAttribute('data-ph', { h1: 'Title', h2: 'Heading', h3: 'Small heading', bullets: 'List', numbered: 'List', quote: 'Quote', code: 'Code', callout: 'Write something to notice' }[bl.t] || 'Write, or type / for blocks'); if (window.NS_I18N) ed.setAttribute('data-ph', NS_I18N.t(ed.getAttribute('data-ph')));
       ed.innerHTML = nbEdHtml(bl);
       if (bl.t === 'callout') {
         var col = NB_CO_COLORS.indexOf(bl.color) >= 0 ? bl.color : 'yellow'; el.classList.add('nb-co-' + col); el.dataset.emo = bl.emoji || '💡'; el.dataset.col = col;
@@ -16763,6 +17204,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     pdf: '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M8.5 16.5h7M8.5 13h7" stroke-linecap="round"/></svg>',
     more: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
     plus: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    upload: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
     empty: '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'
   };
   function matSizeText(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB'; }
@@ -16771,38 +17214,69 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     nbRenderCrumb();
     if (MAT.want) { var wp = matPageFor(MAT.want); MAT.filter = wp ? wp.id : ''; if (wp) MAT.want = ''; }
     if (MAT.filter && !nbPage(MAT.filter)) MAT.filter = '';
-    nbTitleEl.textContent = NS_I18N.t('Materials'); nbTitleEl.setAttribute('contenteditable', 'false');
+    nbTitleEl.textContent = (window.NS_I18N ? NS_I18N.t('Materials') : 'Materials'); nbTitleEl.setAttribute('contenteditable', 'false');
+    var ro = document.body.classList.contains('nb-ro');
     var box = document.createElement('div'); box.className = 'mat';
+    /* 1.75: two big ways in, right at the top */
+    if (!ro) {
+      var acts = document.createElement('div'); acts.className = 'mat-acts';
+      acts.innerHTML = '<button type="button" class="mat-act mat-act-dev"><span class="mat-act-ic">' + MAT_IC.upload + '</span><span><b>From device</b><small>Photos and PDFs</small></span></button>' +
+        '<button type="button" class="mat-act mat-act-cam"><span class="mat-act-ic">' + MAT_IC.camera + '</span><span><b>Camera</b><small>Take a photo</small></span></button>';
+      box.appendChild(acts);
+    }
     var chips = document.createElement('div'); chips.className = 'mat-chips'; chips.setAttribute('role', 'tablist');
-    var chip = function(id, label, on, extra) { var c = document.createElement('button'); c.type = 'button'; c.className = 'mat-chip' + (on ? ' on' : '') + (extra ? ' ' + extra : ''); c.dataset.mf = id; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', on ? 'true' : 'false'); var em = id && nbPage(id) && typeof apSubjEmoji === 'function' ? apSubjEmoji(nbPage(id).title) : ''; c.textContent = (em ? em + ' ' : '') + label; if (id && nbPage(id)) c.classList.add('no-i18n'); chips.appendChild(c); return c; };
+    var chip = function(id, label, on, extra) { var c = document.createElement('button'); c.type = 'button'; c.className = 'mat-chip' + (on ? ' on' : '') + (extra ? ' ' + extra : ''); c.dataset.mf = id; c.setAttribute('role', 'tab'); c.setAttribute('aria-selected', on ? 'true' : 'false'); var em = id && nbPage(id) && typeof apSubjEmoji === 'function' ? apSubjEmoji(nbPage(id).title) : ''; c.textContent = (em ? em + ' ' : '') + label; if (id && nbPage(id) && label !== 'Other') c.classList.add('no-i18n'); chips.appendChild(c); return c; };
     chip('', 'All', !MAT.filter && !MAT.want);
     nbSortedPages().forEach(function(p) { chip(p.id, p.title || 'Other', MAT.filter === p.id); });
-    if (MAT.want && !matPageFor(MAT.want)) { var vc = chip('', MAT.want, true, 'no-i18n'); vc.dataset.mf = 'want'; }
-    if (!document.body.classList.contains('nb-ro')) { var ac = document.createElement('button'); ac.type = 'button'; ac.className = 'mat-chip mat-chip-add'; ac.setAttribute('aria-label', 'Add a subject'); ac.textContent = '+'; chips.appendChild(ac); }
+    if (MAT.want && !matPageFor(MAT.want)) { var vc = chip('', MAT.want, true, MAT.want === 'Other' ? '' : 'no-i18n'); vc.dataset.mf = 'want'; }
+    if (!ro) { var ac = document.createElement('button'); ac.type = 'button'; ac.className = 'mat-chip mat-chip-add'; ac.setAttribute('aria-label', 'Add a subject'); ac.textContent = '+'; chips.appendChild(ac); }
     box.appendChild(chips);
-    var items = matItems(), grid = document.createElement('div'); grid.className = 'mat-grid';
-    if (!items.length) {
-      var em = document.createElement('div'); em.className = 'mat-empty'; em.innerHTML = MAT_IC.empty + '<span>Nothing here yet</span>'; grid.appendChild(em);
-    }
-    items.forEach(function(x) {
+    var items = matItems();
+    var tile = function(x) {
       var t = document.createElement('div'); t.className = 'mat-tile mat-' + x.k; t.dataset.b = x.b.id; t.dataset.i = x.it.id;
       var open = document.createElement('button'); open.type = 'button'; open.className = 'mat-open'; open.setAttribute('aria-label', 'Open ' + (x.it.name || ''));
       if (x.k === 'ph') { var im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.draggable = false; phShowInto(im, x.it.id, 'thumb'); open.appendChild(im); }
-      else { open.innerHTML = '<span class="mat-pdf-ic">' + MAT_IC.pdf + '<b>PDF</b></span>'; }
+      else {
+        open.innerHTML = '<span class="mat-pdf-ic">' + MAT_IC.pdf + '<b>PDF</b></span>';
+        var pn = document.createElement('span'); pn.className = 'mat-pdf-name no-i18n'; pn.textContent = x.it.name || 'PDF'; open.appendChild(pn);
+      }
       t.appendChild(open);
       var cap = document.createElement('div'); cap.className = 'mat-cap';
-      var nm = document.createElement('span'); nm.className = 'mat-name no-i18n'; nm.textContent = x.it.name || ''; cap.appendChild(nm);
-      if (!MAT.filter) { var sj = document.createElement('small'); sj.className = 'no-i18n'; sj.textContent = (x.pg.title || '') + (x.k === 'pdf' && x.it.bytes ? ' · ' + matSizeText(x.it.bytes) : ''); cap.appendChild(sj); }
-      else if (x.k === 'pdf' && x.it.bytes) { var sz = document.createElement('small'); sz.textContent = matSizeText(x.it.bytes); cap.appendChild(sz); }
+      if (x.k === 'ph') { var nm = document.createElement('span'); nm.className = 'mat-name no-i18n'; nm.textContent = x.it.name || ''; if (x.it.name) cap.appendChild(nm); }
+      var meta = [];
+      if (x.k === 'pdf' && x.it.bytes) meta.push(matSizeText(x.it.bytes));
+      if (x.it.at) { var d = new Date(x.it.at); meta.push(d.getDate() + '. ' + (d.getMonth() + 1) + '.'); }
+      if (meta.length) { var sm = document.createElement('small'); sm.className = 'no-i18n'; sm.textContent = meta.join(' · '); cap.appendChild(sm); }
       t.appendChild(cap);
       var mo = document.createElement('button'); mo.type = 'button'; mo.className = 'mat-more'; mo.setAttribute('aria-label', 'Options'); mo.innerHTML = MAT_IC.more; t.appendChild(mo);
-      grid.appendChild(t);
-    });
-    box.appendChild(grid);
-    var add = document.createElement('button'); add.type = 'button'; add.className = 'mat-add'; add.setAttribute('aria-label', 'Add photos and PDFs'); add.innerHTML = MAT_IC.plus;
-    if (document.body.classList.contains('nb-ro')) add.hidden = true;
-    box.appendChild(add);
+      return t;
+    };
+    if (!items.length) {
+      var em = document.createElement('div'); em.className = 'mat-empty'; em.innerHTML = MAT_IC.empty + '<b>Nothing here yet</b><span>Add photos and PDFs</span>'; box.appendChild(em);
+    } else if (!MAT.filter) {
+      /* "All": one section per subject */
+      var groups = {}, order = [];
+      items.forEach(function(x) { if (!groups[x.pg.id]) { groups[x.pg.id] = []; order.push(x.pg); } groups[x.pg.id].push(x); });
+      order.sort(function(a, b) { return (a.o || 0) - (b.o || 0); }).forEach(function(pg) {
+        var sec = document.createElement('section'); sec.className = 'mat-sec';
+        var h = document.createElement('button'); h.type = 'button'; h.className = 'mat-sec-h'; h.dataset.mf = pg.id;
+        h.style.setProperty('--sc', (typeof subjectColor === 'function' && subjectColor(pg.title)) || 'var(--accent-solid)');
+        var emj = typeof apSubjEmoji === 'function' ? apSubjEmoji(pg.title) : '';
+        h.innerHTML = '<span class="mat-sec-dot"></span>';
+        var hn = document.createElement('b'); hn.className = pg.title === 'Other' ? '' : 'no-i18n'; hn.textContent = (emj ? emj + ' ' : '') + (pg.title || 'Other'); h.appendChild(hn);
+        var hc = document.createElement('small'); hc.className = 'no-i18n'; hc.textContent = groups[pg.id].length; h.appendChild(hc);
+        sec.appendChild(h);
+        var g = document.createElement('div'); g.className = 'mat-grid'; groups[pg.id].forEach(function(x) { g.appendChild(tile(x)); }); sec.appendChild(g);
+        box.appendChild(sec);
+      });
+    } else {
+      var grid = document.createElement('div'); grid.className = 'mat-grid'; items.forEach(function(x) { grid.appendChild(tile(x)); }); box.appendChild(grid);
+    }
     nbBlocksEl.innerHTML = ''; nbBlocksEl.appendChild(box);
+  }
+  function matAdd(how) {
+    var pb = matEnsure(matCurrentSubject(), 'photos'); MAT.filter = pb.pg; MAT.want = ''; saveWorkspace();
+    folderPickPhotos(pb.id, how);
   }
   /* PDFs: kept on this device first (works offline), uploaded in parts */
   async function filesAddPdfs(targetId, files) {
@@ -16908,8 +17382,11 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (c) { if (c.dataset.mf === 'want') return; MAT.filter = c.dataset.mf; MAT.want = ''; matRender(); return; }
     var more = e.target.closest('.mat-more'); if (more) { var t = more.closest('.mat-tile'); matItemMenu(more, t.dataset.b, t.dataset.i); return; }
     var op = e.target.closest('.mat-open'); if (op) { var t2 = op.closest('.mat-tile'); if (t2.classList.contains('mat-pdf')) pdfOpen(t2.dataset.i); else openViewer(t2.dataset.b, t2.dataset.i); return; }
-    if (e.target.closest('.mat-add')) { var pb = matEnsure(matCurrentSubject(), 'photos'); MAT.filter = pb.pg; MAT.want = ''; saveWorkspace(); phAddMenu(e.target.closest('.mat-add'), pb.id); return; }
+    if (e.target.closest('.mat-act-dev')) { matAdd('files'); return; }
+    if (e.target.closest('.mat-act-cam')) { matAdd('cam'); return; }
+    var sh = e.target.closest('.mat-sec-h'); if (sh) { MAT.filter = sh.dataset.mf; MAT.want = ''; matRender(); nbBlocksEl.scrollIntoView({ block: 'start' }); return; }
   });
+  document.addEventListener('click', function(e) { if (e.target.closest && e.target.closest('#nbMatBtn')) matOpen(''); });
   /* a files block inside an ordinary notebook page */
   function nbFilesView(bl) {
     var box = document.createElement('div'); box.className = 'nb-files';
@@ -19119,12 +19596,14 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   /* ---------- 1.5: getting started (language → account → EduPage → look),
      the language picker, "What's new" and the sync cloud in the top bar ---------- */
   (function() {
-    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_7';
+    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_75';
     var auto = !navigator.webdriver || /[?&]welcome=1/.test(location.search);
     function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function sv(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
     var SV = function(d, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 26) + '" height="' + (size || 26) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
     var IC = {
+      lunch: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/>',
+      qr: '<rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2.5v2.5M20.5 17.5v3h-6"/>',
       globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
       school: '<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>',
       palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.5-1.2-1.6-1.2-3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/>',
@@ -19215,8 +19694,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     function finish() { sv(OB_KEY, 'done'); sv(WELCOME_KEY, '1'); sv(NEW_KEY, '1'); showToast('Ready'); }
 
     /* What's new: once after the update, and any time from Settings */
-    var NEWS = [['folder', 'Materials: photos and PDFs per subject'], ['flag', 'Next test with days left and Study'], ['trend', 'Grade trends per subject'], ['palette', 'Six one-tap looks'], ['dock', 'Floating tab bar, icons only if you like'], ['smile', 'An emoji for every subject'], ['photo', 'Accent colour from your wallpaper']];
-    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.7</h2>' +
+    var NEWS = [['lunch', 'School lunch: see the menu, order or sign off'], ['qr', 'Sign in to EduPage with a QR code'], ['school', 'EduPage sign-in fixed, re-login in one tap'], ['folder', 'Materials easier to find, add from device or camera'], ['sparkle', 'A clean start: everyone\'s notes were reset']];
+    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.75</h2>' +
       '<ul class="ob-news">' + NEWS.map(function(n) { return '<li><span>' + SV(IC[n[0]], 20) + '</span>' + n[1] + '</li>'; }).join('') + '</ul><button class="btn" type="button" data-ob="ok">OK</button>');
     newSheet.addEventListener('click', function(e) { if (e.target.closest('[data-ob="ok"]')) closeSheets(); });
     function openNews() { sv(NEW_KEY, '1'); openSheet(newSheet); }
@@ -20231,6 +20710,36 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       [/^Room (.*)$/, function(m, r) { return 'Učebňa ' + r.replace(/ · starts /, ' · začína o ').replace(/ · ends /, ' · končí o '); }],
       [/^(.*) · starts (\d{1,2}:\d{2})$/, '$1 · začína o $2'],
       [new RegExp('^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) · Week ([AB])$'), function(m, d, n, mo, w) { var DD = { Monday: 'Pondelok', Tuesday: 'Utorok', Wednesday: 'Streda', Thursday: 'Štvrtok', Friday: 'Piatok', Saturday: 'Sobota', Sunday: 'Nedeľa' }, MM = { January: 'januára', February: 'februára', March: 'marca', April: 'apríla', May: 'mája', June: 'júna', July: 'júla', August: 'augusta', September: 'septembra', October: 'októbra', November: 'novembra', December: 'decembra' }; return DD[d] + ' ' + n + '. ' + MM[mo] + ' · Týždeň ' + w; }], [/^Emoji for (.+)$/, 'Emoji pre $1'], [/^Open (.+)$/, 'Otvoriť $1'], [/^Advent calendar, (\d+) gifts? waiting$/, function(m, n) { return 'Adventný kalendár, čaká ' + n + ' ' + (n == 1 ? 'darček' : n < 5 ? 'darčeky' : 'darčekov'); }]]);
+    /* 1.75 */
+    var EDU_ERR_SK = {
+      'EduPage rejected that username or password.': 'EduPage neprijal meno alebo heslo.',
+      'EduPage did not accept the sign-in right now. Try again in a few minutes.': 'EduPage teraz neprijal prihlásenie. Skús to o pár minút.',
+      'EduPage is taking too long to answer. Try again in a moment.': 'EduPage odpovedá príliš dlho. Skús to o chvíľu.',
+      'EduPage is asking for a captcha. Log in once on the EduPage website, then try again.': 'EduPage žiada captchu. Prihlás sa raz na webe EduPage a skús znova.',
+      'This account has two-factor login, which the relay cannot complete.': 'Účet má dvojfázové prihlásenie, ktoré Notesino nevie dokončiť.',
+      'This device is signed out. Connect EduPage again.': 'Toto zariadenie je odhlásené. Pripoj EduPage znova.',
+      'No connection to the relay.': 'Bez spojenia so serverom.',
+      'EduPage is taking too long to answer.': 'EduPage odpovedá príliš dlho.',
+      'The EduPage sign-in from the QR code has ended. Scan a new QR code.': 'Prihlásenie QR kódom skončilo. Naskenuj nový QR kód.'
+    };
+    NS_I18N.add(Object.assign({
+      'Sign in again': 'Prihlásiť znova', 'Forgot password?': 'Zabudnuté heslo?', 'Forgot your password?': 'Zabudol si heslo?'
+      , 'Lunch': 'Obed', 'Straight from EduPage': 'Priamo z EduPage', 'Connect EduPage to see and order lunch.': 'Pripoj EduPage a uvidíš a objednáš obed.',
+      'Your school has no lunches on EduPage': 'Tvoja škola nemá obedy v EduPage', 'No menu yet': 'Jedálny lístok zatiaľ nie je', 'Loading…': 'Načítavam…',
+      'Signed off': 'Odhlásený', 'Nothing ordered': 'Nič objednané', 'Sign off lunch': 'Odhlásiť obed', 'No lunch this day': 'V tento deň obed nie je',
+      'Sign in with a QR code': 'Prihlásiť sa QR kódom', 'QR code': 'QR kód', 'Open in the EduPage app': 'Otvoriť v aplikácii EduPage', 'New QR code': 'Nový QR kód', 'Use password instead': 'Radšej heslom',
+      'Open the EduPage app on a phone where you are signed in, tap the scan icon and point it at this code.': 'Otvor aplikáciu EduPage na telefóne, kde si prihlásený, ťukni na ikonu skenovania a namier ju na tento kód.',
+      'Waiting for the EduPage app…': 'Čakám na aplikáciu EduPage…', 'Signed in. Fetching your timetable…': 'Prihlásené. Načítavam rozvrh…', 'This QR code has expired. Show a new one.': 'QR kód vypršal. Zobraz nový.',
+      'EduPage does not offer QR sign-in for this school right now.': 'EduPage pre túto školu teraz neponúka prihlásenie QR kódom.',
+      'My notes': 'Moje poznámky', 'Heading': 'Nadpis', 'Small heading': 'Malý nadpis', 'List': 'Zoznam', 'Quote': 'Citát', 'Code': 'Kód', 'Title': 'Názov',
+      'What\'s new in 1.75': 'Čo je nové v 1.75', 'School lunch: see the menu, order or sign off': 'Školský obed: jedálny lístok, objednanie aj odhlásenie', 'Sign in to EduPage with a QR code': 'Prihlásenie do EduPage QR kódom',
+      'EduPage sign-in fixed, re-login in one tap': 'Opravené prihlásenie do EduPage, nové prihlásenie jedným ťuknutím', 'Materials easier to find, add from device or camera': 'Materiály ľahšie nájdeš, pridáš zo zariadenia aj fotoaparátom',
+      'A clean start: everyone\'s notes were reset': 'Čistý začiatok: poznámky všetkých sme vymazali',
+      'From device': 'Zo zariadenia', 'Photos and PDFs': 'Fotky a PDF', 'Take a photo': 'Odfotiť', 'Camera': 'Fotoaparát',
+      'Lunch signed off': 'Obed odhlásený', 'Back as it was': 'Vrátené späť', 'Mo': 'Po', 'Tu': 'Ut', 'We': 'St', 'Th': 'Št', 'Fr': 'Pi'
+    }, EDU_ERR_SK), [[/^Lunch ([A-H]) ordered$/, 'Objednaný obed $1'], [/^of this lesson( · school ends (.+))?$/, function(m, x, t) { return 'z tejto hodiny' + (t ? ' · škola končí ' + t : ''); }], [/^of the break( · ends (.+))?$/, function(m, x, t) { return 'z prestávky' + (t ? ' · koniec ' + t : ''); }], [/^Change until (.+)$/, 'Zmeniť do $1'], [/^Changes closed (.+)$/, 'Zmeny uzavreté $1'],
+      [/^(today|tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)( \d{1,2}\.\d{1,2}\.)?( · .+)?$/, function(m, w, d, rest) { var SKD = { today: 'dnes', tomorrow: 'zajtra', Monday: 'pondelok', Tuesday: 'utorok', Wednesday: 'streda', Thursday: 'štvrtok', Friday: 'piatok', Saturday: 'sobota', Sunday: 'nedeľa' }; return SKD[w] + (d || '') + (rest || ''); }],
+      [/^EduPage sync failed: (.+)$/, function(m, x) { return 'Synchronizácia EduPage zlyhala: ' + (EDU_ERR_SK[x] || x); }], [/^Now: (.+)$/, 'Teraz: $1']]);
   })();
 </script>
 </body>

@@ -3146,6 +3146,17 @@
   }
   .tt-dname { font-weight: 700; font-size: 16px; }
   .tt-dmeta { font-size: 13px; opacity: 0.75; }
+  .tt-l-test { align-self: flex-start; padding: 0 6px; border-radius: 999px; background: #b42318; color: #fff !important; font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+  .tt-has-test { box-shadow: inset 0 0 0 2px #b42318; }
+  .gr-test { cursor: pointer; }
+  .gr-calc { margin: 10px 0; padding: 10px 12px; border-radius: 14px; background: rgba(var(--ink-rgb), 0.05); }
+  .gr-calc-h { display: block; font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+  .gr-calc-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .gr-calc-k { font-size: 12px; opacity: 0.7; margin-left: 4px; }
+  .gr-calc-b { min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: rgba(var(--ink-rgb), 0.08); color: inherit; font: 700 16px inherit; cursor: pointer; }
+  .gr-calc-b.on { background: var(--accent-solid); color: #fff; }
+  .gr-calc-out { margin-top: 6px; font-size: 15px; font-weight: 800; color: var(--accent-solid); }
+  .gr-calc-out.bad { color: #b91c1c; }
   .tt-dcount { align-self: flex-start; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(var(--ink-rgb), 0.08); }
   .tt-dgap { flex: 1; display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px dashed rgba(var(--ink-rgb), 0.2); color: rgba(var(--ink-rgb), 0.5); font-size: 13px; background: transparent; font-family: inherit; }
   .tt-day-empty { padding: 28px 12px; text-align: center; color: rgba(var(--ink-rgb), 0.55); }
@@ -10830,6 +10841,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       if (entry.free) el.classList.add('tt-free');
     }
     if (entry.cancelled) { el.classList.add('tt-cancelled'); el.appendChild(ttEl('span', 'tt-l-badge', 'Cancelled')); }
+    if (!ttEditMode && ttTestFor(dIdx, entry, ttViewWeek)) { el.classList.add('tt-has-test'); el.appendChild(ttEl('span', 'tt-l-test', 'Test')); }
     if (name && ttNoteFor(name)) el.appendChild(ttEl('span', 'tt-l-note'));
     var dayName = DAY_FULL_NAMES[timetable.days[dIdx]] || timetable.days[dIdx];
     el.setAttribute('aria-label', (name || 'Free') + ', ' + dayName + ', period ' + ttPeriodNum(pIdx) + ', ' + ttTimeRange(pIdx, span) + (entry.room ? ', room ' + entry.room : '') + (entry.cancelled ? ', cancelled' : ''));
@@ -10897,6 +10909,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         if (span > 1) card.appendChild(ttEl('span', 'tt-dcount', span + ' lessons'));
         if (entry.free && !name) card.classList.add('tt-free');
         if (entry.cancelled) { card.classList.add('tt-cancelled'); card.appendChild(ttEl('span', 'tt-l-badge', 'Cancelled')); }
+        if (!ttEditMode && ttTestFor(dIdx, entry, ttViewWeek)) { card.classList.add('tt-has-test'); card.appendChild(ttEl('span', 'tt-l-test', 'Test')); }
         (function(p2) { card.addEventListener('click', function() { ttOpenLesson(dIdx, p2); }); })(pIdx);
         ttCellEls[ttKey(dIdx, pIdx)] = card;
         row.appendChild(card);
@@ -10942,6 +10955,37 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     return subjColorCache[key] || ttColorFor({ subject: name });
   }
 
+  /* ---------- 1.81: tests belong to the timetable ----------
+     A lesson whose subject has a test in the next two weeks, on that weekday, is marked "Test";
+     the dashboard suggests when to start revising. */
+  function ttTestFor(dIdx, entry, week) {
+    if (!entry || entry.free || !ttHasContent(entry)) return null;
+    var names = [ttPlainText(entry.subject), entry.short].map(function(x) { return String(x || '').trim().toLowerCase(); }).filter(Boolean);
+    if (!names.length) return null;
+    var code = timetable.days[dIdx], today0 = new Date(); today0.setHours(0, 0, 0, 0);
+    var lim = new Date(today0.getFullYear(), today0.getMonth(), today0.getDate() + 14), found = null;
+    loadTests().forEach(function(t) {
+      var d = parseEduDate(t.date);
+      if (found || !d || d < today0 || d > lim || JS_DAY_TO_CODE[d.getDay()] !== code) return;
+      if (timetable.rotation && timetable.rotation.enabled && week && weekLetterForDate(d) !== week) return;
+      if (names.indexOf(String(t.subject || '').trim().toLowerCase()) === -1) return;
+      found = { t: t, d: d };
+    });
+    return found;
+  }
+  /* when to start revising: 7 days before; 3 if the subject is going well (average 2 or better), 10 if it is shaky (3.5 or worse) */
+  function testPlan(t) {
+    var d = parseEduDate(t.date); if (!d) return null;
+    var today0 = new Date(); today0.setHours(0, 0, 0, 0);
+    var left = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today0) / 864e5);
+    if (left < 1) return null;
+    var key = String(t.subject || '').trim().toLowerCase(), list = [];
+    loadGrades().grades.forEach(function(g) { if (String(g.subject || g.short || '').trim().toLowerCase() === key) list.push(g); });
+    var avg = gradeAverage(list), lead = avg == null ? 7 : avg <= 2 ? 3 : avg >= 3.5 ? 10 : 7;
+    var startIn = Math.max(0, left - lead);
+    return { start: new Date(today0.getFullYear(), today0.getMonth(), today0.getDate() + startIn), days: left - startIn, today: startIn === 0 };
+  }
+
   /* ---------- Grades and tests (from EduPage) ---------- */
   var GRADES_KEY = 'notesino_edu_grades_v1';
   var TESTS_KEY = 'notesino_edu_tests_v1';
@@ -10955,6 +10999,45 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     return w ? sum / w : null;
   }
   function fmtAvg(a) { return a == null ? '–' : (Math.round(a * 100) / 100).toFixed(2).replace(/\.?0+$/, ''); }
+  /* 1.81: "what do I need?" Slovak marks: 1 is best, 5 worst; the average is weighted.
+     Returns the worst mark on the next grade (weight w) that still gets the average to the target or better. */
+  function gradeNeeded(list, target, w) {
+    var sum = 0, W = 0;
+    list.forEach(function(g) { if (!gradeCounts(g)) return; var k = g.weight == null ? 1 : g.weight; sum += g.num * k; W += k; });
+    if (!W) return null;
+    w = w > 0 ? w : 1;
+    var x = (target * (W + w) - sum) / w, best = (sum + w) / (W + w);
+    if (x >= 5 - 1e-9) return { kind: 'any' };
+    var need = Math.floor(x + 1e-9);
+    if (need < 1) return { kind: 'no', best: best };
+    return { kind: 'mark', mark: need };
+  }
+  function gradeTargetFor(list) {
+    var a = gradeAverage(list); if (a == null) return null;
+    return Math.max(1, Math.floor(a * 2 - 1e-9) / 2);
+  }
+  function gradeCalcEl(list) {
+    var avg = gradeAverage(list); if (avg == null || avg <= 1) return null;
+    var box = ttEl('div', 'gr-calc'), target = gradeTargetFor(list), weight = 1;
+    box.appendChild(ttEl('span', 'gr-calc-h', 'What do I need?'));
+    var row = ttEl('div', 'gr-calc-row'), out = ttEl('div', 'gr-calc-out');
+    var mk = function(label, aria, fn) { var b = ttEl('button', 'gr-calc-b no-i18n', label); b.type = 'button'; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); return b; };
+    var tv = ttEl('b', 'no-i18n', fmtAvg(target));
+    var paint = function() {
+      tv.textContent = fmtAvg(target);
+      var r = gradeNeeded(list, target, weight);
+      out.className = 'gr-calc-out' + (r && r.kind === 'no' ? ' bad' : '');
+      out.textContent = !r ? '' : r.kind === 'any' ? 'Already there' : r.kind === 'no' ? 'Not reachable with one mark · best ' + fmtAvg(r.best) : 'Need a ' + r.mark + ' or better';
+    };
+    row.appendChild(ttEl('span', 'gr-calc-k', 'Target'));
+    row.appendChild(mk('−', 'Lower target', function() { target = Math.max(1, Math.round((target - 0.25) * 100) / 100); paint(); }));
+    row.appendChild(tv);
+    row.appendChild(mk('+', 'Higher target', function() { target = Math.min(5, Math.round((target + 0.25) * 100) / 100); paint(); }));
+    row.appendChild(ttEl('span', 'gr-calc-k', 'Weight'));
+    [1, 2, 3].forEach(function(k) { var b = mk(String(k), 'Weight ' + k, function() { weight = k; Array.prototype.forEach.call(row.querySelectorAll('.gr-calc-w'), function(x) { x.classList.toggle('on', x === b); }); paint(); }); b.classList.add('gr-calc-w'); if (k === 1) b.classList.add('on'); row.appendChild(b); });
+    box.appendChild(row); box.appendChild(out); paint();
+    return box;
+  }
   function avgLabel(list) {
     var a = gradeAverage(list); if (a != null) return fmtAvg(a);
     var ps = list.filter(function(g) { return g.percent != null; });
@@ -11009,6 +11092,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     head.appendChild(ttEl('h2', 'sheet-h', 'Grades'));
     head.appendChild(ttEl('div', 'sheet-sub', all.length ? 'Average ' + fmtAvg(gradeAverage(all)) + ' · ' + all.length + ' grade' + (all.length === 1 ? '' : 's') : 'No grades yet'));
     ttSheetBody.appendChild(head);
+    var calcAll = gradeCalcEl(all); if (calcAll) ttSheetBody.appendChild(calcAll);
     var upcoming = loadTests().filter(function(t) { var d = parseEduDate(t.date); return d && d >= new Date(new Date().setHours(0, 0, 0, 0)); }).sort(function(a, b) { return parseEduDate(a.date) - parseEduDate(b.date); }).slice(0, 5);
     if (upcoming.length) {
       ttSheetBody.appendChild(ttEl('h3', 'sheet-h3', 'Coming tests'));
@@ -11018,6 +11102,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         row.appendChild(ttEl('span', 'gr-test-day', DAY_FULL_NAMES[JS_DAY_TO_CODE[d.getDay()]].slice(0, 3) + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'));
         var tx = ttEl('span', 'gr-test-t'); tx.appendChild(ttEl('b', null, t.subject || t.kind)); tx.appendChild(document.createTextNode(' ' + t.title));
         row.appendChild(tx); ttSheetBody.appendChild(row);
+        row.setAttribute('role', 'button'); row.tabIndex = 0;
+        row.addEventListener('click', function() { closeSheets(); if (window.NotesinoMaterials) window.NotesinoMaterials(t.subject || 'Other'); });
       });
     }
     if (names.length) ttSheetBody.appendChild(ttEl('h3', 'sheet-h3', 'By subject'));
@@ -11052,6 +11138,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         row.appendChild(mid);
         det.appendChild(row);
       });
+      var calcOne = gradeCalcEl(list); if (calcOne) det.appendChild(calcOne);
       ttSheetBody.appendChild(det);
     });
     if (!names.length) ttSheetBody.appendChild(ttEl('p', 'sheet-p', loadEduConn() ? 'Your grades appear here after the next EduPage sync.' : 'Connect EduPage to see your grades.'));
@@ -11291,6 +11378,20 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (onTap) t.addEventListener('click', onTap);
     return t;
   }
+  /* 1.81: the next lesson of a subject (today only if it has not started yet), within 14 days.
+     Homework is shown "for the next lesson", not only by date. */
+  function nextLessonFor(subject, notAfterMs) {
+    var key = String(subject || '').trim().toLowerCase(); if (!key) return null;
+    var now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+    for (var i = 0; i < 14; i++) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      if (notAfterMs && d.getTime() > notAfterMs) return null;
+      var hit = tdLessonsFor(d).list.filter(function(l) { return !l.cancelled && (String(l.name).trim().toLowerCase() === key || String(l.short).trim().toLowerCase() === key) && (i > 0 || tdMin(l.start) > nowMin); })[0];
+      if (hit) return { date: d, lesson: hit, word: i === 0 ? 'today' : i === 1 ? 'tomorrow' : TD_DOW[d.getDay()], period: ttPeriodNum(hit.pIdx) };
+    }
+    return null;
+  }
+  window.NotesinoNextLesson = nextLessonFor;
   /* "Tomorrow" or the weekday name for a date */
   function tdDayWord(date, now) { return date.toDateString() === new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toDateString() ? 'Tomorrow' : DAY_FULL_NAMES[JS_DAY_TO_CODE[date.getDay()]]; }
   function tdLeft(mins) { return mins >= 90 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min'; }
@@ -11790,7 +11891,11 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (hw.length) {
       var d0 = new Date(hw[0].due || hw[0].start);
       var dd = Math.round((new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
-      hwT.appendChild(ttEl('span', 'td-small', hw[0].title.slice(0, 40) + ' · due ' + (dd <= 0 ? 'today' : dd === 1 ? 'tomorrow' : TD_DOW[d0.getDay()])));
+      var hnl = hw[0].subject ? nextLessonFor(hw[0].subject, new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime()) : null;
+      var hsm = ttEl('span', 'td-small');
+      hsm.appendChild(ttEl('span', 'no-i18n', hw[0].title.slice(0, 40) + ' · '));
+      hsm.appendChild(ttEl('span', null, hnl ? (hnl.word === 'today' ? 'for today\'s lesson' : hnl.word === 'tomorrow' ? 'for tomorrow\'s lesson' : 'for the ' + hnl.word + ' lesson') : 'due ' + (dd <= 0 ? 'today' : dd === 1 ? 'tomorrow' : TD_DOW[d0.getDay()])));
+      hwT.appendChild(hsm);
       if (hw[0].subject) hwT.style.setProperty('--sc', subjectColor(hw[0].subject));
     } else hwT.appendChild(ttEl('span', 'td-small', 'Nothing due'));
     T.homework = hwT;
@@ -11850,6 +11955,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       tb.appendChild(ttEl('span', 'td-big no-i18n', nt.t.subject || nt.t.kind || 'Test'));
       tb.appendChild(ttEl('span', 'td-small', (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days') + (nt.t.title ? ' · ' : '')));
       if (nt.t.title) tb.lastChild.appendChild(ttEl('span', 'no-i18n', nt.t.title.slice(0, 60)));
+      var plan = testPlan(nt.t);
+      if (plan) tb.appendChild(ttEl('span', 'td-small td-plan', 'Start revising ' + (plan.today ? 'today' : TD_DOW[plan.start.getDay()] + ' ' + plan.start.getDate() + '.' + (plan.start.getMonth() + 1) + '.')));
       var row = ttEl('span', 'td-test-row'); row.appendChild(ring); row.appendChild(tb);
       var go = ttEl('span', 'td-test-go', 'Study'); go.setAttribute('role', 'button'); go.tabIndex = 0;
       go.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go.click(); } });
@@ -11980,6 +12087,14 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     ttSheetBody.appendChild(head);
     [ttSheetRow('Room', entry.room), ttSheetRow('Teacher', entry.teacher), ttSheetRow('Group', entry.group), ttSheetRow('Status', entry.cancelled ? 'Cancelled' : '')].forEach(function(r) { if (r) ttSheetBody.appendChild(r); });
     var subjectName = ttPlainText(entry.subject);
+    var lessonTest = ttTestFor(dIdx, entry, ttViewWeek);
+    if (lessonTest) {
+      var tr0 = ttEl('div', 'sheet-kv'), tv0 = ttEl('span', 'sheet-v'), dl0 = Math.round((new Date(lessonTest.d.getFullYear(), lessonTest.d.getMonth(), lessonTest.d.getDate()) - new Date(new Date().setHours(0, 0, 0, 0))) / 864e5);
+      tr0.appendChild(ttEl('span', 'sheet-k', 'Test'));
+      tv0.appendChild(ttEl('span', 'no-i18n', TD_DOW[lessonTest.d.getDay()] + ' ' + lessonTest.d.getDate() + '.' + (lessonTest.d.getMonth() + 1) + '. · '));
+      tv0.appendChild(ttEl('span', null, dl0 <= 0 ? 'today' : dl0 === 1 ? 'tomorrow' : 'in ' + dl0 + ' days'));
+      tr0.appendChild(tv0); ttSheetBody.appendChild(tr0);
+    }
     if (subjectName) {
       var noteRow = ttEl('label', 'sheet-note');
       noteRow.appendChild(ttEl('span', 'sheet-k', 'Note'));
@@ -20951,6 +21066,10 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var dueTxt = '';
       if ((rem.kind === 'homework' || rem.kind === 'test') && rem.due) { var dd = new Date(rem.due); dueTxt = (rem.kind === 'test' ? 'On ' : 'Due ') + DAY_SHORT[dd.getDay()] + ' ' + dd.getDate() + ' ' + MONTH_SHORT[dd.getMonth()] + ' · reminder '; }
       main.appendChild(el('div', 'rm-item-when', dueTxt + whenText(rem)));
+      if (rem.kind === 'homework' && rem.subject && window.NotesinoNextLesson) {
+        var nlx = window.NotesinoNextLesson(rem.subject, rem.due || 0);
+        if (nlx) main.appendChild(el('div', 'rm-item-when', 'Next lesson · ' + nlx.word + ', period ' + nlx.period));
+      }
       row.appendChild(main);
       item.appendChild(row);
       var actions = el('div', 'rm-item-actions');
@@ -21451,7 +21570,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       [/^(today|tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)( \d{1,2}\.\d{1,2}\.)?( · .+)?$/, function(m, w, d, rest) { var SKD = { today: 'dnes', tomorrow: 'zajtra', Monday: 'pondelok', Tuesday: 'utorok', Wednesday: 'streda', Thursday: 'štvrtok', Friday: 'piatok', Saturday: 'sobota', Sunday: 'nedeľa' }; return SKD[w] + (d || '') + (rest || ''); }],
       [/^EduPage sync failed: (.+)$/, function(m, x) { return 'Synchronizácia EduPage zlyhala: ' + (EDU_ERR_SK[x] || x); }], [/^Now: (.+)$/, 'Teraz: $1']]);
     /* 1.81: texts the app composes at run time, translated as a whole sentence */
-    NS_I18N.add({ 'Connected': 'Pripojené', 'Refresh': 'Obnoviť', 'Shared': 'Zdieľané', 'Alerts are blocked in system settings': 'Upozornenia sú zablokované v nastaveniach systému', 'until the first lesson': 'do prvej hodiny', 'Join identical lessons in a row': 'Spojiť rovnaké hodiny za sebou' }, (function() {
+    NS_I18N.add({ 'Connected': 'Pripojené', 'Refresh': 'Obnoviť', 'Shared': 'Zdieľané', 'Alerts are blocked in system settings': 'Upozornenia sú zablokované v nastaveniach systému', 'until the first lesson': 'do prvej hodiny', 'Join identical lessons in a row': 'Spojiť rovnaké hodiny za sebou', 'What do I need?': 'Čo potrebujem?', 'Target': 'Cieľ', 'Weight': 'Váha', 'Lower target': 'Nižší cieľ', 'Higher target': 'Vyšší cieľ', 'Already there': 'Už to máš' }, (function() {
       var DAYS = { Tomorrow: 'Zajtra', Monday: 'Pondelok', Tuesday: 'Utorok', Wednesday: 'Streda', Thursday: 'Štvrtok', Friday: 'Piatok', Saturday: 'Sobota', Sunday: 'Nedeľa' };
       var SHORT = { Mon: 'Po', Tue: 'Ut', Wed: 'St', Thu: 'Št', Fri: 'Pi', Sat: 'So', Sun: 'Ne' };
       var GREET = { 'Good morning': 'Dobré ráno', 'Good afternoon': 'Dobrý deň', 'Good evening': 'Dobrý večer' };
@@ -21459,6 +21578,14 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         [/^(Good morning|Good afternoon|Good evening), (.+)$/, function(m, g, n) { return GREET[g] + ', ' + n; }],
         [/^(Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) starts with (.+) at (\d{1,2}:\d{2})$/, function(m, d, x, t) { return DAYS[d] + ' začína ' + x + ' o ' + t; }],
         [/^Latest (.+)$/, 'Posledná $1'],
+        [/^Start revising (today|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+\.\d+\.)$/, function(m, w) { var x = w.split(' '); return 'Začni sa učiť ' + (w === 'today' ? 'dnes' : 'od ' + SHORT[x[0]] + ' ' + x[1]); }],
+        [/^Weight (\d)$/, 'Váha $1'],
+        [/^for today's lesson$/, 'na dnešnú hodinu'], [/^for tomorrow's lesson$/, 'na zajtrajšiu hodinu'],
+        [/^for the (Mon|Tue|Wed|Thu|Fri|Sat|Sun) lesson$/, function(m, d) { return 'na hodinu v ' + SHORT[d]; }],
+        [/^due today$/, 'termín dnes'], [/^due tomorrow$/, 'termín zajtra'], [/^due (Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/, function(m, d) { return 'termín ' + SHORT[d]; }],
+        [/^Next lesson · (today|tomorrow|Mon|Tue|Wed|Thu|Fri|Sat|Sun), period (\d+)$/, function(m, d, n) { return 'Ďalšia hodina · ' + ({ today: 'dnes', tomorrow: 'zajtra' }[d] || SHORT[d]) + ', ' + n + '. hodina'; }],
+        [/^Need a (\d) or better$/, 'Treba aspoň $1'],
+        [/^Not reachable with one mark · best (.+)$/, 'Jednou známkou sa nedá · najlepšie $1'],
         [/^(Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) · (\d+) lessons? · (.+)$/, function(m, d, n, r) { n = +n; return DAYS[d] + ' · ' + n + ' ' + (n === 1 ? 'hodina' : n < 5 ? 'hodiny' : 'hodín') + ' · ' + r; }],
         [/^(Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\d{1,2}:\d{2})( · .+)?$/, function(m, d, t, r) { return DAYS[d] + ' ' + t + (r || ''); }],
         [/^Every day( \d{1,2}:\d{2})?$/, function(m, t) { return 'Každý deň' + (t || ''); }],

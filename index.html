@@ -4268,6 +4268,7 @@
   .nb-fmt .hl { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #fef08a; vertical-align: -3px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
   .nb-fmt.cell [data-f="h1"], .nb-fmt.cell [data-f="h2"], .nb-fmt.cell [data-f="text"], .nb-fmt.cell [data-f="todo"], .nb-fmt.cell [data-f="bullets"], .nb-fmt.cell .sep:first-of-type { display: none; }
   .nb-fmt.docked { left: 8px !important; right: 8px; top: auto !important; bottom: calc(var(--kb, 0px) + 8px + env(safe-area-inset-bottom, 0px)); overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
+  @media (max-width: 380px) { .nb-fmt.docked { left: 4px !important; right: 4px; padding-left: 4px; padding-right: 4px; } }
   body:not(.kb-open) .nb-fmt.docked { bottom: calc(var(--tabbar-h, 58px) + 10px + env(safe-area-inset-bottom, 0px)); }
   .nb-fmt.docked::-webkit-scrollbar { display: none; }
   .nb-fmt.docked { justify-content: center; }
@@ -4886,12 +4887,16 @@
   /* phones: room to tap, room to select */
   .nbk .nb-ed, .nbk .nb-title, .nbk .nb-cell, .nbk .nb-todo-t { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   @media (max-width: 899px) {
-    .nb-paper { margin: 6px 6px 0; padding: 14px 14px 150px 46px; border-radius: 18px; }
-    .nb-plus { left: -42px; top: 0; width: 36px; display: none; opacity: 1; }
+    .nb-paper { margin: 6px 6px 0; padding: 14px 14px 150px 50px; border-radius: 18px; }
+    .nb-plus { left: -48px; top: -6px; width: 44px; display: none; opacity: 1; }
     .nb-b.focus > .nb-plus { display: grid; }
     .nb-b.focus > .nb-grip { visibility: hidden; }
-    .nb-grip { left: -40px; }
-    .nb-grip, .nb-plus, .nb-fmt button, .nbk .nb-icon, .nb-co-emo, .nb-tg-arrow { min-height: 40px; min-width: 36px; }
+    .nb-grip { left: -48px; top: -6px; }
+    /* thumb-sized targets: every control in Notes is at least 44 px on a phone */
+    .nb-grip, .nb-plus, .nb-fmt button, .nbk .nb-icon, .nb-co-emo, .nb-tg-arrow { min-height: 44px; min-width: 44px; }
+    .nb-fmt .nb-fmt-main { gap: 0; }
+    .nb-book-btn, .nb-page-btn, .nb-crumb, #nbCrumb, .nb-folder-btn, .nb-folder-add { min-height: 44px; }
+    .nb-folder-add { min-width: 44px; }
     .nb-todo-row input { width: 24px; height: 24px; }
     .nb-todo-row { padding: 2px 0; }
   }
@@ -4928,7 +4933,7 @@
   .nb-ic-pick { width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(var(--ink-rgb), .04); display: grid; place-items: center; cursor: pointer; }
   .nb-ic-pick.on { box-shadow: inset 0 0 0 2px var(--accent-solid, #7c3aed); }
   @media (hover: none) { .nb-folder-add { opacity: .7; } }
-  @media (max-width: 899px) { .nb-book-btn, .nb-folder-btn { min-height: 40px; } .nb-page-btn { min-height: 38px; } }
+  @media (max-width: 899px) { .nb-book-btn, .nb-folder-btn, .nb-page-btn { min-height: 44px; } .nb-fmt.docked button { min-width: 44px; min-height: 44px; } }
 
   /* ===== 1.80: photo viewer carousel ===== */
   .pv-track { overflow: hidden !important; display: block !important; scroll-snap-type: none !important; touch-action: none !important; }
@@ -20169,7 +20174,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   /* ---------- 1.5: getting started (language → account → EduPage → look),
      the language picker, "What's new" and the sync cloud in the top bar ---------- */
   (function() {
-    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_75';
+    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_80';
     var auto = !navigator.webdriver || /[?&]welcome=1/.test(location.search);
     function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function sv(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -20267,8 +20272,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     function finish() { sv(OB_KEY, 'done'); sv(WELCOME_KEY, '1'); sv(NEW_KEY, '1'); showToast('Ready'); }
 
     /* What's new: once after the update, and any time from Settings */
-    var NEWS = [['lunch', 'School lunch: see the menu, order or sign off'], ['qr', 'Sign in to EduPage with a QR code'], ['school', 'EduPage sign-in fixed, re-login in one tap'], ['folder', 'Materials easier to find, add from device or camera'], ['sparkle', 'A clean start: everyone\'s notes were reset']];
-    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.75</h2>' +
+    var NEWS = [['blocks', 'Notes: the whole width, + and / to add, a cleaner left panel with icons'], ['photo', 'Photos: new carousel, zoom and pan on computers, see what friends are looking at'], ['folder', 'Materials: your own coloured folders and keywords'], ['school', 'EduPage messages: tap links, open and print attachments'], ['cloud', 'Calendars stay connected and refresh by themselves; the timetable fits your phone']];
+    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.80</h2>' +
       '<ul class="ob-news">' + NEWS.map(function(n) { return '<li><span>' + SV(IC[n[0]], 20) + '</span>' + n[1] + '</li>'; }).join('') + '</ul><button class="btn" type="button" data-ob="ok">OK</button>');
     newSheet.addEventListener('click', function(e) { if (e.target.closest('[data-ob="ok"]')) closeSheets(); });
     function openNews() { sv(NEW_KEY, '1'); openSheet(newSheet); }
@@ -21309,6 +21314,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       'Waiting for the EduPage app…': 'Čakám na aplikáciu EduPage…', 'Signed in. Fetching your timetable…': 'Prihlásené. Načítavam rozvrh…', 'This QR code has expired. Show a new one.': 'QR kód vypršal. Zobraz nový.',
       'EduPage does not offer QR sign-in for this school right now.': 'EduPage pre túto školu teraz neponúka prihlásenie QR kódom.',
       'My notes': 'Moje poznámky', 'Heading': 'Nadpis', 'Small heading': 'Malý nadpis', 'List': 'Zoznam', 'Quote': 'Citát', 'Code': 'Kód', 'Title': 'Názov',
+      'What\'s new in 1.80': 'Čo je nové v 1.80', 'Notes: the whole width, + and / to add, a cleaner left panel with icons': 'Poznámky: celá šírka, + a / na pridávanie, prehľadnejší ľavý panel s ikonami', 'Photos: new carousel, zoom and pan on computers, see what friends are looking at': 'Fotky: nový karusel, priblíženie a posun na počítači, vidíš, na čo sa pozerajú kamaráti', 'Materials: your own coloured folders and keywords': 'Materiály: vlastné farebné priečinky a kľúčové slová', 'EduPage messages: tap links, open and print attachments': 'Správy z EduPage: klikateľné odkazy, otvorenie a tlač príloh', 'Calendars stay connected and refresh by themselves; the timetable fits your phone': 'Kalendáre zostanú pripojené a obnovia sa samy; rozvrh sa zmestí na mobil',
       'What\'s new in 1.75': 'Čo je nové v 1.75', 'School lunch: see the menu, order or sign off': 'Školský obed: jedálny lístok, objednanie aj odhlásenie', 'Sign in to EduPage with a QR code': 'Prihlásenie do EduPage QR kódom',
       'EduPage sign-in fixed, re-login in one tap': 'Opravené prihlásenie do EduPage, nové prihlásenie jedným ťuknutím', 'Materials easier to find, add from device or camera': 'Materiály ľahšie nájdeš, pridáš zo zariadenia aj fotoaparátom',
       'A clean start: everyone\'s notes were reset': 'Čistý začiatok: poznámky všetkých sme vymazali',

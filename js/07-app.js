@@ -5514,7 +5514,7 @@
     var day = lunchPickDay(c), meal = lunchMeal(day);
     if (!loadEduConn()) t.appendChild(ttEl('span', 'td-small', 'Connect EduPage'));
     else if (c && c.none) t.appendChild(ttEl('span', 'td-small', 'Your school has no lunches on EduPage'));
-    else if (!meal) { t.appendChild(ttEl('span', 'td-small', c ? 'No menu yet' : 'Loading…')); }
+    else if (!meal) { t.appendChild(c ? ttEl('span', 'td-small', 'No menu yet') : nsSkel(2)); }
     else {
       var row = ttEl('span', 'td-lunch-row');
       var badge = ttEl('span', 'td-lunch-badge no-i18n', meal.ordered || '–'); if (!meal.ordered) badge.classList.add('off');
@@ -5642,7 +5642,7 @@
         off.addEventListener('click', function() { off.disabled = true; lunchOrder(pick.date, meal, 'AX'); });
         ttSheetBody.appendChild(off);
       } else ttSheetBody.appendChild(ttEl('p', 'sheet-p', 'No lunch this day'));
-    } else ttSheetBody.appendChild(ttEl('p', 'sheet-p', c && c.err ? c.err : 'Loading…'));
+    } else ttSheetBody.appendChild(c && c.err ? ttEl('p', 'sheet-p ns-error', c.err) : nsSkel(4, true));
     var actions = ttEl('div', 'sheet-actions'); var close = ttEl('button', 'btn', 'Close'); close.type = 'button'; close.addEventListener('click', closeSheets);
     actions.appendChild(close); ttSheetBody.appendChild(actions);
     if (!ttSheet.classList.contains('open')) openSheet(ttSheet);
@@ -6004,7 +6004,8 @@
           if (next.length === c.items.length && next.some(function(x, k) { return x !== c.items[k]; })) { c.items = next; dashSave(c); }
           render();
         });
-        var x = ttEl('span', 'dk-x'); x.innerHTML = dashIco('minus', 14); x.setAttribute('role', 'button'); x.setAttribute('tabindex', '0'); x.setAttribute('aria-label', 'Remove ' + ty.n); x.title = 'Remove';
+        /* the "–" is for taps; with a keyboard, select the element and use Remove in the bar below (no control nested in a control) */
+        var x = ttEl('span', 'dk-x'); x.innerHTML = dashIco('minus', 14); x.setAttribute('aria-hidden', 'true'); x.title = 'Remove';
         var rm = function(e) { e.stopPropagation(); c.items.splice(i, 1); if (dashSel === it.id) dashSel = ''; commit(); };
         x.addEventListener('click', rm); x.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') rm(e); });
         b.appendChild(x);
@@ -6289,7 +6290,8 @@
       var plan = testPlan(nt.t);
       if (plan) tb.appendChild(ttEl('span', 'td-small td-plan', 'Start revising ' + (plan.today ? 'today' : TD_DOW[plan.start.getDay()] + ' ' + plan.start.getDate() + '.' + (plan.start.getMonth() + 1) + '.')));
       var row = ttEl('span', 'td-test-row'); row.appendChild(ring); row.appendChild(tb);
-      var go = ttEl('span', 'td-test-go', 'Study'); go.setAttribute('role', 'button'); go.tabIndex = 0;
+      /* inside the tile button: a label that reacts to taps; keyboard users open the tile itself (no control nested in a control) */
+      var go = ttEl('span', 'td-test-go', 'Study');
       go.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go.click(); } });
       go.addEventListener('click', function(e) { e.stopPropagation(); if (window.NotesinoMaterials) window.NotesinoMaterials(nt.t.subject || 'Other'); });
       row.appendChild(go); testT.appendChild(row);
@@ -7341,6 +7343,12 @@
 
   var toastEl = null, toastTimer = null;
   /* undoFn: deletes happen at once (no "are you sure?"), with an Undo button here instead */
+  /* 1.91: one loading look: soft placeholder lines (the word stays for screen readers) */
+  function nsSkel(lines, wide) {
+    var k = ttEl('div', 'ns-skel' + (wide ? ' wide' : '')); k.setAttribute('role', 'status'); k.setAttribute('aria-label', 'Loading…');
+    for (var i = 0; i < (lines || 2); i++) { var l = ttEl('span', 'ns-skel-l'); l.style.width = [62, 88, 46, 74][i % 4] + '%'; k.appendChild(l); }
+    return k;
+  }
   function showToast(text, undoFn) {
     if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'mo-toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl); }
     toastEl.textContent = text;
@@ -12837,8 +12845,11 @@
   /* 1.80: custom cursors are gone; the system cursor is used everywhere */
   function applyCursor() {}
 
+  /* 1.91: the phone's own Reduce Motion setting always counts, next to the app's switch */
+  var sysReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  if (sysReduce && sysReduce.addEventListener) sysReduce.addEventListener('change', function() { applyMotionAndTags(); });
   function applyMotionAndTags() {
-    document.body.classList.toggle('reduce-motion', !!settings.reduceMotion);
+    document.body.classList.toggle('reduce-motion', !!settings.reduceMotion || !!(sysReduce && sysReduce.matches));
     document.body.classList.toggle('hide-week-tags', !settings.weekTags);
     document.body.classList.toggle('mesh-calm', !!settings.calmMesh);
   }
@@ -13931,7 +13942,7 @@
     var addB = xfIco('userAdd', 'Add', true, function() { var h = inp.value.trim(); if (!h) return inp.focus(); xfRequest({ handle: h }, addB).then(function() { inp.value = ''; }); }, 'Add friend');
     inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); addB.click(); } });
     addRow.appendChild(inp); addRow.appendChild(addB); body.appendChild(addRow);
-    if (!xfData) { body.appendChild(ttEl('p', 'ui-empty', 'Loading…')); return; }
+    if (!xfData) { body.appendChild(nsSkel(3, true)); return; }
     /* People | Notebooks: who your friends are, and what each of them can open */
     var tab = 'people'; try { tab = localStorage.getItem('notesino_xf_tab_v1') || 'people'; } catch (e) {}
     var tabs = ttEl('div', 'xf-tabs'); tabs.setAttribute('role', 'tablist');

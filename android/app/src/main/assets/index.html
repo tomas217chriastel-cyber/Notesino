@@ -4268,6 +4268,7 @@
   .nb-fmt .hl { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #fef08a; vertical-align: -3px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
   .nb-fmt.cell [data-f="h1"], .nb-fmt.cell [data-f="h2"], .nb-fmt.cell [data-f="text"], .nb-fmt.cell [data-f="todo"], .nb-fmt.cell [data-f="bullets"], .nb-fmt.cell .sep:first-of-type { display: none; }
   .nb-fmt.docked { left: 8px !important; right: 8px; top: auto !important; bottom: calc(var(--kb, 0px) + 8px + env(safe-area-inset-bottom, 0px)); overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
+  @media (max-width: 380px) { .nb-fmt.docked { left: 4px !important; right: 4px; padding-left: 4px; padding-right: 4px; } }
   body:not(.kb-open) .nb-fmt.docked { bottom: calc(var(--tabbar-h, 58px) + 10px + env(safe-area-inset-bottom, 0px)); }
   .nb-fmt.docked::-webkit-scrollbar { display: none; }
   .nb-fmt.docked { justify-content: center; }
@@ -4886,12 +4887,16 @@
   /* phones: room to tap, room to select */
   .nbk .nb-ed, .nbk .nb-title, .nbk .nb-cell, .nbk .nb-todo-t { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   @media (max-width: 899px) {
-    .nb-paper { margin: 6px 6px 0; padding: 14px 14px 150px 46px; border-radius: 18px; }
-    .nb-plus { left: -42px; top: 0; width: 36px; display: none; opacity: 1; }
+    .nb-paper { margin: 6px 6px 0; padding: 14px 14px 150px 50px; border-radius: 18px; }
+    .nb-plus { left: -48px; top: -6px; width: 44px; display: none; opacity: 1; }
     .nb-b.focus > .nb-plus { display: grid; }
     .nb-b.focus > .nb-grip { visibility: hidden; }
-    .nb-grip { left: -40px; }
-    .nb-grip, .nb-plus, .nb-fmt button, .nbk .nb-icon, .nb-co-emo, .nb-tg-arrow { min-height: 40px; min-width: 36px; }
+    .nb-grip { left: -48px; top: -6px; }
+    /* thumb-sized targets: every control in Notes is at least 44 px on a phone */
+    .nb-grip, .nb-plus, .nb-fmt button, .nbk .nb-icon, .nb-co-emo, .nb-tg-arrow { min-height: 44px; min-width: 44px; }
+    .nb-fmt .nb-fmt-main { gap: 0; }
+    .nb-book-btn, .nb-page-btn, .nb-crumb, #nbCrumb, .nb-folder-btn, .nb-folder-add { min-height: 44px; }
+    .nb-folder-add { min-width: 44px; }
     .nb-todo-row input { width: 24px; height: 24px; }
     .nb-todo-row { padding: 2px 0; }
   }
@@ -4928,7 +4933,7 @@
   .nb-ic-pick { width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(var(--ink-rgb), .04); display: grid; place-items: center; cursor: pointer; }
   .nb-ic-pick.on { box-shadow: inset 0 0 0 2px var(--accent-solid, #7c3aed); }
   @media (hover: none) { .nb-folder-add { opacity: .7; } }
-  @media (max-width: 899px) { .nb-book-btn, .nb-folder-btn { min-height: 40px; } .nb-page-btn { min-height: 38px; } }
+  @media (max-width: 899px) { .nb-book-btn, .nb-folder-btn, .nb-page-btn { min-height: 44px; } .nb-fmt.docked button { min-width: 44px; min-height: 44px; } }
 
   /* ===== 1.80: photo viewer carousel ===== */
   .pv-track { overflow: hidden !important; display: block !important; scroll-snap-type: none !important; touch-action: none !important; }
@@ -12804,8 +12809,20 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   var USER_KEY = 'notesino_user_v1';
   var WELCOME_KEY = 'notesino_welcome_done_v1';
   var G_SCOPE = 'openid email profile https://www.googleapis.com/auth/calendar.events';
+  /* the Google access token is kept for its hour across restarts; with the relay's
+     "gcal-offline" feature a fresh one comes from the relay whenever it runs out */
+  var GTOK_KEY = 'notesino_gtok_v1';
   var gAccess = { token: '', exp: 0 };
-  var gClient = null, gReady = false, gPreparing = null, gPending = null;
+  try { var gt0 = JSON.parse(localStorage.getItem(GTOK_KEY) || 'null'); if (gt0 && gt0.token && gt0.exp > Date.now()) gAccess = gt0; } catch (e) {}
+  var CAL_CACHE_KEY = 'notesino_cal_cache_v1';
+  function calCacheGet() { try { return JSON.parse(localStorage.getItem(CAL_CACHE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function calCacheSave(k, events) { try { var c = calCacheGet(); c[k] = { at: Date.now(), events: (events || []).slice(0, 250) }; localStorage.setItem(CAL_CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
+  function calCacheClear() { try { localStorage.removeItem(CAL_CACHE_KEY); } catch (e) {} }
+  function gSetAccess(token, expiresIn) {
+    gAccess = token ? { token: token, exp: Date.now() + (Number(expiresIn) || 3600) * 1000 - 60000 } : { token: '', exp: 0 };
+    try { if (token) localStorage.setItem(GTOK_KEY, JSON.stringify(gAccess)); else localStorage.removeItem(GTOK_KEY); } catch (e) {}
+  }
+  var gClient = null, gReady = false, gPreparing = null, gPending = null, gOffline = false, gCode = null, gCodePending = null;
   var gcalState = { events: null, error: '' };
 
   function loadUser() { try { return JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch (e) { return null; } }
@@ -12881,7 +12898,17 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (gPreparing) return gPreparing;
     gPreparing = fetch(relay + '/config').then(function(r) { return r.json(); }).then(function(cfg) {
       if (!cfg || !cfg.googleClientId) throw Object.assign(new Error('Google sign-in is not set up on your relay yet. Add your Google client ID (see edupage-relay/README.md), then try again.'), { step: 'google-not-configured' });
+      gOffline = (cfg.features || []).indexOf('gcal-offline') !== -1;
       return loadGsi().then(function() {
+        if (gOffline) {
+          try {
+            gCode = google.accounts.oauth2.initCodeClient({
+              client_id: cfg.googleClientId, scope: G_SCOPE, ux_mode: 'popup', select_account: true,
+              callback: function(r) { if (gCodePending) gCodePending.cb(r); },
+              error_callback: function(e) { if (gCodePending) gCodePending.err(e); }
+            });
+          } catch (e) { gCode = null; }
+        }
         gClient = google.accounts.oauth2.initTokenClient({
           client_id: cfg.googleClientId,
           scope: G_SCOPE,
@@ -12901,7 +12928,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         cb: function(r) {
           gPending = null;
           if (r && r.access_token) {
-            gAccess = { token: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 - 60000 };
+            gSetAccess(r.access_token, r.expires_in);
             resolve(r);
           } else reject(new Error((r && (r.error_description || r.error)) || 'Google sign-in was cancelled.'));
         },
@@ -12911,18 +12938,41 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     });
   }
 
+  /* Google's code flow (relay has GOOGLE_CLIENT_SECRET): the relay swaps the code and keeps
+     the refresh token, so the calendar keeps working after days away */
+  function gRequestCode() {
+    return new Promise(function(resolve, reject) {
+      if (!gCode) return reject(new Error('Google is not ready yet.'));
+      gCodePending = {
+        cb: function(r) { gCodePending = null; if (r && r.code) resolve(r); else reject(new Error((r && (r.error_description || r.error)) || 'Google sign-in was cancelled.')); },
+        err: function(e) { gCodePending = null; reject(new Error(e && e.type === 'popup_closed' ? 'The Google window was closed.' : 'Google sign-in could not open. Allow pop-ups and try again.')); }
+      };
+      gCode.requestCode();
+    });
+  }
   async function googleSignIn(statusEl, relayRaw) {
     var relay = sanitizeRelayUrl(relayRaw) || userRelay();
-    var r = await gRequestToken('select_account');
-    var calendarOk = true;
-    try { calendarOk = google.accounts.oauth2.hasGrantedAllScopes(r, 'https://www.googleapis.com/auth/calendar.events'); } catch (e) {}
+    var calendarOk = true, sendBody, offline = false;
+    if (gOffline && gCode) {
+      var c = await gRequestCode();
+      sendBody = { code: c.code, label: (navigator.platform || 'device').slice(0, 30) };
+    } else {
+      var r = await gRequestToken('select_account');
+      try { calendarOk = google.accounts.oauth2.hasGrantedAllScopes(r, 'https://www.googleapis.com/auth/calendar.events'); } catch (e) {}
+      sendBody = { accessToken: r.access_token, label: (navigator.platform || 'device').slice(0, 30) };
+    }
     var res = await fetch(relay + '/profile/google', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ accessToken: r.access_token, label: (navigator.platform || 'device').slice(0, 30) })
+      body: JSON.stringify(sendBody)
     });
     var data = await res.json().catch(function() { return null; });
     if (!data || !data.ok) throw new Error((data && data.error) || 'The relay did not accept the sign-in.');
-    saveUser({ relayUrl: relay, token: data.token, profile: data.profile, calendar: calendarOk });
+    if (data.google) {
+      gSetAccess(data.google.accessToken, data.google.expiresIn);
+      calendarOk = /auth\/calendar\.events/.test(data.google.scope || '');
+      offline = !!data.google.offline;
+    }
+    saveUser({ relayUrl: relay, token: data.token, profile: data.profile, calendar: calendarOk, gOff: offline });
     try { localStorage.setItem(EDU_RELAY_HINT_KEY, relay); localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
     refreshAccountUi();
     if (calendarOk) gcalLoad(false);
@@ -13030,7 +13080,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var u = loadUser();
     if (u) fetch(u.relayUrl + '/me/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + u.token } }).catch(function() {});
     try { if (gAccess.token && window.google) google.accounts.oauth2.revoke(gAccess.token, function() {}); } catch (e) {}
-    gAccess = { token: '', exp: 0 }; gcalState = { events: null, error: '' };
+    gSetAccess('', 0); gcalState = { events: null, error: '' }; calCacheClear();
     try { localStorage.removeItem(WIDGET_CODE_KEY); } catch (e) {}
     saveUser(null); refreshAccountUi(); closeSheets();
   });
@@ -13038,7 +13088,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
 
   function accountLocalSignOut() {
     try { if (gAccess.token && window.google) google.accounts.oauth2.revoke(gAccess.token, function() {}); } catch (e) {}
-    gAccess = { token: '', exp: 0 }; gcalState = { events: null, error: '' };
+    gSetAccess('', 0); gcalState = { events: null, error: '' }; calCacheClear();
     try { localStorage.removeItem(WIDGET_CODE_KEY); } catch (e) {}
     saveUser(null); refreshAccountUi(); closeSheets();
   }
@@ -13168,15 +13218,33 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   });
 
   /* ----- Calendar ----- */
-  function gcalToken(interactive) {
-    if (gAccess.token && Date.now() < gAccess.exp) return Promise.resolve(gAccess.token);
-    if (!gReady) return Promise.reject(new Error('Google is not ready yet. Try again in a moment.'));
-    return gRequestToken(interactive ? '' : 'none').then(function() { return gAccess.token; });
+  async function gcalToken(interactive) {
+    if (gAccess.token && Date.now() < gAccess.exp) return gAccess.token;
+    var u = loadUser();
+    if (u && u.token && u.gOff) {
+      var j = null;
+      try { var rr = await fetch(u.relayUrl + '/me/google/token', { method: 'POST', headers: { 'Authorization': 'Bearer ' + u.token } }); j = await rr.json().catch(function() { return null; }); }
+      catch (e) { if (!interactive) throw new Error('You are offline. The calendar refreshes when you are back.'); }
+      if (j && j.ok && j.accessToken) { gSetAccess(j.accessToken, j.expiresIn); return gAccess.token; }
+      if (j && (j.step === 'google-offline-revoked' || j.step === 'google-offline-none')) { u.gOff = false; saveUser(u); }
+    }
+    if (!gReady) throw new Error('Google is not ready yet. Try again in a moment.');
+    if (interactive && gOffline && gCode && u && u.token) {
+      var c = await gRequestCode();
+      var res = await fetch(u.relayUrl + '/me/google/code', { method: 'POST', headers: { 'Authorization': 'Bearer ' + u.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c.code }) });
+      var d = await res.json().catch(function() { return null; });
+      if (!d || !d.ok) throw new Error((d && d.error) || 'Google did not connect.');
+      gSetAccess(d.accessToken, d.expiresIn);
+      u = loadUser(); if (u) { u.gOff = !!d.offline; saveUser(u); }
+      return gAccess.token;
+    }
+    await gRequestToken(interactive ? '' : 'none');
+    return gAccess.token;
   }
   async function gcalApi(path, opts, interactive) {
     var tok = await gcalToken(interactive);
     var res = await fetch('https://www.googleapis.com/calendar/v3' + path, Object.assign({}, opts, { headers: Object.assign({ 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, (opts && opts.headers) || {}) }));
-    if (res.status === 401) { gAccess = { token: '', exp: 0 }; throw new Error('Google asked you to sign in again.'); }
+    if (res.status === 401) { gSetAccess('', 0); throw new Error('Google asked you to sign in again.'); }
     var data = await res.json().catch(function() { return {}; });
     if (!res.ok) throw new Error((data.error && data.error.message) || ('Calendar error ' + res.status));
     return data;
@@ -13187,6 +13255,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var now = new Date(), until = new Date(Date.now() + 14 * 86400000);
       var data = await gcalApi('/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=' + encodeURIComponent(now.toISOString()) + '&timeMax=' + encodeURIComponent(until.toISOString()), {}, interactive);
       gcalState = { events: data.items || [], error: '' };
+      calCacheSave('g', gcalState.events);
     } catch (err) { gcalState.error = err.message; renderGcal(); throw err; }
     renderGcal();
   }
@@ -13317,6 +13386,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
 
   /* ----- Apple Calendar (through the relay, which talks to iCloud) ----- */
   var acalState = { events: null, error: '' }, acalChecked = false;
+  (function() { var c = calCacheGet(); if (c.g && loadUser() && gcalState.events === null) gcalState = { events: c.g.events, error: '', auto: true }; if (c.a && acalState.events === null) acalState = { events: c.a.events, error: '', auto: true }; })();
   function acalInfo() { var u = loadUser(); return u && u.apple && u.apple.connected ? u.apple : null; }
   function calWhere() { var u = loadUser(), g = !!(u && u.calendar), a = !!acalInfo(); if (!g) return a ? 'apple' : ''; if (!a) return 'google'; return (u.calWhere === 'google' || u.calWhere === 'both') ? u.calWhere : 'apple'; }
   async function acalApi(path, body) {
@@ -13329,7 +13399,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function acalStore(d) {
     var u = loadUser(); if (!u) return;
     if (d && d.connected) u.apple = { connected: true, appleId: d.appleId, calendars: d.calendars || [], target: d.target };
-    else delete u.apple;
+    else { delete u.apple; try { var cc = calCacheGet(); delete cc.a; localStorage.setItem(CAL_CACHE_KEY, JSON.stringify(cc)); } catch (e) {} }
     saveUser(u);
   }
   function acalToEvent(ev) {
@@ -13337,7 +13407,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     return { summary: ev.summary, start: ev.allDay && ev.date ? { date: ev.date + 'T00:00:00' } : { dateTime: new Date(ms).toISOString() }, recurringEventId: ev.recurringEventId || undefined, description: ev.notesino ? 'Added from Notesino' : '' };
   }
   async function acalLoad() {
-    try { var d = await acalApi('/me/apple/events?days=14'); acalState = { events: (d.events || []).map(acalToEvent), error: d.failed ? 'Some calendars could not be read.' : '' }; }
+    try { var d = await acalApi('/me/apple/events?days=14'); acalState = { events: (d.events || []).map(acalToEvent), error: d.failed ? 'Some calendars could not be read.' : '' }; calCacheSave('a', acalState.events); }
     catch (e) {
       acalState.error = e.message;
       if (e.step === 'apple-not-connected') { acalStore(null); refreshAccountUi(); }
@@ -13395,6 +13465,20 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   });
   document.getElementById('calWhere').addEventListener('change', function() { var u = loadUser(); if (u) { u.calWhere = this.value; saveUser(u); } });
   document.getElementById('acalRefreshBtn').addEventListener('click', function() { acalLoad(); });
+  /* both calendars refresh by themselves: on start, when the app comes back to the front,
+     and every 15 minutes, never with a sign-in popup */
+  var calAutoAt = 0;
+  function calAutoRefresh(force) {
+    if (!navigator.onLine || (!force && Date.now() - calAutoAt < 60000)) return;
+    calAutoAt = Date.now();
+    var u = loadUser();
+    if (u && u.calendar && ((gAccess.token && Date.now() < gAccess.exp) || u.gOff)) gcalLoad(false).catch(function() {});
+    if (acalInfo()) acalLoad();
+  }
+  setTimeout(function() { calAutoRefresh(true); }, 2500);
+  setInterval(function() { if (!document.hidden) calAutoRefresh(true); }, 15 * 60000);
+  document.addEventListener('visibilitychange', function() { if (!document.hidden) calAutoRefresh(false); });
+  window.addEventListener('online', function() { calAutoRefresh(true); });
   async function acalInsert(rem) {
     var start = rem.start, end = rem.allDay ? rem.start + 86400000 : rem.start + (rem.rrule ? 15 : (rem.duration || 60)) * 60000;
     await acalApi('/me/apple/event', { id: gcalEventId(rem), title: rem.title, start: start, end: end, allDay: !!rem.allDay, tzOffset: new Date(start).getTimezoneOffset(), alarm: 10 });
@@ -20090,7 +20174,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   /* ---------- 1.5: getting started (language → account → EduPage → look),
      the language picker, "What's new" and the sync cloud in the top bar ---------- */
   (function() {
-    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_75';
+    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_80';
     var auto = !navigator.webdriver || /[?&]welcome=1/.test(location.search);
     function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function sv(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -20188,8 +20272,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     function finish() { sv(OB_KEY, 'done'); sv(WELCOME_KEY, '1'); sv(NEW_KEY, '1'); showToast('Ready'); }
 
     /* What's new: once after the update, and any time from Settings */
-    var NEWS = [['lunch', 'School lunch: see the menu, order or sign off'], ['qr', 'Sign in to EduPage with a QR code'], ['school', 'EduPage sign-in fixed, re-login in one tap'], ['folder', 'Materials easier to find, add from device or camera'], ['sparkle', 'A clean start: everyone\'s notes were reset']];
-    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.75</h2>' +
+    var NEWS = [['blocks', 'Notes: the whole width, + and / to add, a cleaner left panel with icons'], ['photo', 'Photos: new carousel, zoom and pan on computers, see what friends are looking at'], ['folder', 'Materials: your own coloured folders and keywords'], ['school', 'EduPage messages: tap links, open and print attachments'], ['cloud', 'Calendars stay connected and refresh by themselves; the timetable fits your phone']];
+    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.80</h2>' +
       '<ul class="ob-news">' + NEWS.map(function(n) { return '<li><span>' + SV(IC[n[0]], 20) + '</span>' + n[1] + '</li>'; }).join('') + '</ul><button class="btn" type="button" data-ob="ok">OK</button>');
     newSheet.addEventListener('click', function(e) { if (e.target.closest('[data-ob="ok"]')) closeSheets(); });
     function openNews() { sv(NEW_KEY, '1'); openSheet(newSheet); }
@@ -21230,6 +21314,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       'Waiting for the EduPage app…': 'Čakám na aplikáciu EduPage…', 'Signed in. Fetching your timetable…': 'Prihlásené. Načítavam rozvrh…', 'This QR code has expired. Show a new one.': 'QR kód vypršal. Zobraz nový.',
       'EduPage does not offer QR sign-in for this school right now.': 'EduPage pre túto školu teraz neponúka prihlásenie QR kódom.',
       'My notes': 'Moje poznámky', 'Heading': 'Nadpis', 'Small heading': 'Malý nadpis', 'List': 'Zoznam', 'Quote': 'Citát', 'Code': 'Kód', 'Title': 'Názov',
+      'What\'s new in 1.80': 'Čo je nové v 1.80', 'Notes: the whole width, + and / to add, a cleaner left panel with icons': 'Poznámky: celá šírka, + a / na pridávanie, prehľadnejší ľavý panel s ikonami', 'Photos: new carousel, zoom and pan on computers, see what friends are looking at': 'Fotky: nový karusel, priblíženie a posun na počítači, vidíš, na čo sa pozerajú kamaráti', 'Materials: your own coloured folders and keywords': 'Materiály: vlastné farebné priečinky a kľúčové slová', 'EduPage messages: tap links, open and print attachments': 'Správy z EduPage: klikateľné odkazy, otvorenie a tlač príloh', 'Calendars stay connected and refresh by themselves; the timetable fits your phone': 'Kalendáre zostanú pripojené a obnovia sa samy; rozvrh sa zmestí na mobil',
       'What\'s new in 1.75': 'Čo je nové v 1.75', 'School lunch: see the menu, order or sign off': 'Školský obed: jedálny lístok, objednanie aj odhlásenie', 'Sign in to EduPage with a QR code': 'Prihlásenie do EduPage QR kódom',
       'EduPage sign-in fixed, re-login in one tap': 'Opravené prihlásenie do EduPage, nové prihlásenie jedným ťuknutím', 'Materials easier to find, add from device or camera': 'Materiály ľahšie nájdeš, pridáš zo zariadenia aj fotoaparátom',
       'A clean start: everyone\'s notes were reset': 'Čistý začiatok: poznámky všetkých sme vymazali',

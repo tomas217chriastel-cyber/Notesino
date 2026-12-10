@@ -10751,18 +10751,73 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function ttHasContent(e) { return !!(e && (ttPlainText(e.subject) || e.free)); }
   function ttPeriodNum(i) { var p = timetable.periods[i]; return (p && p.num !== undefined && p.num !== '') ? String(p.num) : String(i + 1); }
 
+  /* 1.9: every subject gets its own colour from 15 clearly different hues (they read well in light and dark);
+     no two subjects share one until the palette runs out. Colours a person picked are never touched. */
+  var SUBJ_PALETTE = ['#ffc9c9', '#ffd8b5', '#ffe9a8', '#e2f5a6', '#bff0c4', '#b5ece0', '#b8e8f8', '#c3dbff', '#cfcbff', '#e2c8ff', '#f6c5f0', '#ffc6dd', '#ecdcc5', '#dde3b5', '#d3dde8'];
+  function ttSubjKey(entry) { return apSlug(ttPlainText(entry.subject) || entry.short || ''); }
+  function ttEnsureSubjectColors() {
+    if (!settings) return;
+    var map = settings.subjColors || {}, changed = false, keys = [], userColors = [], ents = {};
+    [timetable.cells, timetable.cellsB].forEach(function(m) {
+      Object.keys(m || {}).sort(function(a, b) { var x = a.split('-'), y = b.split('-'); return (+x[0] - +y[0]) || (+x[1] - +y[1]); }).forEach(function(k) {
+        var e = m[k]; if (!e || e.free || !ttHasContent(e)) return;
+        var key = ttSubjKey(e); if (!key || keys.indexOf(key) !== -1) return;
+        var apo = apSubjFor(e); if ((apo && apo.color) || e.color) { userColors.push(((apo && apo.color) || e.color).toLowerCase()); return; }
+        keys.push(key); ents[key] = e;
+      });
+    });
+    var used = function() { var u = userColors.slice(); keys.forEach(function(k) { if (map[k]) u.push(map[k]); }); return u; };
+    /* the one-time move from the old hashed colours: subjects that share a colour get new ones */
+    if (!settings.subjColorsV) {
+      /* keep the colour a subject already had when no other subject has it; only the clashing ones change */
+      var hashOf = function(e) { var seed = (ttPlainText(e.short || e.subject) || 'x').toLowerCase(), h = 0; for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return TT_AUTO_COLORS[h % TT_AUTO_COLORS.length]; };
+      var cnt = {}; keys.forEach(function(k) { var c = map[k] || hashOf(ents[k]); cnt[c] = (cnt[c] || 0) + 1; });
+      keys.forEach(function(k) { var c = map[k] || hashOf(ents[k]); if (cnt[c] === 1 && userColors.indexOf(c) === -1) map[k] = c; else delete map[k]; });
+      settings.subjColorsV = 1; changed = true;
+    }
+    keys.forEach(function(k) {
+      if (map[k]) return;
+      var u = used(), free = SUBJ_PALETTE.filter(function(c) { return u.indexOf(c) === -1; });
+      if (!free.length) { var count = {}; u.forEach(function(c) { count[c] = (count[c] || 0) + 1; }); free = SUBJ_PALETTE.slice().sort(function(a, b) { return (count[a] || 0) - (count[b] || 0); }); }
+      map[k] = free[0]; changed = true;
+    });
+    if (changed) { settings.subjColors = map; try { saveSettings(); } catch (e) {} subjColorCache = null; }
+  }
   function ttColorFor(entry) {
     var apo = apSubjFor(entry); if (apo && apo.color) return apo.color;
     if (entry.color) return entry.color;
+    var auto = settings && settings.subjColors && settings.subjColors[ttSubjKey(entry)]; if (auto) return auto;
     var seed = (ttPlainText(entry.short || entry.subject) || 'x').toLowerCase();
     var hash = 0;
     for (var i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
     return TT_AUTO_COLORS[hash % TT_AUTO_COLORS.length];
   }
 
-  function ttDisplayName(entry) { var o = apSubjFor(entry); return (o && o.name) || ttPlainText(entry.subject); }
-  /* 1.7: an emoji per subject, shown in front of its short name */
-  function apSubjEmoji(entry) { var o = typeof apSubjFor === 'function' ? apSubjFor(entry) : null; return o && o.emoji ? o.emoji : ''; }
+  /* 1.9: full subject names. EduPage's own name first; when it only repeats the short name, a list of common
+     Slovak school subjects; when the short name is unknown, no full name at all (never "ANJ / ANJ") */
+  var SUBJ_FULL = { ANJ: 'Anglický jazyk', SJL: 'Slovenský jazyk a literatúra', MAT: 'Matematika', TSV: 'Telesná a športová výchova', TRH: 'Triednická hodina',
+    NEJ: 'Nemecký jazyk', RUJ: 'Ruský jazyk', FRJ: 'Francúzsky jazyk', SPJ: 'Španielsky jazyk', FYZ: 'Fyzika', CHE: 'Chémia', BIO: 'Biológia', DEJ: 'Dejepis', GEG: 'Geografia',
+    OBN: 'Občianska náuka', INF: 'Informatika', ETV: 'Etická výchova', NBV: 'Náboženská výchova', UMK: 'Umenie a kultúra', HUV: 'Hudobná výchova', VYV: 'Výtvarná výchova',
+    EKO: 'Ekonomika', OVY: 'Odborný výcvik', PRO: 'Programovanie', PRG: 'Programovanie', SEE: 'Seminár z ekonómie', ETK: 'Etika' };
+  function ttFullName(entry) {
+    var o = apSubjFor(entry); if (o && o.name) return o.name;
+    var sub = ttPlainText(entry.subject).trim(), sh = String(entry.short || '').trim();
+    if (sub && sub.toLowerCase() !== sh.toLowerCase()) return sub;
+    return SUBJ_FULL[(sh || sub).toUpperCase()] || '';
+  }
+  function ttDisplayName(entry) { return ttFullName(entry) || ttShortLabel(entry); }
+  /* 1.7: an emoji per subject, shown in front of its short name. 1.9: a fitting one for the obvious subjects
+     until the person picks their own (or clears it) */
+  function subjDefaultEmoji(entry) {
+    var sh = String(entry && entry.short || '').toUpperCase(), n = ttPlainText(entry && entry.subject || '').toLowerCase();
+    if (/^MAT/.test(sh) || /matemat/.test(n)) return '📐';
+    if (/^ANJ/.test(sh) || /anglick|english/.test(n)) return '🇬🇧';
+    if (/^SJL/.test(sh) || /slovensk/.test(n)) return '📖';
+    if (/^(TSV|TŠV|TV|TEV)$/.test(sh) || /telesn/.test(n)) return '⚽';
+    if (/^(INF|IKT|PRG|PRO|PROG|IT|PRS|POS)$/.test(sh) || /informat|program|počítač/.test(n)) return '💻';
+    return '';
+  }
+  function apSubjEmoji(entry) { var o = typeof apSubjFor === 'function' ? apSubjFor(entry) : null; if (o && typeof o.emoji === 'string') return o.emoji; return subjDefaultEmoji(entry); }
   function ttEmojiLabel(entry) { var e = apSubjEmoji(entry); return (e ? e + ' ' : '') + ttShortLabel(entry); }
   function ttShortLabel(entry) {
     var apo = apSubjFor(entry); if (apo && apo.short) return apo.short;
@@ -10804,7 +10859,13 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     el.style.gridColumn = String(col);
   }
 
+  /* names saved before 1.81 keep EduPage's doubled spaces and "Triednicka"; tidy them once per load */
+  function ttTidyCells() {
+    if (timetable.__tidy) return; timetable.__tidy = 1;
+    [timetable.cells, timetable.cellsB].forEach(function(m) { Object.keys(m || {}).forEach(function(k) { var e = m[k]; if (!e) return; ['teacher', 'room', 'group', 'short'].forEach(function(f) { if (typeof e[f] === 'string') e[f] = e[f].replace(/\s+/g, ' ').trim(); }); if (typeof e.subject === 'string') e.subject = e.subject.replace(/\s{2,}/g, ' ').trim().replace(/^Triednicka hodina$/, 'Triednická hodina'); }); });
+  }
   function renderTimetable() {
+    try { ttTidyCells(); ttEnsureSubjectColors(); } catch (e) {}
     var dayMode = ttViewMode === 'day';
     var agenda = !dayMode && settings.appearance && settings.appearance.ttLayout === 'agenda' && !ttEditMode;
     ttWrap.classList.toggle('tt-editing', ttEditMode);
@@ -19089,7 +19150,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var o = a.subj[s.slug] || {};
       var row = ttEl('div', 'ap-subj');
       var dot = ttEl('button', 'ap-subj-dot'); dot.type = 'button'; dot.setAttribute('aria-label', 'Colour of ' + s.name); dot.style.setProperty('--lc', ttColorFor(s.entry));
-      var nm = document.createElement('input'); nm.className = 'ap-subj-name'; nm.value = o.name || ''; nm.placeholder = s.name; nm.setAttribute('aria-label', 'Name for ' + s.name); nm.maxLength = 40;
+      var nm = document.createElement('input'); nm.className = 'ap-subj-name'; nm.value = o.name || ''; nm.placeholder = (function() { var f = ttFullName(Object.assign({}, s.entry, { short: s.short })); return f || (s.name.toLowerCase() === (s.short || '').toLowerCase() ? '' : s.name); })(); nm.setAttribute('aria-label', 'Name for ' + s.name); nm.maxLength = 40;
       var sh = document.createElement('input'); sh.className = 'ap-subj-short'; sh.value = o.short || ''; sh.placeholder = s.short || ttShortLabel(Object.assign({}, s.entry, { short: s.short })); sh.setAttribute('aria-label', 'Short name for ' + s.name); sh.maxLength = 6;
       var upd = function(k, v) { var cur = a.subj[s.slug] || {}; if (v) cur[k] = v; else delete cur[k]; if (Object.keys(cur).length) a.subj[s.slug] = cur; else delete a.subj[s.slug]; };
       nm.addEventListener('change', function() { upd('name', nm.value.trim()); apSave(); });
@@ -19102,7 +19163,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var reset = ttEl('button', 'ap-reset', 'Reset'); reset.type = 'button'; reset.addEventListener('click', function() { delete a.subj[s.slug]; apSave(); apRender(); });
       pal.appendChild(reset);
       dot.addEventListener('click', function() { pal.hidden = !pal.hidden; apOpenPal = pal.hidden ? '' : s.slug; });
-      var em = document.createElement('input'); em.className = 'ap-subj-emo'; em.value = o.emoji || ''; em.placeholder = '🙂'; em.setAttribute('aria-label', 'Emoji for ' + s.name); em.maxLength = 8;
+      var em = document.createElement('input'); em.className = 'ap-subj-emo'; em.value = typeof o.emoji === 'string' ? o.emoji : ''; em.placeholder = subjDefaultEmoji(s.entry || { subject: s.name, short: s.short }) || ''; em.setAttribute('aria-label', 'Emoji for ' + s.name); em.maxLength = 8;
       em.addEventListener('change', function() { var v = Array.from(em.value.trim()).slice(0, 2).join(''); em.value = v; upd('emoji', v); apSave(); });
       var top = ttEl('div', 'ap-subj-top'); top.appendChild(dot); top.appendChild(em); top.appendChild(nm); top.appendChild(sh);
       row.appendChild(top); row.appendChild(pal); body.appendChild(row);

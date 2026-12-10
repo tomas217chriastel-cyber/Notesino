@@ -3864,8 +3864,7 @@
     vwEl.querySelector('.pv-next').disabled = vw.i >= vw.list.length - 1;
     vwEl.querySelector('.pv-del').hidden = !folderCanDelete();
   }
-  /* tap a faded neighbour to go there */
-  vwTrack.addEventListener('click', function(e) { var s = e.target.closest('.pv-slide'); if (!s || vw.drag) return; if (s.dataset.pos === 'prev') vwGo(vw.i - 1); else if (s.dataset.pos === 'next') vwGo(vw.i + 1); });
+  /* 1.9: the faded neighbours are only a preview: they cannot be tapped, the arrows (or a swipe) move */
   function vwImg() { var s = vwTrack.children[vw.i]; return s && s.querySelector('img'); }
   function vwZoom(z, x, y) {
     var im = vwImg(); vw.z = z; vw.x = x; vw.y = y;
@@ -3944,6 +3943,10 @@
   vwTrack.addEventListener('pointercancel', vpEnd);
   vwTrack.addEventListener('dblclick', vwDoubleTap);
   function vwDoubleTap(e) {
+    /* only the photo in the middle zooms, and never from clicks that were really "next, next" on the arrows */
+    if (Date.now() - (vw.moving || 0) < 600) return;
+    var sl = vwTrack.children[vw.i], sr = sl && sl.getBoundingClientRect();
+    if (!sr || e.clientX < sr.left || e.clientX > sr.right || e.clientY < sr.top || e.clientY > sr.bottom) return;
     if (vw.z > 1) { vwZoom(1, 0, 0); return; }
     vwZoomAt(2.5, e.clientX, e.clientY);
   }
@@ -3960,6 +3963,7 @@
   vwEl.querySelector('.pv-close').addEventListener('click', closeViewer);
   vwEl.querySelector('.pv-prev').addEventListener('click', function() { vwGo(vw.i - 1); });
   vwEl.querySelector('.pv-next').addEventListener('click', function() { vwGo(vw.i + 1); });
+  ['.pv-prev', '.pv-next'].forEach(function(q) { vwEl.querySelector(q).addEventListener('dblclick', function(e) { e.preventDefault(); e.stopPropagation(); }); });
   /* tap the name to rename it right there */
   vwEl.querySelector('.pv-name').addEventListener('click', function() {
     var p = vw.list[vw.i], nameEl = this; if (!p || document.body.classList.contains('nb-ro') || nameEl.querySelector('input')) return;
@@ -4806,7 +4810,8 @@
     return '';
   }
   function apSubjEmoji(entry) { var o = typeof apSubjFor === 'function' ? apSubjFor(entry) : null; if (o && typeof o.emoji === 'string') return o.emoji; return subjDefaultEmoji(entry); }
-  function ttEmojiLabel(entry) { var e = apSubjEmoji(entry); return (e ? e + ' ' : '') + ttShortLabel(entry); }
+  /* 1.9: the timetable shows the subject without emoji (emoji stay on Materials folders) */
+  function ttEmojiLabel(entry) { return ttShortLabel(entry); }
   function ttShortLabel(entry) {
     var apo = apSubjFor(entry); if (apo && apo.short) return apo.short;
     var s = (entry.short || '').trim();
@@ -5798,8 +5803,8 @@
   };
   var DASH_W = DASH_TYPES;
   var DASH_ORDER = ['week', 'hero', 'test', 'lunch', 'next', 'timeleft', 'homework', 'reminders', 'note', 'grades', 'messages'];
-  /* 1.9: what a new dashboard shows: the next test and homework near the top, no "Time left" (still in the editor) */
-  var DASH_DEFAULT = ['week', 'hero', 'test', 'homework', 'lunch', 'next', 'reminders', 'note', 'grades', 'messages'];
+  /* a new dashboard starts with the 1.81 layout; after that every element is added and removed by hand */
+  var DASH_DEFAULT = DASH_ORDER;
   function dashIco(k, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 20) + '" height="' + (sz || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (DASH_ICONS[k] || '') + '</svg>'; }
   function dashNewId(t) { return DASH_TYPES[t] && DASH_TYPES[t].one ? t : t + '_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
   function dashCfg() {
@@ -5807,16 +5812,12 @@
     var items;
     if (Array.isArray(d.items)) {
       items = d.items.filter(function(it) { return it && DASH_TYPES[it.t] && it.id; });
-      /* 1.7: the next-test card arrives once, after "Lesson now"; removing it later keeps it removed */
-      if (!d.v17 && !items.some(function(it) { return it.t === 'test'; })) { var hi = items.findIndex(function(it) { return it.t === 'hero'; }); items.splice(hi + 1, 0, { id: 'test', t: 'test', size: 'w' }); }
-      /* 1.75: school lunch arrives once, after the next test */
-      if (!d.v175 && !items.some(function(it) { return it.t === 'lunch'; })) { var ti = items.findIndex(function(it) { return it.t === 'test'; }); if (ti < 0) ti = items.findIndex(function(it) { return it.t === 'hero'; }); items.splice(ti + 1, 0, { id: 'lunch', t: 'lunch', size: 'w' }); }
+      /* nothing is added on its own: the dashboard shows exactly the elements the user added */
     }
     else {
       /* older saves kept order / hidden / size: turn them into elements */
       var order = Array.isArray(d.order) ? d.order.filter(function(id) { return DASH_TYPES[id]; }) : [];
       if (!order.length) order = DASH_DEFAULT.slice();
-      else DASH_ORDER.forEach(function(id) { if (order.indexOf(id) === -1 && id !== 'timeleft') order.push(id); });
       items = order.filter(function(id) { return !(d.hidden || {})[id]; }).map(function(id) { return { id: id, t: id, size: (d.size || {})[id] || DASH_TYPES[id].size }; });
     }
     if (settings.dash && typeof settings.dash === 'object' && !settings.dash.v17) settings.dash.v17 = 1;
@@ -6212,7 +6213,7 @@
       nextT.appendChild(ttEl('span', 'td-big', '—'));
       nextT.appendChild(ttEl('span', 'td-small', current || upcoming.length ? 'Last lesson today' : 'Nothing more today'));
     }
-    T.next = evening ? null : nextT;
+    T.next = nextT;
 
     /* homework tile */
     var hw = rems.filter(function(r) { return r.kind === 'homework'; }).sort(function(a, b) { return (a.due || a.start) - (b.due || b.start); });
@@ -6322,7 +6323,7 @@
       tl.appendChild(ttEl('span', 'td-big', tdLeft(toFirst)));
       tl.appendChild(ttEl('span', 'td-small', 'until the first lesson'));
     } else { tl.appendChild(ttEl('span', 'td-big', '0 min')); tl.appendChild(ttEl('span', 'td-small', today.length ? 'School is over' : 'No school today')); }
-    T.timeleft = evening ? null : tl;
+    T.timeleft = tl;
     var ck = tdTile('td-clock', 'Clock', null);
     ck.appendChild(ttEl('span', 'td-big td-clock-t', icsPad(now.getHours()) + ':' + icsPad(now.getMinutes())));
     ck.appendChild(ttEl('span', 'td-small', TD_DOW[now.getDay()] + ' ' + now.getDate() + ' ' + TD_MONTHS[now.getMonth()]));
@@ -14924,7 +14925,7 @@
     function finish() { sv(OB_KEY, 'done'); sv(WELCOME_KEY, '1'); sv(NEW_KEY, '1'); showToast('Ready'); }
 
     /* What's new: once after the update, and any time from Settings */
-    var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day; next test and homework on by default'], ['palette', 'Subjects: full names, a different colour for each and fitting emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never gets stuck zoomed, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
+    var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
       { v: '1.9', items: NEWS },
@@ -14959,6 +14960,7 @@
       if (!g(NEW_KEY)) { openNews(); return; }
     }
     window.NotesinoOnboard = { start: start, lang: function() { openLang('settings'); }, news: openNews };
+    var newsTb = document.getElementById('newsBtn'); if (newsTb) newsTb.addEventListener('click', openNews);
 
     /* Settings: a small "What's new" icon next to Close */
     var setRow = document.querySelector('#settingsSheet .sheet-title-row');

@@ -3420,7 +3420,7 @@
   .td-wrap[data-dstyle="bold"] .td-tile:not(.td-hero):not(.td-week) { background: linear-gradient(145deg, var(--accent-solid), color-mix(in srgb, var(--accent-solid), #1e1036 35%)) !important; color: #fff; border: 0 !important; }
   .td-wrap[data-dstyle="bold"] .td-tile:not(.td-hero):not(.td-week) .td-k, .td-wrap[data-dstyle="bold"] .td-tile:not(.td-hero):not(.td-week) .td-small, .td-wrap[data-dstyle="bold"] .td-tile:not(.td-hero):not(.td-week) .td-row-time { color: rgba(255, 255, 255, .92); }
   body.fx-calm .td-wrap[data-dstyle="glass"] .td-tile { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .dk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 8px; padding: 10px; border-radius: 20px; background: rgba(var(--accent-rgb), .07); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .16); }
+  .dk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row; gap: 8px; padding: 10px; border-radius: 20px; background: rgba(var(--accent-rgb), .07); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .16); }
   .dk-tile { position: relative; grid-column: span 2; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 10px; border: 0; border-radius: 14px; background: var(--panel-solid, #fff); color: var(--ink-solid); text-align: left; cursor: pointer; box-shadow: 0 2px 8px -4px rgba(36, 24, 66, .25); transition: box-shadow .15s, transform .15s; }
   .dk-grid.dk-anim .dk-tile { animation: me-in .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 20ms); }
   .dk-tile.wide { grid-column: 1 / -1; }
@@ -3506,7 +3506,7 @@
   .td-wrap { max-width: 980px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 14px; }
   .td-hello { margin: 0; font: 800 26px/1.15 "Poppins", -apple-system, sans-serif; letter-spacing: -0.01em; color: var(--ink-solid); }
   .td-date { margin-top: 2px; font-size: 13.5px; color: rgba(var(--ink-rgb), 0.66); }
-  .td-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 10px; }
+  .td-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; gap: 10px; }
   .td-tile { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 15px; border-radius: 20px; cursor: pointer;
     background: rgba(255, 255, 255, 0.66); border: 1px solid rgba(255, 255, 255, 0.9); box-shadow: 0 6px 22px rgba(76, 29, 149, 0.08);
     -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--ink-solid); transition: transform 0.12s ease, box-shadow 0.15s ease; }
@@ -4277,6 +4277,9 @@
   .fx-icon { display: flex; justify-content: space-around; align-items: center; height: 100%; } .fx-icon i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #a78bfa, #7c3aed); } .fx-icon i:nth-child(2) { background: #241842; } .fx-icon i:nth-child(3) { background: linear-gradient(135deg, #fde68a, #f472b6); }
   body:not([data-section="board"]) #settingsBtn { margin-left: auto; }
   body:not([data-section="board"]) #eventBtn:not([hidden]) ~ #settingsBtn { margin-left: 0 !important; }
+  /* 1.9: What's new sits first in the right-hand group, next to the advent gift */
+  body:not([data-section="board"]) #newsBtn { margin-left: auto; }
+  body:not([data-section="board"]) #newsBtn ~ #eventBtn, body:not([data-section="board"]) #newsBtn ~ #settingsBtn { margin-left: 0 !important; }
   /* reminder cards: short at rest, grow when turned; starred ones stand out */
   .rm-flip-inner { position: relative; }
   .rm-flip:not(.flipped) .rm-back, .rm-flip.flipped .rm-front { position: absolute; inset: 0; overflow: hidden; }
@@ -4930,3 +4933,7 @@
   .mat-tag { justify-self: start; margin-top: 3px; padding: 1px 8px; border-radius: 999px; background: rgba(var(--ink-rgb), .06); font-size: 11.5px; font-weight: 650; color: rgba(var(--ink-rgb), .65); cursor: text; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mat-cap .nb-inline { font-size: 13px; padding: 2px 6px; width: 100%; box-sizing: border-box; }
   .mat-folder .nb-inline { width: 100%; box-sizing: border-box; }
+
+  /* 1.9: neighbour photos in the carousel are a preview only, never a tap target */
+  .pv-slide:not([data-pos="cur"]), .pv-slide:not([data-pos="cur"]) img { pointer-events: none !important; }
+  .pv-nav, .pv-close { z-index: 6; }

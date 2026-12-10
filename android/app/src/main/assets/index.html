@@ -11021,7 +11021,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var box = ttEl('div', 'gr-calc'), target = gradeTargetFor(list), weight = 1;
     box.appendChild(ttEl('span', 'gr-calc-h', 'What do I need?'));
     var row = ttEl('div', 'gr-calc-row'), out = ttEl('div', 'gr-calc-out');
-    var mk = function(label, aria, fn) { var b = ttEl('button', 'gr-calc-b no-i18n', label); b.type = 'button'; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); return b; };
+    var mk = function(label, aria, fn) { var b = ttEl('button', 'gr-calc-b', label); b.type = 'button'; b.setAttribute('aria-label', aria); b.addEventListener('click', fn); return b; };
     var tv = ttEl('b', 'no-i18n', fmtAvg(target));
     var paint = function() {
       tv.textContent = fmtAvg(target);
@@ -21580,6 +21580,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         [/^Latest (.+)$/, 'Posledná $1'],
         [/^Start revising (today|(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+\.\d+\.)$/, function(m, w) { var x = w.split(' '); return 'Začni sa učiť ' + (w === 'today' ? 'dnes' : 'od ' + SHORT[x[0]] + ' ' + x[1]); }],
         [/^Weight (\d)$/, 'Váha $1'],
+        [/^Test (Mon|Tue|Wed|Thu|Fri|Sat|Sun) · (.+)$/, function(m, d, x) { return 'Test ' + SHORT[d] + ' · ' + x; }],
+        [/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\d{1,2}:\d{2})$/, function(m, d, t) { return SHORT[d] + ' ' + t; }],
         [/^for today's lesson$/, 'na dnešnú hodinu'], [/^for tomorrow's lesson$/, 'na zajtrajšiu hodinu'],
         [/^for the (Mon|Tue|Wed|Thu|Fri|Sat|Sun) lesson$/, function(m, d) { return 'na hodinu v ' + SHORT[d]; }],
         [/^due today$/, 'termín dnes'], [/^due tomorrow$/, 'termín zajtra'], [/^due (Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/, function(m, d) { return 'termín ' + SHORT[d]; }],

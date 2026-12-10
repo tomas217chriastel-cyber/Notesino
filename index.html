@@ -4836,19 +4836,27 @@
   .lunch-day-o.off { opacity: .45; }
   .lunch-info { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: rgba(var(--ink-rgb), .7); margin: 2px 0 10px; }
   .lunch-until.locked { color: #b91c1c; font-weight: 600; }
-  .lunch-soup { padding: 10px 14px; border-radius: 14px; background: rgba(var(--ink-rgb), .04); font-size: 14px; margin-bottom: 10px; }
-  .lunch-opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 8px; border: 2px solid transparent; border-radius: 18px; background: rgba(var(--ink-rgb), .04); color: var(--ink-solid); font: 500 14px Inter, -apple-system, sans-serif; cursor: pointer; transition: border-color .15s, background .15s, opacity .15s; }
+  .lunch-opt, .lunch-soup { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; width: 100%; margin-bottom: 8px; border: 2px solid transparent; border-radius: 18px; background: rgba(var(--ink-rgb), .04); color: var(--ink-solid); font: 500 14px Inter, -apple-system, sans-serif; transition: border-color .15s, background .15s, opacity .15s; }
+  .lunch-opt-pick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 8px 4px 8px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 16px; }
+  .lunch-soup .lunch-opt-pick { cursor: default; min-height: 44px; padding-left: 14px; }
+  .lunch-soup .lunch-opt-t b { font-weight: 600; }
+  .lunch-opt-t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lunch-opt.open .lunch-opt-t b, .lunch-soup.open .lunch-opt-t b { white-space: normal; }
+  .lunch-opt-more { width: 44px; height: 44px; margin-right: 4px; border: 0; border-radius: 12px; background: none; color: rgba(var(--ink-rgb), .6); display: grid; place-items: center; cursor: pointer; }
+  .lunch-opt-more svg { transition: transform .18s; }
+  .lunch-opt.open .lunch-opt-more svg, .lunch-soup.open .lunch-opt-more svg { transform: rotate(180deg); }
+  .lunch-opt-d { grid-column: 1 / -1; display: grid; gap: 3px; padding: 0 16px 12px 62px; }
+  .lunch-soup .lunch-opt-d { padding-left: 16px; }
+  .lunch-opt-d[hidden] { display: none; }
   .lunch-opt.on { border-color: #f59e0b; background: rgba(245, 158, 11, .12); }
   .lunch-opt.busy { opacity: .55; }
-  .lunch-opt:disabled { cursor: default; opacity: .6; }
-  .lunch-opt.on:disabled { opacity: 1; }
+  .lunch-opt.locked:not(.on) { opacity: .6; }
+  .lunch-opt-pick:disabled { cursor: default; }
   .lunch-opt-l { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #f59e0b; color: #fff; font-weight: 800; font-size: 16px; }
   .lunch-opt-t { display: grid; gap: 3px; flex: 1; min-width: 0; }
   .lunch-opt-t span { font-size: 12px; color: rgba(var(--ink-rgb), .55); }
-  .lunch-opt-t .lunch-sub { font-size: 13px; color: rgba(var(--ink-rgb), .75); line-height: 1.3; }
-  .lunch-opt-t .lunch-meta, .lunch-soup .lunch-meta { font-size: 12px; color: rgba(var(--ink-rgb), .55); }
-  .lunch-soup-i { display: grid; gap: 2px; } .lunch-soup-i + .lunch-soup-i { margin-top: 8px; }
-  .lunch-soup-i small { font-size: 12.5px; color: rgba(var(--ink-rgb), .7); }
+  .lunch-opt-d .lunch-sub { font-size: 13px; color: rgba(var(--ink-rgb), .75); line-height: 1.3; }
+  .lunch-opt-d .lunch-meta { font-size: 12px; color: rgba(var(--ink-rgb), .55); }
   .lunch-note { font-size: 13px; color: rgba(var(--ink-rgb), .7); margin: -2px 2px 10px; display: grid; gap: 2px; }
   .lunch-opt-ok { flex: none; color: #d97706; font-weight: 800; font-size: 18px; }
   .lunch-off { width: 100%; margin-top: 4px; }
@@ -11058,8 +11066,13 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function lunchRowsFor(meal, letter) { return (meal.rows || []).filter(function(r) { return !lunchShared(meal, r) && lunchNs(r).indexOf(letter) !== -1; }); }
   function lunchSoup(meal) { return (meal.rows || []).filter(function(r) { return lunchShared(meal, r); }); }
   /* "Menu A" alone says nothing: the dish is in the smaller lines under it */
-  function lunchDish(r) { return /^(menu|obed|jedlo|ponuka)\s*[A-H0-9]?\s*:?$/i.test(r.name || '') && r.sub && r.sub.length ? r.sub[0] : (r.name || (r.sub && r.sub[0]) || ''); }
-  function lunchMore(r) { var d = lunchDish(r); return (r.sub || []).filter(function(x) { return x !== d; }); }
+  function lunchDish(r) {
+    var sub = r.sub || [], nm = r.name || '';
+    if (sub.length && /^(menu|obed|jedlo|ponuka|hlavné jedlo)\s*[A-H0-9]?\s*:?$/i.test(nm)) return sub[0];
+    if (sub.length && /^(polievka|šalát|salát|dezert|múčnik|nápoj|príloha|soup|salad|dessert|drink)\s*:?$/i.test(nm)) return nm.replace(/:$/, '') + ': ' + sub[0];
+    return nm || sub[0] || '';
+  }
+  function lunchMore(r) { var d = lunchDish(r); return (r.sub || []).filter(function(x) { return x !== d && d.slice(-x.length - 2) !== ': ' + x; }); }
   function lunchUntil(meal) { var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/.exec(meal.until || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
   function lunchLocked(meal) { var u = lunchUntil(meal); return !!u && Date.now() > u.getTime(); }
   function lunchDayLabel(iso) {
@@ -11112,6 +11125,17 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (document.body.classList.contains('lunch-open')) openLunchSheet(lunchDay);
     renderToday();
   }
+  /* a menu's smaller lines stay folded until its arrow is tapped (remembered while the sheet is open) */
+  var lunchOpenRows = {};
+  function lunchExpander(card, det, key) {
+    if (!det.childNodes.length) return;
+    var open = !!lunchOpenRows[key];
+    var tg = ttEl('button', 'lunch-opt-more'); tg.type = 'button';
+    tg.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    function set(o) { lunchOpenRows[key] = o; det.hidden = !o; card.classList.toggle('open', o); tg.setAttribute('aria-expanded', o ? 'true' : 'false'); var l = window.NS_I18N ? NS_I18N.t(o ? 'Hide the menu' : 'Show the whole menu') : (o ? 'Hide the menu' : 'Show the whole menu'); tg.setAttribute('aria-label', l); tg.title = l; }
+    tg.addEventListener('click', function(e) { e.stopPropagation(); set(!lunchOpenRows[key]); });
+    card.appendChild(tg); card.appendChild(det); set(open);
+  }
   function openLunchSheet(dayIso) {
     var c = lunchLoad();
     ttSheetBody.innerHTML = '';
@@ -11147,19 +11171,32 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         ttSheetBody.appendChild(info);
         var soup = lunchSoup(meal);
         if (meal.note && meal.note.length) { var nt = ttEl('div', 'lunch-note no-i18n'); meal.note.forEach(function(l) { nt.appendChild(ttEl('div', null, l)); }); ttSheetBody.appendChild(nt); }
-        if (soup.length) { var sp = ttEl('div', 'lunch-soup'); soup.forEach(function(r) { var it = ttEl('div', 'lunch-soup-i no-i18n'); it.appendChild(ttEl('div', null, lunchDish(r))); lunchMore(r).forEach(function(l) { it.appendChild(ttEl('small', null, l)); }); var mt = [r.w, r.al ? 'A: ' + r.al : ''].filter(Boolean).join(' · '); if (mt) it.appendChild(ttEl('small', 'lunch-meta', mt)); sp.appendChild(it); }); ttSheetBody.appendChild(sp); }
+        if (soup.length) {
+          var sp = ttEl('div', 'lunch-soup');
+          var spHead = ttEl('div', 'lunch-opt-pick lunch-soup-h');
+          var spT = ttEl('span', 'lunch-opt-t'); spT.appendChild(ttEl('b', 'no-i18n', soup.map(lunchDish).join(', '))); spHead.appendChild(spT); sp.appendChild(spHead);
+          var spD = ttEl('div', 'lunch-opt-d');
+          soup.forEach(function(r) { lunchMore(r).forEach(function(l) { spD.appendChild(ttEl('span', 'lunch-sub no-i18n', l)); }); var mt = [r.w, r.al ? 'A: ' + r.al : ''].filter(Boolean).join(' · '); if (mt) spD.appendChild(ttEl('span', 'lunch-meta no-i18n', mt)); });
+          lunchExpander(sp, spD, pick.date + ':soup');
+          ttSheetBody.appendChild(sp);
+        }
         (meal.choices.length ? meal.choices : ['A']).forEach(function(letter) {
           var rows = lunchRowsFor(meal, letter);
-          var card = ttEl('button', 'lunch-opt' + (meal.ordered === letter ? ' on' : '')); card.type = 'button'; card.disabled = locked;
-          card.appendChild(ttEl('span', 'lunch-opt-l no-i18n', letter));
+          /* one compact row per menu: tap it to order, the arrow opens the rest of the menu */
+          var card = ttEl('div', 'lunch-opt' + (meal.ordered === letter ? ' on' : '') + (locked ? ' locked' : ''));
+          var pickB = ttEl('button', 'lunch-opt-pick'); pickB.type = 'button'; pickB.disabled = locked;
+          pickB.appendChild(ttEl('span', 'lunch-opt-l no-i18n', letter));
           var tx = ttEl('span', 'lunch-opt-t');
           tx.appendChild(ttEl('b', 'no-i18n', rows.map(lunchDish).join(', ') || 'Menu ' + letter));
-          rows.forEach(function(r) { lunchMore(r).forEach(function(l) { tx.appendChild(ttEl('span', 'lunch-sub no-i18n', l)); }); });
+          pickB.appendChild(tx);
+          if (meal.ordered === letter) pickB.appendChild(ttEl('span', 'lunch-opt-ok', '✓'));
+          pickB.addEventListener('click', function() { if (meal.ordered === letter || locked) return; card.classList.add('busy'); lunchOrder(pick.date, meal, letter); });
+          card.appendChild(pickB);
+          var det = ttEl('div', 'lunch-opt-d');
+          rows.forEach(function(r) { lunchMore(r).forEach(function(l) { det.appendChild(ttEl('span', 'lunch-sub no-i18n', l)); }); });
           var meta = rows.map(function(r) { return [r.w, r.al ? 'A: ' + r.al : ''].filter(Boolean).join(' · '); }).filter(Boolean).join(' · ');
-          if (meta) tx.appendChild(ttEl('span', 'lunch-meta no-i18n', meta));
-          card.appendChild(tx);
-          if (meal.ordered === letter) card.appendChild(ttEl('span', 'lunch-opt-ok', '✓'));
-          card.addEventListener('click', function() { if (meal.ordered === letter || locked) return; card.classList.add('busy'); lunchOrder(pick.date, meal, letter); });
+          if (meta) det.appendChild(ttEl('span', 'lunch-meta no-i18n', meta));
+          lunchExpander(card, det, pick.date + ':' + letter);
           ttSheetBody.appendChild(card);
         });
         var off = ttEl('button', 'btn btn-secondary lunch-off', meal.ordered ? 'Sign off lunch' : 'Signed off'); off.type = 'button'; off.disabled = locked || !meal.ordered;
@@ -21303,7 +21340,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       [new RegExp('^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) · Week ([AB])$'), function(m, d, n, mo, w) { var DD = { Monday: 'Pondelok', Tuesday: 'Utorok', Wednesday: 'Streda', Thursday: 'Štvrtok', Friday: 'Piatok', Saturday: 'Sobota', Sunday: 'Nedeľa' }, MM = { January: 'januára', February: 'februára', March: 'marca', April: 'apríla', May: 'mája', June: 'júna', July: 'júla', August: 'augusta', September: 'septembra', October: 'októbra', November: 'novembra', December: 'decembra' }; return DD[d] + ' ' + n + '. ' + MM[mo] + ' · Týždeň ' + w; }], [/^Emoji for (.+)$/, 'Emoji pre $1'], [/^Open (.+)$/, 'Otvoriť $1'], [/^Advent calendar, (\d+) gifts? waiting$/, function(m, n) { return 'Adventný kalendár, čaká ' + n + ' ' + (n == 1 ? 'darček' : n < 5 ? 'darčeky' : 'darčekov'); }]]);
     /* 1.80 */
     NS_I18N.add({
-      'Print': 'Tlačiť', 'Could not get the file': 'Súbor sa nepodarilo načítať', 'All folders': 'Všetky priečinky', 'Filter': 'Filter', 'Shared with me': 'Zdieľané so mnou', 'Icon…': 'Ikona…', 'Accent colour': 'Farba akcentu', 'White': 'Biela', 'Black': 'Čierna', 'Block type': 'Typ bloku', 'My notes': 'Moje poznámky'
+      'Show the whole menu': 'Zobraziť celé menu', 'Hide the menu': 'Skryť menu', 'Print': 'Tlačiť', 'Could not get the file': 'Súbor sa nepodarilo načítať', 'All folders': 'Všetky priečinky', 'Filter': 'Filter', 'Shared with me': 'Zdieľané so mnou', 'Icon…': 'Ikona…', 'Accent colour': 'Farba akcentu', 'White': 'Biela', 'Black': 'Čierna', 'Block type': 'Typ bloku', 'My notes': 'Moje poznámky'
     }, [[/^New notebook in (.+)$/, 'Nový zošit v: $1']]);
     /* 1.75 */
     var EDU_ERR_SK = {

@@ -2643,7 +2643,33 @@ async function handleQr(request, env, path, ctx) {
    signing off posts akcia=ulozJedlaStravnika for one day. */
 const LUNCH_CACHE_MS = 20 * 60 * 1000;
 const lunchKey = (id, d) => 'lunch:' + id + ':' + d;
-function lunchShape(listok, from, days) {
+/* Lunch text from EduPage: HTML line breaks become separate lines, tags and entities go. */
+function lunchLines(v) {
+  return String(v == null ? '' : v).replace(/<br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .split(/\r?\n|\s*\|\s*/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+/* every readable bit of text nested in a dish or meal (the smaller lines EduPage shows under a menu),
+   leaving out ids, dates, times, flags and the fields read on their own */
+const LUNCH_OWN = /^(nazov|nazovJedla|nazov_jedla|jedlo|name|text|alergenyStr|hmotnostiStr|menusStr|evidencia|choosableMenus|hodnotenia|rows|isCooking|vydaj_od|vydaj_do|zmen_do|druhov_jedal)$/;
+const LUNCH_SKIP = /id$|^id|cas|datum|date|time|stav|typ|poradie|order|farba|color|img|url|obr|cena|price/i;
+function lunchLeaves(o, out, depth) {
+  if (depth > 4 || o == null) return out;
+  if (typeof o === 'string') { for (const l of lunchLines(o)) if (/\p{L}{2}/u.test(l) && l.length <= 300 && !/^\d{4}-\d{2}-\d{2}/.test(l) && out.indexOf(l) === -1) out.push(l); return out; }
+  if (Array.isArray(o)) { o.forEach(x => lunchLeaves(x, out, depth + 1)); return out; }
+  if (typeof o === 'object') for (const k of Object.keys(o)) if (!LUNCH_SKIP.test(k) && !(depth === 0 && LUNCH_OWN.test(k))) lunchLeaves(o[k], out, depth + 1);
+  return out;
+}
+/* which menus a dish belongs to: "A: ", "A, B: ", "Menu A:", or "1: " meaning the first menu */
+export function lunchLetters(str, choices) {
+  const s = String(str || ''), out = [];
+  const add = x => { if (x && out.indexOf(x) === -1) out.push(x); };
+  let m; const re = /(?:^|[^A-Za-z])([A-H])(?![a-z])/g;
+  while ((m = re.exec(s))) add(m[1]);
+  if (!out.length) { const rd = /\b(\d)\b/g; while ((m = rd.exec(s))) add((choices || [])[+m[1] - 1] || String.fromCharCode(64 + +m[1])); }
+  return out;
+}
+export function lunchShape(listok, from, days) {
   const out = [];
   const d0 = new Date(from + 'T12:00:00Z');
   for (let i = 0; i < days; i++) {
@@ -2656,14 +2682,17 @@ function lunchShape(listok, from, days) {
       if (!m || m.isCooking === false) continue;
       const rec = m.evidencia || null;
       const st = rec ? rec.stav : null;
-      const rows = (Array.isArray(m.rows) ? m.rows : []).filter(Boolean).map(r => ({
-        n: r.menusStr ? String(r.menusStr).replace(/[:\s]+$/, '').trim() : '',
-        name: String(r.nazov || '').trim(), al: String(r.alergenyStr || '').trim(), w: String(r.hmotnostiStr || '').trim()
-      })).filter(r => r.name);
+      const choices = Object.keys(m.choosableMenus || {});
+      const rows = (Array.isArray(m.rows) ? m.rows : (m.rows && typeof m.rows === 'object' ? Object.values(m.rows) : [])).filter(r => r && typeof r === 'object').map(r => {
+        const lines = lunchLines(r.nazov || r.nazovJedla || r.nazov_jedla || r.jedlo || r.name || r.text || '');
+        const ns = lunchLetters(r.menusStr, choices);
+        const sub = lines.slice(1).concat(lunchLeaves(r, [], 0).filter(l => lines.indexOf(l) === -1)).slice(0, 12);
+        return { n: ns[0] || '', ns, name: lines[0] || '', sub, al: String(r.alergenyStr || '').trim(), w: String(r.hmotnostiStr || '').trim() };
+      }).filter(r => r.name || r.sub.length);
       meals.push({
-        k, title: String(m.nazov || ''), from: m.vydaj_od || '', to: m.vydaj_do || '', until: m.zmen_do || '',
-        choices: Object.keys(m.choosableMenus || {}), ordered: st === 'V' ? (rec.obj || 'A') : null, off: !!rec && st !== 'V',
-        rows
+        k, title: lunchLines(m.nazov).join(' '), from: m.vydaj_od || '', to: m.vydaj_do || '', until: m.zmen_do || '',
+        choices, ordered: st === 'V' ? (rec.obj || 'A') : null, off: !!rec && st !== 'V',
+        rows, note: lunchLeaves(m, [], 0).slice(0, 8)
       });
     }
     if (meals.length) out.push({ date: iso, meals });

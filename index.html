@@ -4845,6 +4845,11 @@
   .lunch-opt-l { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #f59e0b; color: #fff; font-weight: 800; font-size: 16px; }
   .lunch-opt-t { display: grid; gap: 3px; flex: 1; min-width: 0; }
   .lunch-opt-t span { font-size: 12px; color: rgba(var(--ink-rgb), .55); }
+  .lunch-opt-t .lunch-sub { font-size: 13px; color: rgba(var(--ink-rgb), .75); line-height: 1.3; }
+  .lunch-opt-t .lunch-meta, .lunch-soup .lunch-meta { font-size: 12px; color: rgba(var(--ink-rgb), .55); }
+  .lunch-soup-i { display: grid; gap: 2px; } .lunch-soup-i + .lunch-soup-i { margin-top: 8px; }
+  .lunch-soup-i small { font-size: 12.5px; color: rgba(var(--ink-rgb), .7); }
+  .lunch-note { font-size: 13px; color: rgba(var(--ink-rgb), .7); margin: -2px 2px 10px; display: grid; gap: 2px; }
   .lunch-opt-ok { flex: none; color: #d97706; font-weight: 800; font-size: 18px; }
   .lunch-off { width: 100%; margin-top: 4px; }
   html[data-theme="dark"] body .lunch-opt.on { background: rgba(245, 158, 11, .18); }
@@ -11047,8 +11052,14 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     return c;
   }
   function lunchMeal(day) { return day && (day.meals.filter(function(m) { return m.k === '2'; })[0] || day.meals[0]); }
-  function lunchRowsFor(meal, letter) { return (meal.rows || []).filter(function(r) { return r.n === letter; }); }
-  function lunchSoup(meal) { return (meal.rows || []).filter(function(r) { return !r.n; }); }
+  /* a dish belongs to one or more menus (r.ns); dishes of every menu (soup, salad) show once above the menus */
+  function lunchNs(r) { return r.ns && r.ns.length ? r.ns : (r.n ? [r.n] : []); }
+  function lunchShared(meal, r) { var ns = lunchNs(r), ch = meal.choices || []; return !ns.length || (ch.length > 1 && ch.every(function(c) { return ns.indexOf(c) !== -1; })); }
+  function lunchRowsFor(meal, letter) { return (meal.rows || []).filter(function(r) { return !lunchShared(meal, r) && lunchNs(r).indexOf(letter) !== -1; }); }
+  function lunchSoup(meal) { return (meal.rows || []).filter(function(r) { return lunchShared(meal, r); }); }
+  /* "Menu A" alone says nothing: the dish is in the smaller lines under it */
+  function lunchDish(r) { return /^(menu|obed|jedlo|ponuka)\s*[A-H0-9]?\s*:?$/i.test(r.name || '') && r.sub && r.sub.length ? r.sub[0] : (r.name || (r.sub && r.sub[0]) || ''); }
+  function lunchMore(r) { var d = lunchDish(r); return (r.sub || []).filter(function(x) { return x !== d; }); }
   function lunchUntil(meal) { var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/.exec(meal.until || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
   function lunchLocked(meal) { var u = lunchUntil(meal); return !!u && Date.now() > u.getTime(); }
   function lunchDayLabel(iso) {
@@ -11078,7 +11089,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var row = ttEl('span', 'td-lunch-row');
       var badge = ttEl('span', 'td-lunch-badge no-i18n', meal.ordered || '–'); if (!meal.ordered) badge.classList.add('off');
       var tx = ttEl('span', 'td-lunch-t');
-      var name = meal.ordered ? lunchRowsFor(meal, meal.ordered).map(function(r) { return r.name; }).join(', ') : '';
+      var name = meal.ordered ? lunchRowsFor(meal, meal.ordered).map(lunchDish).join(', ') : '';
       tx.appendChild(ttEl('span', 'td-big ' + (name ? 'no-i18n' : ''), name || (meal.off ? 'Signed off' : 'Nothing ordered')));
       tx.appendChild(ttEl('span', 'td-small', lunchDayLabel(day.date) + (meal.from ? ' · ' + meal.from + '–' + meal.to : '')));
       row.appendChild(badge); row.appendChild(tx); t.appendChild(row);
@@ -11135,15 +11146,17 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         if (u) info.appendChild(ttEl('span', 'lunch-until' + (locked ? ' locked' : ''), (locked ? 'Changes closed ' : 'Change until ') + icsPad(u.getHours()) + ':' + icsPad(u.getMinutes()) + (isoDateLocal(u) !== pick.date ? ' · ' + u.getDate() + '.' + (u.getMonth() + 1) + '.' : '')));
         ttSheetBody.appendChild(info);
         var soup = lunchSoup(meal);
-        if (soup.length) { var sp = ttEl('div', 'lunch-soup'); soup.forEach(function(r) { sp.appendChild(ttEl('div', 'no-i18n', r.name)); }); ttSheetBody.appendChild(sp); }
+        if (meal.note && meal.note.length) { var nt = ttEl('div', 'lunch-note no-i18n'); meal.note.forEach(function(l) { nt.appendChild(ttEl('div', null, l)); }); ttSheetBody.appendChild(nt); }
+        if (soup.length) { var sp = ttEl('div', 'lunch-soup'); soup.forEach(function(r) { var it = ttEl('div', 'lunch-soup-i no-i18n'); it.appendChild(ttEl('div', null, lunchDish(r))); lunchMore(r).forEach(function(l) { it.appendChild(ttEl('small', null, l)); }); var mt = [r.w, r.al ? 'A: ' + r.al : ''].filter(Boolean).join(' · '); if (mt) it.appendChild(ttEl('small', 'lunch-meta', mt)); sp.appendChild(it); }); ttSheetBody.appendChild(sp); }
         (meal.choices.length ? meal.choices : ['A']).forEach(function(letter) {
           var rows = lunchRowsFor(meal, letter);
           var card = ttEl('button', 'lunch-opt' + (meal.ordered === letter ? ' on' : '')); card.type = 'button'; card.disabled = locked;
           card.appendChild(ttEl('span', 'lunch-opt-l no-i18n', letter));
           var tx = ttEl('span', 'lunch-opt-t');
-          tx.appendChild(ttEl('b', 'no-i18n', rows.map(function(r) { return r.name; }).join(', ') || 'Menu ' + letter));
+          tx.appendChild(ttEl('b', 'no-i18n', rows.map(lunchDish).join(', ') || 'Menu ' + letter));
+          rows.forEach(function(r) { lunchMore(r).forEach(function(l) { tx.appendChild(ttEl('span', 'lunch-sub no-i18n', l)); }); });
           var meta = rows.map(function(r) { return [r.w, r.al ? 'A: ' + r.al : ''].filter(Boolean).join(' · '); }).filter(Boolean).join(' · ');
-          if (meta) tx.appendChild(ttEl('span', 'no-i18n', meta));
+          if (meta) tx.appendChild(ttEl('span', 'lunch-meta no-i18n', meta));
           card.appendChild(tx);
           if (meal.ordered === letter) card.appendChild(ttEl('span', 'lunch-opt-ok', '✓'));
           card.addEventListener('click', function() { if (meal.ordered === letter || locked) return; card.classList.add('busy'); lunchOrder(pick.date, meal, letter); });

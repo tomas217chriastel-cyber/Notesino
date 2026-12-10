@@ -6403,6 +6403,7 @@
     sheetBackdrop.classList.add('open');
     document.body.classList.add('sheet-on');
     sheetBackBtn(el);
+    requestAnimationFrame(function() { nsSegAll(el); });
   }
   function sheetBack() {
     var prev = sheetStack.pop();
@@ -7369,6 +7370,34 @@
   var toastEl = null, toastTimer = null;
   /* undoFn: deletes happen at once (no "are you sure?"), with an Undo button here instead */
   function nsCalm() { return document.body.classList.contains('reduce-motion'); }
+  /* 1.91 Settings: segmented controls get one highlight that slides to the chosen option */
+  function nsSegPill(seg) {
+    if (!seg || !seg.querySelector('.seg-btn')) return;
+    var on = seg.querySelector('.seg-btn.active'), pill = seg.querySelector(':scope > .ns-seg-pill');
+    if (!pill) { pill = document.createElement('span'); pill.className = 'ns-seg-pill'; pill.setAttribute('aria-hidden', 'true'); seg.insertBefore(pill, seg.firstChild); seg.classList.add('ns-has-pill'); }
+    if (!on) { pill.style.opacity = '0'; return; }
+    pill.style.opacity = '1'; pill.style.width = on.offsetWidth + 'px'; pill.style.height = on.offsetHeight + 'px'; pill.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+  }
+  function nsSegAll(root) { Array.prototype.forEach.call((root || document).querySelectorAll('.sheet .seg:not(.tt-ab)'), nsSegPill); }
+  /* after a tap in a sheet (options often re-render) and when a sheet opens */
+  document.addEventListener('click', function(e) { var sh = e.target.closest && e.target.closest('.sheet.open'); if (sh) requestAnimationFrame(function() { nsSegAll(sh); }); });
+  document.addEventListener('toggle', function(e) { if (e.target.open && e.target.closest && e.target.closest('.sheet')) requestAnimationFrame(function() { nsSegAll(e.target); }); }, true);
+  /* 1.91 Settings: tapping a tile plays its icon (on hover with a mouse) */
+  document.addEventListener('pointerdown', function(e) { var ic = e.target.closest && e.target.closest('.ns-stat, .ns-sec > summary'); if (!ic) return; var i = ic.querySelector('[data-ic]'); if (!i || nsCalm()) return; i.classList.remove('ns-play'); void i.offsetWidth; i.classList.add('ns-play'); setTimeout(function() { i.classList.remove('ns-play'); }, 1000); });
+  /* 1.91 3D: with a mouse, dashboard tiles lean toward the pointer with a soft glare, and the dashboard moves in layers */
+  (function() {
+    if (!window.matchMedia || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    var wrap = document.getElementById('todayWrap'); if (!wrap) return;
+    var raf = 0, last = null;
+    wrap.addEventListener('pointermove', function(e) { last = e; if (!raf) raf = requestAnimationFrame(function() { raf = 0; if (!last || nsCalm()) return;
+      var t = last.target.closest && last.target.closest('.td-tile');
+      Array.prototype.forEach.call(wrap.querySelectorAll('.td-tile.ns-tilt'), function(x) { if (x !== t) { x.classList.remove('ns-tilt'); x.style.removeProperty('--tx'); x.style.removeProperty('--ty'); } });
+      if (t && !t.classList.contains('td-week')) { var r = t.getBoundingClientRect(), x = (last.clientX - r.left) / r.width - .5, y = (last.clientY - r.top) / r.height - .5;
+        t.classList.add('ns-tilt'); t.style.setProperty('--tx', (x * 7).toFixed(2) + 'deg'); t.style.setProperty('--ty', (-y * 7).toFixed(2) + 'deg'); t.style.setProperty('--gx', ((x + .5) * 100).toFixed(1) + '%'); t.style.setProperty('--gy', ((y + .5) * 100).toFixed(1) + '%'); }
+      var w = wrap.getBoundingClientRect(), px = (last.clientX - w.left) / w.width - .5, py = (last.clientY - w.top) / Math.min(w.height, innerHeight) - .5;
+      wrap.style.setProperty('--px', px.toFixed(3)); wrap.style.setProperty('--py', py.toFixed(3)); }); });
+    wrap.addEventListener('pointerleave', function() { Array.prototype.forEach.call(wrap.querySelectorAll('.td-tile.ns-tilt'), function(x) { x.classList.remove('ns-tilt'); }); wrap.style.setProperty('--px', 0); wrap.style.setProperty('--py', 0); });
+  })();
   /* 1.91: press ripple from the finger on the main buttons */
   document.addEventListener('pointerdown', function(e) {
     var b = e.target.closest && e.target.closest('.btn, .lunch-order, .td-test-go, .mat-act'); if (!b || b.disabled || nsCalm()) return;
@@ -13013,8 +13042,16 @@
   var DARK_KEY = 'notesino_dark_css_v1';
   var apMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function apIsDark() { var t = ap().theme; return t === 'dark' || (t === 'system' && apMql && apMql.matches); }
+  /* 1.91: switching light / dark spreads from the spot you tapped (View Transitions), else changes at once */
+  var nsLastTap = { x: innerWidth / 2, y: 60 };
+  document.addEventListener('pointerdown', function(e) { nsLastTap = { x: e.clientX, y: e.clientY }; }, true);
   function apApplyTheme() {
-    var dark = apIsDark();
+    var dark = apIsDark(), was = document.documentElement.getAttribute('data-theme');
+    if (was && was !== (dark ? 'dark' : 'light') && document.startViewTransition && !document.body.classList.contains('reduce-motion') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && document.querySelector('.sheet.open')) {
+      var r = Math.hypot(Math.max(nsLastTap.x, innerWidth - nsLastTap.x), Math.max(nsLastTap.y, innerHeight - nsLastTap.y));
+      var vt = document.startViewTransition(function() { document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light'); });
+      vt.ready.then(function() { document.documentElement.animate({ clipPath: ['circle(0 at ' + nsLastTap.x + 'px ' + nsLastTap.y + 'px)', 'circle(' + r + 'px at ' + nsLastTap.x + 'px ' + nsLastTap.y + 'px)'] }, { duration: 600, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' }); }).catch(function() {});
+    }
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#120d22' : '#ffffff');
     if (dark) darkEnsure();
@@ -15010,7 +15047,7 @@
     var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
-      { v: '1.91', items: [['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap']] },
+      { v: '1.91', items: [['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap'], ['gear', 'Settings come alive: icons move, switches spring, highlights slide, a new colour spreads in a circle; with a mouse, dashboard tiles tilt in 3D']] },
       { v: '1.9', items: NEWS },
       { v: '1.81', items: [['globe', 'Slovak and English no longer mix; font and key names stay as they are'], ['bell', 'Your first reminder asks to allow alerts, so it can really ring'], ['blocks', 'Identical lessons in a row join into one block; after school the dashboard shows tomorrow'], ['trend', 'Grades: "What do I need?" works out the mark for your target average'], ['school', 'Tests show in the timetable with a tip when to start revising; homework says which lesson it is for']] },
       { v: '1.80', items: [['blocks', 'Notes: the whole width, + and / to add, a cleaner left panel with icons'], ['photo', 'Photos: new carousel, zoom and pan on computers, see what friends are looking at'], ['folder', 'Materials: your own coloured folders and keywords'], ['school', 'EduPage messages: tap links, open and print attachments'], ['lunch', 'Lunch: every dish of the menu, folded into tidy rows'], ['cloud', 'Calendars stay connected and refresh by themselves; the timetable fits your phone']] },

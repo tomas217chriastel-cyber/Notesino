@@ -5054,3 +5054,51 @@
   .ns-tour-skip { border: 0; background: none; color: rgba(var(--ink-rgb), .72); font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px; padding: 0 10px; cursor: pointer; }
   .ns-tour-next { min-height: 44px; }
   .reduce-motion .ns-tour-spot { transition: none; }
+  /* ===== 1.91 Settings overhaul (concept "Notesino 3D and settings") ===== */
+  /* tiles lift toward you; icons come alive on hover or tap */
+  .ns-stat { transition: transform var(--d-base) var(--pop), box-shadow var(--d-base); }
+  @media (hover: hover) { .ns-stat:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .07), 0 14px 26px -16px color-mix(in srgb, var(--c, var(--accent-solid)) 80%, transparent); } }
+  .ns-sec > summary { transition: background var(--d-fast); }
+  @media (hover: hover) { .ns-sec > summary:hover { background: rgba(var(--accent-rgb), .05); } }
+  [data-ic] svg { transform-box: fill-box; transform-origin: center; overflow: visible; }
+  /* each icon has its own little move; it plays on hover (mouse) or on tap */
+  [data-ic] { --ns-ic-anim: ns-ic-bob; --ns-ic-dur: .5s; }
+  [data-ic="gear"] { --ns-ic-anim: ns-ic-spin; --ns-ic-dur: .9s; } [data-ic="bell"] { --ns-ic-anim: ns-ic-ring; --ns-ic-dur: .8s; } [data-ic="palette"] { --ns-ic-anim: ns-ic-squish; --ns-ic-dur: .6s; }
+  [data-ic="globe"] { --ns-ic-anim: ns-ic-turn; --ns-ic-dur: 1s; } [data-ic="cloud"] { --ns-ic-anim: ns-ic-float; --ns-ic-dur: 1s; } [data-ic="play"] { --ns-ic-anim: ns-ic-nudge; --ns-ic-dur: .5s; }
+  [data-ic].ns-play svg { animation: var(--ns-ic-anim) var(--ns-ic-dur) var(--ease); }
+  @media (hover: hover) { .ns-stat:hover [data-ic] svg, .ns-sec > summary:hover [data-ic] svg { animation: var(--ns-ic-anim) var(--ns-ic-dur) var(--ease); } }
+  @keyframes ns-ic-nudge { 50% { transform: translateX(3px); } }
+  @keyframes ns-ic-spin { to { transform: rotate(180deg); } }
+  @keyframes ns-ic-ring { 20% { transform: rotate(16deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
+  @keyframes ns-ic-squish { 40% { transform: translateY(2px) scale(1.15, .85); } }
+  @keyframes ns-ic-turn { to { transform: rotateY(360deg); } }
+  @keyframes ns-ic-float { 50% { transform: translateY(-3px); } }
+  @keyframes ns-ic-bob { 40% { transform: translateY(-3px) scale(1.08); } }
+  /* switches move with a spring and stretch while pressed */
+  .sheet-switch input::after { transition: transform var(--d-slow) var(--pop), width var(--d-fast) var(--ease); }
+  .sheet-switch input:active::after { width: 26px; }
+  .sheet-switch input:checked:active::after { transform: translateX(12px); }
+  .sheet-switch input { transition: background var(--d-base) var(--ease); }
+  /* segmented controls in sheets: one highlight slides to the chosen option */
+  .seg.ns-has-pill { position: relative; }
+  .seg.ns-has-pill > .seg-btn { position: relative; z-index: 1; }
+  .seg.ns-has-pill > .seg-btn.active { background: transparent; box-shadow: none; }
+  .ns-seg-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgba(76, 29, 149, .18); transition: transform var(--d-slow) var(--pop), width var(--d-slow) var(--ease), opacity var(--d-fast); pointer-events: none; }
+  html[data-theme="dark"] body .ns-seg-pill { background: rgba(255, 255, 255, .14); box-shadow: none; }
+  /* a new accent colour fades in across the app instead of snapping */
+  @property --accent-solid { syntax: '<color>'; inherits: true; initial-value: #7c3aed; }
+  :root { transition: --accent-solid .5s var(--ease); }
+  /* dark / light: the new theme spreads from the spot you tapped (browsers with View Transitions) */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  /* 3D tilt (mouse only): the tile under the pointer leans toward it with a soft glare */
+  .td-tile.ns-tilt { position: relative; transform: perspective(800px) rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg)) translateY(-2px); transition: transform .12s linear; }
+  .td-tile.ns-tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 255, 255, .28), transparent 55%); }
+  /* parallax (mouse only): the dashboard moves in layers, the hero card a little more than the rest */
+  @media (hover: hover) and (pointer: fine) {
+    #todayWrap .td-grid { transform: translate(calc(var(--px, 0) * -6px), calc(var(--py, 0) * -4px)); transition: transform .4s var(--ease); }
+    #todayWrap .td-hero:not(.ns-tilt) { transform: translate(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 5px)); }
+  }
+  .reduce-motion .td-tile.ns-tilt, .reduce-motion #todayWrap .td-grid, .reduce-motion #todayWrap .td-hero { transform: none !important; }
+  .reduce-motion .td-tile.ns-tilt::after { display: none; }
+  @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
+  .reduce-motion [data-ic] svg { animation: none !important; }

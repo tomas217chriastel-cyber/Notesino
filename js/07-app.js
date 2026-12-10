@@ -5380,10 +5380,9 @@
       row.addEventListener('click', function() { GR.subj = n; GR.target = null; GR.weight = null; renderGrades(); ttSheetBody.scrollTop = 0; });
       ttSheetBody.appendChild(row);
     });
-    /* the next test, with the mark needed to keep the subject's current grade */
+    /* the next tests (up to three), each with the mark needed to keep the subject's current grade */
     var today0 = new Date(); today0.setHours(0, 0, 0, 0);
-    var nt = loadTests().map(function(t) { return { t: t, d: parseEduDate(t.date) }; }).filter(function(x) { return x.d && x.d >= today0; }).sort(function(a, b) { return a.d - b.d; })[0];
-    if (nt) {
+    loadTests().map(function(t) { return { t: t, d: parseEduDate(t.date) }; }).filter(function(x) { return x.d && x.d >= today0; }).sort(function(a, b) { return a.d - b.d; }).slice(0, 3).forEach(function(nt) {
       var tr = ttEl('button', 'gr2-card gr2-test'); tr.type = 'button';
       tr.innerHTML = '<span class="gr2-test-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>';
       var tt = ttEl('span', 'gr2-mid'); tt.appendChild(ttEl('b', 'no-i18n', (nt.t.kind || 'Test') + ' ' + (nt.t.subject || '') + ' · ' + nsDow(nt.d) + ' ' + nt.d.getDate() + '.' + (nt.d.getMonth() + 1) + '.'));
@@ -5394,7 +5393,7 @@
       if (sa != null) { var keep = Math.min(5, Math.max(1, Math.round(sa))), need = gradeNeeded(by[sl], keep + 0.499, grDefaultWeight(by[sl])); if (need && need.kind === 'mark') tr.appendChild(ttEl('span', 'gr2-need', 'you need ' + need.mark)); }
       tr.addEventListener('click', function() { if (sl) { GR.subj = sl; GR.target = null; GR.weight = null; renderGrades(); } });
       ttSheetBody.appendChild(tr);
-    }
+    });
     var actions = ttEl('div', 'sheet-actions'); var close = ttEl('button', 'btn', 'Close'); close.type = 'button'; close.addEventListener('click', closeSheets);
     actions.appendChild(close); ttSheetBody.appendChild(actions);
   }
@@ -5422,7 +5421,9 @@
       if (d) bits.push(d.getDate() + '.' + (d.getMonth() + 1) + '.');
       if (g.percent != null) bits.push(g.percent + ' %');
       if (g.classAvg != null) bits.push(grT('class') + ' ' + grNum(g.classAvg));
-      mid.appendChild(ttEl('span', 'gr2-meta no-i18n', bits.join(' · '))); row.appendChild(mid);
+      mid.appendChild(ttEl('span', 'gr2-meta no-i18n', bits.join(' · ')));
+      if (g.comment) mid.appendChild(ttEl('span', 'gr2-meta gr2-note no-i18n', String(g.comment).slice(0, 140)));
+      row.appendChild(mid);
       if (g.weight != null && g.weight !== 1) row.appendChild(ttEl('span', 'gr2-w no-i18n', '×' + (Math.round(g.weight * 100) / 100)));
       if (grIsNew(g)) row.appendChild(ttEl('span', 'gr2-new', 'NEW'));
       gl.appendChild(row);

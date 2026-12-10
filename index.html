@@ -4889,6 +4889,40 @@
     .nb-todo-row input { width: 24px; height: 24px; }
     .nb-todo-row { padding: 2px 0; }
   }
+
+  /* ===== 1.80: left panel ===== */
+  .nb-books { gap: 1px; }
+  .nb-book-btn, .nb-folder-btn { min-height: 34px; padding: 4px 8px; gap: 8px; font-size: 13.5px; border-radius: 9px; }
+  .nb-book-row, .nb-folder-row { border-radius: 9px; }
+  .nb-book.on > .nb-book-row { background: color-mix(in srgb, var(--accent-solid, #7c3aed) 13%, transparent); }
+  .nb-book.on > .nb-book-row .nb-book-name { color: var(--accent-solid, #6d28d9); font-weight: 700; }
+  .nb-tree { position: relative; margin-left: calc(var(--d, 0) * 14px); }
+  .nb-tree:not([data-d="0"])::before { content: ''; position: absolute; left: -6px; top: 0; bottom: 0; border-left: 1.5px solid color-mix(in srgb, var(--accent-solid, #7c3aed) 22%, transparent); }
+  .nb-pages { position: relative; margin: 2px 0 6px 18px; padding-left: 8px; border-left: 1.5px solid color-mix(in srgb, var(--accent-solid, #7c3aed) 28%, transparent); display: grid; gap: 1px; }
+  .nb-page-btn { display: flex; align-items: center; gap: 7px; padding: 5px 8px; font-size: 13px; min-height: 30px; }
+  .nb-page-btn.on { box-shadow: none; background: color-mix(in srgb, var(--accent-solid, #7c3aed) 10%, #fff); }
+  .nb-page-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nb-page-new { color: var(--accent-solid, #6d28d9); opacity: .8; }
+  .nb-page-edit { padding: 2px 4px; }
+  .nb-ic { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; color: var(--accent-solid, #7c3aed); }
+  .nb-ic-white { background: var(--accent-solid, #7c3aed); color: #fff; }
+  .nb-ic-black { color: #16121f; }
+  html[data-theme="dark"] body .nb-ic-black { background: #ece8f7; color: #16121f; }
+  .nb-ic-av { background: color-mix(in srgb, var(--accent-solid, #7c3aed) 16%, transparent); font: 800 11.5px Inter, -apple-system, sans-serif; }
+  .nb-dot, .nb-book-more, .nb-crumb .nb-dot { display: none !important; }
+  .nb-folder-add { opacity: 0; width: 28px; height: 28px; flex: none; transition: opacity .15s; color: var(--accent-solid, #7c3aed); }
+  .nb-folder-row:hover .nb-folder-add, .nb-folder-add:focus-visible { opacity: 1; }
+  .nb-from-head { margin: 14px 8px 4px; font-size: 10.5px; letter-spacing: .08em; }
+  .nb-inline, .nb-rename-inp { border: 2px solid var(--accent-solid, #7c3aed) !important; border-radius: 8px; outline: none; padding: 3px 8px; font: 600 13.5px var(--nb-sans, Inter, sans-serif); background: var(--panel-solid, #fff); color: inherit; min-width: 0; flex: 1; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-solid, #7c3aed) 14%, transparent); }
+  .nb-ic-cols { display: flex; gap: 8px; padding: 6px 6px 10px; }
+  .nb-ic-col { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(var(--ink-rgb), .15); cursor: pointer; }
+  .nb-ic-col-accent { background: var(--accent-solid, #7c3aed); } .nb-ic-col-white { background: #fff; } .nb-ic-col-black { background: #16121f; }
+  .nb-ic-col.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-solid, #7c3aed) 40%, transparent); }
+  .nb-ic-grid { display: grid; grid-template-columns: repeat(4, 40px); gap: 6px; padding: 0 6px 6px; }
+  .nb-ic-pick { width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(var(--ink-rgb), .04); display: grid; place-items: center; cursor: pointer; }
+  .nb-ic-pick.on { box-shadow: inset 0 0 0 2px var(--accent-solid, #7c3aed); }
+  @media (hover: none) { .nb-folder-add { opacity: .7; } }
+  @media (max-width: 899px) { .nb-book-btn, .nb-folder-btn { min-height: 40px; } .nb-page-btn { min-height: 38px; } }
 </style>
 </head>
 <body>
@@ -15156,7 +15190,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
   /* everything about a notebook that should follow you to your other devices */
-  var SYNC_BOARD_FIELDS = ['subject', 'room', 'folder', 'color', 'pinned', 'from', 'fromName', 'perm', 'kind'];
+  var SYNC_BOARD_FIELDS = ['subject', 'room', 'folder', 'color', 'pinned', 'from', 'fromName', 'perm', 'kind', 'icon', 'iconColor'];
   function syncBoardFields(b) {
     var o = { id: b.id, name: b.name };
     SYNC_BOARD_FIELDS.forEach(function(k) { if (b[k] !== undefined && b[k] !== null && b[k] !== '' && b[k] !== false) o[k] = b[k]; });
@@ -15979,7 +16013,80 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function nbFolderPath(id) { var out = [], guard = 0, f = nbFolder(id); while (f && guard++ < 20) { out.unshift(f); f = nbFolder(f.parent); } return out; }
   function nbOpenState() { try { return JSON.parse(localStorage.getItem(NB_OPEN_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function nbSetOpen(id, on) { var o = nbOpenState(); if (on) o[id] = 1; else delete o[id]; try { localStorage.setItem(NB_OPEN_KEY, JSON.stringify(o)); } catch (e) {} }
-  var nbEditing = null; // { kind: 'folder'|'book'|'newfolder', id, parent }
+  var nbEditing = null; // { kind: 'folder'|'book'|'newfolder'|'newbook'|'page', id, parent }
+  /* 1.80: icons for notebooks, folders and pages, like Notion: in the accent colour, white or black */
+  var NB_ICON_SET = {
+    book: '<path d="M5 4.5h10.5a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h10.5"/>',
+    file: '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M9.5 12.5h5M9.5 16h5"/>',
+    folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    video: '<rect x="3.5" y="6" width="12" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/>',
+    audio: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+    image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4.5 18l5-5 4 4 2.5-2.5 4 4"/>',
+    pdf: '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4"/><path d="M9 16.5v-4h1.5a1.3 1.3 0 0 1 0 2.6H9"/>',
+    star: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>',
+    flask: '<path d="M9.5 3.5h5M10.5 3.5v6L5 18.5a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5.5-9v-6"/><path d="M7.5 15h9"/>',
+    calc: '<rect x="5.5" y="3.5" width="13" height="17" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.3 3.7 5.1 3.7 8.5s-1.2 6.2-3.7 8.5c-2.5-2.3-3.7-5.1-3.7-8.5S9.5 5.8 12 3.5z"/>',
+    music: '<path d="M9 17.5V5.5l9-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="15.5" cy="15.5" r="2.5"/>',
+    code: '<path d="M9 8l-4 4 4 4M15 8l4 4-4 4M13.5 5l-3 14"/>',
+    heart: '<path d="M12 19.5s-7.5-4.4-7.5-9.7A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.2c0 5.3-7.5 9.7-7.5 9.7z"/>',
+    pen: '<path d="M14.5 5.5l4 4L9 19H5v-4z"/><path d="M12.5 7.5l4 4"/>',
+    flag: '<path d="M5.5 20.5v-16M5.5 4.5h11l-2 4 2 4h-11"/>'
+  };
+  function nbIconHtml(o, fallback, sz) {
+    var k = (o && o.icon && NB_ICON_SET[o.icon]) ? o.icon : fallback, col = (o && o.iconColor) || 'accent';
+    return '<span class="nb-ic nb-ic-' + col + '"><svg viewBox="0 0 24 24" width="' + (sz || 16) + '" height="' + (sz || 16) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + NB_ICON_SET[k] + '</svg></span>';
+  }
+  function nbPickIcon(anchor, obj, fallback, onChange) {
+    nbMenuEl.innerHTML = '';
+    var cols = document.createElement('div'); cols.className = 'nb-ic-cols';
+    ['accent', 'white', 'black'].forEach(function(c) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'nb-ic-col nb-ic-col-' + c + (((obj.iconColor || 'accent') === c) ? ' on' : ''); b.setAttribute('aria-label', { accent: 'Accent colour', white: 'White', black: 'Black' }[c]); b.title = b.getAttribute('aria-label');
+      b.addEventListener('click', function() { obj.iconColor = c; onChange(); nbPickIcon(anchor, obj, fallback, onChange); });
+      cols.appendChild(b);
+    });
+    nbMenuEl.appendChild(cols);
+    var g = document.createElement('div'); g.className = 'nb-ic-grid';
+    Object.keys(NB_ICON_SET).forEach(function(k) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'nb-ic-pick' + (((obj.icon || fallback) === k) ? ' on' : ''); b.setAttribute('aria-label', k);
+      b.innerHTML = nbIconHtml({ icon: k, iconColor: obj.iconColor }, k, 18);
+      b.addEventListener('click', function() { obj.icon = k; onChange(); nbMenuEl.hidden = true; });
+      g.appendChild(b);
+    });
+    nbMenuEl.appendChild(g);
+    nbPlace(nbMenuEl, anchor);
+  }
+  /* hold (phone) or right-click (computer) opens an item's actions */
+  function nbHold(el, fn) {
+    var t = null, sx = 0, sy = 0, fired = false;
+    el.addEventListener('contextmenu', function(e) { e.preventDefault(); fired = true; fn(e); });
+    el.addEventListener('pointerdown', function(e) {
+      if (e.pointerType === 'mouse') return;
+      fired = false; sx = e.clientX; sy = e.clientY; clearTimeout(t);
+      t = setTimeout(function() { fired = true; if (navigator.vibrate) { try { navigator.vibrate(12); } catch (x) {} } fn(e); }, 480);
+    });
+    el.addEventListener('pointermove', function(e) { if (t && (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8)) { clearTimeout(t); t = null; } });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(ev) { el.addEventListener(ev, function() { clearTimeout(t); t = null; }); });
+    el.addEventListener('click', function(e) { if (fired) { e.preventDefault(); e.stopImmediatePropagation(); fired = false; } }, true);
+  }
+  function nbNewBookInline(folderId) {
+    if (folderId) nbSetOpen(folderId, true);
+    nbEditing = { kind: 'newbook', id: 'nb_new', folder: folderId || null };
+    nbOpenDrawer(); nbRenderSide();
+  }
+  function nbNewBookRow(folderId, depth) {
+    var wrap = document.createElement('div'); wrap.className = 'nb-book nb-tree'; wrap.dataset.d = String(depth); wrap.style.setProperty('--d', depth);
+    var row = document.createElement('div'); row.className = 'nb-book-row'; row.insertAdjacentHTML('beforeend', nbIconHtml(null, 'book'));
+    row.appendChild(nbInlineInput('', function(v) {
+      if (v) {
+        var id = 'board_' + Date.now() + '_' + Math.floor(Math.random() * 1000), nb = { id: id, name: v };
+        if (folderId && nbFolder(folderId)) nb.folder = folderId;
+        boardsManifest.boards.push(nb); saveBoardsManifest(); renderBoardSwitcher(); switchToBoard(id); nbCloseDrawerIfPhone(true);
+      }
+      nbRenderSide();
+    }));
+    wrap.appendChild(row); return wrap;
+  }
   function nbInlineInput(value, onDone) {
     var inp = document.createElement('input'); inp.type = 'text'; inp.className = 'nb-inline'; inp.value = value || ''; inp.maxLength = 60; inp.setAttribute('aria-label', 'Name');
     var done = false, finish = function(save) { if (done) return; done = true; nbEditing = null; onDone(save ? inp.value.trim() : null); };
@@ -15994,7 +16101,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (parent) nbSetOpen(parent, true);
     nbOpenDrawer(); nbRenderSide();
   }
-  function nbNewBookIn(folderId) { window.__nbNewIn = folderId || null; if (folderId) nbSetOpen(folderId, true); nbCloseDrawerIfPhone(true); openBoardModal('create'); }
+  function nbNewBookIn(folderId) { nbNewBookInline(folderId || null); }
   function nbDeleteFolder(f) {
     var inside = boardsManifest.boards.filter(function(b) { return b.folder === f.id; }).length + nbFolders().filter(function(x) { return x.parent === f.id; }).length;
     var before = { folders: JSON.stringify(nbFolders()), at: boardsManifest.boards.map(function(b) { return [b.id, b.folder]; }) };
@@ -16035,6 +16142,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     nbOpenMenu(more, [
       { label: b.pinned ? 'Unpin' : 'Pin to top', run: function() { if (b.pinned) delete b.pinned; else b.pinned = true; saveBoardsManifest(); nbRenderSide(); } },
       { label: 'Rename', run: function() { nbEditing = { kind: 'book', id: b.id }; nbRenderSide(); } },
+      { label: 'Icon…', run: function() { nbPickIcon(more, b, 'book', function() { saveBoardsManifest(); nbRenderSide(); nbRenderCrumb(); }); } },
       { label: 'Colour…', run: function() { nbPickColor(more, b.color, function(c) { if (c) b.color = c; else delete b.color; saveBoardsManifest(); nbRenderSide(); nbRenderCrumb(); }); } },
       { label: 'Move to…', run: function() { nbPickFolder(more, b.folder || null, null, function(fid) { if (fid) b.folder = fid; else delete b.folder; if (fid) nbSetOpen(fid, true); saveBoardsManifest(); nbRenderSide(); nbRenderCrumb(); }); } },
       { sep: true },
@@ -16043,10 +16151,11 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   }
   function nbFolderMenu(more, f) {
     nbOpenMenu(more, [
-      { label: 'New notebook here', run: function() { nbNewBookIn(f.id); } },
+      { label: 'New notebook here', run: function() { nbNewBookInline(f.id); } },
       { label: 'New subfolder', run: function() { nbNewFolder(f.id); } },
       { sep: true },
       { label: 'Rename', run: function() { nbEditing = { kind: 'folder', id: f.id }; nbRenderSide(); } },
+      { label: 'Icon…', run: function() { nbPickIcon(more, f, 'folder', function() { saveBoardsManifest(); nbRenderSide(); }); } },
       { label: 'Colour…', run: function() { nbPickColor(more, f.color, function(c) { if (c) f.color = c; else delete f.color; saveBoardsManifest(); nbRenderSide(); }); } },
       { label: 'Move to…', run: function() { nbPickFolder(more, f.parent || null, f.id, function(fid) { f.parent = fid || null; saveBoardsManifest(); nbRenderSide(); nbRenderCrumb(); }); } },
       { sep: true },
@@ -16055,32 +16164,51 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   }
   function nbBookRow(b, cur, depth) {
     var on = cur && b.id === cur.id;
-    var wrap = document.createElement('div'); wrap.className = 'nb-book' + (on ? ' on' : ''); wrap.style.setProperty('--d', depth > 0 ? depth : 0);
+    var wrap = document.createElement('div'); wrap.className = 'nb-book nb-tree' + (on ? ' on' : ''); wrap.style.setProperty('--d', depth > 0 ? depth : 0); wrap.dataset.d = String(depth > 0 ? depth : 0);
     var row = document.createElement('div'); row.className = 'nb-book-row';
     if (nbEditing && nbEditing.kind === 'book' && nbEditing.id === b.id) {
-      var dot0 = document.createElement('span'); dot0.className = 'nb-dot'; dot0.style.background = nbColorFor(b); row.appendChild(dot0);
+      row.insertAdjacentHTML('beforeend', nbIconHtml(b, 'book'));
       row.appendChild(nbInlineInput(b.name, function(v) { if (v) { b.name = v; saveBoardsManifest(); renderBoardSwitcher(); } nbRenderSide(); nbRenderCrumb(); }));
       wrap.appendChild(row); return wrap;
     }
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nb-book-btn';
-    var dot = document.createElement('span'); dot.className = 'nb-dot'; dot.style.background = nbColorFor(b);
+    btn.insertAdjacentHTML('beforeend', nbIconHtml(b, 'book'));
     var nm = document.createElement('span'); nm.className = 'nb-book-name'; nm.textContent = b.name;
-    btn.appendChild(dot); btn.appendChild(nm);
+    btn.appendChild(nm);
     if (b.pinned && depth === -1) { var pn = document.createElement('span'); pn.className = 'nb-pin'; pn.innerHTML = nbIco('pin', 13); btn.appendChild(pn); }
     if (b.from) {
-      if (b.perm === 'view') { var ro = document.createElement('span'); ro.className = 'nb-ro-badge'; ro.title = 'View only'; ro.setAttribute('aria-label', 'view only'); ro.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>'; btn.appendChild(ro); }
-    } else if (b.room && (!window.NotesinoShare || window.NotesinoShare.isShared(b) || !b.room.mine)) { var sh = document.createElement('span'); sh.className = 'nb-shared'; sh.title = 'Shared with friends'; sh.textContent = 'shared'; btn.appendChild(sh); }
+      if (b.perm === 'view') { var ro = document.createElement('span'); ro.className = 'nb-ro-badge'; ro.title = 'View only'; ro.setAttribute('aria-label', 'view only'); ro.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>'; btn.appendChild(ro); }
+    } else if (b.room && (!window.NotesinoShare || window.NotesinoShare.isShared(b) || !b.room.mine)) { var sh = document.createElement('span'); sh.className = 'nb-shared'; sh.title = 'Shared with friends'; sh.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M15 15c2.4 0 4.2 1.2 5 3.6"/></svg>'; btn.appendChild(sh); }
     if (!on && window.NotesinoBgLive && window.NotesinoBgLive.unread[b.id]) { var nu = document.createElement('span'); nu.className = 'nb-new'; nu.title = 'New changes from friends'; nu.setAttribute('aria-label', 'new changes'); btn.appendChild(nu); }
-    btn.addEventListener('click', function() { if (!on) switchToBoard(b.id); nbCloseDrawerIfPhone(true); });
-    var more = document.createElement('button'); more.type = 'button'; more.className = 'nb-icon nb-book-more'; more.setAttribute('aria-label', 'Options for ' + b.name); more.innerHTML = nbIco('more', 16);
-    more.addEventListener('click', function(e) { e.stopPropagation(); nbBookMenu(more, b); });
-    row.appendChild(btn); row.appendChild(more); wrap.appendChild(row);
+    btn.addEventListener('click', function(e) {
+      /* tap the open notebook's name again to rename it */
+      if (on && !b.from && e.target.closest('.nb-book-name')) { nbEditing = { kind: 'book', id: b.id }; nbRenderSide(); return; }
+      if (!on) switchToBoard(b.id); nbCloseDrawerIfPhone(true);
+    });
+    nbHold(btn, function() { nbBookMenu(btn, b); });
+    row.appendChild(btn); wrap.appendChild(row);
     if (on && depth !== -1) {
       var pl = document.createElement('div'); pl.className = 'nb-pages';
       nbSortedPages().forEach(function(p) {
+        if (nbEditing && nbEditing.kind === 'page' && nbEditing.id === p.id) {
+          var er = document.createElement('div'); er.className = 'nb-page-btn nb-page-edit'; er.insertAdjacentHTML('beforeend', nbIconHtml(p, 'file', 14));
+          er.appendChild(nbInlineInput(p.title || '', function(v) { if (v) { p.title = v; saveWorkspace(); nbLiveSoon && nbLiveSoon(); nbRenderPage(); } nbRenderSide(); }));
+          pl.appendChild(er); return;
+        }
         var pb = document.createElement('button'); pb.type = 'button'; pb.className = 'nb-page-btn' + (p.id === NB.pageId ? ' on' : '');
-        pb.textContent = p.title || 'Untitled page';
-        pb.addEventListener('click', function() { nbOpenPage(p.id); nbCloseDrawerIfPhone(true); });
+        pb.insertAdjacentHTML('beforeend', nbIconHtml(p, 'file', 14));
+        var pt = document.createElement('span'); pt.className = 'nb-page-name'; pt.textContent = p.title || 'Untitled page'; pb.appendChild(pt);
+        pb.addEventListener('click', function() {
+          if (p.id === NB.pageId && !document.body.classList.contains('nb-ro')) { nbEditing = { kind: 'page', id: p.id }; nbRenderSide(); return; }
+          nbOpenPage(p.id); nbCloseDrawerIfPhone(true);
+        });
+        nbHold(pb, function() {
+          if (document.body.classList.contains('nb-ro')) return;
+          nbOpenMenu(pb, [
+            { label: 'Rename', run: function() { nbEditing = { kind: 'page', id: p.id }; nbRenderSide(); } },
+            { label: 'Icon…', run: function() { nbPickIcon(pb, p, 'file', function() { saveWorkspace(); nbLiveSoon && nbLiveSoon(); nbRenderSide(); }); } }
+          ]);
+        });
         pl.appendChild(pb);
       });
       var np = document.createElement('button'); np.type = 'button'; np.className = 'nb-page-btn nb-page-new'; np.textContent = '+ New page';
@@ -16090,11 +16218,11 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     }
     return wrap;
   }
-  function nbFolderRow(f, depth, count) {
+  function nbFolderRow(f, depth, count, virtual) {
     var open = !!nbOpenState()[f.id];
-    var wrap = document.createElement('div'); wrap.className = 'nb-folder' + (open ? ' open' : ''); wrap.style.setProperty('--d', depth);
+    var wrap = document.createElement('div'); wrap.className = 'nb-folder nb-tree' + (open ? ' open' : '') + (virtual ? ' nb-from-folder' : ''); wrap.style.setProperty('--d', depth); wrap.dataset.d = String(depth);
     var row = document.createElement('div'); row.className = 'nb-folder-row';
-    var ic = document.createElement('span'); ic.className = 'nb-folder-ic'; ic.innerHTML = nbIco('folder', 17); if (f.color) ic.style.color = f.color;
+    var ic = document.createElement('span'); ic.className = 'nb-folder-ic'; ic.innerHTML = virtual ? '<span class="nb-ic nb-ic-accent nb-ic-av">' + String(f.name || '?').trim().charAt(0).toUpperCase() + '</span>' : nbIconHtml(f, 'folder', 16); if (f.color && !f.iconColor) { var svg0 = ic.querySelector('.nb-ic'); if (svg0) svg0.style.color = f.color; }
     if (nbEditing && (nbEditing.kind === 'folder' || nbEditing.kind === 'newfolder') && nbEditing.id === f.id) {
       var chev0 = document.createElement('span'); chev0.className = 'nb-chev'; chev0.innerHTML = nbIco('chev', 14); row.appendChild(chev0); row.appendChild(ic);
       row.appendChild(nbInlineInput(f.name, function(v) {
@@ -16104,13 +16232,19 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       wrap.appendChild(row); return wrap;
     }
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nb-folder-btn'; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    btn.innerHTML = '<span class="nb-chev">' + nbIco('chev', 14) + '</span>'; btn.appendChild(ic);
-    var nm = document.createElement('span'); nm.className = 'nb-book-name'; nm.textContent = f.name; btn.appendChild(nm);
+    btn.innerHTML = '<span class="nb-chev">' + nbIco('chev', 13) + '</span>'; btn.appendChild(ic);
+    var nm = document.createElement('span'); nm.className = 'nb-book-name' + (virtual ? ' no-i18n' : ''); nm.textContent = f.name; btn.appendChild(nm);
     var ct = document.createElement('span'); ct.className = 'nb-count'; ct.textContent = String(count); btn.appendChild(ct);
     btn.addEventListener('click', function() { nbSetOpen(f.id, !open); nbRenderSide(); });
-    var more = document.createElement('button'); more.type = 'button'; more.className = 'nb-icon nb-book-more'; more.setAttribute('aria-label', 'Options for folder ' + f.name); more.innerHTML = nbIco('more', 16);
-    more.addEventListener('click', function(e) { e.stopPropagation(); nbFolderMenu(more, f); });
-    row.appendChild(btn); row.appendChild(more); wrap.appendChild(row);
+    row.appendChild(btn);
+    if (!virtual) {
+      nbHold(btn, function() { nbFolderMenu(btn, f); });
+      var add = document.createElement('button'); add.type = 'button'; add.className = 'nb-icon nb-folder-add'; add.setAttribute('aria-label', 'New notebook in ' + f.name); add.title = 'New notebook here';
+      add.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+      add.addEventListener('click', function(e) { e.stopPropagation(); nbNewBookInline(f.id); });
+      row.appendChild(add);
+    }
+    wrap.appendChild(row);
     return wrap;
   }
   function nbRenderSide() {
@@ -16145,13 +16279,20 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var known = function(b) { return b.folder && nbFolder(b.folder); };
       mine.filter(function(b) { return parent ? b.folder === parent : !known(b); }).sort(function(a, b) { return (a.subject ? 1 : 0) - (b.subject ? 1 : 0) || (a.subject ? byName(a, b) : 0); })
         .forEach(function(b) { nbBooks.appendChild(nbBookRow(b, cur, depth)); });
+      if (nbEditing && nbEditing.kind === 'newbook' && (nbEditing.folder || null) === parent) nbBooks.appendChild(nbNewBookRow(parent, depth));
     };
     walk(null, 0);
-    var lastFrom = null;
-    boardsManifest.boards.filter(function(b) { return b.from; }).sort(function(a, b) { return String(a.fromName || '').localeCompare(String(b.fromName || '')) || byName(a, b); }).forEach(function(b) {
-      if (b.from !== lastFrom) { lastFrom = b.from; var gh = document.createElement('div'); gh.className = 'nb-from-head'; gh.textContent = 'From ' + (b.fromName || 'a friend'); nbBooks.appendChild(gh); }
-      nbBooks.appendChild(nbBookRow(b, cur, 0));
-    });
+    /* 1.80: what friends shared sits in one folder per person */
+    var shared = boardsManifest.boards.filter(function(b) { return b.from; }), owners = [];
+    shared.forEach(function(b) { if (owners.indexOf(b.from) === -1) owners.push(b.from); });
+    if (owners.length) { var sh0 = document.createElement('div'); sh0.className = 'nb-from-head'; sh0.textContent = 'Shared with me'; nbBooks.appendChild(sh0); }
+    owners.map(function(o) { var list = shared.filter(function(b) { return b.from === o; }).sort(byName); return { id: 'from:' + o, name: list[0].fromName || 'Friend', list: list }; })
+      .sort(function(a, b) { return a.name.localeCompare(b.name); })
+      .forEach(function(g) {
+        if (cur && cur.from && 'from:' + cur.from === g.id && !openSt[g.id]) { nbSetOpen(g.id, true); openSt[g.id] = 1; }
+        nbBooks.appendChild(nbFolderRow({ id: g.id, name: g.name }, 0, g.list.length, true));
+        if (openSt[g.id]) g.list.forEach(function(b) { nbBooks.appendChild(nbBookRow(b, cur, 1)); });
+      });
   }
   /* the page header: one sidebar button with where you are */
   function nbRenderCrumb() {
@@ -20784,6 +20925,10 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       [/^Room (.*)$/, function(m, r) { return 'Učebňa ' + r.replace(/ · starts /, ' · začína o ').replace(/ · ends /, ' · končí o '); }],
       [/^(.*) · starts (\d{1,2}:\d{2})$/, '$1 · začína o $2'],
       [new RegExp('^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) · Week ([AB])$'), function(m, d, n, mo, w) { var DD = { Monday: 'Pondelok', Tuesday: 'Utorok', Wednesday: 'Streda', Thursday: 'Štvrtok', Friday: 'Piatok', Saturday: 'Sobota', Sunday: 'Nedeľa' }, MM = { January: 'januára', February: 'februára', March: 'marca', April: 'apríla', May: 'mája', June: 'júna', July: 'júla', August: 'augusta', September: 'septembra', October: 'októbra', November: 'novembra', December: 'decembra' }; return DD[d] + ' ' + n + '. ' + MM[mo] + ' · Týždeň ' + w; }], [/^Emoji for (.+)$/, 'Emoji pre $1'], [/^Open (.+)$/, 'Otvoriť $1'], [/^Advent calendar, (\d+) gifts? waiting$/, function(m, n) { return 'Adventný kalendár, čaká ' + n + ' ' + (n == 1 ? 'darček' : n < 5 ? 'darčeky' : 'darčekov'); }]]);
+    /* 1.80 */
+    NS_I18N.add({
+      'Shared with me': 'Zdieľané so mnou', 'Icon…': 'Ikona…', 'Accent colour': 'Farba akcentu', 'White': 'Biela', 'Black': 'Čierna', 'Block type': 'Typ bloku', 'My notes': 'Moje poznámky'
+    }, [[/^New notebook in (.+)$/, 'Nový zošit v: $1']]);
     /* 1.75 */
     var EDU_ERR_SK = {
       'EduPage rejected that username or password.': 'EduPage neprijal meno alebo heslo.',

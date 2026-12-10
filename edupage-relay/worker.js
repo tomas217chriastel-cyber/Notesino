@@ -1172,7 +1172,7 @@ function publicProfile(id, user) {
 }
 
 function handleConfig(env) {
-  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', vapidPublicKey: vapidPublicKey(env), features: ['messages', 'google', 'rooms', 'photos', 'profiles', 'apple-calendar', 'friend-sharing'].concat(vapidPublicKey(env) ? ['push'] : []) }, 200));
+  return withCors(json({ ok: true, googleClientId: env.GOOGLE_CLIENT_ID || '', vapidPublicKey: vapidPublicKey(env), features: ['messages', 'google', 'rooms', 'photos', 'profiles', 'apple-calendar', 'friend-sharing'].concat(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? ['gcal-offline'] : []).concat(vapidPublicKey(env) ? ['push'] : []) }, 200));
 }
 
 async function handleGoogleLogin(request, env) {
@@ -1180,7 +1180,14 @@ async function handleGoogleLogin(request, env) {
   if (!env.GOOGLE_CLIENT_ID) return withCors(json({ ok: false, step: 'google-not-configured', error: 'Google sign-in is not set up on this relay yet (GOOGLE_CLIENT_ID is missing).' }, 503));
   let body;
   try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, step: 'request-body', error: 'Invalid JSON body' }, 400)); }
-  const accessToken = String((body && body.accessToken) || '');
+  /* with GOOGLE_CLIENT_SECRET the app signs in with Google's code flow: the relay swaps
+     the code for tokens and keeps the refresh token (encrypted) so the calendar stays connected */
+  let gTokens = null;
+  if (body && body.code) {
+    gTokens = await googleExchange(env, { code: String(body.code).slice(0, 2048), grant_type: 'authorization_code', redirect_uri: 'postmessage' });
+    if (!gTokens.ok) return withCors(json({ ok: false, step: gTokens.step, error: gTokens.error }, gTokens.status));
+  }
+  const accessToken = gTokens ? gTokens.access_token : String((body && body.accessToken) || '');
   if (accessToken.length < 20 || accessToken.length > 4096) return withCors(json({ ok: false, step: 'request-fields', error: 'Missing Google access token.' }, 400));
 
   const info = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(accessToken));
@@ -1205,8 +1212,56 @@ async function handleGoogleLogin(request, env) {
     lastSeen: Date.now(),
     devices: (prev.devices || []).concat([{ h: await sha256Hex(secret), label, createdAt: Date.now() }]).slice(-MAX_DEVICES)
   };
+  if (prev.gRefresh) user.gRefresh = prev.gRefresh;
+  if (gTokens && gTokens.refresh_token) user.gRefresh = await encryptCredential(env, gTokens.refresh_token);
   await env.PUSH_KV.put(userKey(id), JSON.stringify(user));
-  return withCors(json({ ok: true, token: id + '.' + secret, profile: publicProfile(id, user), firstTime: !prev.lastSeen }, 200));
+  const out = { ok: true, token: id + '.' + secret, profile: publicProfile(id, user), firstTime: !prev.lastSeen };
+  if (gTokens) out.google = { accessToken: gTokens.access_token, expiresIn: gTokens.expires_in, scope: gTokens.scope || '', offline: !!user.gRefresh };
+  return withCors(json(out, 200));
+}
+
+/* Google's token endpoint with this relay's client id and secret */
+async function googleExchange(env, params) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return { ok: false, status: 503, step: 'google-offline-off', error: 'Staying signed in to Google is not set up on this relay.' };
+  let res;
+  try {
+    res = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: toFormUrlEncoded(Object.assign({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET }, params)) });
+  } catch (e) { return { ok: false, status: 502, step: 'google-unreachable', error: 'Could not reach Google.' }; }
+  const j = await res.json().catch(() => null);
+  if (!res.ok || !j || !j.access_token) {
+    const revoked = j && j.error === 'invalid_grant';
+    return { ok: false, status: revoked ? 401 : 502, step: revoked ? 'google-offline-revoked' : 'google-exchange', error: revoked ? 'Google access was removed. Sign in to Google again.' : 'Google did not accept the sign-in.' };
+  }
+  return Object.assign({ ok: true }, j);
+}
+
+/* POST /me/google/token: a fresh calendar access token from the stored refresh token.
+   POST /me/google/code {code}: links Google for a person already signed in. */
+async function handleMeGoogle(request, env, path) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  const user = auth.user;
+  if (path === '/me/google/code') {
+    let body = {}; try { body = await request.json(); } catch (e) {}
+    const t = await googleExchange(env, { code: String(body.code || '').slice(0, 2048), grant_type: 'authorization_code', redirect_uri: 'postmessage' });
+    if (!t.ok) return withCors(json({ ok: false, step: t.step, error: t.error }, t.status));
+    const ui = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + t.access_token } });
+    const prof = ui.ok ? await ui.json().catch(() => null) : null;
+    if (!prof || prof.sub !== user.sub) return withCors(json({ ok: false, step: 'google-other-account', error: 'That is a different Google account than the one you signed in with.' }, 409));
+    if (t.refresh_token) { user.gRefresh = await encryptCredential(env, t.refresh_token); await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(user)); }
+    return withCors(json({ ok: true, accessToken: t.access_token, expiresIn: t.expires_in, scope: t.scope || '', offline: !!user.gRefresh }, 200));
+  }
+  if (!user.gRefresh) return withCors(json({ ok: false, step: 'google-offline-none', error: 'Google is not linked for staying signed in.' }, 409));
+  let refresh = '';
+  try { refresh = await decryptCredential(env, user.gRefresh); } catch (e) {}
+  const t = refresh ? await googleExchange(env, { refresh_token: refresh, grant_type: 'refresh_token' }) : { ok: false, status: 401, step: 'google-offline-revoked', error: 'Sign in to Google again.' };
+  if (!t.ok) {
+    if (t.step === 'google-offline-revoked') { delete user.gRefresh; await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(user)); }
+    return withCors(json({ ok: false, step: t.step, error: t.error }, t.status));
+  }
+  return withCors(json({ ok: true, accessToken: t.access_token, expiresIn: t.expires_in, scope: t.scope || '' }, 200));
 }
 
 async function handleMe(request, env) {
@@ -1413,6 +1468,7 @@ async function handleMeLogoutAll(request, env) {
   const auth = await authenticateUser(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
   auth.user.devices = [];
+  delete auth.user.gRefresh;
   await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
   return withCors(json({ ok: true }, 200));
 }
@@ -2953,6 +3009,7 @@ const RELAY = {
       if (path === '/profile/google') return await handleGoogleLogin(request, env);
       if (path === '/me') return await handleMe(request, env);
       if (path === '/me/logout') return await handleMeLogout(request, env);
+      if (path === '/me/google/token' || path === '/me/google/code') return await handleMeGoogle(request, env, path);
       if (path === '/me/logout-all') return await handleMeLogoutAll(request, env);
       if (path === '/me/delete') return await handleMeDelete(request, env);
       if (path === '/users') return await handleUsers(request, env);

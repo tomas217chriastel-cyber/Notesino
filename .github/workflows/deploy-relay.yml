@@ -57,6 +57,20 @@ jobs:
             node -e "crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']).then(k=>crypto.subtle.exportKey('jwk',k.privateKey)).then(j=>process.stdout.write(JSON.stringify(j)))" | npx --yes wrangler@3.90.0 secret put VAPID_PRIVATE_KEY_JWK
           fi
 
+      - name: Store the Google client secret (only when the repository has one)
+        working-directory: edupage-relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GSECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          # Optional. With it, Google Calendar stays connected (the relay keeps an encrypted
+          # refresh token); without it, the app keeps the one-hour Google sign-in.
+          if [ -n "$GSECRET" ]; then
+            printf '%s' "$GSECRET" | npx --yes wrangler@3.90.0 secret put GOOGLE_CLIENT_SECRET
+          else
+            echo "No GOOGLE_CLIENT_SECRET repository secret; skipping."
+          fi
+
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:

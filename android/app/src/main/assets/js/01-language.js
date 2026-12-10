@@ -90,5 +90,10 @@
         if (!noReload && l !== cur) location.reload();
       }
     };
+    /* 1.9: native dialogs (confirm / alert / prompt) show the same Slovak text as the page */
+    ['confirm', 'alert', 'prompt'].forEach(function(f) {
+      var orig = window[f]; if (typeof orig !== 'function') return;
+      window[f] = function(msg, def) { return f === 'prompt' ? orig.call(window, tr(msg), def == null ? def : tr(def)) : orig.call(window, tr(msg)); };
+    });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   })();

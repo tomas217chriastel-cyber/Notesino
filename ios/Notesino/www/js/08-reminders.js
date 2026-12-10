@@ -258,7 +258,7 @@
   function endOf(rem) {
     var s = new Date(rem.start);
     if (rem.allDay) { var e = new Date(s.getTime()); e.setDate(e.getDate() + 1); return e; }
-    return new Date(rem.start + rem.duration * 60000);
+    return new Date(rem.start + (rem.duration || 0) * 60000);
   }
   /* A repeating reminder never becomes a repeating calendar event (a daily
      series would fill the whole calendar): only its next occurrence is
@@ -286,7 +286,8 @@
     if (d.getFullYear() !== new Date().getFullYear()) s += ' ' + d.getFullYear();
     if (!rem.allDay) {
       var e = endOf(rem);
-      s += ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '–' + pad(e.getHours()) + ':' + pad(e.getMinutes());
+      /* 1.91: a reminder without a length shows only its time (it used to read "18:00–NaN:NaN") */
+      s += ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + (isNaN(e.getTime()) || e.getTime() <= d.getTime() ? '' : '–' + pad(e.getHours()) + ':' + pad(e.getMinutes()));
     } else s += ' · all day';
     var rt = recurText(rem);
     return rt ? 'Next ' + s + ' · repeats ' + rt : s;
@@ -523,7 +524,7 @@
             var h0 = itemEl.offsetHeight;
             itemEl.classList.toggle('flipped', on);
             var h1 = itemEl.offsetHeight;
-            if (h0 !== h1 && itemEl.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) itemEl.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+            if (h0 !== h1 && itemEl.animate && !document.body.classList.contains('reduce-motion') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) itemEl.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
             btn.setAttribute('aria-expanded', on ? 'true' : 'false');
             back.setAttribute('aria-hidden', on ? 'false' : 'true');
           }

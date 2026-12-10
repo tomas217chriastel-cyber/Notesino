@@ -3311,6 +3311,7 @@
   .tt-time-end { display: inline; }
   .tt-time-end::before { content: "–"; margin-right: 6px; }
   .tt-l-short { display: none; }
+  .tt-l-short.tt-l-one { display: block; max-width: 100%; padding: 0 4px; font-weight: 700; font-size: 14px; line-height: 1.2; }
   .tt-l-full { display: block; max-width: 100%; padding: 0 4px; font-weight: 700; font-size: 14px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
   .tt-l-room { font-size: 12px; }
   }
@@ -6702,7 +6703,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     FONT_OPTIONS.forEach(function(f) {
       var opt = document.createElement('option');
       opt.value = f.id;
-      opt.textContent = f.label;
+      opt.textContent = f.label; opt.className = 'no-i18n';
       fontSelect.appendChild(opt);
     });
 
@@ -7665,7 +7666,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     FONT_OPTIONS.forEach(function(f) {
       var opt = document.createElement('option');
       opt.value = f.id;
-      opt.textContent = f.label;
+      opt.textContent = f.label; opt.className = 'no-i18n';
       fontSelect.appendChild(opt);
     });
 
@@ -8117,7 +8118,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   FONT_OPTIONS.forEach(function(f) {
     var opt = document.createElement('option');
     opt.value = f.id;
-    opt.textContent = f.label;
+    opt.textContent = f.label; opt.className = 'no-i18n';
     tlFontSelect.appendChild(opt);
   });
   FONT_SIZES.forEach(function(s) {
@@ -8909,7 +8910,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
           plus.textContent = '+';
           keysWrap.appendChild(plus);
         }
-        var kbd = document.createElement('kbd');
+        var kbd = document.createElement('kbd'); if (el.id === 'shortcutsListKeys') kbd.className = 'no-i18n'; /* key caps keep their names; the mouse list is words */
         kbd.textContent = k;
         keysWrap.appendChild(kbd);
       });
@@ -10806,8 +10807,13 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       el.classList.add('tt-free');
       el.appendChild(ttEl('span', 'tt-l-short', 'Free'));
     } else {
-      el.appendChild(ttEl('span', 'tt-l-short', ttEmojiLabel(entry)));
-      el.appendChild(ttEl('span', 'tt-l-full', ttDisplayName(entry)));
+      /* EduPage sometimes has no full subject name: then the short name is shown once, not twice */
+      if (ttDisplayName(entry).trim().toLowerCase() === ttShortLabel(entry).trim().toLowerCase()) {
+        el.appendChild(ttEl('span', 'tt-l-short tt-l-one', ttEmojiLabel(entry)));
+      } else {
+        el.appendChild(ttEl('span', 'tt-l-short', ttEmojiLabel(entry)));
+        el.appendChild(ttEl('span', 'tt-l-full', ttDisplayName(entry)));
+      }
       if (entry.room) el.appendChild(ttEl('span', 'tt-l-room', entry.room));
       if (entry.teacher) el.appendChild(ttEl('span', 'tt-l-teacher', entry.teacher));
       if (entry.free) el.classList.add('tt-free');
@@ -12412,8 +12418,15 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       return c && c.token && c.relayUrl ? c : null;
     } catch (err) { return null; }
   }
-  function saveEduConn(c) { try { localStorage.setItem(EDU_CONN_KEY, JSON.stringify(c)); } catch (err) {} }
-  function clearEduConn() { try { localStorage.removeItem(EDU_CONN_KEY); } catch (err) {} }
+  function saveEduConn(c) { try { localStorage.setItem(EDU_CONN_KEY, JSON.stringify(c)); } catch (err) {} paintEduStatus(); }
+  function clearEduConn() { try { localStorage.removeItem(EDU_CONN_KEY); } catch (err) {} paintEduStatus(); }
+  /* 1.81: one answer to "is EduPage connected?" for Settings, the EduPage window and the Me tiles */
+  function eduStatusText() { var c = loadEduConn(); return c ? c.username + ' · ' + c.subdomain + '.edupage.org' : 'Not connected'; }
+  function paintEduStatus() {
+    var a = document.getElementById('setEduStatus'); if (a) a.textContent = eduStatusText();
+    var b = document.getElementById('eduAccount'); if (b && loadEduConn()) b.textContent = eduStatusText();
+  }
+  paintEduStatus();
   function loadEduMeta() { try { return JSON.parse(localStorage.getItem(EDU_META_KEY) || 'null') || {}; } catch (err) { return {}; } }
   function saveEduMeta(m) { try { localStorage.setItem(EDU_META_KEY, JSON.stringify(m)); } catch (err) {} }
 
@@ -12590,6 +12603,9 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     return (((diff % 2) + 2) % 2) === 0 ? 'A' : 'B';
   }
 
+  /* names from EduPage: one clean line, and the few entries the school itself misspells in a known way */
+  var EDU_FIXES = { 'Triednicka hodina': 'Triednická hodina' };
+  function eduFix(x) { var t = String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); return EDU_FIXES[t] || t; }
   function eduJoinUnique(a, b, sep) {
     if (!b) return a;
     if (!a) return b;
@@ -12630,16 +12646,16 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
           var key = ttKey(dIdx, l.periodIdx);
           var cur = map[key];
           if (!cur) {
-            cur = { subject: escapeHtmlForSearch(l.subject || ''), short: l.short || '', room: l.room || '', teacher: l.teacher || '', group: l.group || '', free: false, cancelled: !!l.cancelled };
+            cur = { subject: escapeHtmlForSearch(eduFix(l.subject)), short: eduFix(l.short), room: eduFix(l.room), teacher: eduFix(l.teacher), group: eduFix(l.group), free: false, cancelled: !!l.cancelled };
             if (l.span > 1) cur.span = l.span;
             map[key] = cur;
             if (monday === w1) lessonCount++;
           } else {
-            cur.subject = eduJoinUnique(cur.subject, escapeHtmlForSearch(l.subject || ''), ' / ');
-            cur.short = eduJoinUnique(cur.short, l.short || '', '/');
-            cur.room = eduJoinUnique(cur.room, l.room || '', ', ');
-            cur.teacher = eduJoinUnique(cur.teacher, l.teacher || '', ', ');
-            cur.group = eduJoinUnique(cur.group, l.group || '', ', ');
+            cur.subject = eduJoinUnique(cur.subject, escapeHtmlForSearch(eduFix(l.subject)), ' / ');
+            cur.short = eduJoinUnique(cur.short, eduFix(l.short), '/');
+            cur.room = eduJoinUnique(cur.room, eduFix(l.room), ', ');
+            cur.teacher = eduJoinUnique(cur.teacher, eduFix(l.teacher), ', ');
+            cur.group = eduJoinUnique(cur.group, eduFix(l.group), ', ');
             cur.cancelled = cur.cancelled && !!l.cancelled;
             if (l.span > (cur.span || 1)) cur.span = l.span;
           }
@@ -12718,7 +12734,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       return;
     }
     var meta = loadEduMeta();
-    eduAccount.textContent = conn.username + ' · ' + conn.subdomain + '.edupage.org';
+    eduAccount.textContent = eduStatusText();
     eduDiag.textContent = meta.diagText || 'No sync yet.';
     var showWeeks = timetable.rotation.enabled && eduLastWeeks;
     eduWeekRow.style.display = showWeeks ? 'flex' : 'none';
@@ -13105,7 +13121,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   var accountSheet = document.getElementById('accountSheet');
   var accountStatus = document.getElementById('accountStatus');
   var accOpen = function(t) { return function() { var d = accountSheet.querySelector('.ns-sec[data-t="' + t + '"]'); if (d) { d.open = true; setTimeout(function() { d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50); } }; };
-  var accShort = function(id) { var t = nsTxt(id); return !t || /^not /i.test(t) ? 'Connect' : /connected/i.test(t) ? 'Connected' : t; };
+  var accShort = function(id) { var t = nsTxt(id); return !t || /^(not |nepripoj)/i.test(t) ? 'Connect' : /^(connected|pripojen)/i.test(t) ? 'Connected' : t; };
   var ACC_LAYOUT = {
     key: 'account',
     pull: ['#accountStatus', '#accountOutBtn'],
@@ -18295,7 +18311,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     setViewWeekBtn.classList.toggle('active', settings.defaultView !== 'day');
     setViewDayBtn.classList.toggle('active', settings.defaultView === 'day');
     var conn = loadEduConn();
-    document.getElementById('setEduStatus').textContent = conn ? (conn.username + ' · ' + conn.subdomain + '.edupage.org') : 'Not connected';
+    paintEduStatus();
   }
 
   /* ===================== Appearance =====================
@@ -20185,7 +20201,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       'Start': { icon: 'play', color: '#0ea5e9', title: 'When the app opens', sum: function() { return document.getElementById('setStartLast').classList.contains('active') ? 'Where you left off' : 'On the Dashboard'; } },
       'Motion': { icon: 'wave', color: '#f59e0b', title: 'Motion', sum: function() { var on = []; if (nsChecked('setCalmMesh')) on.push('Calm background'); if (nsChecked('setReduceMotion')) on.push('Reduced motion'); return on.join(' · ') || 'Full motion'; } },
       'Timetable': { icon: 'week', color: '#10b981', sum: function() { return (document.getElementById('setViewDay').classList.contains('active') ? 'Day view' : 'Week view') + (nsChecked('setWeekTags') ? ' · week tags' : ''); } },
-      'EduPage': { icon: 'school', color: '#2563eb', sum: function() { return nsTxt('setEduStatus') + (nsChecked('setMsgReminders') ? ' · dates from messages' : ''); } },
+      'EduPage': { icon: 'school', color: '#2563eb', sum: function() { return eduStatusText() + (nsChecked('setMsgReminders') ? ' · dates from messages' : ''); } },
       'Notifications': { icon: 'bell', color: '#ef4444', sum: function() { if (window.NotesinoNotifyPaint) window.NotesinoNotifyPaint(); var st = window.NotesinoNotify ? window.NotesinoNotify.state() : ''; return st === 'granted' ? 'On' : st === 'denied' ? 'Blocked in system settings' : 'Off'; } }
     }
   };
@@ -20855,6 +20871,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (!res.reminders.length) return;
     reminders = reminders.concat(res.reminders);
     save();
+    if (window.NotesinoNotify && window.NotesinoNotify.ask) window.NotesinoNotify.ask();
     input.value = '';
     autosize();
     renderPreview();
@@ -21056,7 +21073,17 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     Notification.requestPermission().then(function() { updateNotifyBtn(); if (Notification.permission === 'granted' && window.NotesinoPushAuto) window.NotesinoPushAuto(); if (Notification.permission === 'granted') nsNotify('Notesino', 'Alerts are on. Reminders will pop up here.', 'notesino-on'); }, updateNotifyBtn);
   });
   window.NotesinoNativeNotify = function() { updateNotifyBtn(); scheduleNative(); };
-  window.NotesinoNotify = { notify: nsNotify, state: notifyState, schedule: scheduleNative, text: function() { var st = notifyState(); return st === 'granted' ? (NATIVE ? 'On. Reminders alert you even with the app closed.' : 'On. Reminders pop up while Notesino is open.') : st === 'denied' ? 'Blocked. Allow notifications for Notesino in your phone or browser settings.' : st === 'unsupported' ? 'This browser cannot show notifications.' : 'Off. Allow alerts to hear about reminders.'; } };
+  /* 1.81: the first reminder a person makes asks for permission once, right there, so it can really fire */
+  var askedBlocked = false;
+  function askNotifyOnce() {
+    var st = notifyState();
+    if (st === 'granted' || st === 'unsupported') return;
+    if (st === 'denied') { if (!askedBlocked) { askedBlocked = true; if (typeof showToast === 'function') showToast('Alerts are blocked in system settings'); } return; }
+    var K = 'notesino_asked_notify_v1';
+    try { if (localStorage.getItem(K)) return; localStorage.setItem(K, '1'); } catch (e) {}
+    notifyBtn.click();
+  }
+  window.NotesinoNotify = { notify: nsNotify, state: notifyState, schedule: scheduleNative, ask: askNotifyOnce, text: function() { var st = notifyState(); return st === 'granted' ? (NATIVE ? 'On. Reminders alert you even with the app closed.' : 'On. Reminders pop up while Notesino is open.') : st === 'denied' ? 'Blocked. Allow notifications for Notesino in your phone or browser settings.' : st === 'unsupported' ? 'This browser cannot show notifications.' : 'Off. Allow alerts to hear about reminders.'; } };
   (function() {
     var stEl = document.getElementById('setNotifyState'), allow = document.getElementById('setNotifyAllow'), test = document.getElementById('setNotifyTest');
     if (!stEl) return;
@@ -21396,6 +21423,22 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     }, EDU_ERR_SK), [[/^Lunch ([A-Z]) ordered$/, 'Objednaný obed $1'], [/^of this lesson( · school ends (.+))?$/, function(m, x, t) { return 'z tejto hodiny' + (t ? ' · škola končí ' + t : ''); }], [/^of the break( · ends (.+))?$/, function(m, x, t) { return 'z prestávky' + (t ? ' · koniec ' + t : ''); }], [/^Change until (.+)$/, 'Zmeniť do $1'], [/^Changes closed (.+)$/, 'Zmeny uzavreté $1'],
       [/^(today|tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)( \d{1,2}\.\d{1,2}\.)?( · .+)?$/, function(m, w, d, rest) { var SKD = { today: 'dnes', tomorrow: 'zajtra', Monday: 'pondelok', Tuesday: 'utorok', Wednesday: 'streda', Thursday: 'štvrtok', Friday: 'piatok', Saturday: 'sobota', Sunday: 'nedeľa' }; return SKD[w] + (d || '') + (rest || ''); }],
       [/^EduPage sync failed: (.+)$/, function(m, x) { return 'Synchronizácia EduPage zlyhala: ' + (EDU_ERR_SK[x] || x); }], [/^Now: (.+)$/, 'Teraz: $1']]);
+    /* 1.81: texts the app composes at run time, translated as a whole sentence */
+    NS_I18N.add({ 'Connected': 'Pripojené', 'Refresh': 'Obnoviť', 'Shared': 'Zdieľané', 'Alerts are blocked in system settings': 'Upozornenia sú zablokované v nastaveniach systému' }, (function() {
+      var DAYS = { Tomorrow: 'Zajtra', Monday: 'Pondelok', Tuesday: 'Utorok', Wednesday: 'Streda', Thursday: 'Štvrtok', Friday: 'Piatok', Saturday: 'Sobota', Sunday: 'Nedeľa' };
+      var SHORT = { Mon: 'Po', Tue: 'Ut', Wed: 'St', Thu: 'Št', Fri: 'Pi', Sat: 'So', Sun: 'Ne' };
+      var GREET = { 'Good morning': 'Dobré ráno', 'Good afternoon': 'Dobrý deň', 'Good evening': 'Dobrý večer' };
+      return [
+        [/^(Good morning|Good afternoon|Good evening), (.+)$/, function(m, g, n) { return GREET[g] + ', ' + n; }],
+        [/^(Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) starts with (.+) at (\d{1,2}:\d{2})$/, function(m, d, x, t) { return DAYS[d] + ' začína ' + x + ' o ' + t; }],
+        [/^Latest (.+)$/, 'Posledná $1'],
+        [/^Every day( \d{1,2}:\d{2})?$/, function(m, t) { return 'Každý deň' + (t || ''); }],
+        [/^Every weekday( \d{1,2}:\d{2})?$/, function(m, t) { return 'Každý pracovný deň' + (t || ''); }],
+        [/^Every ((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:, (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun))*)( \d{1,2}:\d{2})?$/, function(m, l, t) { return 'Každý ' + l.split(', ').map(function(x) { return SHORT[x]; }).join(', ') + (t || ''); }],
+        [/^Week of (.+) is$/, 'Týždeň od $1 je'],
+        [/^Connected · (.+)$/, 'Pripojené · $1']
+      ];
+    })());
   })();
 </script>
 </body>

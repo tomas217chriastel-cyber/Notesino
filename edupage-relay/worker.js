@@ -351,23 +351,25 @@ async function fetchTimetableRange({ jar, base, userId, dbi, dateFrom, dateTo, k
   const dates = planData.dates || planData;
   if (!dates || typeof dates !== 'object') throw new StepError('timetable-empty', 'EduPage returned no per-day schedule.');
 
+  // EduPage entries sometimes carry doubled or trailing spaces ("Miroslav  Dzur"); names are shown as one clean line.
+  const tidy = x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
   function subjectName(id) {
     const s = dbi.subjects && dbi.subjects[String(id)];
-    return s ? (s.name || s.short || '') : '';
+    return s ? tidy(s.name || s.short || '') : '';
   }
   function subjectShort(id) {
     const s = dbi.subjects && dbi.subjects[String(id)];
-    return s ? (s.short || s.name || '') : '';
+    return s ? tidy(s.short || s.name || '') : '';
   }
   function classroomName(id) {
     const c = dbi.classrooms && dbi.classrooms[String(id)];
-    return c ? (c.short || c.name || '') : '';
+    return c ? tidy(c.short || c.name || '') : '';
   }
   function teacherName(id) {
     const t = dbi.teachers && dbi.teachers[String(id)];
     if (!t) return '';
-    if (t.firstname || t.lastname) return [t.firstname, t.lastname].filter(Boolean).join(' ');
-    return t.name || t.short || '';
+    if (t.firstname || t.lastname) return tidy([t.firstname, t.lastname].filter(Boolean).join(' '));
+    return tidy(t.name || t.short || '');
   }
   function fixTime(t) { return t === '24:00' ? '23:59' : t; }
 

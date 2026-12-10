@@ -53,7 +53,9 @@ Android app and an iOS project.
 
 | Path | What |
 |---|---|
-| `index.html` | The whole app: markup, CSS and JavaScript. No build step. |
+| `index.html` | The page and its markup. No build step. |
+| `styles.css` | All styles. |
+| `js/` | The scripts, loaded in order: language engine, theme, icons, date parser, the app, reminders, colour picker and the Slovak dictionary (`10-i18n-sk.js`). |
 | `service-worker.js`, `manifest.json`, `icons/` | Offline cache and install data. |
 | `edupage-relay/` | One Cloudflare Worker: EduPage sync, accounts, friends, live rooms, push, Google token. See its [README](edupage-relay/README.md). |
 | `android/` | Android WebView app with a timetable widget, built without Android Studio. |
@@ -61,9 +63,9 @@ Android app and an iOS project.
 | `scriptable-widget/` | Lock Screen and Home Screen widget script for iPhone. |
 | `.github/workflows/` | Deploys: GitHub Pages, the relay, and the Android APK. |
 
-Everything lives in one `index.html` on purpose so far (open the file and it
-works). It is large, so splitting it into a stylesheet and a script file is
-planned.
+Still no build step: open `index.html` and it works. Script and style links carry
+`?v=<cache number>`; raise it together with `CACHE_NAME` in `service-worker.js`
+for every release so installed copies never mix old and new files.
 
 ## Develop and deploy
 
@@ -72,7 +74,8 @@ planned.
   the file; every new text needs its Slovak line.
 - A push to the main branch deploys the app to GitHub Pages, the relay to
   Cloudflare and builds the Android APK. After changing the web files, run
-  `bash ios/sync-web-assets.sh` and raise `CACHE_NAME` in `service-worker.js`
+  `bash ios/sync-web-assets.sh` and raise `CACHE_NAME` (and the `?v=` number in
+  `index.html` and `ASSET_V` in `service-worker.js`)
   so installed copies update.
 - Secrets (Cloudflare token, Google client secret, signing key) belong in
   GitHub **Secrets**, never in the code or in chat. The relay stores EduPage

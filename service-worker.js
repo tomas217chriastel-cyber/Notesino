@@ -1,6 +1,7 @@
 /* Notesino service worker: makes the app installable and usable offline.
-   Everything the app needs (markup/CSS/JS) lives in one index.html file
-   with no build step, so the "app shell" here is just that file plus its
+   The app is index.html plus styles.css and the scripts in js/ (no build
+   step); their links carry ?v=<cache number>, so a new release never mixes a
+   new page with old cached code. The "app shell" is those files plus the
    manifest and icons. The app page itself is network-first (see the fetch
    handler); everything else is stale-while-revalidate: served from cache
    immediately when available, while a fresh copy is fetched in the
@@ -8,8 +9,13 @@
    changes, so old caches get cleaned up on activate. */
 var CACHE_NAME = 'notesino-cache-v72';
 var SHELL_URL = 'index.html';
+var ASSET_V = '72';
 var APP_SHELL = [
   SHELL_URL,
+  'styles.css?v=' + ASSET_V,
+  'js/01-language.js?v=' + ASSET_V, 'js/02-clean-start.js?v=' + ASSET_V, 'js/03-theme-boot.js?v=' + ASSET_V, 'js/04-icons.js?v=' + ASSET_V,
+  'js/05-date-parser.js?v=' + ASSET_V, 'js/06-error-banner.js?v=' + ASSET_V, 'js/07-app.js?v=' + ASSET_V, 'js/08-reminders.js?v=' + ASSET_V,
+  'js/09-colour-picker.js?v=' + ASSET_V, 'js/10-i18n-sk.js?v=' + ASSET_V,
   'manifest.json',
   'icons/icon-192.png',
   'icons/icon-512.png',

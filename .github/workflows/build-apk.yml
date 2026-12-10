@@ -14,6 +14,8 @@ on:
   push:
     paths:
       - 'index.html'
+      - 'styles.css'
+      - 'js/**'
       - 'android/**'
       - '.github/workflows/build-apk.yml'
   workflow_dispatch:

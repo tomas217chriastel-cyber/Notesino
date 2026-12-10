@@ -4942,6 +4942,8 @@
   .lunch-opt.busy { opacity: .55; }
   .lunch-opt-l { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #f59e0b; color: #fff; font-weight: 800; font-size: 16px; }
   .lunch-note { font-size: 13px; color: rgba(var(--ink-rgb), .7); margin: -2px 2px 10px; display: grid; gap: 2px; }
+  .lunch-soup-more { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; margin: 2px 0 10px; padding: 0 16px; border: 1px dashed rgba(var(--ink-rgb), .18); border-radius: 14px; background: none; color: rgba(var(--ink-rgb), .65); font: 600 14px inherit; cursor: pointer; }
+  .lunch-soup-t { font-size: 13px; opacity: .8; }
   .lunch-opt-ok { flex: none; color: #b45309; font-weight: 800; font-size: 13px; }
   .lunch-off { width: 100%; margin-top: 4px; }
   html[data-theme="dark"] body .lunch-opt.on { background: rgba(245, 158, 11, .18); }
@@ -11502,11 +11504,17 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
           lk.appendChild(ttEl('b', null, 'Changes closed ' + icsPad(u.getHours()) + ':' + icsPad(u.getMinutes())));
           ttSheetBody.appendChild(lk);
         }
-        if (meal.note && meal.note.length) { var nt = ttEl('div', 'lunch-note no-i18n'); meal.note.forEach(function(l) { nt.appendChild(ttEl('div', null, l)); }); ttSheetBody.appendChild(nt); }
-        /* the menus: one compact row per letter; tap it to see what that menu is, and order from there */
-        var shared = lunchSoup(meal);
+        /* the menus: one compact row per letter; tap it to see what that menu is, and order from there.
+           1.82: nothing loose above them (lines that belong to no menu sit inside every dropdown), and menus
+           that are only the soup fold into one row, like the many empty ones EduPage lists */
+        var shared = lunchSoup(meal), notes = meal.note || [];
         var T = function(x) { return window.NS_I18N ? NS_I18N.t(x) : x; };
-        (meal.choices.length ? meal.choices : ['A']).forEach(function(letter) {
+        var letters = meal.choices.length ? meal.choices : ['A'];
+        var soupOnly = letters.filter(function(l) { return l !== meal.ordered && !lunchRowsFor(meal, l).some(function(r) { return !lunchIsSoup(r); }) && !shared.some(function(r) { return !lunchIsSoup(r); }); });
+        if (soupOnly.length < 2 || soupOnly.length === letters.length) soupOnly = [];
+        var showSoup = !!lunchOpenRows[pick.date + ':soup'];
+        letters.forEach(function(letter) {
+          if (soupOnly.indexOf(letter) !== -1 && !showSoup) return;
           var rows = shared.concat(lunchRowsFor(meal, letter)), key = pick.date + ':' + letter, isOn = meal.ordered === letter;
           var card = ttEl('div', 'lunch-opt' + (isOn ? ' on' : '') + (locked ? ' locked' : ''));
           card.dataset.letter = letter;
@@ -11525,6 +11533,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
             var mt = [r.w, r.al ? T('Allergens') + ' ' + r.al : ''].filter(Boolean).join(' · ');
             if (mt) det.appendChild(ttEl('span', 'lunch-meta no-i18n', mt));
           });
+          notes.forEach(function(l) { det.appendChild(ttEl('span', 'lunch-sub no-i18n', l)); });
           if (!locked && !isOn) {
             var ob = ttEl('button', 'btn lunch-order no-i18n', T('Order') + ' ' + letter); ob.type = 'button';
             ob.addEventListener('click', function(e) { e.stopPropagation(); ob.disabled = true; card.classList.add('busy'); lunchOrder(pick.date, meal, letter); });
@@ -11535,6 +11544,15 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
           card.appendChild(det); setOpen(!!lunchOpenRows[key]);
           ttSheetBody.appendChild(card);
         });
+        if (soupOnly.length) {
+          var so = ttEl('button', 'lunch-soup-more'); so.type = 'button';
+          var rng = soupOnly.length > 2 && soupOnly.every(function(l, i) { return i === 0 || l.charCodeAt(0) === soupOnly[i - 1].charCodeAt(0) + 1; }) ? soupOnly[0] + '–' + soupOnly[soupOnly.length - 1] : soupOnly.join(', ');
+          so.appendChild(ttEl('span', 'no-i18n', 'Menu ' + rng));
+          so.appendChild(ttEl('span', 'lunch-soup-t', showSoup ? 'Hide' : 'only soup'));
+          so.setAttribute('aria-expanded', showSoup ? 'true' : 'false');
+          so.addEventListener('click', function() { lunchOpenRows[pick.date + ':soup'] = !showSoup; openLunchSheet(pick.date); });
+          ttSheetBody.appendChild(so);
+        }
         var off = ttEl('button', 'btn btn-secondary lunch-off', meal.ordered ? 'Sign off lunch' : 'Signed off'); off.type = 'button'; off.disabled = locked || !meal.ordered;
         off.addEventListener('click', function() { off.disabled = true; lunchOrder(pick.date, meal, 'AX'); });
         ttSheetBody.appendChild(off);
@@ -21806,7 +21824,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       '1st half': '1. polrok', '2nd half': '2. polrok', 'Half-year': 'Polrok', 'Overall average': 'Celkový priemer', 'a month': 'za mesiac', 'Average': 'Priemer',
       'Target mark': 'Cieľová známka', 'Next grade weight': 'Váha ďalšej známky', 'All subjects': 'Všetky predmety', 'NEW': 'NOVÁ', 'Grade': 'Známka', 'class': 'trieda',
       'limit {m} · {a}': 'hranica {m} · {a}', 'For a {t} you need at least a {m} on the next grade': 'Na {t} potrebuješ z ďalšej známky aspoň {m}',
-      'Any mark keeps your {t}': 'Akákoľvek známka ti udrží {t}', 'A {t} is out of reach with one mark': '{t} sa jednou známkou nedá dosiahnuť', 'until the first lesson': 'do prvej hodiny', 'Join identical lessons in a row': 'Spojiť rovnaké hodiny za sebou', 'What do I need?': 'Čo potrebujem?', 'Target': 'Cieľ', 'Weight': 'Váha', 'Lower target': 'Nižší cieľ', 'Higher target': 'Vyšší cieľ', 'Already there': 'Už to máš' }, (function() {
+      'Any mark keeps your {t}': 'Akákoľvek známka ti udrží {t}', 'A {t} is out of reach with one mark': '{t} sa jednou známkou nedá dosiahnuť', 'until the first lesson': 'do prvej hodiny', 'Join identical lessons in a row': 'Spojiť rovnaké hodiny za sebou', 'only soup': 'len polievka', 'Hide': 'Skryť', 'What do I need?': 'Čo potrebujem?', 'Target': 'Cieľ', 'Weight': 'Váha', 'Lower target': 'Nižší cieľ', 'Higher target': 'Vyšší cieľ', 'Already there': 'Už to máš' }, (function() {
       var DAYS = { Tomorrow: 'Zajtra', Monday: 'Pondelok', Tuesday: 'Utorok', Wednesday: 'Streda', Thursday: 'Štvrtok', Friday: 'Piatok', Saturday: 'Sobota', Sunday: 'Nedeľa' };
       var SHORT = { Mon: 'Po', Tue: 'Ut', Wed: 'St', Thu: 'Št', Fri: 'Pi', Sat: 'So', Sun: 'Ne' };
       var GREET = { 'Good morning': 'Dobré ráno', 'Good afternoon': 'Dobrý deň', 'Good evening': 'Dobrý večer' };

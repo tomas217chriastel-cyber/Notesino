@@ -2671,6 +2671,46 @@ export function lunchLetters(str, choices) {
   if (!out.length) { const rd = /\b(\d)\b/g; while ((m = rd.exec(s))) add((choices || [])[+m[1] - 1] || String.fromCharCode(64 + +m[1])); }
   return out;
 }
+/* 1.82: some schools (sos-it) list every menu as its own block: a "Menu B" label next to its text
+   ("polievka : Krúpková domáca 1" + the dish). Find those blocks anywhere in the meal, the way the EduPage
+   app shows them. Returns [{ n: 'B', lines: [...] }] in EduPage's order. */
+const LUNCH_LABEL = /^menu\s*([A-Z]|\d{1,2})\s*:?$/i;
+export function lunchMenuGroups(m) {
+  const groups = [], seen = new Set();
+  const walk = (o, depth) => {
+    if (!o || typeof o !== 'object' || depth > 6) return;
+    if (Array.isArray(o)) { o.forEach(x => walk(x, depth + 1)); return; }
+    let label = null; const lines = [];
+    for (const k of Object.keys(o)) {
+      const v = o[k];
+      if ((typeof v !== 'string' && typeof v !== 'number') || LUNCH_SKIP.test(k)) continue;
+      for (const l of lunchLines(v)) {
+        const mm = LUNCH_LABEL.exec(l);
+        if (mm) { if (!label) label = mm[1].toUpperCase(); }
+        else if (/\p{L}{2}/u.test(l) && l.length <= 300 && lines.indexOf(l) === -1) lines.push(l);
+      }
+    }
+    if (label) {
+      const n = /^\d+$/.test(label) ? String.fromCharCode(64 + Math.max(1, +label)) : label;
+      if (!seen.has(n)) { seen.add(n); groups.push({ n, lines }); }
+    }
+    for (const k of Object.keys(o)) { if (depth === 0 && k === 'rows') continue; const v = o[k]; if (v && typeof v === 'object') walk(v, depth + 1); }
+  };
+  walk(m, 0);
+  return groups;
+}
+/* EduPage names the menus by letter; a few schools key them by number (1 = A) */
+function lunchLetter(c, zeroBased) {
+  const s = String(c == null ? '' : c).trim();
+  if (/^\d{1,2}$/.test(s)) return String.fromCharCode(65 + +s - (zeroBased ? 0 : 1));
+  return s.toUpperCase();
+}
+function lunchChoices(cm) {
+  let keys = Array.isArray(cm) ? cm.map((v, i) => (typeof v === 'string' && /^[A-Za-z]$/.test(v) ? v : String(i + 1))) : Object.keys(cm || {});
+  const zero = keys.length && keys.every(k => /^\d+$/.test(k)) && keys.some(k => k === '0');
+  return keys.map(k => lunchLetter(k, zero)).filter(k => /^[A-Z]$/.test(k));
+}
+const LUNCH_SOUP = /^\s*(polievka|soup)\b/i;
 export function lunchShape(listok, from, days) {
   const out = [];
   const d0 = new Date(from + 'T12:00:00Z');
@@ -2684,17 +2724,32 @@ export function lunchShape(listok, from, days) {
       if (!m || m.isCooking === false) continue;
       const rec = m.evidencia || null;
       const st = rec ? rec.stav : null;
-      const choices = Object.keys(m.choosableMenus || {});
-      const rows = (Array.isArray(m.rows) ? m.rows : (m.rows && typeof m.rows === 'object' ? Object.values(m.rows) : [])).filter(r => r && typeof r === 'object').map(r => {
+      let choices = lunchChoices(m.choosableMenus);
+      let rows = (Array.isArray(m.rows) ? m.rows : (m.rows && typeof m.rows === 'object' ? Object.values(m.rows) : [])).filter(r => r && typeof r === 'object').map(r => {
         const lines = lunchLines(r.nazov || r.nazovJedla || r.nazov_jedla || r.jedlo || r.name || r.text || '');
         const ns = lunchLetters(r.menusStr, choices);
-        const sub = lines.slice(1).concat(lunchLeaves(r, [], 0).filter(l => lines.indexOf(l) === -1)).slice(0, 12);
+        const sub = lines.slice(1).concat(lunchLeaves(r, [], 0).filter(l => lines.indexOf(l) === -1 && !LUNCH_LABEL.test(l))).slice(0, 12);
         return { n: ns[0] || '', ns, name: lines[0] || '', sub, al: String(r.alergenyStr || '').trim(), w: String(r.hmotnostiStr || '').trim() };
       }).filter(r => r.name || r.sub.length);
+      /* menus given as their own blocks: every line goes into that menu's dropdown */
+      const groups = lunchMenuGroups(m), used = new Set();
+      if (groups.length) {
+        const have = new Set(rows.map(r => (r.name || '').toLowerCase()));
+        groups.forEach(g => {
+          if (choices.indexOf(g.n) === -1) choices.push(g.n);
+          g.lines.forEach(l => { used.add(l); if (!have.has(l.toLowerCase()) || !LUNCH_SOUP.test(l)) rows.push({ n: g.n, ns: [g.n], name: l, sub: [], al: '', w: '' }); });
+        });
+        choices.sort();
+      }
+      if (!choices.length) choices = Array.from(new Set(rows.reduce((a, r) => a.concat(r.ns), []))).sort();
+      /* lines that belong to no menu: shown inside every dropdown, never above them; the canteen's code name goes */
+      const rowText = new Set(rows.reduce((a, r) => a.concat([r.name], r.sub), []));
+      const note = lunchLeaves(m, [], 0).filter(l => !used.has(l) && !rowText.has(l) && !LUNCH_LABEL.test(l) && !/^[a-z0-9-]+$/.test(l)).slice(0, 6);
+      const ordered = st === 'V' ? lunchLetter(rec.obj || 'A', false) : null;
       meals.push({
         k, title: lunchLines(m.nazov).join(' '), from: m.vydaj_od || '', to: m.vydaj_do || '', until: m.zmen_do || '',
-        choices, ordered: st === 'V' ? (rec.obj || 'A') : null, off: !!rec && st !== 'V',
-        rows, note: lunchLeaves(m, [], 0).slice(0, 8)
+        choices, ordered, off: !!rec && st !== 'V',
+        rows, note
       });
     }
     if (meals.length) out.push({ date: iso, meals });
@@ -2741,9 +2796,14 @@ async function handleLunch(request, env, path) {
     const session = await eduSession(env, acct);
     const got = await lunchFetch(session, acct.subdomain, date);
     if (got.none || !got.boarder) return withCors(json({ ok: false, step: 'lunch-none', error: 'Your school has no lunches on EduPage.' }, 400));
+    /* the app always says letters; a school that keys its menus by number gets its own key back */
+    let send = choice;
+    const cm = got.listok && got.listok[date] && got.listok[date][meal] && got.listok[date][meal].choosableMenus;
+    const ckeys = cm && !Array.isArray(cm) ? Object.keys(cm) : [];
+    if (choice !== 'AX' && ckeys.length && ckeys.every(k => /^\d+$/.test(k))) { const zero = ckeys.indexOf('0') !== -1; const hit = ckeys.find(k => lunchLetter(k, zero) === choice); if (hit) send = hit; }
     const res = await jarFetch(session.jar, session.base + '/menu/', {
       method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: toFormUrlEncoded({ akcia: 'ulozJedlaStravnika', jedlaStravnika: JSON.stringify({ stravnikid: got.boarder, mysqlDate: date, jids: { [meal]: choice }, view: 'pc_listok', pravo: 'Student' }) })
+      body: toFormUrlEncoded({ akcia: 'ulozJedlaStravnika', jedlaStravnika: JSON.stringify({ stravnikid: got.boarder, mysqlDate: date, jids: { [meal]: send }, view: 'pc_listok', pravo: 'Student' }) })
     });
     let ans = null; try { ans = JSON.parse(await res.text()); } catch (e) {}
     if (!ans || ans.error !== '') return withCors(json({ ok: false, step: 'lunch-refused', error: 'EduPage did not accept the change' + (ans && ans.error ? ': ' + String(ans.error).slice(0, 120) : '') + '.' }, 502));

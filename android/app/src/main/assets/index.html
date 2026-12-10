@@ -11045,23 +11045,31 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   /* ---------- 1.75: school lunch (the EduPage canteen) ----------
      The relay reads the menu and what you ordered from EduPage and sends your
      changes straight back. Kept here for 20 minutes; Undo sends the old choice. */
-  var LUNCH_KEY = 'notesino_lunch_v1', lunchBusy = false, lunchDay = '';
+  var LUNCH_KEY = 'notesino_lunch_v1', lunchPending = null, lunchTriedAt = 0, lunchDay = '';
   function lunchMonday(d) { d = new Date(d || Date.now()); var wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return isoDateLocal(d); }
   function lunchLoad() { try { return JSON.parse(localStorage.getItem(LUNCH_KEY) || 'null'); } catch (e) { return null; } }
   function lunchSave(o) { try { localStorage.setItem(LUNCH_KEY, JSON.stringify(o)); } catch (e) {} }
   function lunchFrom() { var t = new Date(); return isoDateLocal(t); }
-  async function lunchRefresh(force) {
-    if (lunchBusy || !loadEduConn()) return lunchLoad();
+  /* One request at a time: while one is running every caller waits for that same
+     answer. (Handing back the old copy at once made the tile and sheet redraw, ask
+     again and get the old copy again, endlessly, which froze the app.) */
+  function lunchRefresh(force) {
+    if (!loadEduConn()) return Promise.resolve(lunchLoad());
+    if (lunchPending) return lunchPending;
     var c = lunchLoad(), from = lunchFrom();
-    if (!force && c && c.from === from && Date.now() - c.at < 20 * 60 * 1000) return c;
-    lunchBusy = true;
-    try {
-      var data = await eduApi('/lunch?from=' + from + (force ? '&fresh=1' : ''), { timeout: 45000 });
-      c = { at: Date.now(), from: from, none: !!data.none, days: data.days || [] }; lunchSave(c);
-    } catch (e) { if (c) { c.err = eduErrorText(e); } }
-    finally { lunchBusy = false; }
-    return c;
+    if (!force && c && c.from === from && Date.now() - c.at < 20 * 60 * 1000) return Promise.resolve(c);
+    lunchTriedAt = Date.now();
+    lunchPending = (async function() {
+      try {
+        var data = await eduApi('/lunch?from=' + from + (force ? '&fresh=1' : ''), { timeout: 45000 });
+        c = { at: Date.now(), from: from, none: !!data.none, days: data.days || [] }; lunchSave(c);
+      } catch (e) { if (c) { c.err = eduErrorText(e); } }
+      return c;
+    })();
+    return lunchPending.then(function(r) { lunchPending = null; return r; }, function() { lunchPending = null; return lunchLoad(); });
   }
+  /* a refresh started by drawing the tile or sheet: at most once a minute, never while one runs */
+  function lunchAutoOk() { return !lunchPending && Date.now() - lunchTriedAt > 60 * 1000; }
   function lunchMeal(day) { return day && (day.meals.filter(function(m) { return m.k === '2'; })[0] || day.meals[0]); }
   /* a dish belongs to one or more menus (r.ns); dishes of every menu (soup, salad) show once above the menus */
   function lunchNs(r) { return r.ns && r.ns.length ? r.ns : (r.n ? [r.n] : []); }
@@ -11110,8 +11118,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       tx.appendChild(ttEl('span', 'td-small', lunchDayLabel(day.date) + (meal.from ? ' · ' + meal.from + '–' + meal.to : '')));
       row.appendChild(badge); row.appendChild(tx); t.appendChild(row);
     }
-    if (loadEduConn() && (!c || c.from !== lunchFrom() || Date.now() - c.at > 20 * 60 * 1000)) {
-      lunchRefresh(false).then(function(n) { if (n && document.body.contains(t)) { var nt = lunchTile(); nt.className = t.className; t.replaceWith(nt); } });
+    if (loadEduConn() && (!c || c.from !== lunchFrom() || Date.now() - c.at > 20 * 60 * 1000) && lunchAutoOk()) {
+      lunchRefresh(false).then(function(n) { if (n && (!c || n.at !== c.at) && document.body.contains(t)) { var nt = lunchTile(); nt.className = t.className; t.replaceWith(nt); } });
     }
     return t;
   }
@@ -11211,7 +11219,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     actions.appendChild(close); ttSheetBody.appendChild(actions);
     if (!ttSheet.classList.contains('open')) openSheet(ttSheet);
     document.body.classList.add('lunch-open');
-    if (!c || Date.now() - c.at > 20 * 60 * 1000 || (c.err && !c.days.length)) lunchRefresh(!!c).then(function(n) { if (n && document.body.classList.contains('lunch-open')) openLunchSheet(dayIso); });
+    if ((!c || Date.now() - c.at > 20 * 60 * 1000 || (c.err && !c.days.length)) && lunchAutoOk()) lunchRefresh(!!c).then(function(n) { if (n && (!c || n.at !== c.at || n.err !== c.err) && document.body.classList.contains('lunch-open')) openLunchSheet(dayIso); });
   }
   window.NotesinoLunch = { open: openLunchSheet, refresh: lunchRefresh };
 

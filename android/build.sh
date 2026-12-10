@@ -30,6 +30,8 @@ mkdir -p "$BUILD/gen" "$BUILD/obj" "$BUILD/apk"
 
 echo "== Copying the web app into assets =="
 cp "$HERE/../index.html" "$PROJ/src/main/assets/index.html"
+cp "$HERE/../styles.css" "$PROJ/src/main/assets/styles.css"
+rm -rf "$PROJ/src/main/assets/js" && mkdir -p "$PROJ/src/main/assets/js" && cp "$HERE/../js/"*.js "$PROJ/src/main/assets/js/"
 
 echo "== aapt: generating R.java =="
 aapt package -f -m \

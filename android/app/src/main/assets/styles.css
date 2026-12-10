@@ -2969,6 +2969,7 @@
   .gr2-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .gr2-name { font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gr2-meta { font-size: 12.5px; color: rgba(var(--ink-rgb), .58); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gr2-note { white-space: normal; font-style: italic; }
   .gr2-new { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--accent-solid); color: #fff; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
   .gr2-right { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   .gr2-avg { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -4059,6 +4060,11 @@
   .ob-accents button { width: 34px; height: 34px; border-radius: 99px; border: 3px solid var(--panel-solid, #fff); background: var(--c); box-shadow: 0 0 0 1.5px rgba(var(--ink-rgb), .12); cursor: pointer; }
   .ob-accents button.on { box-shadow: 0 0 0 2.5px var(--c); }
   .ob-sheet .btn { width: 100%; margin-top: 10px; }
+  .ob-vers { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 2px 0 10px; }
+  .ob-ver { position: relative; min-width: 48px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(var(--ink-rgb), .14); background: transparent; color: inherit; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .ob-ver i { position: absolute; top: -3px; right: -2px; font-style: normal; font-size: 9px; color: var(--accent-solid); }
+  .ob-ver.on { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
+  .ob-ver.on i { color: #fff; }
   .ob-news { list-style: none; margin: 0 0 6px; padding: 0; text-align: left; display: grid; gap: 4px; }
   .ob-news li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; font-weight: 600; font-size: 14.5px; }
   .ob-news li span { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: var(--accent-solid); background: color-mix(in srgb, var(--accent-solid) 11%, transparent); }

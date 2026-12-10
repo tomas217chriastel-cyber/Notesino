@@ -5380,10 +5380,9 @@
       row.addEventListener('click', function() { GR.subj = n; GR.target = null; GR.weight = null; renderGrades(); ttSheetBody.scrollTop = 0; });
       ttSheetBody.appendChild(row);
     });
-    /* the next test, with the mark needed to keep the subject's current grade */
+    /* the next tests (up to three), each with the mark needed to keep the subject's current grade */
     var today0 = new Date(); today0.setHours(0, 0, 0, 0);
-    var nt = loadTests().map(function(t) { return { t: t, d: parseEduDate(t.date) }; }).filter(function(x) { return x.d && x.d >= today0; }).sort(function(a, b) { return a.d - b.d; })[0];
-    if (nt) {
+    loadTests().map(function(t) { return { t: t, d: parseEduDate(t.date) }; }).filter(function(x) { return x.d && x.d >= today0; }).sort(function(a, b) { return a.d - b.d; }).slice(0, 3).forEach(function(nt) {
       var tr = ttEl('button', 'gr2-card gr2-test'); tr.type = 'button';
       tr.innerHTML = '<span class="gr2-test-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>';
       var tt = ttEl('span', 'gr2-mid'); tt.appendChild(ttEl('b', 'no-i18n', (nt.t.kind || 'Test') + ' ' + (nt.t.subject || '') + ' · ' + nsDow(nt.d) + ' ' + nt.d.getDate() + '.' + (nt.d.getMonth() + 1) + '.'));
@@ -5394,7 +5393,7 @@
       if (sa != null) { var keep = Math.min(5, Math.max(1, Math.round(sa))), need = gradeNeeded(by[sl], keep + 0.499, grDefaultWeight(by[sl])); if (need && need.kind === 'mark') tr.appendChild(ttEl('span', 'gr2-need', 'you need ' + need.mark)); }
       tr.addEventListener('click', function() { if (sl) { GR.subj = sl; GR.target = null; GR.weight = null; renderGrades(); } });
       ttSheetBody.appendChild(tr);
-    }
+    });
     var actions = ttEl('div', 'sheet-actions'); var close = ttEl('button', 'btn', 'Close'); close.type = 'button'; close.addEventListener('click', closeSheets);
     actions.appendChild(close); ttSheetBody.appendChild(actions);
   }
@@ -5422,7 +5421,9 @@
       if (d) bits.push(d.getDate() + '.' + (d.getMonth() + 1) + '.');
       if (g.percent != null) bits.push(g.percent + ' %');
       if (g.classAvg != null) bits.push(grT('class') + ' ' + grNum(g.classAvg));
-      mid.appendChild(ttEl('span', 'gr2-meta no-i18n', bits.join(' · '))); row.appendChild(mid);
+      mid.appendChild(ttEl('span', 'gr2-meta no-i18n', bits.join(' · ')));
+      if (g.comment) mid.appendChild(ttEl('span', 'gr2-meta gr2-note no-i18n', String(g.comment).slice(0, 140)));
+      row.appendChild(mid);
       if (g.weight != null && g.weight !== 1) row.appendChild(ttEl('span', 'gr2-w no-i18n', '×' + (Math.round(g.weight * 100) / 100)));
       if (grIsNew(g)) row.appendChild(ttEl('span', 'gr2-new', 'NEW'));
       gl.appendChild(row);
@@ -14836,6 +14837,7 @@
       school: '<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>',
       palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.5-1.2-1.6-1.2-3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/>',
       sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+      megaphone: '<path d="M3.5 10v4a1 1 0 0 0 1 1H7l9 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M7 15l1.6 4.5h2.6L10 15.6"/><path d="M19 9.5a3.5 3.5 0 0 1 0 5"/>',
       sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
       moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
       auto: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
@@ -14922,11 +14924,30 @@
     function finish() { sv(OB_KEY, 'done'); sv(WELCOME_KEY, '1'); sv(NEW_KEY, '1'); showToast('Ready'); }
 
     /* What's new: once after the update, and any time from Settings */
-    var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day; next test and homework on by default'], ['palette', 'Subjects: full names, a different colour for each and fitting emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never gets stuck zoomed, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud']];
-    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.sparkle) + '</div><h2 class="sheet-h ob-h">What\'s new in 1.9</h2>' +
-      '<ul class="ob-news">' + NEWS.map(function(n) { return '<li><span>' + SV(IC[n[0]], 20) + '</span>' + n[1] + '</li>'; }).join('') + '</ul><button class="btn" type="button" data-ob="ok">OK</button>');
-    newSheet.addEventListener('click', function(e) { if (e.target.closest('[data-ob="ok"]')) closeSheets(); });
-    function openNews() { sv(NEW_KEY, '1'); openSheet(newSheet); }
+    var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day; next test and homework on by default'], ['palette', 'Subjects: full names, a different colour for each and fitting emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never gets stuck zoomed, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
+    /* every release's list, newest first; the chips switch between them */
+    var RELEASES = [
+      { v: '1.9', items: NEWS },
+      { v: '1.81', items: [['globe', 'Slovak and English no longer mix; font and key names stay as they are'], ['bell', 'Your first reminder asks to allow alerts, so it can really ring'], ['blocks', 'Identical lessons in a row join into one block; after school the dashboard shows tomorrow'], ['trend', 'Grades: "What do I need?" works out the mark for your target average'], ['school', 'Tests show in the timetable with a tip when to start revising; homework says which lesson it is for']] },
+      { v: '1.80', items: [['blocks', 'Notes: the whole width, + and / to add, a cleaner left panel with icons'], ['photo', 'Photos: new carousel, zoom and pan on computers, see what friends are looking at'], ['folder', 'Materials: your own coloured folders and keywords'], ['school', 'EduPage messages: tap links, open and print attachments'], ['lunch', 'Lunch: every dish of the menu, folded into tidy rows'], ['cloud', 'Calendars stay connected and refresh by themselves; the timetable fits your phone']] },
+      { v: '1.75', items: [['lunch', 'School lunch: see the menu, order or sign off'], ['qr', 'Sign in to EduPage with a QR code'], ['school', 'EduPage sign-in fixed, re-login in one tap'], ['folder', 'Materials easier to find, add from device or camera'], ['sparkle', 'A clean start: everyone\'s notes were reset']] },
+      { v: '1.7', items: [['folder', 'Materials: photos and PDFs per subject'], ['flag', 'Next test with days left and Study'], ['trend', 'Grade trends per subject'], ['palette', 'Six one-tap looks'], ['dock', 'Floating tab bar, icons only if you like'], ['smile', 'An emoji for every subject'], ['photo', 'Accent colour from your wallpaper']] },
+      { v: '1.5', items: [['globe', 'Slovenčina & English'], ['pointer', 'Write together without interruptions'], ['photo', 'One button for photos'], ['download', 'Import from Notion'], ['blocks', 'Toggles, callouts, code and colours'], ['undo', 'Delete with Undo'], ['bell', 'Notifications on iPhone and computer'], ['cloud', 'Sync status in the top bar'], ['dock', 'Smoother dashboard dock']] }
+    ];
+    var newSheet = mk('obNewSheet', 'What\'s new', '<div class="ob-icon">' + SV(IC.megaphone) + '</div><h2 class="sheet-h ob-h" id="obNewTitle"></h2>' +
+      '<div class="ob-vers" role="tablist" aria-label="Versions">' + RELEASES.map(function(r, k) { return '<button type="button" role="tab" class="ob-ver no-i18n" data-ver="' + k + '">' + r.v + (k === 0 ? '<i>●</i>' : '') + '</button>'; }).join('') + '</div>' +
+      '<ul class="ob-news" id="obNewList"></ul><button class="btn" type="button" data-ob="ok">OK</button>');
+    function showRelease(k) {
+      var r = RELEASES[k] || RELEASES[0];
+      var h = newSheet.querySelector('#obNewTitle'); h.textContent = NS_I18N.t('What\'s new in ' + r.v);
+      newSheet.querySelector('#obNewList').innerHTML = r.items.map(function(n) { return '<li><span>' + SV(IC[n[0]] || IC.sparkle, 20) + '</span>' + n[1] + '</li>'; }).join('');
+      newSheet.querySelectorAll('.ob-ver').forEach(function(b) { var on = +b.dataset.ver === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    }
+    newSheet.addEventListener('click', function(e) {
+      var vb = e.target.closest('.ob-ver'); if (vb) { showRelease(+vb.dataset.ver); return; }
+      if (e.target.closest('[data-ob="ok"]')) closeSheets();
+    });
+    function openNews() { sv(NEW_KEY, '1'); showRelease(0); openSheet(newSheet); }
 
     function start() {
       if (!auto || document.querySelector('.sheet.open')) return;
@@ -14942,7 +14963,7 @@
     /* Settings: a small "What's new" icon next to Close */
     var setRow = document.querySelector('#settingsSheet .sheet-title-row');
     if (setRow) {
-      var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'sheet-x set-news'; nb.setAttribute('aria-label', 'What\'s new'); nb.title = 'What\'s new'; nb.innerHTML = SV(IC.sparkle, 18);
+      var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'sheet-x set-news'; nb.setAttribute('aria-label', 'What\'s new'); nb.title = 'What\'s new'; nb.innerHTML = SV(IC.megaphone, 20);
       nb.addEventListener('click', openNews); setRow.insertBefore(nb, setRow.querySelector('.sheet-x'));
     }
 

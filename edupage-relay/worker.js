@@ -1036,18 +1036,166 @@ async function syncWithSession(env, id, acct, session) {
       rawCounts: Object.assign({}, w1.rawCounts, w2.rawCounts)
     }
   };
+  const readJson = async (k) => { try { return JSON.parse((await env.PUSH_KV.get(k)) || 'null'); } catch (e) { return null; } };
+  const prevMsgs = await readJson(msgsKey(id)), prevGrades = await readJson(gradesKey(id));
+  let msgsNow = null, gradesNow = null;
   try {
     const m = await fetchMessages(session, acct.tz || DEFAULT_TZ);
     cache.diag.messages = m.diag;
-    await env.PUSH_KV.put(msgsKey(id), JSON.stringify({ updatedAt: Date.now(), messages: m.messages, homework: m.homework, tests: m.tests }));
+    msgsNow = { updatedAt: Date.now(), messages: m.messages, homework: m.homework, tests: m.tests };
+    await env.PUSH_KV.put(msgsKey(id), JSON.stringify(msgsNow));
   } catch (e) { cache.diag.messages = { error: String((e && e.message) || e).slice(0, 120) }; }
   try {
     const grades = await fetchGrades(session);
     cache.diag.grades = { count: grades.length };
-    await env.PUSH_KV.put(gradesKey(id), JSON.stringify({ updatedAt: Date.now(), grades }));
+    gradesNow = { updatedAt: Date.now(), grades };
+    await env.PUSH_KV.put(gradesKey(id), JSON.stringify(gradesNow));
   } catch (e) { cache.diag.grades = { error: String((e && e.message) || e).slice(0, 120) }; }
   await env.PUSH_KV.put(cacheKey(id), JSON.stringify(cache));
+  try { await alertsAfterSync(env, id, acct, { prevCache: previous, cache, prevMsgs, msgs: msgsNow, prevGrades, grades: gradesNow }); } catch (e) { /* alerts never break a sync */ }
   return { cache, changed: !!previous && previous.snapshot !== snapshot };
+}
+
+/* ---------- 1.82: alerts from EduPage ----------
+   After every sync the relay compares what it had with what EduPage says now: lessons that are cancelled,
+   moved or replaced today and tomorrow, new grades and new messages. Each goes to the account's devices once,
+   in the app's language, except what the person switched off; inside their quiet hours it waits until they end.
+   The evening digest ("Tomorrow · Friday 12.12.") goes at the time and on the days they chose. */
+const alertPrefsKey = (id) => 'alertprefs:' + id;
+const alertQueueKey = (id) => 'alertq:' + id;
+const alertDigestKey = (id) => 'alertdig:' + id;
+const ALERT_DEFAULTS = { subs: true, grades: true, messages: false, tests: true, digest: true, digestAt: '19:00', digestDays: [0, 1, 2, 3, 4], quiet: true, quietFrom: '22:00', quietTo: '06:30', lang: 'sk' };
+const hhmm = (v, d) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '')); return m && +m[1] < 24 && +m[2] < 60 ? String(+m[1]).padStart(2, '0') + ':' + m[2] : d; };
+const minOf = (v) => { const m = /^(\d{2}):(\d{2})$/.exec(v); return m ? +m[1] * 60 + +m[2] : 0; };
+export function cleanAlertPrefs(b) {
+  const o = Object.assign({}, ALERT_DEFAULTS);
+  for (const k of ['subs', 'grades', 'messages', 'tests', 'digest', 'quiet']) if (b && typeof b[k] === 'boolean') o[k] = b[k];
+  o.digestAt = hhmm(b && b.digestAt, ALERT_DEFAULTS.digestAt);
+  o.quietFrom = hhmm(b && b.quietFrom, ALERT_DEFAULTS.quietFrom);
+  o.quietTo = hhmm(b && b.quietTo, ALERT_DEFAULTS.quietTo);
+  if (b && Array.isArray(b.digestDays)) o.digestDays = Array.from(new Set(b.digestDays.map(Number).filter(n => n >= 0 && n <= 6))).sort();
+  o.lang = b && b.lang === 'en' ? 'en' : 'sk';
+  return o;
+}
+async function loadAlertPrefs(env, id) { try { const r = await env.PUSH_KV.get(alertPrefsKey(id)); return r ? cleanAlertPrefs(JSON.parse(r)) : null; } catch (e) { return null; } }
+async function handlePushPrefs(request, env) {
+  const auth = await authenticate(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
+  if (request.method === 'GET') return withCors(json({ ok: true, prefs: (await loadAlertPrefs(env, auth.id)) || ALERT_DEFAULTS }, 200));
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  let body; try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
+  const prefs = cleanAlertPrefs(body || {});
+  await env.PUSH_KV.put(alertPrefsKey(auth.id), JSON.stringify(prefs));
+  return withCors(json({ ok: true, prefs }, 200));
+}
+const ALERT_TEXT = {
+  sk: { days: ['nedeľa', 'pondelok', 'utorok', 'streda', 'štvrtok', 'piatok', 'sobota'], subs: 'Suplovanie', grade: 'Nová známka', msg: 'Správa', tomorrow: 'Zajtra', today: 'dnes',
+    off: (s, p, d) => s + ' ' + p + '. hodina odpadá · ' + d, swap: (s, o, p, d) => p + '. hodina: ' + s + ' namiesto ' + o + ' · ' + d, room: (s, p, r, d) => s + ' ' + p + '. hodina v ' + r + ' · ' + d,
+    added: (s, p, d) => 'Nová hodina: ' + s + ' ' + p + '. hodina · ' + d, lessons: n => n + ' ' + (n === 1 ? 'hodina' : n >= 2 && n <= 4 ? 'hodiny' : 'hodín'), test: 'Test', hw: 'Úloha' },
+  en: { days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], subs: 'Substitution', grade: 'New grade', msg: 'Message', tomorrow: 'Tomorrow', today: 'today',
+    off: (s, p, d) => s + ' period ' + p + ' is cancelled · ' + d, swap: (s, o, p, d) => 'Period ' + p + ': ' + s + ' instead of ' + o + ' · ' + d, room: (s, p, r, d) => s + ' period ' + p + ' in ' + r + ' · ' + d,
+    added: (s, p, d) => 'Extra lesson: ' + s + ' period ' + p + ' · ' + d, lessons: n => n + (n === 1 ? ' lesson' : ' lessons'), test: 'Test', hw: 'Homework' }
+};
+function alertDayIso(now, tz, plus) { return tzParts(now + plus * 86400000, tz).date; }
+function alertWeekday(iso) { return new Date(iso + 'T12:00:00Z').getUTCDay(); }
+/* what changed in today's and tomorrow's lessons, as short lines */
+export function timetableAlerts(prevDays, nextDays, periods, isos, lang, todayIso) {
+  const L = ALERT_TEXT[lang] || ALERT_TEXT.sk, out = [];
+  const nm = l => l.short || l.subject || '?';
+  const num = p => (periods && periods[p] && periods[p].num !== undefined && periods[p].num !== '' ? periods[p].num : p + 1);
+  for (const iso of isos) {
+    if (!prevDays || !prevDays[iso] || !nextDays || !nextDays[iso]) continue;
+    const day = iso === todayIso ? L.today : L.days[alertWeekday(iso)];
+    const byP = list => { const m = new Map(); for (const l of list) if (!m.has(l.periodIdx)) m.set(l.periodIdx, l); return m; };
+    const a = byP(prevDays[iso]), b = byP(nextDays[iso]);
+    const ps = Array.from(new Set(Array.from(a.keys()).concat(Array.from(b.keys())))).sort((x, y) => x - y);
+    for (const p of ps) {
+      const x = a.get(p), y = b.get(p);
+      if (x && !x.cancelled && (!y || y.cancelled)) out.push({ key: iso + ':' + p + ':off:' + nm(x), text: L.off(nm(x), num(p), day) });
+      else if (x && y && !x.cancelled && !y.cancelled && nm(x) !== nm(y)) out.push({ key: iso + ':' + p + ':swap:' + nm(y), text: L.swap(nm(y), nm(x), num(p), day) });
+      else if (x && y && !y.cancelled && nm(x) === nm(y) && y.room && x.room && x.room !== y.room) out.push({ key: iso + ':' + p + ':room:' + y.room, text: L.room(nm(y), num(p), y.room, day) });
+      else if (!x && y && !y.cancelled) out.push({ key: iso + ':' + p + ':add:' + nm(y), text: L.added(nm(y), num(p), day) });
+    }
+  }
+  return out;
+}
+function alertInQuiet(prefs, now, tz) {
+  if (!prefs.quiet) return false;
+  const t = tzParts(now, tz), m = t.h * 60 + t.mi, a = minOf(prefs.quietFrom), b = minOf(prefs.quietTo);
+  return a === b ? false : a < b ? m >= a && m < b : m >= a || m < b;
+}
+async function alertSend(env, id, acct, prefs, items) {
+  if (!items.length) return;
+  const tz = acct.tz || DEFAULT_TZ, now = Date.now();
+  if (alertInQuiet(prefs, now, tz)) {
+    const q = JSON.parse((await env.PUSH_KV.get(alertQueueKey(id))) || '[]').concat(items).slice(-20);
+    await env.PUSH_KV.put(alertQueueKey(id), JSON.stringify(q));
+    return;
+  }
+  const group = await loadGroup(env, id);
+  if (!group.subscriptions.length) return;
+  for (const it of items.slice(0, 6)) await sendToAll(env, group.subscriptions, it);
+}
+export async function alertsAfterSync(env, id, acct, d) {
+  const prefs = await loadAlertPrefs(env, id); if (!prefs) return;
+  const L = ALERT_TEXT[prefs.lang], tz = acct.tz || DEFAULT_TZ, now = Date.now(), items = [];
+  if (prefs.subs && d.prevCache && d.cache) {
+    const todayIso = alertDayIso(now, tz, 0);
+    for (const a of timetableAlerts(d.prevCache.days, d.cache.days, d.cache.periods, [todayIso, alertDayIso(now, tz, 1)], prefs.lang, todayIso)) items.push({ title: L.subs, body: a.text, tag: 'subs-' + a.key });
+  }
+  if (prefs.grades && d.prevGrades && d.grades) {
+    const seen = new Set((d.prevGrades.grades || []).map(g => g.id));
+    for (const g of d.grades.grades || []) if (!seen.has(g.id)) items.push({ title: L.grade + ': ' + (g.short || g.subject || '') + ' ' + (g.value || ''), body: g.title || '', tag: 'grade-' + g.id });
+  }
+  if (prefs.messages && d.prevMsgs && d.msgs) {
+    const seen = new Set((d.prevMsgs.messages || []).map(m => m.id));
+    for (const m of d.msgs.messages || []) if (!seen.has(m.id)) items.push({ title: L.msg + (m.from ? ' · ' + m.from : ''), body: String(m.text || '').slice(0, 140), tag: 'msg-' + m.id });
+  }
+  await alertSend(env, id, acct, prefs, items);
+}
+/* every cron tick: alerts held back by quiet hours, and the evening digest */
+async function alertsTick(env) {
+  const now = Date.now();
+  let cursor;
+  do {
+    const listed = await env.PUSH_KV.list({ prefix: 'alertprefs:', cursor });
+    for (const key of listed.keys) {
+      const id = key.name.slice('alertprefs:'.length);
+      const prefs = await loadAlertPrefs(env, id); if (!prefs) continue;
+      const acct = await loadAcct(env, id); if (!acct) continue;
+      const tz = acct.tz || DEFAULT_TZ;
+      if (!alertInQuiet(prefs, now, tz)) {
+        const q = JSON.parse((await env.PUSH_KV.get(alertQueueKey(id))) || '[]');
+        if (q.length) { await env.PUSH_KV.delete(alertQueueKey(id)); await alertSend(env, id, acct, prefs, q); }
+      }
+      if (prefs.digest) {
+        const t = tzParts(now, tz), m = t.h * 60 + t.mi, at = minOf(prefs.digestAt);
+        const wd = alertWeekday(t.date);
+        if (m >= at && m < at + 30 && prefs.digestDays.indexOf(wd) !== -1 && (await env.PUSH_KV.get(alertDigestKey(id))) !== t.date) {
+          await env.PUSH_KV.put(alertDigestKey(id), t.date, { expirationTtl: 3 * 86400 });
+          const dg = await buildDigest(env, id, prefs, tz, now);
+          if (dg) { const group = await loadGroup(env, id); if (group.subscriptions.length) await sendToAll(env, group.subscriptions, dg); }
+        }
+      }
+    }
+    cursor = listed.list_complete ? undefined : listed.cursor;
+  } while (cursor);
+}
+export async function buildDigest(env, id, prefs, tz, now) {
+  const L = ALERT_TEXT[prefs.lang], iso = alertDayIso(now, tz, 1);
+  const cache = await loadCache(env, id);
+  let msgs = null; try { msgs = JSON.parse((await env.PUSH_KV.get(msgsKey(id))) || 'null'); } catch (e) {}
+  const lessons = (cache && cache.days && cache.days[iso]) || [];
+  const live = lessons.filter(l => !l.cancelled), off = lessons.filter(l => l.cancelled);
+  const tests = prefs.tests && msgs ? (msgs.tests || []).filter(t => String(t.date || '').slice(0, 10) === iso) : [];
+  const hw = prefs.tests && msgs ? (msgs.homework || []).filter(h => !h.done && String(h.due || '').slice(0, 10) === iso) : [];
+  if (!live.length && !tests.length && !hw.length) return null;
+  const d = new Date(iso + 'T12:00:00Z'), bits = [];
+  if (live.length) bits.push(L.lessons(live.length) + ' · ' + (live[0].start || '') + '–' + (live[live.length - 1].end || ''));
+  tests.forEach(t => bits.push(L.test + ' ' + (t.subject || t.title || '')));
+  off.forEach(l => bits.push(ALERT_TEXT[prefs.lang].off(l.short || l.subject || '?', l.periodIdx + 1, L.days[d.getUTCDay()]).split(' · ')[0]));
+  hw.slice(0, 3).forEach(h => bits.push(L.hw + ' ' + (h.subject || h.title || '')));
+  return { title: L.tomorrow + ' · ' + L.days[d.getUTCDay()] + ' ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', body: bits.join(' · ').slice(0, 220), tag: 'digest-' + iso };
 }
 
 async function refreshAccount(env, id, acct) {
@@ -2533,7 +2681,7 @@ async function refreshAccounts(env) {
   if (!oldest) return;
   try {
     const { changed } = await refreshAccount(env, oldest.id, oldest.acct);
-    if (changed) {
+    if (changed && !(await loadAlertPrefs(env, oldest.id))) {
       const group = await loadGroup(env, oldest.id);
       if (group.subscriptions.length) {
         await sendToAll(env, group.subscriptions, { title: 'Notesino', body: "Your timetable changed — open the app to see what's new." });
@@ -3111,6 +3259,7 @@ const RELAY = {
       if (path === '/timetable/refresh') return await handleTimetableRefresh(request, env);
       if (path === '/push/subscribe') return await handlePushSubscribe(request, env);
       if (path === '/push/sync') return await handlePushSync(request, env);
+      if (path === '/push/prefs') return await handlePushPrefs(request, env);
       if (path === '/push/test') return await handlePushTest(request, env);
 
       return await handleEdupageSync(request);
@@ -3123,6 +3272,7 @@ const RELAY = {
   /* every 5 minutes: due notifications go out; every 10: EduPage refresh */
   async scheduled(event, env, ctx) {
     ctx.waitUntil(sweepAndSendPushes(env));
+    ctx.waitUntil(alertsTick(env).catch(() => {}));
     ctx.waitUntil(wipeSweep(env).catch(() => {}));
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 5) ctx.waitUntil(refreshAccounts(env));
   }

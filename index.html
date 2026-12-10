@@ -4944,6 +4944,27 @@
   .lunch-note { font-size: 13px; color: rgba(var(--ink-rgb), .7); margin: -2px 2px 10px; display: grid; gap: 2px; }
   .lunch-soup-more { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; margin: 2px 0 10px; padding: 0 16px; border: 1px dashed rgba(var(--ink-rgb), .18); border-radius: 14px; background: none; color: rgba(var(--ink-rgb), .65); font: 600 14px inherit; cursor: pointer; }
   .lunch-soup-t { font-size: 13px; opacity: .8; }
+  /* 1.82 Upozornenia */
+  .al-box { margin-top: 12px; }
+  .al-head { margin: 16px 4px 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: rgba(var(--ink-rgb), .5); }
+  .al-card { border-radius: 18px; background: #fff; border: 1px solid rgba(var(--ink-rgb), .07); overflow: hidden; }
+  .al-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border-top: 1px solid rgba(var(--ink-rgb), .06); cursor: pointer; }
+  .al-card > :first-child { border-top: 0; }
+  .al-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; }
+  .al-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .al-t b { font-size: 15px; } .al-t small { font-size: 12.5px; color: rgba(var(--ink-rgb), .55); }
+  .al-sw { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 50px; height: 30px; border-radius: 99px; background: rgba(var(--ink-rgb), .16); cursor: pointer; transition: background .2s; margin: 0; }
+  .al-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
+  .al-sw:checked { background: var(--accent-solid); } .al-sw:checked::after { transform: translateX(20px); }
+  .al-sw:focus-visible { outline: 2px solid var(--accent-solid); outline-offset: 2px; }
+  .al-sub-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 6px 14px 6px 60px; border-top: 1px solid rgba(var(--ink-rgb), .06); font-weight: 600; }
+  .al-time { min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--accent-solid) 12%, #fff); color: var(--accent-solid); font: 700 15px inherit; }
+  .al-days { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  .al-day { min-width: 36px; min-height: 36px; border: 0; border-radius: 50%; background: rgba(var(--ink-rgb), .06); color: rgba(var(--ink-rgb), .45); font: 700 12.5px inherit; cursor: pointer; }
+  .al-day.on { background: color-mix(in srgb, var(--accent-solid) 14%, #fff); color: var(--accent-solid); }
+  .al-note { margin: 10px 4px 0; font-size: 13px; color: rgba(var(--ink-rgb), .6); }
+  html[data-theme="dark"] body .al-card { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .08); }
+  html[data-theme="dark"] body .al-time, html[data-theme="dark"] body .al-day.on { background: rgba(182, 156, 255, .16); color: #c9b6ff; }
   .lunch-opt-ok { flex: none; color: #b45309; font-weight: 800; font-size: 13px; }
   .lunch-off { width: 100%; margin-top: 4px; }
   html[data-theme="dark"] body .lunch-opt.on { background: rgba(245, 158, 11, .18); }
@@ -5558,6 +5579,7 @@
       <div id="setNotifyNew">
         <div class="sheet-row" style="margin-top:0"><span class="sheet-v" id="setNotifyState">Checking…</span></div>
         <div class="ns-notify-row"><button class="btn btn-small" id="setNotifyAllow" type="button">Allow alerts</button><button class="btn btn-secondary btn-small" id="setNotifyTest" type="button">Send a test</button></div>
+        <div id="alertsBox" class="al-box"></div>
       </div>
 <div id="notificationsPanel" hidden>
           <div class="theme-customize-row">
@@ -16340,6 +16362,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     return window.NotesinoReminders.getAll().reduce(function(items, rem) {
       var fireAt = window.NotesinoReminders.nextOccurrence(rem, now);
       if (!fireAt || fireAt < now - 5 * 60 * 1000 || fireAt > horizon) return items;
+      /* 1.82: "Tests and homework" switched off in Upozornenia: their reminders stay in the app but don't ring */
+      if ((rem.kind === 'test' || rem.kind === 'homework') && settings.alerts && settings.alerts.tests === false) return items;
 
       var subject = rem.subjectId
         ? subjects.filter(function(s) { return s.id === rem.subjectId; })[0]
@@ -16407,6 +16431,77 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     notifyStatusEl.textContent = text;
     notifyStatusEl.className = 'tt-edupage-status' + (kind ? ' ' + kind : '');
   }
+
+  /* ---------- 1.82: Upozornenia ----------
+     Which EduPage changes ring (substitutions, new grades, messages, tests and homework the day before), the
+     evening overview of tomorrow and quiet hours. Kept in settings (so every device agrees) and sent to the relay,
+     which watches EduPage and sends the alerts even when Notesino is closed. */
+  var ALERT_DEF = { subs: true, grades: true, messages: false, tests: true, digest: true, digestAt: '19:00', digestDays: [0, 1, 2, 3, 4], quiet: true, quietFrom: '22:00', quietTo: '06:30' };
+  function alertPrefs() { return Object.assign({}, ALERT_DEF, settings.alerts || {}); }
+  var alertSendT = 0;
+  function alertSendPrefs() {
+    var c = loadEduConn(); if (!c) return;
+    var p = alertPrefs(); p.lang = window.NS_I18N ? NS_I18N.lang() : 'sk';
+    fetch(c.relayUrl + '/push/prefs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + c.token }, body: JSON.stringify(p) }).catch(function() {});
+  }
+  function alertSave(p) { settings.alerts = p; saveSettings(); clearTimeout(alertSendT); alertSendT = setTimeout(alertSendPrefs, 700); alertRender(); }
+  function alertRender() {
+    var box = document.getElementById('alertsBox'); if (!box) return;
+    var p = alertPrefs(); box.innerHTML = '';
+    var sw = function(key, title, sub, ic, color) {
+      var row = document.createElement('label'); row.className = 'al-row';
+      var i = document.createElement('span'); i.className = 'al-ic'; i.style.background = color; i.innerHTML = ic; row.appendChild(i);
+      var t = document.createElement('span'); t.className = 'al-t'; var b = document.createElement('b'); b.textContent = title; t.appendChild(b);
+      if (sub) { var sm = document.createElement('small'); sm.textContent = sub; t.appendChild(sm); }
+      row.appendChild(t);
+      var inp = document.createElement('input'); inp.type = 'checkbox'; inp.className = 'al-sw'; inp.checked = !!p[key];
+      inp.addEventListener('change', function() { var q = alertPrefs(); q[key] = inp.checked; alertSave(q); });
+      row.appendChild(inp); return row;
+    };
+    var svg = function(d) { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
+    var head = function(t) { var h = document.createElement('div'); h.className = 'al-head'; h.textContent = t; return h; };
+    var card = function() { var c = document.createElement('div'); c.className = 'al-card'; return c; };
+    box.appendChild(head('EduPage'));
+    var c1 = card();
+    c1.appendChild(sw('subs', 'Substitutions', 'Changes in the timetable', svg('<path d="M4 7h13l-3-3M20 17H7l3 3"/>'), 'linear-gradient(135deg,#fb923c,#f97316)'));
+    c1.appendChild(sw('grades', 'New grades', 'Right after they are written', svg('<circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/>'), 'linear-gradient(135deg,#4ade80,#16a34a)'));
+    c1.appendChild(sw('messages', 'Messages', 'From teachers and the class', svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'), 'linear-gradient(135deg,#60a5fa,#2563eb)'));
+    c1.appendChild(sw('tests', 'Tests and homework', 'The day before', svg('<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>'), 'linear-gradient(135deg,#f472b6,#db2777)'));
+    box.appendChild(c1);
+    box.appendChild(head('Overview'));
+    var c2 = card();
+    c2.appendChild(sw('digest', "Tomorrow's overview", 'Timetable, tests, what to bring', svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'), 'linear-gradient(135deg,#a78bfa,#7c3aed)'));
+    if (p.digest) {
+      var tr = document.createElement('div'); tr.className = 'al-sub-row'; var tl = document.createElement('span'); tl.textContent = 'Time'; tr.appendChild(tl);
+      var ti = document.createElement('input'); ti.type = 'time'; ti.className = 'al-time'; ti.value = p.digestAt; ti.setAttribute('aria-label', 'Time of the overview');
+      ti.addEventListener('change', function() { if (!ti.value) return; var q = alertPrefs(); q.digestAt = ti.value; alertSave(q); });
+      tr.appendChild(ti); c2.appendChild(tr);
+      var dr = document.createElement('div'); dr.className = 'al-sub-row'; var dl = document.createElement('span'); dl.textContent = 'Days'; dr.appendChild(dl);
+      var chips = document.createElement('span'); chips.className = 'al-days';
+      [1, 2, 3, 4, 5, 6, 0].forEach(function(d) {
+        var on = p.digestDays.indexOf(d) !== -1, b = document.createElement('button'); b.type = 'button'; b.className = 'al-day' + (on ? ' on' : '');
+        b.textContent = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][d]; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.addEventListener('click', function() { var q = alertPrefs(), ds = q.digestDays.slice(), k = ds.indexOf(d); if (k === -1) ds.push(d); else ds.splice(k, 1); q.digestDays = ds.sort(); alertSave(q); });
+        chips.appendChild(b);
+      });
+      dr.appendChild(chips); c2.appendChild(dr);
+    }
+    box.appendChild(c2);
+    box.appendChild(head('Quiet mode'));
+    var c3 = card();
+    c3.appendChild(sw('quiet', 'Quiet hours', p.quietFrom + ' – ' + p.quietTo, svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'), 'linear-gradient(135deg,#94a3b8,#475569)'));
+    if (p.quiet) {
+      var qr = document.createElement('div'); qr.className = 'al-sub-row'; var ql = document.createElement('span'); ql.textContent = 'From – to'; qr.appendChild(ql);
+      var qw = document.createElement('span'); qw.className = 'al-days';
+      ['quietFrom', 'quietTo'].forEach(function(k) { var q0 = document.createElement('input'); q0.type = 'time'; q0.className = 'al-time'; q0.value = p[k]; q0.setAttribute('aria-label', k === 'quietFrom' ? 'Quiet from' : 'Quiet until'); q0.addEventListener('change', function() { if (!q0.value) return; var q = alertPrefs(); q[k] = q0.value; alertSave(q); }); qw.appendChild(q0); });
+      qr.appendChild(qw); c3.appendChild(qr);
+    }
+    box.appendChild(c3);
+    if (!loadEduConn()) { var n = document.createElement('p'); n.className = 'al-note'; n.textContent = 'Connect EduPage to get these alerts.'; box.appendChild(n); }
+  }
+  window.NotesinoAlertsRender = alertRender;
+  alertRender();
+  setTimeout(function() { if (loadEduConn()) alertSendPrefs(); }, 6000);
 
   function refreshNotifyPanel() {
     var prefs = loadNotifyPrefs();
@@ -18696,6 +18791,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     setWeekTags.checked = !!settings.weekTags;
     setCalmMesh.checked = !!settings.calmMesh;
     setMergeLessons.checked = settings.mergeLessons !== false;
+    if (window.NotesinoAlertsRender) window.NotesinoAlertsRender();
     setMsgReminders.checked = !!settings.msgReminders;
     refreshMsgStatus();
     document.getElementById('setStartToday').classList.toggle('active', settings.startTab !== 'last');
@@ -21824,7 +21920,12 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       '1st half': '1. polrok', '2nd half': '2. polrok', 'Half-year': 'Polrok', 'Overall average': 'Celkový priemer', 'a month': 'za mesiac', 'Average': 'Priemer',
       'Target mark': 'Cieľová známka', 'Next grade weight': 'Váha ďalšej známky', 'All subjects': 'Všetky predmety', 'NEW': 'NOVÁ', 'Grade': 'Známka', 'class': 'trieda',
       'limit {m} · {a}': 'hranica {m} · {a}', 'For a {t} you need at least a {m} on the next grade': 'Na {t} potrebuješ z ďalšej známky aspoň {m}',
-      'Any mark keeps your {t}': 'Akákoľvek známka ti udrží {t}', 'A {t} is out of reach with one mark': '{t} sa jednou známkou nedá dosiahnuť', 'until the first lesson': 'do prvej hodiny', 'Join identical lessons in a row': 'Spojiť rovnaké hodiny za sebou', 'only soup': 'len polievka', 'Hide': 'Skryť', 'What do I need?': 'Čo potrebujem?', 'Target': 'Cieľ', 'Weight': 'Váha', 'Lower target': 'Nižší cieľ', 'Higher target': 'Vyšší cieľ', 'Already there': 'Už to máš' }, (function() {
+      'Any mark keeps your {t}': 'Akákoľvek známka ti udrží {t}', 'A {t} is out of reach with one mark': '{t} sa jednou známkou nedá dosiahnuť', 'until the first lesson': 'do prvej hodiny', 'Join identical lessons in a row': 'Spojiť rovnaké hodiny za sebou', 'only soup': 'len polievka', 'Hide': 'Skryť',
+      'Substitutions': 'Suplovanie', 'Changes in the timetable': 'Zmeny v rozvrhu', 'New grades': 'Nové známky', 'Right after they are written': 'Hneď po zapísaní',
+      'Messages': 'Správy', 'From teachers and the class': 'Od učiteľov a triedy', 'Tests and homework': 'Testy a úlohy', 'The day before': 'Deň vopred',
+      'Overview': 'Prehľad', "Tomorrow's overview": 'Zajtrajší prehľad', 'Timetable, tests, what to bring': 'Rozvrh, testy, čo zobrať', 'Time': 'Čas', 'Days': 'Dni',
+      'Time of the overview': 'Čas prehľadu', 'Quiet mode': 'Tichý režim', 'Quiet hours': 'Tiché hodiny', 'From – to': 'Od – do', 'Quiet from': 'Ticho od', 'Quiet until': 'Ticho do',
+      'Connect EduPage to get these alerts.': 'Pripoj EduPage, aby ti tieto upozornenia chodili.', 'Su': 'Ne', 'Sa': 'So', 'What do I need?': 'Čo potrebujem?', 'Target': 'Cieľ', 'Weight': 'Váha', 'Lower target': 'Nižší cieľ', 'Higher target': 'Vyšší cieľ', 'Already there': 'Už to máš' }, (function() {
       var DAYS = { Tomorrow: 'Zajtra', Monday: 'Pondelok', Tuesday: 'Utorok', Wednesday: 'Streda', Thursday: 'Štvrtok', Friday: 'Piatok', Saturday: 'Sobota', Sunday: 'Nedeľa' };
       var SHORT = { Mon: 'Po', Tue: 'Ut', Wed: 'St', Thu: 'Št', Fri: 'Pi', Sat: 'So', Sun: 'Ne' };
       var GREET = { 'Good morning': 'Dobré ráno', 'Good afternoon': 'Dobrý deň', 'Good evening': 'Dobrý večer' };

@@ -59,7 +59,7 @@ self.addEventListener('push', function(event) {
       body: data.body || '',
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-192.png',
-      tag: data.id || undefined
+      tag: data.tag || data.id || undefined
     })
   );
 });

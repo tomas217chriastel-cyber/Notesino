@@ -62,7 +62,7 @@ function nsCardify(sheet, o) {
         var t = k.getAttribute('data-en') || k.textContent.trim(), d = document.createElement('details'); d.className = 'ns-sec'; d.dataset.t = t;
         var c = (o.cards || {})[t] || {};
         var sm = document.createElement('summary');
-        sm.innerHTML = '<span class="ns-sec-ic" style="--c:' + (c.color || 'var(--accent-solid)') + '">' + nsIco(c.icon || 'gear', 19) + '</span><span class="ns-sec-t"><b></b><small></small></span><span class="ns-sec-chev">' + nsIco('chevron', 18) + '</span>';
+        sm.innerHTML = '<span class="ns-sec-ic" data-ic="' + (c.icon || 'gear') + '" style="--c:' + (c.color || 'var(--accent-solid)') + '">' + nsIco(c.icon || 'gear', 19) + '</span><span class="ns-sec-t"><b></b><small></small></span><span class="ns-sec-chev">' + nsIco('chevron', 18) + '</span>';
         sm.querySelector('b').textContent = c.title || t;
         d.appendChild(sm); var body = document.createElement('div'); body.className = 'ns-sec-body'; d.appendChild(body);
         if (openSet[t]) d.open = true;
@@ -84,7 +84,7 @@ function nsCardify(sheet, o) {
     var v = ''; try { v = h.value(); } catch (e) {}
     if (v === null) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ns-stat' + (h.on && h.on() ? ' on' : '');
-    b.innerHTML = '<span class="ns-stat-ic" style="--c:' + (h.color || 'var(--accent-solid)') + '">' + nsIco(h.icon, 20) + '</span><span class="ns-stat-t"><small></small><b></b></span>';
+    b.innerHTML = '<span class="ns-stat-ic" data-ic="' + h.icon + '" style="--c:' + (h.color || 'var(--accent-solid)') + '">' + nsIco(h.icon, 20) + '</span><span class="ns-stat-t"><small></small><b></b></span>';
     b.querySelector('small').textContent = h.label; b.querySelector('b').textContent = v;
     b.setAttribute('aria-label', h.label + ': ' + v);
     b.addEventListener('click', function() { h.go(); setTimeout(function() { nsCardify(sheet, o); }, 400); });

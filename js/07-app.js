@@ -14837,7 +14837,7 @@
   /* ---------- 1.5: getting started (language → account → EduPage → look),
      the language picker, "What's new" and the sync cloud in the top bar ---------- */
   (function() {
-    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_9';
+    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_91';
     var auto = !navigator.webdriver || /[?&]welcome=1/.test(location.search);
     function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function sv(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -14939,6 +14939,7 @@
     var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
+      { v: '1.91', items: [['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times']] },
       { v: '1.9', items: NEWS },
       { v: '1.81', items: [['globe', 'Slovak and English no longer mix; font and key names stay as they are'], ['bell', 'Your first reminder asks to allow alerts, so it can really ring'], ['blocks', 'Identical lessons in a row join into one block; after school the dashboard shows tomorrow'], ['trend', 'Grades: "What do I need?" works out the mark for your target average'], ['school', 'Tests show in the timetable with a tip when to start revising; homework says which lesson it is for']] },
       { v: '1.80', items: [['blocks', 'Notes: the whole width, + and / to add, a cleaner left panel with icons'], ['photo', 'Photos: new carousel, zoom and pan on computers, see what friends are looking at'], ['folder', 'Materials: your own coloured folders and keywords'], ['school', 'EduPage messages: tap links, open and print attachments'], ['lunch', 'Lunch: every dish of the menu, folded into tidy rows'], ['cloud', 'Calendars stay connected and refresh by themselves; the timetable fits your phone']] },

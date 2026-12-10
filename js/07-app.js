@@ -5429,6 +5429,8 @@
     });
     ttSheetBody.appendChild(gl);
     var calc = grCalc(list); if (calc) ttSheetBody.appendChild(calc);
+    var actions = ttEl('div', 'sheet-actions'); var close = ttEl('button', 'btn', 'Close'); close.type = 'button'; close.addEventListener('click', closeSheets);
+    actions.appendChild(close); ttSheetBody.appendChild(actions);
   }
   function openGradesSheet() {
     GR.subj = null; GR.target = null; GR.weight = null;

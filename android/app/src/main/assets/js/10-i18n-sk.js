@@ -372,6 +372,9 @@
       [/^Stop sharing "(.+)" for everyone\? .+$/, 'Zrušiť zdieľanie „$1“ pre všetkých? Na tvojom zariadení ostane, no kamaráti ho už nebudú môcť upravovať.'],
       [/^Remove (.+) from your friends\? (.+)$/, 'Odstrániť $1 z kamarátov? Všetko, čo ste si zdieľali, sa prestane zdieľať.'],
       [/^(\d+) gifts? waiting$/, function(m, n) { return n + ' ' + NS_I18N.plural(n, 'darček čaká', 'darčeky čakajú', 'darčekov čaká'); }],
+      /* 1.91: advent counters */
+      [/^in 1 day$/, 'o 1 deň'], [/^(\d+) of (\d+)$/, '$1 z $2'],
+      [/^(\d+) gifts?$/, function(m, n) { return n + ' ' + NS_I18N.plural(n, 'darček', 'darčeky', 'darčekov'); }],
       [/^(\d+) more gifts? waiting$/, function(m, n) { return 'Ešte ' + n + ' ' + NS_I18N.plural(n, 'darček čaká', 'darčeky čakajú', 'darčekov čaká'); }],
       [/^You opened every window! The Advent (\d+) badge is on your profile\.$/, 'Otvoril si všetky okienka! Odznak Advent $1 máš na profile.'],
       [/^(\d+) owned · (\d+) in use$/, function(m, n, k) { return n + ' ' + NS_I18N.plural(n, 'vlastnený', 'vlastnené', 'vlastnených') + ' · ' + k + ' ' + NS_I18N.plural(k, 'používaný', 'používané', 'používaných'); }],

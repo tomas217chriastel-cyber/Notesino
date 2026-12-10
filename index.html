@@ -5269,7 +5269,6 @@
               </div>
               <div class="tt-calendar-divider"></div>
               <button class="tt-btn tt-calendar-download-btn" id="downloadIcsBtn">Download Calendar (.ics)</button>
-              <div class="tt-calendar-hint">Import this file into Google Calendar, Apple Calendar, or Outlook for real reminders before each class.</div>
       </div>
     </div>
 
@@ -5326,8 +5325,8 @@
           <button class="btn btn-secondary" id="eduCopyWidgetBtn" type="button">Copy widget code</button>
           <button class="btn btn-secondary" id="edupageDisconnectBtn" type="button">Disconnect this device</button>
         </div>
-        <details class="sheet-details how-to"><summary>How to add a widget</summary><p class="sheet-hint keep">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Signed in with Google? Use Me &rarr; Widgets instead: that code also shows your reminders and homework. Android: install the Notesino app and add its widget &mdash; no code needed.</p></details>
-        <details class="sheet-details"><summary>Sync details</summary><pre id="eduDiag"></pre></details>
+        <details class="sheet-details how-to" hidden><summary>How to add a widget</summary><p class="sheet-hint keep">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Signed in with Google? Use Me &rarr; Widgets instead: that code also shows your reminders and homework. Android: install the Notesino app and add its widget &mdash; no code needed.</p></details>
+        <details class="sheet-details" hidden><summary>Sync details</summary><pre id="eduDiag"></pre></details>
       </div>
     </div>
     <div class="sheet" id="welcomeSheet" role="dialog" aria-modal="true" aria-label="Welcome">
@@ -5394,15 +5393,15 @@
       <div class="sheet-row"><span class="sheet-v" id="accountSyncStatus">Ready</span><button class="btn btn-secondary btn-small" id="accountSyncBtn" type="button">Sync now</button></div>
       <h3 class="sheet-h3">Widgets</h3>
       <details class="sheet-details how-to"><summary>How to add a widget</summary><p class="sheet-hint keep">1. Install the free <b>Scriptable</b> app. 2. Tap <b>Copy widget script</b> below. 3. In Scriptable tap <b>+</b>, paste, name it <b>Notesino</b>. 4. Add a <b>Scriptable</b> widget (Home Screen: long-press → +; Lock Screen: Customize), tap it, choose Script <b>Notesino</b> and type a Parameter:<br><b>timetable</b> whole week as boxes (medium or large; A/B on its own, or <b>timetable A</b> / <b>timetable B</b> / <b>timetable next</b>) · <b>day</b> today's lessons · <b>timeleft</b> live countdown · <b>next</b> next lesson · <b>countdown</b> · <b>counter</b> · <b>memo</b> · <b>homework</b> · <b>grades</b> · <b>reminders</b> · <b>today</b>. On the Lock Screen <b>timetable</b> shows today's lessons.</p></details>
-      <div class="sheet-row"><span class="sheet-v" id="widgetScriptStatus">One tap, then paste it in Scriptable.</span><button class="btn btn-small" id="widgetScriptBtn" type="button">Copy widget script</button></div>
+      <div class="sheet-row"><span class="sheet-v" id="widgetScriptStatus"></span><button class="btn btn-small" id="widgetScriptBtn" type="button">Copy widget script</button></div>
       <textarea class="sheet-input allow-select" id="widgetScriptOut" readonly hidden rows="4" aria-label="Widget script"></textarea>
       <div class="sheet-row"><span class="sheet-v" id="widgetCodeStatus">Already have the script? Just the code:</span><button class="btn btn-secondary btn-small" id="widgetCodeBtn" type="button">Copy widget code</button></div>
       <input type="text" class="sheet-input allow-select" id="widgetCodeOut" readonly hidden aria-label="Widget code">
       <div class="sheet-status" id="accountStatus" role="status"></div>
       <div class="sheet-actions"><button class="btn btn-secondary" id="accountOutBtn" type="button">Sign out</button></div>
       <h3 class="sheet-h3">Privacy and safety</h3>
-      <p class="sec-note" style="margin-top:0"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Notes, reminders, settings and passwords are stored encrypted</p>
-      <div class="sheet-row"><span class="sheet-v">Lost a phone or laptop?</span><button class="btn btn-secondary btn-small" id="accountOutAllBtn" type="button">Sign out on all devices</button></div>
+
+      <div class="sheet-row"><span class="sheet-v"></span><button class="btn btn-secondary btn-small" id="accountOutAllBtn" type="button">Sign out on all devices</button></div>
       <div class="sheet-row"><span class="sheet-v">Remove your account and everything stored online for it.</span><button class="btn btn-secondary btn-small xs-danger" id="accountDeleteBtn" type="button">Delete my account</button></div>
     </div>
 
@@ -5465,7 +5464,7 @@
       <h3 class="sheet-h3">EduPage</h3>
       <div class="sheet-row"><span class="sheet-v" id="setEduStatus">Not connected</span><button class="btn btn-secondary btn-small" id="setEduBtn" type="button">Account&hellip;</button></div>
       <label class="sheet-switch"><span>Turn dates in school messages into reminders</span><input type="checkbox" id="setMsgReminders"></label>
-      <div class="sheet-row"><span class="sheet-v" id="setMsgStatus">Not checked yet</span><button class="btn btn-secondary btn-small" id="setMsgBtn" type="button">Check now</button></div>
+      <div class="sheet-row"><span class="sheet-v" id="setMsgStatus"></span><button class="btn btn-secondary btn-small" id="setMsgBtn" type="button">Check now</button></div>
 
       <h3 class="sheet-h3">Notifications</h3>
       <div id="setNotifyNew">
@@ -5477,7 +5476,7 @@
             <label for="notifyEnabledToggle">Send me notifications</label>
             <input type="checkbox" id="notifyEnabledToggle">
           </div>
-  <div class="tt-calendar-hint">Real device notifications for reminders and subject notes with a date, matched against your timetable -- e.g. a note mentioning a test for a subject that meets tomorrow. Needs the same relay as EduPage Sync, deployed with push support (see edupage-relay/README.md).</div>
+
           <div class="tt-calendar-hint" id="notifyConnectedHint" style="display:none;">Notifications use your connected EduPage account — nothing else to set up. Turn this on for every device you want notified.</div>
           <div id="notifyLegacyFields">
           <div class="tt-calendar-row">
@@ -5491,7 +5490,7 @@
             <input type="text" id="notifySyncCodeInput" placeholder="Shared across your devices" class="tt-edupage-input">
             <button class="tt-btn" id="notifyGenerateCodeBtn" title="Generate a new code">New</button>
           </div>
-          <div class="tt-calendar-hint">Enter the <b>same code</b> on every device (phone, desktop) you want notified together.</div>
+
           </div>
           <button class="tt-btn tt-calendar-download-btn" id="notifyTestBtn">Send test notification</button>
           <div class="tt-edupage-status" id="notifyStatus"></div>
@@ -12716,7 +12715,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       return;
     }
     var meta = loadEduMeta();
-    eduAccount.textContent = conn.username + ' · ' + conn.subdomain + '.edupage.org' + (meta.updatedAt ? ' · synced ' + eduFormatTime(meta.updatedAt) : '');
+    eduAccount.textContent = conn.username + ' · ' + conn.subdomain + '.edupage.org';
     eduDiag.textContent = meta.diagText || 'No sync yet.';
     var showWeeks = timetable.rotation.enabled && eduLastWeeks;
     eduWeekRow.style.display = showWeeks ? 'flex' : 'none';
@@ -12746,8 +12745,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         saveEduMeta({ updatedAt: data.updatedAt || Date.now(), diagText: eduDiagText(data), summary: summary, subdomain: conn.subdomain, username: conn.username });
         var failed = Object.keys(data.failedDays || {});
         showSyncNote(failed.length ? ('Could not fetch ' + failed.length + ' day(s) from EduPage — tap to retry.') : '');
-        eduSyncStatus.textContent = summary;
-        eduSyncStatus.className = 'sheet-status ok';
+        eduSyncStatus.textContent = '';
+        eduSyncStatus.className = 'sheet-status';
         if (mode !== 'refresh' && data.updatedAt && Date.now() - data.updatedAt > 30 * 60 * 1000) {
           eduBusy = false;
           setTimeout(function() { eduSync('refresh'); }, 0);
@@ -12845,7 +12844,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var stat = null;
     try { stat = JSON.parse(localStorage.getItem(MSG_STAT_KEY) || 'null'); } catch (e) {}
     if (!loadEduConn()) { setMsgStatus('Connect EduPage first'); return; }
-    if (!stat) { setMsgStatus('Not checked yet'); return; }
+    /* 1.80: no "checked at …" status; the line only speaks up when something is wrong */
+    setMsgStatus(''); return;
     setMsgStatus('Checked ' + eduFormatTime(stat.at) + ' · ' + stat.total + ' message' + (stat.total === 1 ? '' : 's') + (stat.fresh ? ', ' + stat.added + ' reminder' + (stat.added === 1 ? '' : 's') + ' added' : ', nothing new') + (stat.hw !== undefined ? ' · ' + stat.hw + ' homework' : ''));
   }
 
@@ -13317,14 +13317,16 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (!res.ok) throw new Error((data.error && data.error.message) || ('Calendar error ' + res.status));
     return data;
   }
+  /* people see a plain sentence, never a programming error */
+  function gcalErrText(e) { return !e || e instanceof ReferenceError || e instanceof TypeError || !e.message ? 'Google Calendar is not available right now.' : e.message; }
   async function gcalLoad(interactive) {
-    if (!gReady) { try { await gPrepare(userRelay()); } catch (e) { gcalState.error = e.message; renderGcal(); throw e; } }
+    if (!gReady) { try { await gPrepare(userRelay()); } catch (e) { gcalState.error = gcalErrText(e); renderGcal(); throw e; } }
     try {
       var now = new Date(), until = new Date(Date.now() + 14 * 86400000);
       var data = await gcalApi('/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=' + encodeURIComponent(now.toISOString()) + '&timeMax=' + encodeURIComponent(until.toISOString()), {}, interactive);
       gcalState = { events: data.items || [], error: '' };
       calCacheSave('g', gcalState.events);
-    } catch (err) { gcalState.error = err.message; renderGcal(); throw err; }
+    } catch (err) { gcalState.error = gcalErrText(err); renderGcal(); throw err; }
     renderGcal();
   }
   function renderGcal() {
@@ -15639,7 +15641,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     sync.status = status; sync.note = note || '';
     var el = document.getElementById('accountSyncStatus');
     if (!el) return;
-    var txt = status === 'busy' ? 'Syncing…' : status === 'error' ? ('Could not sync: ' + sync.note) : status === 'paused' ? 'Paused' : status === 'off' ? 'Off' : (sync.last ? 'Synced ' + eduFormatTime(sync.last) + (sync.note ? ' · ' + sync.note : '') : 'Ready');
+    var txt = status === 'busy' ? 'Syncing…' : status === 'error' ? ('Could not sync: ' + sync.note) : status === 'paused' ? 'Paused' : status === 'off' ? 'Off' : 'On';
     el.textContent = txt;
   }
 

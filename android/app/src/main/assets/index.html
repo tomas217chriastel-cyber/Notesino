@@ -10658,7 +10658,10 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
      the controls and the tab bar, so the whole week shows with no scrolling. */
   var ttFitRaf = 0;
   function ttFitPhone(week) {
-    if (!week || ttEditMode || !window.matchMedia('(max-width: 720px)').matches) { document.body.classList.remove('tt-fit'); ttGrid.style.removeProperty('--tt-row-h'); return; }
+    if (!week || ttEditMode || !window.matchMedia('(max-width: 720px)').matches) {
+      if (document.body.classList.contains('tt-fit')) { document.body.classList.remove('tt-fit', 'tt-fit-s'); ttGrid.style.removeProperty('--tt-row-h'); }
+      return;
+    }
     cancelAnimationFrame(ttFitRaf);
     ttFitRaf = requestAnimationFrame(function() {
       var sub = document.getElementById('sub-timetable');
@@ -12201,9 +12204,12 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var T = function(x) { return window.NS_I18N ? NS_I18N.t(x) : x; };
     ['A', 'B'].forEach(function(w) {
       var b = w === 'A' ? ttWeekBtnA : ttWeekBtnB, tag = w === 'A' ? ttWeekTagA : ttWeekTagB;
-      tag.textContent = ''; b.classList.toggle('now', real === w);
-      var l = T('Week ' + w) + ' · ' + T(real === w ? 'this week' : 'next week');
-      b.setAttribute('aria-label', l); b.title = l; b.setAttribute('aria-pressed', ttViewWeek === w ? 'true' : 'false');
+      /* write only what changed: live updates call this often, and every attribute write wakes the translator */
+      if (tag.textContent) tag.textContent = '';
+      b.classList.toggle('now', real === w);
+      var l = T('Week ' + w) + ' · ' + T(real === w ? 'this week' : 'next week'), pr = ttViewWeek === w ? 'true' : 'false';
+      if (b.getAttribute('aria-label') !== l) { b.setAttribute('aria-label', l); b.title = l; }
+      if (b.getAttribute('aria-pressed') !== pr) b.setAttribute('aria-pressed', pr);
     });
   }
 
@@ -12901,10 +12907,12 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function meTabLabel() {
     var el = document.getElementById('meTabName'); if (!el) return;
     var u = loadUser(), h = '';
-    try { if (u && typeof xpProf === 'function') { var pp = xpProf(); h = pp.handle || pp.okHandle || (u.profile && u.profile.name ? u.profile.name.split(/\s+/)[0] : ''); } } catch (e) {}
+    /* read-only: xpProf() would write default profile fields into the settings */
+    try { if (u) { var pp = (typeof settings !== 'undefined' && settings.profile) || {}; h = pp.handle || pp.okHandle || (u.profile && u.profile.name ? u.profile.name.split(/\s+/)[0] : ''); } } catch (e) {}
+    var txt = h ? h : (window.NS_I18N ? NS_I18N.t('Me') : 'Me');
     el.classList.toggle('no-i18n', !!h);
-    el.textContent = h ? h : (window.NS_I18N ? NS_I18N.t('Me') : 'Me');
-    el.title = h ? '@' + h : '';
+    if (el.textContent !== txt) el.textContent = txt;
+    if (el.title !== (h ? '@' + h : '')) el.title = h ? '@' + h : '';
   }
   function refreshAccountUi() {
     var u = loadUser();

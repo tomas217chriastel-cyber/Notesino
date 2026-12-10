@@ -2664,7 +2664,7 @@ function lunchLeaves(o, out, depth) {
 export function lunchLetters(str, choices) {
   const s = String(str || ''), out = [];
   const add = x => { if (x && out.indexOf(x) === -1) out.push(x); };
-  let m; const re = /(?:^|[^A-Za-z])([A-H])(?![a-z])/g;
+  let m; const re = /(?:^|[^A-Za-z])([A-Z])(?![a-z])/g;
   while ((m = re.exec(s))) add(m[1]);
   if (!out.length) { const rd = /\b(\d)\b/g; while ((m = rd.exec(s))) add((choices || [])[+m[1] - 1] || String.fromCharCode(64 + +m[1])); }
   return out;
@@ -2735,7 +2735,7 @@ async function handleLunch(request, env, path) {
     let body; try { body = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
     const date = String((body && body.date) || ''), meal = String((body && body.meal) || '2'), choice = String((body && body.choice) || '');
     const from = /^\d{4}-\d{2}-\d{2}$/.test(String(body && body.from || '')) ? body.from : date;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[123]$/.test(meal) || !/^([A-H]|AX)$/.test(choice)) return withCors(json({ ok: false, step: 'lunch-fields', error: 'Pick a day and a menu.' }, 400));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[123]$/.test(meal) || !/^([A-Z]|AX)$/.test(choice)) return withCors(json({ ok: false, step: 'lunch-fields', error: 'Pick a day and a menu.' }, 400));
     const session = await eduSession(env, acct);
     const got = await lunchFetch(session, acct.subdomain, date);
     if (got.none || !got.boarder) return withCors(json({ ok: false, step: 'lunch-none', error: 'Your school has no lunches on EduPage.' }, 400));

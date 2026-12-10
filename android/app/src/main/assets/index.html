@@ -3483,9 +3483,12 @@
   .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .av-lg { width: 56px; height: 56px; font-size: 20px; }
   .avatar-btn { padding: 0; }
-  @media (max-width: 720px) {  body[data-section="board"] #avatarBtn { display: none; }
-  .appbar .avatar-btn .av { width: 26px; height: 26px; }
-  }
+  @media (max-width: 720px) {  body[data-section="board"] #avatarBtn { display: none; } }
+  /* the profile photo in the top bar: just the round picture, no square button behind it */
+  .appbar .tb-btn.avatar-btn, html[data-theme="dark"] body .appbar .tb-btn.avatar-btn { width: 38px; height: 38px; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 50%; }
+  .appbar .tb-btn.avatar-btn:hover { background: none !important; transform: scale(1.05); }
+  .appbar .tb-btn.avatar-btn:focus-visible { outline: 2px solid var(--accent-solid); outline-offset: 2px; }
+  .appbar .avatar-btn .av { width: 36px; height: 36px; font-size: 14px; border: 0; box-shadow: none; }
   .account-head { display: flex; align-items: center; gap: 14px; margin: 8px 0 4px; }
   .account-name { font-size: 17px; font-weight: 800; }
   .account-mail { font-size: 13px; color: rgba(var(--ink-rgb), 0.65); }
@@ -4835,30 +4838,29 @@
   .lunch-day-o { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .55); color: #92400e; }
   .lunch-day-o.off { opacity: .45; }
   .lunch-info { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: rgba(var(--ink-rgb), .7); margin: 2px 0 10px; }
-  .lunch-until.locked { color: #b91c1c; font-weight: 600; }
-  .lunch-opt, .lunch-soup { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; width: 100%; margin-bottom: 8px; border: 2px solid transparent; border-radius: 18px; background: rgba(var(--ink-rgb), .04); color: var(--ink-solid); font: 500 14px Inter, -apple-system, sans-serif; transition: border-color .15s, background .15s, opacity .15s; }
-  .lunch-opt-pick { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 8px 4px 8px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 16px; }
-  .lunch-soup .lunch-opt-pick { cursor: default; min-height: 44px; padding-left: 14px; }
-  .lunch-soup .lunch-opt-t b { font-weight: 600; }
-  .lunch-opt-t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lunch-opt.open .lunch-opt-t b, .lunch-soup.open .lunch-opt-t b { white-space: normal; }
-  .lunch-opt-more { width: 44px; height: 44px; margin-right: 4px; border: 0; border-radius: 12px; background: none; color: rgba(var(--ink-rgb), .6); display: grid; place-items: center; cursor: pointer; }
-  .lunch-opt-more svg { transition: transform .18s; }
-  .lunch-opt.open .lunch-opt-more svg, .lunch-soup.open .lunch-opt-more svg { transform: rotate(180deg); }
-  .lunch-opt-d { grid-column: 1 / -1; display: grid; gap: 3px; padding: 0 16px 12px 62px; }
-  .lunch-soup .lunch-opt-d { padding-left: 16px; }
+  .lunch-lock { display: flex; align-items: center; gap: 8px; margin: -2px 0 12px; padding: 10px 14px; border-radius: 14px; background: rgba(185, 28, 28, .08); color: #b91c1c; font-size: 15px; }
+  .lunch-lock b { font-weight: 800; }
+  html[data-theme="dark"] body .lunch-lock { color: #fca5a5; background: rgba(248, 113, 113, .12); }
+  /* menus: a compact list of letters; each opens to show what it is */
+  .lunch-opt { width: 100%; margin-bottom: 8px; border: 2px solid transparent; border-radius: 16px; background: rgba(var(--ink-rgb), .04); color: var(--ink-solid); font: 500 14px Inter, -apple-system, sans-serif; transition: border-color .15s, background .15s, opacity .15s; }
+  .lunch-opt-h { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 8px 6px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 14px; }
+  .lunch-opt-n { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; }
+  .lunch-opt-chev { width: 32px; height: 32px; display: grid; place-items: center; color: rgba(var(--ink-rgb), .55); }
+  .lunch-opt-chev svg { transition: transform .18s; }
+  .lunch-opt.open .lunch-opt-chev svg { transform: rotate(180deg); }
+  .lunch-opt-d { display: grid; gap: 3px; padding: 0 16px 14px 60px; }
   .lunch-opt-d[hidden] { display: none; }
-  .lunch-opt.on { border-color: #f59e0b; background: rgba(245, 158, 11, .12); }
-  .lunch-opt.busy { opacity: .55; }
-  .lunch-opt.locked:not(.on) { opacity: .6; }
-  .lunch-opt-pick:disabled { cursor: default; }
-  .lunch-opt-l { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #f59e0b; color: #fff; font-weight: 800; font-size: 16px; }
-  .lunch-opt-t { display: grid; gap: 3px; flex: 1; min-width: 0; }
-  .lunch-opt-t span { font-size: 12px; color: rgba(var(--ink-rgb), .55); }
+  .lunch-opt-d .lunch-line { font-size: 14px; line-height: 1.35; }
+  .lunch-opt-d span.lunch-line { color: rgba(var(--ink-rgb), .75); }
+  .lunch-opt-d b.lunch-line { font-weight: 700; margin-top: 4px; }
   .lunch-opt-d .lunch-sub { font-size: 13px; color: rgba(var(--ink-rgb), .75); line-height: 1.3; }
   .lunch-opt-d .lunch-meta { font-size: 12px; color: rgba(var(--ink-rgb), .55); }
+  .lunch-order { justify-self: start; margin-top: 10px; min-height: 44px; padding: 0 20px; }
+  .lunch-opt.on { border-color: #f59e0b; background: rgba(245, 158, 11, .12); }
+  .lunch-opt.busy { opacity: .55; }
+  .lunch-opt-l { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #f59e0b; color: #fff; font-weight: 800; font-size: 16px; }
   .lunch-note { font-size: 13px; color: rgba(var(--ink-rgb), .7); margin: -2px 2px 10px; display: grid; gap: 2px; }
-  .lunch-opt-ok { flex: none; color: #d97706; font-weight: 800; font-size: 18px; }
+  .lunch-opt-ok { flex: none; color: #b45309; font-weight: 800; font-size: 13px; }
   .lunch-off { width: 100%; margin-top: 4px; }
   html[data-theme="dark"] body .lunch-opt.on { background: rgba(245, 158, 11, .18); }
 
@@ -5270,7 +5272,6 @@
               </div>
               <div class="tt-calendar-divider"></div>
               <button class="tt-btn tt-calendar-download-btn" id="downloadIcsBtn">Download Calendar (.ics)</button>
-              <div class="tt-calendar-hint">Import this file into Google Calendar, Apple Calendar, or Outlook for real reminders before each class.</div>
       </div>
     </div>
 
@@ -5327,8 +5328,8 @@
           <button class="btn btn-secondary" id="eduCopyWidgetBtn" type="button">Copy widget code</button>
           <button class="btn btn-secondary" id="edupageDisconnectBtn" type="button">Disconnect this device</button>
         </div>
-        <details class="sheet-details how-to"><summary>How to add a widget</summary><p class="sheet-hint keep">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Signed in with Google? Use Me &rarr; Widgets instead: that code also shows your reminders and homework. Android: install the Notesino app and add its widget &mdash; no code needed.</p></details>
-        <details class="sheet-details"><summary>Sync details</summary><pre id="eduDiag"></pre></details>
+        <details class="sheet-details how-to" hidden><summary>How to add a widget</summary><p class="sheet-hint keep">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Signed in with Google? Use Me &rarr; Widgets instead: that code also shows your reminders and homework. Android: install the Notesino app and add its widget &mdash; no code needed.</p></details>
+        <details class="sheet-details" hidden><summary>Sync details</summary><pre id="eduDiag"></pre></details>
       </div>
     </div>
     <div class="sheet" id="welcomeSheet" role="dialog" aria-modal="true" aria-label="Welcome">
@@ -5395,15 +5396,15 @@
       <div class="sheet-row"><span class="sheet-v" id="accountSyncStatus">Ready</span><button class="btn btn-secondary btn-small" id="accountSyncBtn" type="button">Sync now</button></div>
       <h3 class="sheet-h3">Widgets</h3>
       <details class="sheet-details how-to"><summary>How to add a widget</summary><p class="sheet-hint keep">1. Install the free <b>Scriptable</b> app. 2. Tap <b>Copy widget script</b> below. 3. In Scriptable tap <b>+</b>, paste, name it <b>Notesino</b>. 4. Add a <b>Scriptable</b> widget (Home Screen: long-press → +; Lock Screen: Customize), tap it, choose Script <b>Notesino</b> and type a Parameter:<br><b>timetable</b> whole week as boxes (medium or large; A/B on its own, or <b>timetable A</b> / <b>timetable B</b> / <b>timetable next</b>) · <b>day</b> today's lessons · <b>timeleft</b> live countdown · <b>next</b> next lesson · <b>countdown</b> · <b>counter</b> · <b>memo</b> · <b>homework</b> · <b>grades</b> · <b>reminders</b> · <b>today</b>. On the Lock Screen <b>timetable</b> shows today's lessons.</p></details>
-      <div class="sheet-row"><span class="sheet-v" id="widgetScriptStatus">One tap, then paste it in Scriptable.</span><button class="btn btn-small" id="widgetScriptBtn" type="button">Copy widget script</button></div>
+      <div class="sheet-row"><span class="sheet-v" id="widgetScriptStatus"></span><button class="btn btn-small" id="widgetScriptBtn" type="button">Copy widget script</button></div>
       <textarea class="sheet-input allow-select" id="widgetScriptOut" readonly hidden rows="4" aria-label="Widget script"></textarea>
       <div class="sheet-row"><span class="sheet-v" id="widgetCodeStatus">Already have the script? Just the code:</span><button class="btn btn-secondary btn-small" id="widgetCodeBtn" type="button">Copy widget code</button></div>
       <input type="text" class="sheet-input allow-select" id="widgetCodeOut" readonly hidden aria-label="Widget code">
       <div class="sheet-status" id="accountStatus" role="status"></div>
       <div class="sheet-actions"><button class="btn btn-secondary" id="accountOutBtn" type="button">Sign out</button></div>
       <h3 class="sheet-h3">Privacy and safety</h3>
-      <p class="sec-note" style="margin-top:0"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Notes, reminders, settings and passwords are stored encrypted</p>
-      <div class="sheet-row"><span class="sheet-v">Lost a phone or laptop?</span><button class="btn btn-secondary btn-small" id="accountOutAllBtn" type="button">Sign out on all devices</button></div>
+
+      <div class="sheet-row"><span class="sheet-v"></span><button class="btn btn-secondary btn-small" id="accountOutAllBtn" type="button">Sign out on all devices</button></div>
       <div class="sheet-row"><span class="sheet-v">Remove your account and everything stored online for it.</span><button class="btn btn-secondary btn-small xs-danger" id="accountDeleteBtn" type="button">Delete my account</button></div>
     </div>
 
@@ -5466,7 +5467,7 @@
       <h3 class="sheet-h3">EduPage</h3>
       <div class="sheet-row"><span class="sheet-v" id="setEduStatus">Not connected</span><button class="btn btn-secondary btn-small" id="setEduBtn" type="button">Account&hellip;</button></div>
       <label class="sheet-switch"><span>Turn dates in school messages into reminders</span><input type="checkbox" id="setMsgReminders"></label>
-      <div class="sheet-row"><span class="sheet-v" id="setMsgStatus">Not checked yet</span><button class="btn btn-secondary btn-small" id="setMsgBtn" type="button">Check now</button></div>
+      <div class="sheet-row"><span class="sheet-v" id="setMsgStatus"></span><button class="btn btn-secondary btn-small" id="setMsgBtn" type="button">Check now</button></div>
 
       <h3 class="sheet-h3">Notifications</h3>
       <div id="setNotifyNew">
@@ -5478,7 +5479,7 @@
             <label for="notifyEnabledToggle">Send me notifications</label>
             <input type="checkbox" id="notifyEnabledToggle">
           </div>
-  <div class="tt-calendar-hint">Real device notifications for reminders and subject notes with a date, matched against your timetable -- e.g. a note mentioning a test for a subject that meets tomorrow. Needs the same relay as EduPage Sync, deployed with push support (see edupage-relay/README.md).</div>
+
           <div class="tt-calendar-hint" id="notifyConnectedHint" style="display:none;">Notifications use your connected EduPage account — nothing else to set up. Turn this on for every device you want notified.</div>
           <div id="notifyLegacyFields">
           <div class="tt-calendar-row">
@@ -5492,7 +5493,7 @@
             <input type="text" id="notifySyncCodeInput" placeholder="Shared across your devices" class="tt-edupage-input">
             <button class="tt-btn" id="notifyGenerateCodeBtn" title="Generate a new code">New</button>
           </div>
-          <div class="tt-calendar-hint">Enter the <b>same code</b> on every device (phone, desktop) you want notified together.</div>
+
           </div>
           <button class="tt-btn tt-calendar-download-btn" id="notifyTestBtn">Send test notification</button>
           <div class="tt-edupage-status" id="notifyStatus"></div>
@@ -11083,6 +11084,9 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (sub.length && /^(polievka|šalát|salát|dezert|múčnik|nápoj|príloha|soup|salad|dessert|drink)\s*:?$/i.test(nm)) return nm.replace(/:$/, '') + ': ' + sub[0];
     return nm || sub[0] || '';
   }
+  function lunchIsSoup(r) { return /^\s*(polievka|soup)\b/i.test(r.name || ''); }
+  /* the dish to name for a menu: its main course, not the soup every menu shares */
+  function lunchMainName(meal, letter) { var rs = lunchRowsFor(meal, letter), m = rs.filter(function(r) { return !lunchIsSoup(r); }); return (m.length ? m : rs).map(lunchDish).join(', '); }
   function lunchMore(r) { var d = lunchDish(r); return (r.sub || []).filter(function(x) { return x !== d && d.slice(-x.length - 2) !== ': ' + x; }); }
   function lunchUntil(meal) { var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/.exec(meal.until || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
   function lunchLocked(meal) { var u = lunchUntil(meal); return !!u && Date.now() > u.getTime(); }
@@ -11113,7 +11117,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var row = ttEl('span', 'td-lunch-row');
       var badge = ttEl('span', 'td-lunch-badge no-i18n', meal.ordered || '–'); if (!meal.ordered) badge.classList.add('off');
       var tx = ttEl('span', 'td-lunch-t');
-      var name = meal.ordered ? lunchRowsFor(meal, meal.ordered).map(lunchDish).join(', ') : '';
+      var name = meal.ordered ? lunchMainName(meal, meal.ordered) : '';
       tx.appendChild(ttEl('span', 'td-big ' + (name ? 'no-i18n' : ''), name || (meal.off ? 'Signed off' : 'Nothing ordered')));
       tx.appendChild(ttEl('span', 'td-small', lunchDayLabel(day.date) + (meal.from ? ' · ' + meal.from + '–' + meal.to : '')));
       row.appendChild(badge); row.appendChild(tx); t.appendChild(row);
@@ -11136,23 +11140,13 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (document.body.classList.contains('lunch-open')) openLunchSheet(lunchDay);
     renderToday();
   }
-  /* a menu's smaller lines stay folded until its arrow is tapped (remembered while the sheet is open) */
   var lunchOpenRows = {};
-  function lunchExpander(card, det, key) {
-    if (!det.childNodes.length) return;
-    var open = !!lunchOpenRows[key];
-    var tg = ttEl('button', 'lunch-opt-more'); tg.type = 'button';
-    tg.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-    function set(o) { lunchOpenRows[key] = o; det.hidden = !o; card.classList.toggle('open', o); tg.setAttribute('aria-expanded', o ? 'true' : 'false'); var l = window.NS_I18N ? NS_I18N.t(o ? 'Hide the menu' : 'Show the whole menu') : (o ? 'Hide the menu' : 'Show the whole menu'); tg.setAttribute('aria-label', l); tg.title = l; }
-    tg.addEventListener('click', function(e) { e.stopPropagation(); set(!lunchOpenRows[key]); });
-    card.appendChild(tg); card.appendChild(det); set(open);
-  }
   function openLunchSheet(dayIso) {
     var c = lunchLoad();
     ttSheetBody.innerHTML = '';
     var head = ttEl('div', 'sheet-lesson-head'); head.style.setProperty('--lc', '#fff1dc');
     head.appendChild(ttEl('h2', 'sheet-h', 'Lunch'));
-    head.appendChild(ttEl('div', 'sheet-sub', c && c.at ? 'Straight from EduPage' : 'Loading…'));
+    if (!(c && c.at)) head.appendChild(ttEl('div', 'sheet-sub', 'Loading…'));
     ttSheetBody.appendChild(head);
     if (!loadEduConn()) { ttSheetBody.appendChild(ttEl('p', 'sheet-p', 'Connect EduPage to see and order lunch.')); }
     else if (c && c.none) { ttSheetBody.appendChild(ttEl('p', 'sheet-p', 'Your school has no lunches on EduPage')); }
@@ -11178,36 +11172,46 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         var info = ttEl('div', 'lunch-info');
         info.appendChild(ttEl('span', null, lunchDayLabel(pick.date)));
         if (meal.from) info.appendChild(ttEl('span', 'no-i18n', meal.from + '–' + meal.to));
-        if (u) info.appendChild(ttEl('span', 'lunch-until' + (locked ? ' locked' : ''), (locked ? 'Changes closed ' : 'Change until ') + icsPad(u.getHours()) + ':' + icsPad(u.getMinutes()) + (isoDateLocal(u) !== pick.date ? ' · ' + u.getDate() + '.' + (u.getMonth() + 1) + '.' : '')));
+        if (u && !locked) info.appendChild(ttEl('span', 'lunch-until', 'Change until ' + icsPad(u.getHours()) + ':' + icsPad(u.getMinutes()) + (isoDateLocal(u) !== pick.date ? ' · ' + u.getDate() + '.' + (u.getMonth() + 1) + '.' : '')));
         ttSheetBody.appendChild(info);
-        var soup = lunchSoup(meal);
-        if (meal.note && meal.note.length) { var nt = ttEl('div', 'lunch-note no-i18n'); meal.note.forEach(function(l) { nt.appendChild(ttEl('div', null, l)); }); ttSheetBody.appendChild(nt); }
-        if (soup.length) {
-          var sp = ttEl('div', 'lunch-soup');
-          var spHead = ttEl('div', 'lunch-opt-pick lunch-soup-h');
-          var spT = ttEl('span', 'lunch-opt-t'); spT.appendChild(ttEl('b', 'no-i18n', soup.map(lunchDish).join(', '))); spHead.appendChild(spT); sp.appendChild(spHead);
-          var spD = ttEl('div', 'lunch-opt-d');
-          soup.forEach(function(r) { lunchMore(r).forEach(function(l) { spD.appendChild(ttEl('span', 'lunch-sub no-i18n', l)); }); var mt = [r.w, r.al ? 'A: ' + r.al : ''].filter(Boolean).join(' · '); if (mt) spD.appendChild(ttEl('span', 'lunch-meta no-i18n', mt)); });
-          lunchExpander(sp, spD, pick.date + ':soup');
-          ttSheetBody.appendChild(sp);
+        /* past the deadline: one bold line that can't be missed */
+        if (u && locked) {
+          var lk = ttEl('div', 'lunch-lock');
+          lk.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+          lk.appendChild(ttEl('b', null, 'Changes closed ' + icsPad(u.getHours()) + ':' + icsPad(u.getMinutes())));
+          ttSheetBody.appendChild(lk);
         }
+        if (meal.note && meal.note.length) { var nt = ttEl('div', 'lunch-note no-i18n'); meal.note.forEach(function(l) { nt.appendChild(ttEl('div', null, l)); }); ttSheetBody.appendChild(nt); }
+        /* the menus: one compact row per letter; tap it to see what that menu is, and order from there */
+        var shared = lunchSoup(meal);
+        var T = function(x) { return window.NS_I18N ? NS_I18N.t(x) : x; };
         (meal.choices.length ? meal.choices : ['A']).forEach(function(letter) {
-          var rows = lunchRowsFor(meal, letter);
-          /* one compact row per menu: tap it to order, the arrow opens the rest of the menu */
-          var card = ttEl('div', 'lunch-opt' + (meal.ordered === letter ? ' on' : '') + (locked ? ' locked' : ''));
-          var pickB = ttEl('button', 'lunch-opt-pick'); pickB.type = 'button'; pickB.disabled = locked;
-          pickB.appendChild(ttEl('span', 'lunch-opt-l no-i18n', letter));
-          var tx = ttEl('span', 'lunch-opt-t');
-          tx.appendChild(ttEl('b', 'no-i18n', rows.map(lunchDish).join(', ') || 'Menu ' + letter));
-          pickB.appendChild(tx);
-          if (meal.ordered === letter) pickB.appendChild(ttEl('span', 'lunch-opt-ok', '✓'));
-          pickB.addEventListener('click', function() { if (meal.ordered === letter || locked) return; card.classList.add('busy'); lunchOrder(pick.date, meal, letter); });
-          card.appendChild(pickB);
+          var rows = shared.concat(lunchRowsFor(meal, letter)), key = pick.date + ':' + letter, isOn = meal.ordered === letter;
+          var card = ttEl('div', 'lunch-opt' + (isOn ? ' on' : '') + (locked ? ' locked' : ''));
+          card.dataset.letter = letter;
+          var hd = ttEl('button', 'lunch-opt-h'); hd.type = 'button';
+          hd.appendChild(ttEl('span', 'lunch-opt-l no-i18n', letter));
+          hd.appendChild(ttEl('span', 'lunch-opt-n no-i18n', 'Menu ' + letter));
+          if (isOn) hd.appendChild(ttEl('span', 'lunch-opt-ok', '✓ ' + T('Ordered')));
+          var chev = ttEl('span', 'lunch-opt-chev'); chev.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+          hd.appendChild(chev);
+          card.appendChild(hd);
           var det = ttEl('div', 'lunch-opt-d');
-          rows.forEach(function(r) { lunchMore(r).forEach(function(l) { det.appendChild(ttEl('span', 'lunch-sub no-i18n', l)); }); });
-          var meta = rows.map(function(r) { return [r.w, r.al ? 'A: ' + r.al : ''].filter(Boolean).join(' · '); }).filter(Boolean).join(' · ');
-          if (meta) det.appendChild(ttEl('span', 'lunch-meta no-i18n', meta));
-          lunchExpander(card, det, pick.date + ':' + letter);
+          rows.forEach(function(r, i) {
+            var main = lunchShared(meal, r) || lunchIsSoup(r) ? 'span' : 'b';
+            det.appendChild(ttEl(main, 'lunch-line no-i18n', lunchDish(r)));
+            lunchMore(r).forEach(function(l) { det.appendChild(ttEl('span', 'lunch-sub no-i18n', l)); });
+            var mt = [r.w, r.al ? T('Allergens') + ' ' + r.al : ''].filter(Boolean).join(' · ');
+            if (mt) det.appendChild(ttEl('span', 'lunch-meta no-i18n', mt));
+          });
+          if (!locked && !isOn) {
+            var ob = ttEl('button', 'btn lunch-order no-i18n', T('Order') + ' ' + letter); ob.type = 'button';
+            ob.addEventListener('click', function(e) { e.stopPropagation(); ob.disabled = true; card.classList.add('busy'); lunchOrder(pick.date, meal, letter); });
+            det.appendChild(ob);
+          }
+          function setOpen(o) { lunchOpenRows[key] = o; det.hidden = !o; card.classList.toggle('open', o); hd.setAttribute('aria-expanded', o ? 'true' : 'false'); }
+          hd.addEventListener('click', function() { setOpen(!lunchOpenRows[key]); });
+          card.appendChild(det); setOpen(!!lunchOpenRows[key]);
           ttSheetBody.appendChild(card);
         });
         var off = ttEl('button', 'btn btn-secondary lunch-off', meal.ordered ? 'Sign off lunch' : 'Signed off'); off.type = 'button'; off.disabled = locked || !meal.ordered;
@@ -12714,7 +12718,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       return;
     }
     var meta = loadEduMeta();
-    eduAccount.textContent = conn.username + ' · ' + conn.subdomain + '.edupage.org' + (meta.updatedAt ? ' · synced ' + eduFormatTime(meta.updatedAt) : '');
+    eduAccount.textContent = conn.username + ' · ' + conn.subdomain + '.edupage.org';
     eduDiag.textContent = meta.diagText || 'No sync yet.';
     var showWeeks = timetable.rotation.enabled && eduLastWeeks;
     eduWeekRow.style.display = showWeeks ? 'flex' : 'none';
@@ -12744,8 +12748,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         saveEduMeta({ updatedAt: data.updatedAt || Date.now(), diagText: eduDiagText(data), summary: summary, subdomain: conn.subdomain, username: conn.username });
         var failed = Object.keys(data.failedDays || {});
         showSyncNote(failed.length ? ('Could not fetch ' + failed.length + ' day(s) from EduPage — tap to retry.') : '');
-        eduSyncStatus.textContent = summary;
-        eduSyncStatus.className = 'sheet-status ok';
+        eduSyncStatus.textContent = '';
+        eduSyncStatus.className = 'sheet-status';
         if (mode !== 'refresh' && data.updatedAt && Date.now() - data.updatedAt > 30 * 60 * 1000) {
           eduBusy = false;
           setTimeout(function() { eduSync('refresh'); }, 0);
@@ -12843,7 +12847,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     var stat = null;
     try { stat = JSON.parse(localStorage.getItem(MSG_STAT_KEY) || 'null'); } catch (e) {}
     if (!loadEduConn()) { setMsgStatus('Connect EduPage first'); return; }
-    if (!stat) { setMsgStatus('Not checked yet'); return; }
+    /* 1.80: no "checked at …" status; the line only speaks up when something is wrong */
+    setMsgStatus(''); return;
     setMsgStatus('Checked ' + eduFormatTime(stat.at) + ' · ' + stat.total + ' message' + (stat.total === 1 ? '' : 's') + (stat.fresh ? ', ' + stat.added + ' reminder' + (stat.added === 1 ? '' : 's') + ' added' : ', nothing new') + (stat.hw !== undefined ? ' · ' + stat.hw + ' homework' : ''));
   }
 
@@ -13315,14 +13320,16 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (!res.ok) throw new Error((data.error && data.error.message) || ('Calendar error ' + res.status));
     return data;
   }
+  /* people see a plain sentence, never a programming error */
+  function gcalErrText(e) { return !e || e instanceof ReferenceError || e instanceof TypeError || !e.message ? 'Google Calendar is not available right now.' : e.message; }
   async function gcalLoad(interactive) {
-    if (!gReady) { try { await gPrepare(userRelay()); } catch (e) { gcalState.error = e.message; renderGcal(); throw e; } }
+    if (!gReady) { try { await gPrepare(userRelay()); } catch (e) { gcalState.error = gcalErrText(e); renderGcal(); throw e; } }
     try {
       var now = new Date(), until = new Date(Date.now() + 14 * 86400000);
       var data = await gcalApi('/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=' + encodeURIComponent(now.toISOString()) + '&timeMax=' + encodeURIComponent(until.toISOString()), {}, interactive);
       gcalState = { events: data.items || [], error: '' };
       calCacheSave('g', gcalState.events);
-    } catch (err) { gcalState.error = err.message; renderGcal(); throw err; }
+    } catch (err) { gcalState.error = gcalErrText(err); renderGcal(); throw err; }
     renderGcal();
   }
   function renderGcal() {
@@ -15637,7 +15644,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     sync.status = status; sync.note = note || '';
     var el = document.getElementById('accountSyncStatus');
     if (!el) return;
-    var txt = status === 'busy' ? 'Syncing…' : status === 'error' ? ('Could not sync: ' + sync.note) : status === 'paused' ? 'Paused' : status === 'off' ? 'Off' : (sync.last ? 'Synced ' + eduFormatTime(sync.last) + (sync.note ? ' · ' + sync.note : '') : 'Ready');
+    var txt = status === 'busy' ? 'Syncing…' : status === 'error' ? ('Could not sync: ' + sync.note) : status === 'paused' ? 'Paused' : status === 'off' ? 'Off' : 'On';
     el.textContent = txt;
   }
 
@@ -21356,7 +21363,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       [new RegExp('^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) · Week ([AB])$'), function(m, d, n, mo, w) { var DD = { Monday: 'Pondelok', Tuesday: 'Utorok', Wednesday: 'Streda', Thursday: 'Štvrtok', Friday: 'Piatok', Saturday: 'Sobota', Sunday: 'Nedeľa' }, MM = { January: 'januára', February: 'februára', March: 'marca', April: 'apríla', May: 'mája', June: 'júna', July: 'júla', August: 'augusta', September: 'septembra', October: 'októbra', November: 'novembra', December: 'decembra' }; return DD[d] + ' ' + n + '. ' + MM[mo] + ' · Týždeň ' + w; }], [/^Emoji for (.+)$/, 'Emoji pre $1'], [/^Open (.+)$/, 'Otvoriť $1'], [/^Advent calendar, (\d+) gifts? waiting$/, function(m, n) { return 'Adventný kalendár, čaká ' + n + ' ' + (n == 1 ? 'darček' : n < 5 ? 'darčeky' : 'darčekov'); }]]);
     /* 1.80 */
     NS_I18N.add({
-      'Show the whole menu': 'Zobraziť celé menu', 'Hide the menu': 'Skryť menu', 'Print': 'Tlačiť', 'Could not get the file': 'Súbor sa nepodarilo načítať', 'All folders': 'Všetky priečinky', 'Filter': 'Filter', 'Shared with me': 'Zdieľané so mnou', 'Icon…': 'Ikona…', 'Accent colour': 'Farba akcentu', 'White': 'Biela', 'Black': 'Čierna', 'Block type': 'Typ bloku', 'My notes': 'Moje poznámky'
+      'Ordered': 'Objednané', 'Google Calendar is not available right now.': 'Google Kalendár teraz nie je dostupný.', 'Order': 'Objednať', 'Allergens': 'Alergény', 'Print': 'Tlačiť', 'Could not get the file': 'Súbor sa nepodarilo načítať', 'All folders': 'Všetky priečinky', 'Filter': 'Filter', 'Shared with me': 'Zdieľané so mnou', 'Icon…': 'Ikona…', 'Accent colour': 'Farba akcentu', 'White': 'Biela', 'Black': 'Čierna', 'Block type': 'Typ bloku', 'My notes': 'Moje poznámky'
     }, [[/^New notebook in (.+)$/, 'Nový zošit v: $1']]);
     /* 1.75 */
     var EDU_ERR_SK = {
@@ -21372,7 +21379,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     };
     NS_I18N.add(Object.assign({
       'Sign in again': 'Prihlásiť znova', 'Forgot password?': 'Zabudnuté heslo?', 'Forgot your password?': 'Zabudol si heslo?'
-      , 'Lunch': 'Obed', 'Straight from EduPage': 'Priamo z EduPage', 'Connect EduPage to see and order lunch.': 'Pripoj EduPage a uvidíš a objednáš obed.',
+      , 'Lunch': 'Obed', 'Connect EduPage to see and order lunch.': 'Pripoj EduPage a uvidíš a objednáš obed.',
       'Your school has no lunches on EduPage': 'Tvoja škola nemá obedy v EduPage', 'No menu yet': 'Jedálny lístok zatiaľ nie je', 'Loading…': 'Načítavam…',
       'Signed off': 'Odhlásený', 'Nothing ordered': 'Nič objednané', 'Sign off lunch': 'Odhlásiť obed', 'No lunch this day': 'V tento deň obed nie je',
       'Sign in with a QR code': 'Prihlásiť sa QR kódom', 'QR code': 'QR kód', 'Open in the EduPage app': 'Otvoriť v aplikácii EduPage', 'New QR code': 'Nový QR kód', 'Use password instead': 'Radšej heslom',
@@ -21386,7 +21393,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       'A clean start: everyone\'s notes were reset': 'Čistý začiatok: poznámky všetkých sme vymazali',
       'From device': 'Zo zariadenia', 'Photos and PDFs': 'Fotky a PDF', 'Take a photo': 'Odfotiť', 'Camera': 'Fotoaparát',
       'Lunch signed off': 'Obed odhlásený', 'Back as it was': 'Vrátené späť', 'Mo': 'Po', 'Tu': 'Ut', 'We': 'St', 'Th': 'Št', 'Fr': 'Pi'
-    }, EDU_ERR_SK), [[/^Lunch ([A-H]) ordered$/, 'Objednaný obed $1'], [/^of this lesson( · school ends (.+))?$/, function(m, x, t) { return 'z tejto hodiny' + (t ? ' · škola končí ' + t : ''); }], [/^of the break( · ends (.+))?$/, function(m, x, t) { return 'z prestávky' + (t ? ' · koniec ' + t : ''); }], [/^Change until (.+)$/, 'Zmeniť do $1'], [/^Changes closed (.+)$/, 'Zmeny uzavreté $1'],
+    }, EDU_ERR_SK), [[/^Lunch ([A-Z]) ordered$/, 'Objednaný obed $1'], [/^of this lesson( · school ends (.+))?$/, function(m, x, t) { return 'z tejto hodiny' + (t ? ' · škola končí ' + t : ''); }], [/^of the break( · ends (.+))?$/, function(m, x, t) { return 'z prestávky' + (t ? ' · koniec ' + t : ''); }], [/^Change until (.+)$/, 'Zmeniť do $1'], [/^Changes closed (.+)$/, 'Zmeny uzavreté $1'],
       [/^(today|tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)( \d{1,2}\.\d{1,2}\.)?( · .+)?$/, function(m, w, d, rest) { var SKD = { today: 'dnes', tomorrow: 'zajtra', Monday: 'pondelok', Tuesday: 'utorok', Wednesday: 'streda', Thursday: 'štvrtok', Friday: 'piatok', Saturday: 'sobota', Sunday: 'nedeľa' }; return SKD[w] + (d || '') + (rest || ''); }],
       [/^EduPage sync failed: (.+)$/, function(m, x) { return 'Synchronizácia EduPage zlyhala: ' + (EDU_ERR_SK[x] || x); }], [/^Now: (.+)$/, 'Teraz: $1']]);
   })();

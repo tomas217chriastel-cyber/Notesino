@@ -3832,7 +3832,7 @@
   .fv-tile.pending .fv-up { display: block; }
   .fv-empty { grid-column: 1 / -1; display: grid; gap: 4px; justify-items: center; text-align: center; padding: 48px 16px; color: #5b5476; }
   .fv-empty b { font: 700 18px Poppins, sans-serif; color: #241842; }
-  .ph-missing { opacity: .35; }
+  .ph-missing { opacity: .35; background: rgba(var(--ink-rgb), .08) center / 34% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.6'/%3E%3Cpath d='M21 16l-5-5-8 8'/%3E%3C/svg%3E"); }
   .fv-foot, .fv-selfoot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; justify-content: center; align-items: center; padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, #faf8ff 70%, rgba(250, 248, 255, 0)); }
   .fv-foot button, .fv-selfoot button { min-height: 52px; padding: 0 20px; border-radius: 16px; border: 0; font: 700 16px Inter, sans-serif; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
   .fv-addp { flex: 1; max-width: 280px; justify-content: center; background: #7c3aed; color: #fff; box-shadow: 0 8px 20px rgba(124, 58, 237, .3); }
@@ -3974,6 +3974,7 @@
   .nb-pagehead { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-family: var(--nb-sans); }
   .nb-crumb { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 8px 6px 4px; border-radius: 10px; font: 600 14px var(--nb-sans); color: #5b5476; cursor: default; min-width: 0; }
   .nb-crumb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.nb-mat-on .nb-crumb-name, body.nb-mat-on .nb-crumb-path { display: none; } /* 1.82: the big title already says Materials */
   .nb-crumb svg { display: none; }
   .nb-peers { flex: 1; display: flex; justify-content: flex-end; }
   .nb-peer-av { width: 26px; height: 26px; margin-left: -6px; border: 2px solid #fff; font-size: 11px; }
@@ -5694,6 +5695,13 @@ function nsCardify(sheet, o) {
     st2.hero.appendChild(b);
   });
 }
+/* 1.82: iPhone names shared photos with a code (E9F725D4-BA0A-40…); show "Photo 10.12." instead (the stored name stays) */
+function nsPhotoName(name, at, fallback) {
+  var n = String(name || '').trim();
+  if (n && !/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-/i.test(n)) return n;
+  var d = at ? new Date(at) : null, T = function(x) { return window.NS_I18N ? NS_I18N.t(x) : x; };
+  return T(fallback || 'Photo') + (d && !isNaN(d) ? ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' : '');
+}
 function nsTxt(id) { var e = document.getElementById(id); return e ? e.textContent.trim() : ''; }
 /* An EduPage message body: plain text with tappable links, plus its attachments
    (Open and Print). Built from text nodes only, never HTML from the message. */
@@ -6038,6 +6046,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
 
   function openSectionWindow(key) {
     if (!notesSubs[key]) return;
+    if (key !== 'board' && window.NotesinoHideFmt) window.NotesinoHideFmt();
     var prevKey = openSection;
     openSection = key;
     /* Depth transition: the screen you leave drifts back and fades while the
@@ -9285,6 +9294,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         var res = await fetch(u.relayUrl + '/photos/' + id + (size === 'full' ? '' : '?size=' + size), { headers: { Authorization: 'Bearer ' + u.token } });
         if (!res.ok) return null;
         blob = await res.blob();
+        if (!blob || !blob.size || /json|html|text\//i.test(blob.type || '')) return null; /* an error page is not a photo */
         rec = (await phGet(id)) || { id: id, pending: false };
         rec[size] = blob;
         phPut(rec).catch(function() {});
@@ -9293,15 +9303,40 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (cache[id]) return cache[id];
     cache[id] = URL.createObjectURL(blob);
     var order = size === 'full' ? PH.fullOrder : size === 'mid' ? PH.midOrder : null;
-    if (order) { order.push(id); while (order.length > (size === 'full' ? 6 : 24)) { var old = order.shift(); URL.revokeObjectURL(cache[old]); delete cache[old]; } }
+    if (order) { order.push(id); while (order.length > (size === 'full' ? 6 : 24)) { var old = order.shift(); phRevoke(cache[old]); delete cache[old]; } }
     return cache[id];
   }
+  /* 1.82: a URL still shown by an <img> is never revoked: iPhone drops pictures that are off screen and loads
+     them again from the same URL later, and a revoked one showed as a broken "?" */
+  function phRevoke(u) {
+    if (!u) return;
+    try { if (document.querySelector('img[src="' + u + '"]')) return; } catch (e) { return; }
+    URL.revokeObjectURL(u);
+  }
+  /* any photo that fails to show is rebuilt from this device's copy or fetched again, then falls back to a
+     smaller copy, and at worst becomes a soft placeholder instead of the broken-image icon */
+  var PH_BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  function phRepair(im) {
+    var id = im.dataset.ph; if (!id) return;
+    var bad = im.getAttribute('src'); if (bad === PH_BLANK) return;
+    var tries = +(im.dataset.fix || 0);
+    [PH.url, PH.midUrl, PH.fullUrl].forEach(function(c) { Object.keys(c).forEach(function(k) { if (c[k] === bad) delete c[k]; }); });
+    if (tries >= 3) { im.src = PH_BLANK; im.classList.add('ph-missing'); return; }
+    im.dataset.fix = String(tries + 1);
+    var size = tries === 0 ? (im.dataset.full ? 'full' : im.closest('.pv-slide') ? 'mid' : 'thumb') : tries === 1 ? 'mid' : 'thumb';
+    phURL(id, size).then(function(u) {
+      if (im.dataset.ph !== id) return;
+      if (u && u !== bad) im.src = u; else phRepair(im);
+    });
+  }
+  document.addEventListener('error', function(e) { var im = e.target; if (im && im.tagName === 'IMG' && im.dataset && im.dataset.ph) phRepair(im); }, true);
+  document.addEventListener('load', function(e) { var im = e.target; if (im && im.tagName === 'IMG' && im.dataset && im.dataset.fix && im.getAttribute('src') !== PH_BLANK) { delete im.dataset.fix; im.classList.remove('ph-missing'); } }, true);
   function phShowInto(img, id, size) {
     img.dataset.ph = id;
     phURL(id, size).then(function(u) {
       if (img.dataset.ph !== id) return;
       if (u) { img.src = u; img.classList.remove('ph-missing'); }
-      else img.classList.add('ph-missing');
+      else { img.src = PH_BLANK; img.classList.add('ph-missing'); }
     });
   }
 
@@ -9354,9 +9389,9 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   }
   function phDefaultName(file, i, n) {
     var base = String(file.name || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_]+/g, ' ').trim();
-    if (!base || /^(image|img ?\d*|photo|dsc ?\d*|pxl ?[\d ]*|\d{6,}.*)$/i.test(base)) {
+    if (!base || /^(image|img ?\d*|photo|dsc ?\d*|pxl ?[\d ]*|\d{6,}.*)$/i.test(base) || /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-/i.test(base)) {
       var d = new Date();
-      base = 'Photo ' + d.getDate() + '.' + (d.getMonth() + 1) + '. ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + (n > 1 ? ' (' + (i + 1) + ')' : '');
+      base = (window.NS_I18N ? NS_I18N.t('Photo') : 'Photo') + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '. ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + (n > 1 ? ' (' + (i + 1) + ')' : '');
     }
     return base.slice(0, 80);
   }
@@ -9683,6 +9718,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
 
   function openViewer(folderId, photoId) {
     var el = folderEl(folderId); if (!el) return;
+    if (window.NotesinoHideFmt) window.NotesinoHideFmt();
     vw.open = true; vw.folder = folderId;
     vw.list = phSortList(el.__folder.photos, el.__folder.sort);
     vw.i = Math.max(0, vw.list.findIndex(function(p) { return p.id === photoId; }));
@@ -9717,6 +9753,8 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   function vwGo(i, instant) {
     i = Math.max(0, Math.min(vw.list.length - 1, i));
     vwZoom(1, 0, 0);
+    vp.pts = {}; vp.start = null; vp.lastTap = 0;
+    if (i !== vw.i) vw.moving = Date.now();
     vw.i = i;
     vwPlace(instant);
     vwLoad(i); vwBar(); vwSendView();
@@ -9736,7 +9774,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   }
   function vwBar() {
     var p = vw.list[vw.i]; if (!p) return;
-    vwEl.querySelector('.pv-name').textContent = p.name;
+    vwEl.querySelector('.pv-name').textContent = nsPhotoName(p.name, p.at);
     var d = p.at ? new Date(p.at) : null;
     vwEl.querySelector('.pv-sub').textContent = [p.byName ? 'Added by ' + p.byName : '', d ? d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() : ''].filter(Boolean).join(' · ');
     vwEl.querySelector('.pv-idx').textContent = (vw.i + 1) + ' / ' + vw.list.length;
@@ -9758,8 +9796,13 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     vwEl.classList.toggle('zoomed', z > 1);
   }
   /* pinch and double-tap zoom; one finger pans a zoomed photo */
-  var vp = { pts: {}, start: null, lastTap: 0 };
+  /* 1.82: only a short, still touch is a tap (two quick swipes used to count as a double-tap and zoom in),
+     a fresh first finger forgets pointers whose "up" never arrived, and a swipe that starts while the last
+     one is still sliding waits for it instead of stacking */
+  var vp = { pts: {}, start: null, lastTap: 0, lastTapX: 0, lastTapY: 0, downAt: 0, downX: 0, downY: 0, moved: false };
   vwTrack.addEventListener('pointerdown', function(e) {
+    if (e.isPrimary) vp.pts = {};
+    if (e.isPrimary) { vp.downAt = Date.now(); vp.downX = e.clientX; vp.downY = e.clientY; vp.moved = false; }
     vp.pts[e.pointerId] = { x: e.clientX, y: e.clientY };
     var ids = Object.keys(vp.pts);
     if (ids.length === 2) {
@@ -9776,6 +9819,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   vwTrack.addEventListener('pointermove', function(e) {
     if (!vp.pts[e.pointerId]) return;
     vp.pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Math.abs(e.clientX - vp.downX) > 10 || Math.abs(e.clientY - vp.downY) > 10) vp.moved = true;
     var ids = Object.keys(vp.pts);
     if (ids.length === 2 && vp.start && vp.start.d) {
       var a = vp.pts[ids[0]], b = vp.pts[ids[1]];
@@ -9786,25 +9830,32 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     } else if (vp.start && vp.start.pan) {
       vwZoom(vw.z, vp.start.x + e.clientX - vp.start.px, vp.start.y + e.clientY - vp.start.py);
       e.preventDefault();
-    } else if (vp.start && vp.start.swipe) {
+    } else if (vp.start && vp.start.swipe && Date.now() - (vw.moving || 0) > 220) {
       var dx = e.clientX - vp.start.px;
       if (Math.abs(dx) > 6) { vw.drag = true; vwTrack.classList.add('instant'); var cs = vwTrack.children[vw.i]; if (cs) cs.style.transform = 'translateX(' + dx + 'px)'; }
     }
   });
   function vpEnd(e) {
+    var wasTap = e.isPrimary && !vp.moved && Date.now() - vp.downAt < 250 && Object.keys(vp.pts).length <= 1;
     if (vp.start && vp.start.swipe && vw.drag) {
       var dx = e.clientX - vp.start.px; vwTrack.classList.remove('instant');
       if (dx < -60 && vw.i < vw.list.length - 1) vwGo(vw.i + 1); else if (dx > 60 && vw.i > 0) vwGo(vw.i - 1); else vwPlace(false);
       setTimeout(function() { vw.drag = false; }, 50);
+      wasTap = false;
+    } else if (vp.start && vp.start.pan && vw.z > 1 && e.type === 'pointerup') {
+      /* zoomed and pushed past the edge of the photo: the next photo, like a photo app */
+      var im = vwImg(), r = im && im.getBoundingClientRect(), dxp = e.clientX - vp.start.px;
+      if (r && Math.abs(dxp) > 80 && ((dxp < 0 && r.right < window.innerWidth - 40 && vw.i < vw.list.length - 1) || (dxp > 0 && r.left > 40 && vw.i > 0))) vwGo(vw.i + (dxp < 0 ? 1 : -1));
     }
     delete vp.pts[e.pointerId];
     if (Object.keys(vp.pts).length < 2 && vp.start && vp.start.d) vp.start = null;
     if (!Object.keys(vp.pts).length) {
       vp.start = null;
-      if (e.type === 'pointerup' && e.pointerType !== 'mouse') {
+      if (e.type === 'pointerup' && e.pointerType !== 'mouse' && wasTap) {
         var now = Date.now();
-        if (now - vp.lastTap < 300) { vp.lastTap = 0; vwDoubleTap(e); } else vp.lastTap = now;
-      }
+        if (now - vp.lastTap < 300 && Math.abs(e.clientX - vp.lastTapX) < 30 && Math.abs(e.clientY - vp.lastTapY) < 30) { vp.lastTap = 0; vwDoubleTap(e); }
+        else { vp.lastTap = now; vp.lastTapX = e.clientX; vp.lastTapY = e.clientY; }
+      } else if (!wasTap) vp.lastTap = 0;
     }
   }
   vwTrack.addEventListener('pointerup', vpEnd);
@@ -12045,6 +12096,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     if (back !== true && !prev) stack = [];
     closeSheets();
     sheetStack = stack;
+    if (window.NotesinoHideFmt) window.NotesinoHideFmt();
     el.classList.add('open');
     sheetBackdrop.classList.add('open');
     sheetBackBtn(el);
@@ -17376,11 +17428,26 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
   }
 
   /* ----- the floating toolbar ----- */
+  /* 1.82: the bar belongs to the note you are typing in; another window (a sheet, the photo viewer, another tab)
+     closes it, and it comes back when you tap the note again */
+  function nbFmtBlocked(ed) {
+    if (document.body.getAttribute('data-section') !== 'board') return true;
+    if (document.querySelector('.sheet.open, .pv.in, .fv-open, .ph-menu:not([hidden])')) return true;
+    var a = document.activeElement;
+    return !(a && (a === ed || ed.contains(a) || (a.contains && a.contains(ed))));
+  }
+  function nbHideFmt() {
+    if (!nbFmtEl) return;
+    var a = document.activeElement;
+    if (a && nbBlocksEl && nbBlocksEl.contains(a) && a.blur) a.blur();
+    nbFmtEl.hidden = true;
+  }
+  window.NotesinoHideFmt = nbHideFmt;
   function nbEditorOf(node) { var el = node && (node.nodeType === 1 ? node : node.parentElement); return el && el.closest ? el.closest('.nb-ed, .nb-cell') : null; }
   function nbShowFmt() {
     var sel = window.getSelection();
     var ed = sel && sel.rangeCount ? nbEditorOf(sel.anchorNode) : null;
-    if (!ed || !nbBlocksEl.contains(ed) || nbEl.classList.contains('drawer')) { nbFmtEl.hidden = true; return; }
+    if (!ed || !nbBlocksEl.contains(ed) || nbEl.classList.contains('drawer') || nbFmtBlocked(ed)) { nbFmtEl.hidden = true; return; }
     var block = ed.closest('.nb-b'), bl = block && nbBlock(block.dataset.id);
     var inCell = ed.classList.contains('nb-cell') || ed.classList.contains('nb-todo-t');
     nbFmtEl.classList.toggle('cell', inCell);
@@ -18053,7 +18120,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         else open.innerHTML = '<span class="mat-pdf-ic">' + MAT_IC.pdf + '<b>PDF</b></span>';
         t.appendChild(open);
         var cap = document.createElement('div'); cap.className = 'mat-cap';
-        var nm2 = document.createElement('span'); nm2.className = 'mat-name no-i18n'; nm2.textContent = x.it.name || (x.k === 'pdf' ? 'PDF' : 'Photo'); cap.appendChild(nm2);
+        var nm2 = document.createElement('span'); nm2.className = 'mat-name no-i18n'; nm2.textContent = x.k === 'pdf' ? (x.it.name || 'PDF') : nsPhotoName(x.it.name, x.it.at, 'Photo'); cap.appendChild(nm2);
         var tg = document.createElement('span'); tg.className = 'mat-tag' + ((x.it.tag || 'Other') === 'Other' ? '' : ' no-i18n'); tg.textContent = x.it.tag || 'Other'; cap.appendChild(tg);
         t.appendChild(cap);
         grid.appendChild(t);

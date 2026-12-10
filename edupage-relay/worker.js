@@ -1602,6 +1602,13 @@ export class Room {
       this.broadcast({ t: 'peers', peers: this.peers() });
       return;
     }
+    /* 1.80: which photo someone has open (a ring for the others) */
+    if (msg.t === 'view') {
+      const b = typeof msg.b === 'string' && /^[A-Za-z0-9_-]{0,64}$/.test(msg.b) ? msg.b : '';
+      const i = typeof msg.i === 'string' && /^[A-Za-z0-9_-]{0,64}$/.test(msg.i) ? msg.i : '';
+      this.broadcast({ t: 'view', by: me.id, c: me.c, b, i }, ws);
+      return;
+    }
     if (msg.t === 'focus') {
       const b = typeof msg.b === 'string' && /^[A-Za-z0-9_-]{0,64}$/.test(msg.b) ? msg.b : '';
       this.broadcast({ t: 'focus', by: me.id, c: me.c, b }, ws);

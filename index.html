@@ -2565,6 +2565,14 @@
   .rm-tag { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; vertical-align: 1px; }
   .rm-tag.hw { background: rgba(var(--accent-rgb), 0.14); color: var(--accent-solid); }
   .rm-msg-head { font-size: 12px; font-weight: 700; color: rgba(var(--ink-rgb), 0.72); margin-bottom: 6px; }
+  .msg-link { color: var(--accent-solid); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+  .msg-files { display: grid; gap: 6px; margin-top: 10px; white-space: normal; }
+  .msg-file { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border-radius: 12px; background: rgba(var(--accent-rgb), .08); }
+  .msg-file-ic { color: var(--accent-solid); display: grid; flex-shrink: 0; }
+  .msg-file-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; }
+  .msg-file-b { width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .7); color: var(--accent-solid); display: grid; place-items: center; }
+  html[data-theme="dark"] .msg-file-b { background: rgba(255, 255, 255, .08); }
+  .msg-file-b.busy { opacity: .5; }
   .rm-msg-text { font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-solid); }
   .rm-item-main { flex: 1; min-width: 0; }
   .rm-item-title {
@@ -5654,6 +5662,41 @@ function nsCardify(sheet, o) {
   });
 }
 function nsTxt(id) { var e = document.getElementById(id); return e ? e.textContent.trim() : ''; }
+/* An EduPage message body: plain text with tappable links, plus its attachments
+   (Open and Print). Built from text nodes only, never HTML from the message. */
+function nsMsgBody(cls, text, files) {
+  var box = document.createElement('div'); box.className = cls || 'rm-msg-text allow-select';
+  var re = /\b((?:https?:\/\/|www\.)[^\s<>"']+)/gi, last = 0, m; text = String(text || '');
+  while ((m = re.exec(text))) {
+    var url = m[1].replace(/[),.;:!?\]]+$/, ''), end = m.index + url.length;
+    if (m.index > last) box.appendChild(document.createTextNode(text.slice(last, m.index)));
+    var a = document.createElement('a'); a.className = 'msg-link'; a.textContent = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.href = /^www\./i.test(url) ? 'https://' + url : url;
+    a.addEventListener('click', function(e) { e.stopPropagation(); if (window.NotesinoNative && window.NotesinoNative.openExternal) { e.preventDefault(); window.NotesinoNative.openExternal(this.href); } });
+    box.appendChild(a); last = end; re.lastIndex = end;
+  }
+  if (last < text.length) box.appendChild(document.createTextNode(text.slice(last)));
+  if (files && files.length) {
+    var list = document.createElement('div'); list.className = 'msg-files';
+    files.forEach(function(f) {
+      var row = document.createElement('div'); row.className = 'msg-file';
+      var ic = document.createElement('span'); ic.className = 'msg-file-ic'; ic.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
+      var nm = document.createElement('span'); nm.className = 'msg-file-n no-i18n'; nm.textContent = f.name || 'file';
+      row.appendChild(ic); row.appendChild(nm);
+      [['open', 'Open', '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'], ['print', 'Print', '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>']].forEach(function(x) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'msg-file-b msg-file-' + x[0];
+        var lab = window.NS_I18N ? NS_I18N.t(x[1]) : x[1];
+        b.setAttribute('aria-label', lab + ': ' + (f.name || '')); b.title = lab;
+        b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + x[2] + '</svg>';
+        b.addEventListener('click', function(e) { e.stopPropagation(); if (window.NotesinoEduFile) window.NotesinoEduFile(f, x[0], b); });
+        row.appendChild(b);
+      });
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+  }
+  return box;
+}
 function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.checked); }
 </script>
 <script>
@@ -11181,7 +11224,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     head.appendChild(ttEl('h2', 'sheet-h', 'School message'));
     head.appendChild(ttEl('div', 'sheet-sub', [msg.from, msg.at ? String(msg.at).slice(0, 16) : ''].filter(Boolean).join(' · ')));
     ttSheetBody.appendChild(head);
-    var txt = ttEl('div', 'rm-msg-text allow-select', msg.text || '');
+    var txt = nsMsgBody('rm-msg-text allow-select', msg.text || '', msg.files);
     txt.style.padding = '4px 2px 6px';
     ttSheetBody.appendChild(txt);
     var actions = ttEl('div', 'sheet-actions');
@@ -12340,6 +12383,48 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
     return step ? (msg + ' (' + step + ')') : msg;
   }
 
+  /* Attachments come through the relay with the person's EduPage session. Open shows
+     the file in a new tab; Print loads it into a hidden frame and prints it (where the
+     browser can't, it opens the file so the phone's viewer can print). */
+  var eduFileUrls = {}, eduFileBlobs = {};
+  async function eduFileBlob(f) {
+    if (eduFileBlobs[f.path]) return eduFileBlobs[f.path];
+    var conn = loadEduConn(); if (!conn) throw new Error('Connect EduPage first.');
+    var res = await fetch(conn.relayUrl + '/edu/file?p=' + encodeURIComponent(f.path), { headers: { 'Authorization': 'Bearer ' + conn.token }, cache: 'no-store' });
+    if (!res.ok) { var j = null; try { j = await res.json(); } catch (e) {} throw new Error((j && j.error) || ('HTTP ' + res.status)); }
+    return (eduFileBlobs[f.path] = await res.blob());
+  }
+  async function eduFileBlobUrl(f) {
+    if (eduFileUrls[f.path]) return eduFileUrls[f.path];
+    return (eduFileUrls[f.path] = URL.createObjectURL(await eduFileBlob(f)));
+  }
+  window.NotesinoEduFile = async function(f, how, btn) {
+    var win = null, nat = window.NotesinoNative && window.NotesinoNative.openFile ? window.NotesinoNative : null;
+    if (how === 'open' && !nat) { try { win = window.open('', '_blank'); } catch (e) {} }
+    if (btn) btn.classList.add('busy');
+    try {
+      if (nat) {
+        /* Android app: the file goes to the phone's viewer, a PDF straight to Android printing */
+        var bl = await eduFileBlob(f);
+        var b64 = await new Promise(function(ok, no) { var r = new FileReader(); r.onload = function() { ok(String(r.result).split(',')[1] || ''); }; r.onerror = no; r.readAsDataURL(bl); });
+        if (!nat.openFile(b64, f.name || 'file', bl.type || 'application/octet-stream', how)) throw new Error('No app can open this file.');
+        return;
+      }
+      var u = await eduFileBlobUrl(f);
+      if (how === 'open') { if (win && !win.closed) win.location.href = u; else { var a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.download = f.name || 'file'; document.body.appendChild(a); a.click(); a.remove(); } return; }
+      var fr = document.getElementById('eduPrintFrame');
+      if (fr) fr.remove();
+      fr = document.createElement('iframe'); fr.id = 'eduPrintFrame'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+      fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+      var printed = false;
+      fr.onload = function() { if (printed) return; printed = true; setTimeout(function() { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.open(u, '_blank'); } }, 300); };
+      fr.src = u; document.body.appendChild(fr);
+      setTimeout(function() { if (!printed) { printed = true; window.open(u, '_blank'); } }, 6000);
+    } catch (err) {
+      if (win && !win.closed) win.close();
+      showToast((window.NS_I18N ? NS_I18N.t('Could not get the file') : 'Could not get the file') + ': ' + ((err && err.message) || err));
+    } finally { if (btn) btn.classList.remove('busy'); }
+  };
   async function eduApi(path, opts) {
     opts = opts || {};
     var conn = loadEduConn();
@@ -12638,6 +12723,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       var periods = (timetable.periods || []).map(function(p) { return { num: String(p.num), start: p.start || '', end: p.end || '' }; });
       (data.messages || []).forEach(function(msg) {
         var keep = { from: msg.from || '', at: msg.at || '', text: msg.text || '' };
+        if (msg.files && msg.files.length) keep.files = msg.files.slice(0, 12).map(function(f) { return { name: String(f.name || ''), path: String(f.path || '') }; });
         if (seen[msg.id]) { window.NotesinoReminders.attachMessage('edu-' + msg.id + '-', keep); return; }
         seen[msg.id] = Date.now();
         fresh++;
@@ -20682,7 +20768,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
         flipBack = el('div', 'rm-face rm-back');
         var head = [rem.msg.from, rem.msg.at ? rem.msg.at.slice(0, 16).replace('T', ' ') : ''].filter(Boolean).join(' · ');
         if (head) flipBack.appendChild(el('div', 'rm-msg-head', head));
-        flipBack.appendChild(el('div', 'rm-msg-text allow-select', rem.msg.text));
+        flipBack.appendChild(nsMsgBody('rm-msg-text allow-select', rem.msg.text, rem.msg.files));
         var backBtn = nsCapBtn(el('button', 'tt-btn rm-back-btn rm-act', ''), 'back', 'Back', 'Turn back');
         flipBack.appendChild(backBtn);
         (function(itemEl, rid, btn, back) {
@@ -21120,7 +21206,7 @@ function nsChecked(id) { var e = document.getElementById(id); return !!(e && e.c
       [new RegExp('^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) · Week ([AB])$'), function(m, d, n, mo, w) { var DD = { Monday: 'Pondelok', Tuesday: 'Utorok', Wednesday: 'Streda', Thursday: 'Štvrtok', Friday: 'Piatok', Saturday: 'Sobota', Sunday: 'Nedeľa' }, MM = { January: 'januára', February: 'februára', March: 'marca', April: 'apríla', May: 'mája', June: 'júna', July: 'júla', August: 'augusta', September: 'septembra', October: 'októbra', November: 'novembra', December: 'decembra' }; return DD[d] + ' ' + n + '. ' + MM[mo] + ' · Týždeň ' + w; }], [/^Emoji for (.+)$/, 'Emoji pre $1'], [/^Open (.+)$/, 'Otvoriť $1'], [/^Advent calendar, (\d+) gifts? waiting$/, function(m, n) { return 'Adventný kalendár, čaká ' + n + ' ' + (n == 1 ? 'darček' : n < 5 ? 'darčeky' : 'darčekov'); }]]);
     /* 1.80 */
     NS_I18N.add({
-      'All folders': 'Všetky priečinky', 'Filter': 'Filter', 'Shared with me': 'Zdieľané so mnou', 'Icon…': 'Ikona…', 'Accent colour': 'Farba akcentu', 'White': 'Biela', 'Black': 'Čierna', 'Block type': 'Typ bloku', 'My notes': 'Moje poznámky'
+      'Print': 'Tlačiť', 'Could not get the file': 'Súbor sa nepodarilo načítať', 'All folders': 'Všetky priečinky', 'Filter': 'Filter', 'Shared with me': 'Zdieľané so mnou', 'Icon…': 'Ikona…', 'Accent colour': 'Farba akcentu', 'White': 'Biela', 'Black': 'Čierna', 'Block type': 'Typ bloku', 'My notes': 'Moje poznámky'
     }, [[/^New notebook in (.+)$/, 'Nový zošit v: $1']]);
     /* 1.75 */
     var EDU_ERR_SK = {

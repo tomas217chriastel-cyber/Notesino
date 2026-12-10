@@ -867,6 +867,32 @@ function plainText(html) {
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/* A file path EduPage put in a message: a path on the school's site, or a full
+   https address on an edupage.org host. Anything else is ignored. */
+export function safeEduPath(p) {
+  p = String(p || '');
+  if (!p || p.length > 400 || /[\s\\<>"]|\.\./.test(p)) return false;
+  if (p[0] === '/' && p[1] !== '/') return true;
+  try { const u = new URL(p); return u.protocol === 'https:' && /(^|\.)edupage\.org$/.test(u.hostname) && !u.username && !u.password && !u.port; } catch (e) { return false; }
+}
+/* data.attachements comes as a map {path: name} or a list of {src, name} */
+export function shapeAttachments(a) {
+  const out = [];
+  const push = (src, name) => {
+    src = String(src || '').trim(); name = String(name || '').trim();
+    if (!safeEduPath(src) || out.some(f => f.path === src)) return;
+    const base = decodeURIComponent((src.split('?')[0].split('/').pop() || '').replace(/%(?![0-9a-f]{2})/gi, '%25'));
+    out.push({ name: (name || base || 'file').slice(0, 120), path: src });
+  };
+  if (Array.isArray(a)) a.forEach(x => { if (x && typeof x === 'object') push(x.src || x.url || x.file || x.path, x.name || x.nazov || x.filename); else push(x, ''); });
+  else if (a && typeof a === 'object') Object.keys(a).forEach(k => {
+    const v = a[k];
+    if (v && typeof v === 'object') push(v.src || v.url || v.file || k, v.name || v.nazov || v.filename);
+    else if (safeEduPath(k)) push(k, v); else push(v, k);
+  });
+  return out.slice(0, 12);
+}
+
 export function shapeMessages(items) {
   const out = [];
   for (const it of items || []) {
@@ -878,14 +904,17 @@ export function shapeMessages(items) {
     if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { data = null; } }
     const raw = (data && (data.messageContent || data.nazov)) || it.text || '';
     const text = plainText(raw).slice(0, 1500);
-    if (!text) continue;
-    out.push({
+    const files = shapeAttachments(data && (data.attachements || data.attachments));
+    if (!text && !files.length) continue;
+    const m = {
       id,
       type,
       at: String(it.cas_pridania || it.timestamp || it.cas_udalosti || ''),
       from: String(it.vlastnik_meno || '').slice(0, 80),
       text
-    });
+    };
+    if (files.length) m.files = files;
+    out.push(m);
   }
   out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   return out.slice(0, 40);
@@ -2369,6 +2398,30 @@ async function handleGradesGet(request, env) {
   return withCors(json({ ok: true, updatedAt: data ? data.updatedAt : 0, grades: data ? data.grades : [] }, 200));
 }
 
+/* GET /edu/file?p=<path>: one attachment from the person's own EduPage messages,
+   fetched with their EduPage session and passed through (never stored). */
+async function handleEduFile(request, env) {
+  const auth = await authenticate(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
+  const p = new URL(request.url).searchParams.get('p') || '';
+  if (!safeEduPath(p)) return withCors(json({ ok: false, step: 'file-path', error: 'Not an EduPage file.' }, 400));
+  let data = null; try { data = JSON.parse((await env.PUSH_KV.get(msgsKey(auth.id))) || 'null'); } catch (e) {}
+  const known = ((data && data.messages) || []).some(m => (m.files || []).some(f => f.path === p));
+  if (!known) return withCors(json({ ok: false, step: 'file-unknown', error: 'That file is not in your messages.' }, 404));
+  const session = await eduSession(env, auth.acct);
+  const url = p[0] === '/' ? session.base + p : p;
+  const first = await jarFetch(session.jar, url);
+  const res = await followRedirects(session.jar, first, url);
+  if (!res.ok) return withCors(json({ ok: false, step: 'file-fetch', error: 'EduPage did not send the file (' + res.status + ').' }, 502));
+  const type = res.headers.get('content-type') || 'application/octet-stream';
+  if (/text\/html/i.test(type)) return withCors(json({ ok: false, step: 'file-fetch', error: 'EduPage sent a page instead of the file.' }, 502));
+  const f = ((data.messages || []).flatMap(m => m.files || []).find(x => x.path === p) || {}).name || 'file';
+  const h = new Headers({ 'Content-Type': type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+    'Content-Disposition': "inline; filename*=UTF-8''" + encodeURIComponent(f), 'Content-Security-Policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox" });
+  const len = res.headers.get('content-length'); if (len) h.set('Content-Length', len);
+  return withCors(new Response(res.body, { status: 200, headers: h }));
+}
+
 async function handleMessagesGet(request, env) {
   const auth = await authenticate(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This device is not logged in.' }, 401));
@@ -2904,6 +2957,7 @@ const RELAY = {
       if (path === '/me/delete') return await handleMeDelete(request, env);
       if (path === '/users') return await handleUsers(request, env);
       if (path === '/messages') return await handleMessagesGet(request, env);
+      if (path === '/edu/file' && request.method === 'GET') return await handleEduFile(request, env);
       if (path === '/grades') return await handleGradesGet(request, env);
       if (path === '/lunch' || path === '/lunch/order') return await handleLunch(request, env, path);
       if (path === '/timetable/refresh') return await handleTimetableRefresh(request, env);

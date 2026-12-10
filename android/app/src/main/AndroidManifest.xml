@@ -50,6 +50,12 @@
             </intent-filter>
         </receiver>
 
+        <provider
+            android:name="com.notesino.app.FileShareProvider"
+            android:authorities="com.notesino.app.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <service
             android:name="com.notesino.app.TimetableRemoteViewsService"
             android:permission="android.permission.BIND_REMOTEVIEWS"

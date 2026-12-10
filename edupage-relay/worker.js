@@ -1065,14 +1065,14 @@ const alertPrefsKey = (id) => 'alertprefs:' + id;
 const alertQueueKey = (id) => 'alertq:' + id;
 const alertDigestKey = (id) => 'alertdig:' + id;
 const ALERT_DEFAULTS = { subs: true, grades: true, messages: false, tests: true, digest: true, digestAt: '19:00', digestDays: [0, 1, 2, 3, 4], quiet: true, quietFrom: '22:00', quietTo: '06:30', lang: 'sk' };
-const hhmm = (v, d) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '')); return m && +m[1] < 24 && +m[2] < 60 ? String(+m[1]).padStart(2, '0') + ':' + m[2] : d; };
+const alertHHMM = (v, d) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '')); return m && +m[1] < 24 && +m[2] < 60 ? String(+m[1]).padStart(2, '0') + ':' + m[2] : d; };
 const minOf = (v) => { const m = /^(\d{2}):(\d{2})$/.exec(v); return m ? +m[1] * 60 + +m[2] : 0; };
 export function cleanAlertPrefs(b) {
   const o = Object.assign({}, ALERT_DEFAULTS);
   for (const k of ['subs', 'grades', 'messages', 'tests', 'digest', 'quiet']) if (b && typeof b[k] === 'boolean') o[k] = b[k];
-  o.digestAt = hhmm(b && b.digestAt, ALERT_DEFAULTS.digestAt);
-  o.quietFrom = hhmm(b && b.quietFrom, ALERT_DEFAULTS.quietFrom);
-  o.quietTo = hhmm(b && b.quietTo, ALERT_DEFAULTS.quietTo);
+  o.digestAt = alertHHMM(b && b.digestAt, ALERT_DEFAULTS.digestAt);
+  o.quietFrom = alertHHMM(b && b.quietFrom, ALERT_DEFAULTS.quietFrom);
+  o.quietTo = alertHHMM(b && b.quietTo, ALERT_DEFAULTS.quietTo);
   if (b && Array.isArray(b.digestDays)) o.digestDays = Array.from(new Set(b.digestDays.map(Number).filter(n => n >= 0 && n <= 6))).sort();
   o.lang = b && b.lang === 'en' ? 'en' : 'sk';
   return o;

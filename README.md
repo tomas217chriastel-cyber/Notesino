@@ -67,6 +67,16 @@ Still no build step: open `index.html` and it works. Script and style links carr
 `?v=<cache number>`; raise it together with `CACHE_NAME` in `service-worker.js`
 for every release so installed copies never mix old and new files.
 
+## Design rules
+
+`styles.css` starts with one set of design tokens; new styles use them instead of raw numbers:
+
+- **Corners:** `--r-xs` 6, `--r-sm` 10, `--r-md` 14, `--r-lg` 18, `--r-xl` 22 px and `--r-pill`.
+- **Text:** 10–40 px in whole pixels (10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 40); tokens `--t-xs` … `--t-2xl`.
+- **Spacing:** `--s-1` … `--s-6` (4 to 24 px in steps of 4).
+- **Shadows:** `--sh-1` (subtle), `--sh-2` (cards), `--sh-3` (sheets and pop-ups), `--sh-focus` (keyboard focus ring).
+- **Motion:** `--d-fast` .14 s for presses, `--d-base` .22 s for changes, `--d-slow` .34 s for things that arrive; curves `--ease`, `--ease-in`, `--pop` (ticks and new dots only). With the system's Reduce Motion setting every change appears at once.
+
 ## Develop and deploy
 
 - Open `index.html` in a browser, or serve the folder (`python3 -m http.server`).

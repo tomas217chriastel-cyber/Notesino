@@ -1,57 +1,79 @@
 # Notesino
 
-A single-page workspace: draggable/resizable sticky notes, a sticky
-"canvas" drawing card, tables, free-floating text lines and images, a
-mind-map-style "+" connector between any two instances, and an editable
-weekly Timetable (subject / room / teacher / free-period marking, with a
-live "next lesson" banner) — all in one `index.html`, plus an installable
-Android app with a home-screen timetable widget.
+A study companion for school, in Slovak and English: your timetable, notes,
+reminders, homework, grades, tests and school lunch in one app. It runs in
+any browser, installs to the home screen as a PWA, and also ships as an
+Android app and an iOS project.
 
-Everything lives in this one repo, in this one file, on purpose — no
-separate project, no external repo.
+**Live app:** <https://tomas217chriastel-cyber.github.io/Notesino/>
 
-## ⏰ Reminders → your calendar
+## What it does
 
-The **Reminders** tab turns a quick note into calendar events. Type it the
-way you'd say it, e.g. `gym at 7pm Monday, gym Thursday`,
-`dentist tomorrow 14:30`, `gym every Monday and Thursday 7pm`,
-`call mom in 2 hours`, `pay rent on 1.12.`. A live preview shows what
-will be created; press Enter or **Add**.
+- **Dashboard.** What is on now, what is next, time left in the lesson or
+  school day, next test with a countdown and a tip when to start revising,
+  homework, reminders, grades, the latest school message and lunch. After
+  school it shows tomorrow instead. You choose and order the elements.
+- **Timetable.** Week A/B rotation, week and day views, a note per subject,
+  cancelled lessons, tests marked on their day. Identical lessons in a row are
+  shown as one block. Synced from EduPage or entered by hand.
+- **EduPage.** Sign in once per device (password or QR code). Timetable,
+  messages (links and attachments you can open or print), homework, grades
+  with a "what do I need?" calculator, tests and the canteen. Dates in
+  messages become reminders.
+- **School lunch.** Menus A, B, C... as tidy drop-downs with soup, main dish
+  and allergens; order, change or sign off before the deadline.
+- **Reminders.** Type them the way you say them (`gym every Monday 7pm`,
+  `test tomorrow 8:00`). Alerts on the phone, even with the app closed on
+  Android, and web push on iPhone and computers. Homework shows the lesson it
+  is for.
+- **Notes.** Notebooks with folders, full-width pages, `+` and `/` to add
+  blocks, checklists, code, callouts, photos and a viewer with zoom. Materials
+  keep photos and PDFs in coloured folders with keywords. Notion exports can be
+  imported.
+- **Friends and sharing.** Sign in with Google, add friends by username, share
+  notebooks with view or edit rights, and edit together live. Work done offline
+  is merged when you reconnect.
+- **Calendars.** Google Calendar stays connected after the first sign-in; Apple
+  Calendar works with an app-specific password. Everything exports as `.ics`.
+- **Look.** Themes, dark mode, card styles, subject colours and emoji, an
+  Advent calendar in December.
+- **Widgets.** iPhone Lock Screen and Home Screen widgets through the free
+  Scriptable app (see [`scriptable-widget/`](scriptable-widget/README.md)), and
+  a timetable widget on Android.
 
-Each reminder has an **Add to calendar** button. It opens Google Calendar
-with the event filled in (title, time, repeat), and you tap Save. Notion
-Calendar shows your Google calendar, so the event and its notification
-appear there too. **Download all (.ics)** exports everything (with a
-15-minute alert) for any other calendar app. Reminders are stored on the
-device, separately from your boards.
+## Get it
 
-## 📱 Get the Android app
+| Platform | How |
+|---|---|
+| Browser / PWA | Open the live app, then "Add to Home Screen". |
+| Android | [Download the latest APK](https://github.com/tomas217chriastel-cyber/Notesino/releases/download/latest/notesino-debug-signed.apk). It is a debug-signed build for sideloading; see [`android/README.md`](android/README.md). |
+| iPhone / iPad | The web app, or build [`ios/`](ios/README.md) in Xcode. |
 
-[![Download Notesino.apk](https://img.shields.io/badge/Download-Notesino.apk-6a7cff?style=for-the-badge&logo=android&logoColor=white)](https://github.com/tomas217chriastel-cyber/Notesino/raw/main/android/releases/notesino-debug-signed.apk)
+## Project layout
 
-On your phone: tap the button above — it downloads the `.apk` file
-directly. Open it from your downloads/notifications, allow installs from
-whatever app you used to download it (Chrome, Files, etc.) the first time
-you're asked, then continue the install.
+| Path | What |
+|---|---|
+| `index.html` | The whole app: markup, CSS and JavaScript. No build step. |
+| `service-worker.js`, `manifest.json`, `icons/` | Offline cache and install data. |
+| `edupage-relay/` | One Cloudflare Worker: EduPage sync, accounts, friends, live rooms, push, Google token. See its [README](edupage-relay/README.md). |
+| `android/` | Android WebView app with a timetable widget, built without Android Studio. |
+| `ios/` | iOS WebView project; `ios/sync-web-assets.sh` copies the web app into it. |
+| `scriptable-widget/` | Lock Screen and Home Screen widget script for iPhone. |
+| `.github/workflows/` | Deploys: GitHub Pages, the relay, and the Android APK. |
 
-This is a debug-signed build meant for installing directly on your own
-phone (sideloading), not a Play Store release. See
-[`android/README.md`](android/README.md) for how it's built, what the
-Timetable home-screen widget does, and known limitations.
+Everything lives in one `index.html` on purpose so far (open the file and it
+works). It is large, so splitting it into a stylesheet and a script file is
+planned.
 
-## 💻 Use it in a browser
+## Develop and deploy
 
-Just open [`index.html`](index.html) — no build step needed. Notes,
-subjects, the Timetable tab, and the mind-map connections all work the
-same as in the app, and (optionally) sync live with anyone else who opens
-the same shared room via the 🔗 button.
-
-## Accounts, friends, and live presence
-
-In progress — being added directly into this same `index.html`, using
-Firebase Authentication (email/password to start) plus the existing
-Firebase Realtime Database for friend lists, private rooms, and live
-presence circles. Those features need a real Firebase project with
-Authentication enabled; until that's wired up and enabled in the
-Firebase console, the app runs fully functional as a local/shared-room
-workspace with accounts simply turned off.
+- Open `index.html` in a browser, or serve the folder (`python3 -m http.server`).
+  Texts are written in English and translated by one Slovak dictionary inside
+  the file; every new text needs its Slovak line.
+- A push to the main branch deploys the app to GitHub Pages, the relay to
+  Cloudflare and builds the Android APK. After changing the web files, run
+  `bash ios/sync-web-assets.sh` and raise `CACHE_NAME` in `service-worker.js`
+  so installed copies update.
+- Secrets (Cloudflare token, Google client secret, signing key) belong in
+  GitHub **Secrets**, never in the code or in chat. The relay stores EduPage
+  passwords, Apple app passwords and Google tokens only encrypted.

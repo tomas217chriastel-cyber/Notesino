@@ -40,7 +40,11 @@ cd android
 ./build.sh
 ```
 
-Output: `android/build/apk/notesino-debug-signed.apk` — signed with a
+The finished app is not kept in the repository. Every push that touches the
+app builds it and publishes it as the **latest** release:
+<https://github.com/tomas217chriastel-cyber/Notesino/releases/download/latest/notesino-debug-signed.apk>
+
+Output of a local build: `android/build/apk/notesino-debug-signed.apk` — signed with a
 throwaway debug key (`android/debug.keystore`, generated on first run;
 password `notesino123`). Good for sideloading and testing, **not** for
 Play Store distribution.

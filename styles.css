@@ -4966,3 +4966,38 @@
   html[data-theme="dark"] body .nb-page-new { color: #c4b5fd; }
   .nb-book.on > .nb-book-row .nb-book-name { color: color-mix(in srgb, var(--accent-solid, #6d28d9) 82%, #000); }
   html[data-theme="dark"] body .nb-book.on > .nb-book-row .nb-book-name { color: color-mix(in srgb, var(--accent-solid, #6d28d9) 45%, #fff); }
+
+  /* ===== 1.91 motion set (previews "Notesino motion previews") ===== */
+  /* 1 sheet opens with depth: the screen behind sinks back a little */
+  .notes-sub { transform-origin: 50% 0; transition: transform var(--d-slow) var(--ease); }
+  body.sheet-on:has(.sheet.open) .notes-sub.active { transform: scale(.965) translateY(6px); }
+  .sheet.open { animation-timing-function: var(--ease); }
+  /* 3 dashboard arrives: tiles rise 40 ms apart, only when you open the tab */
+  .td-grid.td-anim > .td-tile { animation-delay: calc(var(--i, 0) * 40ms); }
+  /* 4 carousel arrows dip when pressed */
+  .pv-nav { transition: transform var(--d-fast) var(--ease), background var(--d-fast); }
+  .pv-nav:active { transform: scale(.88); background: rgba(255, 255, 255, .3); }
+  /* 5 checklist tick: the box fills with a small bounce, the text dims */
+  .nb-todo-row input:checked { animation: ns-tick var(--d-base) var(--pop); }
+  .nb-todo-t { transition: opacity var(--d-fast); }
+  @keyframes ns-tick { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+  /* 6 delete with Undo: the toast shows how long Undo stays */
+  .mo-toast { overflow: hidden; }
+  .mo-toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #a78bfa; transform-origin: 0 50%; animation: ns-shrink linear both; }
+  @keyframes ns-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  /* 7 lunch dropdown: the dishes fade in just after the menu opens */
+  .lunch-opt.open .lunch-opt-d { animation: ns-drop var(--d-base) var(--ease) both; }
+  @keyframes ns-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  /* 8 grade line draws in, the newest grade pops */
+  .gr2-chart.big .gr2-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ns-draw .7s var(--ease) .05s forwards; }
+  .gr2-chart.big .gr2-fill { animation: ns-fade .5s var(--ease) .35s both; }
+  .gr2-chart .gr2-dot.last { transform-box: fill-box; transform-origin: center; animation: ns-pop var(--d-base) var(--pop) .65s both; }
+  @keyframes ns-draw { to { stroke-dashoffset: 0; } }
+  @keyframes ns-fade { from { opacity: 0; } }
+  @keyframes ns-pop { from { transform: scale(0); } to { transform: scale(1); } }
+  /* 9 loading, then content: whatever replaces a placeholder fades in */
+  .ns-in { animation: ns-fade var(--d-base) var(--ease) both; }
+  /* Reduce Motion: no depth, no draw-in (states still change, at once) */
+  .reduce-motion .notes-sub, body.reduce-motion.sheet-on:has(.sheet.open) .notes-sub.active { transform: none !important; transition: none !important; }
+  .reduce-motion .gr2-chart.big .gr2-line { stroke-dashoffset: 0 !important; }
+  @media (prefers-reduced-motion: reduce) { body.sheet-on:has(.sheet.open) .notes-sub.active { transform: none; } .gr2-chart.big .gr2-line { stroke-dashoffset: 0; } }

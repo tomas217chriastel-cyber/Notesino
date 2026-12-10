@@ -5294,7 +5294,7 @@
     var svg = '<svg class="gr2-chart ' + cls + (big ? ' big' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" width="' + (big ? '100%' : W) + '" height="' + H + '" preserveAspectRatio="none" aria-hidden="true">';
     if (pts.length) {
       svg += '<polygon class="gr2-fill" points="' + X(0).toFixed(1) + ',' + (H - (big ? 14 : 0)) + ' ' + pts.join(' ') + ' ' + X(r.length - 1).toFixed(1) + ',' + (H - (big ? 14 : 0)) + '"/>';
-      svg += '<polyline class="gr2-line" points="' + pts.join(' ') + '"/>';
+      svg += '<polyline class="gr2-line"' + (big ? ' pathLength="1"' : '') + ' points="' + pts.join(' ') + '"/>';
     }
     if (big && limit != null) svg += '<line class="gr2-limit" x1="' + P + '" x2="' + (W - P) + '" y1="' + Y(limit).toFixed(1) + '" y2="' + Y(limit).toFixed(1) + '"/>';
     r.forEach(function(x, i) { if (big || i === r.length - 1) svg += '<circle class="gr2-dot' + (i === r.length - 1 ? ' last' : '') + '" cx="' + X(i).toFixed(1) + '" cy="' + Y(x.a).toFixed(1) + '" r="' + (big ? (i === r.length - 1 ? 5 : 3.5) : 3.2) + '"/>'; });
@@ -5549,8 +5549,11 @@
     renderToday();
   }
   var lunchOpenRows = {};
+  /* 1.91: when real content replaces the loading placeholder, it fades in once */
+  function nsFadeIfWasLoading(box) { var had = !!box.querySelector('.ns-skel'); box.classList.remove('ns-in'); if (had) { void box.offsetWidth; box.classList.add('ns-in'); } }
   function openLunchSheet(dayIso) {
     var c = lunchLoad();
+    nsFadeIfWasLoading(ttSheetBody);
     ttSheetBody.innerHTML = '';
     var head = ttEl('div', 'sheet-lesson-head'); head.style.setProperty('--lc', '#fff1dc');
     head.appendChild(ttEl('h2', 'sheet-h', 'Lunch'));
@@ -6359,6 +6362,7 @@
     sheetStack = [];
     Array.prototype.forEach.call(document.querySelectorAll('.sheet.open'), function(sh) { sh.classList.remove('open'); });
     sheetBackdrop.classList.remove('open');
+    document.body.classList.remove('sheet-on');
     document.body.classList.remove('lunch-open');
   }
   function sheetBackBtn(el) {
@@ -6381,6 +6385,7 @@
     if (window.NotesinoHideFmt) window.NotesinoHideFmt();
     el.classList.add('open');
     sheetBackdrop.classList.add('open');
+    document.body.classList.add('sheet-on');
     sheetBackBtn(el);
   }
   function sheetBack() {
@@ -7358,6 +7363,7 @@
       ub.addEventListener('click', function() { toastEl.classList.remove('show'); clearTimeout(toastTimer); try { undoFn(); } catch (e) {} });
       toastEl.appendChild(ub);
     }
+    if (undoFn) { var tb = document.createElement('i'); tb.className = 'mo-toast-bar'; tb.style.animationDuration = '6s'; toastEl.appendChild(tb); }
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function() { toastEl.classList.remove('show'); }, undoFn ? 6000 : 3600);
@@ -13929,6 +13935,7 @@
   }
   function xfRender() {
     var body = document.getElementById('xfBody'); if (!body) return;
+    nsFadeIfWasLoading(body);
     body.innerHTML = '';
     var u = loadUser();
     if (!u) { body.appendChild(ttEl('p', 'ui-empty', 'Sign in to add friends')); var si = xfBtn('Continue with Google', true, function() { closeSheets(); openWelcome(); }); body.appendChild(si); return; }
@@ -14939,7 +14946,7 @@
     var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
-      { v: '1.91', items: [['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times']] },
+      { v: '1.91', items: [['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left']] },
       { v: '1.9', items: NEWS },
       { v: '1.81', items: [['globe', 'Slovak and English no longer mix; font and key names stay as they are'], ['bell', 'Your first reminder asks to allow alerts, so it can really ring'], ['blocks', 'Identical lessons in a row join into one block; after school the dashboard shows tomorrow'], ['trend', 'Grades: "What do I need?" works out the mark for your target average'], ['school', 'Tests show in the timetable with a tip when to start revising; homework says which lesson it is for']] },
       { v: '1.80', items: [['blocks', 'Notes: the whole width, + and / to add, a cleaner left panel with icons'], ['photo', 'Photos: new carousel, zoom and pan on computers, see what friends are looking at'], ['folder', 'Materials: your own coloured folders and keywords'], ['school', 'EduPage messages: tap links, open and print attachments'], ['lunch', 'Lunch: every dish of the menu, folded into tidy rows'], ['cloud', 'Calendars stay connected and refresh by themselves; the timetable fits your phone']] },

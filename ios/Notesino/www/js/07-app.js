@@ -111,6 +111,7 @@
       var pill = nav.querySelector('.tab-pill');
       if (!pill) { pill = document.createElement('span'); pill.className = 'tab-pill'; pill.setAttribute('aria-hidden', 'true'); nav.insertBefore(pill, nav.firstChild); }
       var active = nav.querySelector('.tab.active');
+      if (nav.classList.contains('tabs-bottom') && active && active.offsetWidth && lqUpdate(nav, active)) return;
       if (!active || !active.offsetWidth || (nav.classList.contains('tabs-bottom') && active.classList.contains('tab-today'))) { pill.classList.remove('ready'); return; }
       var bar = nav.classList.contains('tabs-bottom');
       var w = bar ? 32 : active.offsetWidth;
@@ -118,13 +119,63 @@
       var first = !pill.classList.contains('ready');
       if (first) pill.style.transition = 'none';
       pill.style.width = w + 'px';
-      pill.style.transform = 'translateX(' + x + 'px)';
+      var fromX = pill.__x, toX = x;
+      pill.style.transform = 'translateX(' + x + 'px)'; pill.__x = x;
+      /* 1.91 liquid: on the top bar the highlight stretches mid-way and squashes as it lands */
+      if (!bar && !first && fromX != null && Math.abs(toX - fromX) > 4 && pill.animate && !document.body.classList.contains('reduce-motion')) {
+        var mid = (fromX + toX) / 2, sx = 1 + Math.min(.5, Math.abs(toX - fromX) / (w * 4));
+        pill.classList.add('lq-go');
+        var an = pill.animate([{ transform: 'translateX(' + fromX + 'px) scaleX(1)' }, { transform: 'translateX(' + mid + 'px) scaleX(' + sx.toFixed(2) + ') scaleY(.86)', offset: .45 }, { transform: 'translateX(' + toX + 'px) scaleX(.94) scaleY(1.06)', offset: .82 }, { transform: 'translateX(' + toX + 'px) scaleX(1)' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        an.onfinish = an.oncancel = function() { pill.classList.remove('lq-go'); };
+      }
       if (!bar) pill.style.top = active.offsetTop + 'px';
       pill.classList.add('ready');
       if (first) { void pill.offsetWidth; pill.style.transition = ''; }
     });
   }
   window.addEventListener('resize', positionTabPills);
+
+  /* 1.91 Liquid tab bar (phones): the bar is drawn as one SVG shape with a soft dip under the
+     chosen tab; a round drop of the accent colour sits in it. Changing tabs, the drop flows to
+     the new tab and stretches sideways on the way; the tab's icon lifts into the drop. */
+  function lqUpdate(nav, active) {
+    if (window.innerWidth > 720) return false;
+    var svg = nav.querySelector(':scope > .lq-svg');
+    if (!svg) {
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'lq-svg'); svg.setAttribute('aria-hidden', 'true');
+      svg.innerHTML = '<path class="lq-bg"/><ellipse class="lq-drop" rx="23" ry="23"/>';
+      nav.insertBefore(svg, nav.firstChild); nav.classList.add('lq-on');
+    }
+    var W = nav.clientWidth, H = nav.clientHeight + 16; if (!W) return true;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    /* how far the icon must rise to sit in the middle of the drop */
+    var ic = active.querySelector('svg'), nr = nav.getBoundingClientRect();
+    if (ic && !nav.__lift) { var other = nav.querySelector('.tab:not(.active) svg') || ic, orr = other.getBoundingClientRect(); nav.__lift = Math.max(10, Math.round(orr.top + orr.height / 2 - nr.top - 4)); }
+    nav.style.setProperty('--lq-lift', (nav.__lift || 17) + 'px');
+    var ar = active.getBoundingClientRect(), to = ar.left - nr.left + ar.width / 2;
+    var float = document.body.getAttribute('data-tabbar') === 'float', R = float ? 22 : 0;
+    var bg = svg.querySelector('.lq-bg'), drop = svg.querySelector('.lq-drop');
+    var draw = function(x, s) {
+      x = Math.max(44, Math.min(W - 44, x));
+      var top = 16, dip = top + 31, left = Math.max(R, x - 42), right = Math.min(W - R, x + 42);
+      var d = 'M' + R + ' ' + top + ' H' + left + ' C' + (x - 26) + ' ' + top + ' ' + (x - 27) + ' ' + dip + ' ' + x + ' ' + dip + ' C' + (x + 27) + ' ' + dip + ' ' + (x + 26) + ' ' + top + ' ' + right + ' ' + top + ' H' + (W - R);
+      d += R ? ' A' + R + ' ' + R + ' 0 0 1 ' + W + ' ' + (top + R) + ' V' + (H - R) + ' A' + R + ' ' + R + ' 0 0 1 ' + (W - R) + ' ' + H + ' H' + R + ' A' + R + ' ' + R + ' 0 0 1 0 ' + (H - R) + ' V' + (top + R) + ' A' + R + ' ' + R + ' 0 0 1 ' + R + ' ' + top + 'Z'
+             : ' V' + H + ' H0 Z';
+      bg.setAttribute('d', d);
+      drop.setAttribute('cx', x); drop.setAttribute('cy', top + 4); drop.setAttribute('rx', (23 * s).toFixed(2)); drop.setAttribute('ry', (23 / Math.sqrt(s)).toFixed(2));
+    };
+    var from = nav.__lqX;
+    if (nav.__lqRaf) cancelAnimationFrame(nav.__lqRaf);
+    if (from == null || Math.abs(from - to) < 1 || document.body.classList.contains('reduce-motion') || nav.__lqW !== W) { nav.__lqX = to; nav.__lqW = W; draw(to, 1); return true; }
+    var t0 = performance.now(), D = 520;
+    var step = function(now) {
+      var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3), x = from + (to - from) * e;
+      nav.__lqX = x; draw(x, 1 + Math.sin(k * Math.PI) * .45);
+      if (k < 1) nav.__lqRaf = requestAnimationFrame(step); else { nav.__lqRaf = null; nav.__lqX = to; }
+    };
+    nav.__lqRaf = requestAnimationFrame(step);
+    return true;
+  }
 
   function openSectionWindow(key) {
     if (!notesSubs[key]) return;
@@ -2870,7 +2921,7 @@
         ('notes' in parsed || 'tables' in parsed || 'timetable' in parsed ||
          'stickyCanvases' in parsed || 'textLines' in parsed || 'images' in parsed || 'videos' in parsed);
       if (!looksLikeWorkspace) {
-        window.alert('That file doesn\'t look like a Notesino workspace export — nothing was imported.');
+        window.alert('That file doesn\'t look like an Opus workspace export — nothing was imported.');
         return;
       }
       var ok = window.confirm(
@@ -3574,29 +3625,10 @@
     inp.click();
   }
   var PH_IMG_RE = /\.(jpe?g|png|gif|webp|heic|heif|bmp|avif)$/i;
-  /* one "Add photos" for everything: a small menu with Gallery, Camera and Files */
-  var phMenuEl = null;
-  function phAddMenu(anchor, id) {
-    if (!phMenuEl) {
-      phMenuEl = document.createElement('div'); phMenuEl.className = 'ph-menu'; phMenuEl.hidden = true; phMenuEl.setAttribute('role', 'menu');
-      var I = function(d) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
-      phMenuEl.innerHTML =
-        '<button type="button" role="menuitem" data-how="gal">' + I('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>') + '<span>Gallery</span></button>' +
-        '<button type="button" role="menuitem" data-how="cam">' + I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>') + '<span>Camera</span></button>' +
-        '<button type="button" role="menuitem" data-how="files">' + I('<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>') + '<span>Files</span></button>';
-      document.body.appendChild(phMenuEl);
-      phMenuEl.addEventListener('click', function(e) { var b = e.target.closest('[data-how]'); if (!b) return; phMenuEl.hidden = true; folderPickPhotos(phMenuEl.__id, b.dataset.how); });
-      document.addEventListener('pointerdown', function(e) { if (!phMenuEl.hidden && !phMenuEl.contains(e.target) && e.target !== phMenuEl.__anchor && !(phMenuEl.__anchor && phMenuEl.__anchor.contains(e.target))) phMenuEl.hidden = true; }, true);
-      document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !phMenuEl.hidden) { phMenuEl.hidden = true; e.stopPropagation(); } }, true);
-    }
-    if (!phMenuEl.hidden && phMenuEl.__anchor === anchor) { phMenuEl.hidden = true; return; }
-    phMenuEl.__id = id; phMenuEl.__anchor = anchor; phMenuEl.hidden = false;
-    var r = anchor.getBoundingClientRect(), mw = phMenuEl.offsetWidth, mh = phMenuEl.offsetHeight;
-    var left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.left + r.width / 2 - mw / 2));
-    var top = r.bottom + 8 + mh > window.innerHeight - 8 ? r.top - mh - 8 : r.bottom + 8;
-    phMenuEl.style.left = left + 'px'; phMenuEl.style.top = Math.max(8, top) + 'px';
-    var first = phMenuEl.querySelector('button'); if (first) first.focus({ preventScroll: true });
-  }
+  /* one "Add photos" for everything: + opens the system picker straight away. On iPhone that
+     sheet already offers Photo Library, Take Photo and Choose File, so our own menu in front of it
+     only added a second list of the same choices. */
+  function phAddMenu(anchor, id) { folderPickPhotos(id, 'files'); }
   window.NotesinoPhotoMenu = phAddMenu;
   [phPicker, phCamera, phFiles].forEach(function(inp) {
     inp.addEventListener('change', function() {
@@ -6380,6 +6412,7 @@
     sheetBackdrop.classList.remove('open');
     document.body.classList.remove('sheet-on');
     document.body.classList.remove('lunch-open');
+    try { document.dispatchEvent(new Event('sheetclose')); } catch (e) {}
   }
   function sheetBackBtn(el) {
     var row = el.querySelector(':scope > .sheet-title-row'); if (!row) return;
@@ -6404,6 +6437,7 @@
     document.body.classList.add('sheet-on');
     sheetBackBtn(el);
     requestAnimationFrame(function() { nsSegAll(el); });
+    try { document.dispatchEvent(new Event('sheetopen')); } catch (e) {}
   }
   function sheetBack() {
     var prev = sheetStack.pop();
@@ -7682,7 +7716,7 @@
   function welcomeHandleMode(on) {
     document.getElementById('welcomeHandleStep').hidden = !on;
     [googleBtn, document.getElementById('welcomeSkipBtn'), welcomeSheet.querySelector('.sheet-p')].forEach(function(e) { if (e) e.hidden = on; });
-    welcomeSheet.querySelector('.welcome-h').textContent = on ? 'Pick a username' : 'Welcome to Notesino';
+    welcomeSheet.querySelector('.welcome-h').textContent = on ? 'Pick a username' : 'Welcome to Opus';
     setStatusText(welcomeStatus, '', '');
     if (on) setTimeout(function() { document.getElementById('welcomeHandleInput').focus(); }, 250);
   }
@@ -7767,7 +7801,7 @@
     accountPost('/me/logout-all').then(function() { accountLocalSignOut(); showToast('Signed out on all devices.'); }).catch(function(e) { setStatusText(document.getElementById('accountStatus'), e.message, 'error'); });
   });
   document.getElementById('accountDeleteBtn').addEventListener('click', function() {
-    if (!window.confirm('Delete your Notesino account? Everything stored online for it is removed: synced notes, reminders, settings, your profile, username and friends. Notes on this device stay here.')) return;
+    if (!window.confirm('Delete your Opus account? Everything stored online for it is removed: synced notes, reminders, settings, your profile, username and friends. Notes on this device stay here.')) return;
     if (!window.confirm('This cannot be undone. Delete the account now?')) return;
     accountPost('/me/delete', { confirm: 'DELETE' }).then(function() { accountLocalSignOut(); showToast('Your account was deleted. Notes on this device stay here.'); }).catch(function(e) { setStatusText(document.getElementById('accountStatus'), e.message, 'error'); });
   });
@@ -7843,7 +7877,7 @@
   function widgetScriptWith(code, src) { return src.replace('const PRESET_CODE = "";', 'const PRESET_CODE = "' + String(code).replace(/[^A-Za-z0-9+/=]/g, '') + '";'); }
   function showWidgetScript(text, copied) {
     var st = document.getElementById('widgetScriptStatus'), out = document.getElementById('widgetScriptOut');
-    st.textContent = (copied ? 'Copied. In Scriptable tap +, paste, name it Notesino.' : 'Select all the text below, copy it, and paste it in Scriptable.') + (widgetEduState === 'no-edupage' ? ' Connect EduPage too, so it can show your timetable.' : '');
+    st.textContent = (copied ? 'Copied. In Scriptable tap +, paste, name it Opus.' : 'Select all the text below, copy it, and paste it in Scriptable.') + (widgetEduState === 'no-edupage' ? ' Connect EduPage too, so it can show your timetable.' : '');
     out.value = text; out.hidden = copied;
     if (!copied) { out.focus(); out.select(); }
   }
@@ -7962,7 +7996,7 @@
       groups.push(g);
     });
     groups.sort(function(a, b) { return a.d - b.d; });
-    var dupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return c.description === 'Added from Notesino'; }); }).map(function(g) { return g.copies; });
+    var dupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return /^Added from (Opus|Notesino)$/.test(c.description || ''); }); }).map(function(g) { return g.copies; });
     groups.forEach(function(g) {
       var row = document.createElement('div'); row.className = 'gcal-ev';
       var d = g.d, t = g.timed ? icsPad(d.getHours()) + ':' + icsPad(d.getMinutes()) : '';
@@ -7986,7 +8020,7 @@
       var fix = document.createElement('button'); fix.type = 'button'; fix.className = 'tt-btn gcal-fix';
       fix.textContent = 'Remove ' + extra + ' extra cop' + (extra === 1 ? 'y' : 'ies');
       fix.addEventListener('click', function() {
-        if (!window.confirm('Delete ' + extra + ' duplicate event' + (extra === 1 ? '' : 's') + ' from your Google Calendar? One copy of each stays. Only events added by Notesino are touched.')) return;
+        if (!window.confirm('Delete ' + extra + ' duplicate event' + (extra === 1 ? '' : 's') + ' from your Google Calendar? One copy of each stays. Only events added by Opus are touched.')) return;
         fix.disabled = true; fix.textContent = 'Removing…';
         window.NotesinoCalendar.removeDuplicates().then(function(n) { showToast('Removed ' + n + ' duplicate' + (n === 1 ? '' : 's')); }).catch(function(err) { showToast(err.message); });
       });
@@ -8015,7 +8049,7 @@
         var tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
         var start = new Date(rem.start), end = new Date(rem.allDay ? rem.start + 86400000 : rem.start + (rem.rrule ? 15 : (rem.duration || 60)) * 60000);
         var ymd = function(d) { return d.getFullYear() + '-' + icsPad(d.getMonth() + 1) + '-' + icsPad(d.getDate()); };
-        var body = { id: gcalEventId(rem), summary: rem.title, description: 'Added from Notesino', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
+        var body = { id: gcalEventId(rem), summary: rem.title, description: 'Added from Opus', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
         if (rem.allDay) { body.start = { date: ymd(start) }; body.end = { date: ymd(end) }; }
         else { body.start = { dateTime: start.toISOString(), timeZone: tz }; body.end = { dateTime: end.toISOString(), timeZone: tz }; }
         try {
@@ -8070,7 +8104,7 @@
   }
   function acalToEvent(ev) {
     var ms = ev.floating ? ev.start + new Date(ev.start).getTimezoneOffset() * 60000 : ev.start;
-    return { summary: ev.summary, start: ev.allDay && ev.date ? { date: ev.date + 'T00:00:00' } : { dateTime: new Date(ms).toISOString() }, recurringEventId: ev.recurringEventId || undefined, description: ev.notesino ? 'Added from Notesino' : '' };
+    return { summary: ev.summary, start: ev.allDay && ev.date ? { date: ev.date + 'T00:00:00' } : { dateTime: new Date(ms).toISOString() }, recurringEventId: ev.recurringEventId || undefined, description: ev.notesino ? 'Added from Opus' : '' };
   }
   async function acalLoad() {
     try { var d = await acalApi('/me/apple/events?days=14'); acalState = { events: (d.events || []).map(acalToEvent), error: d.failed ? 'Some calendars could not be read.' : '' }; calCacheSave('a', acalState.events); }
@@ -8102,7 +8136,7 @@
   var appleCalSheet = document.getElementById('appleCalSheet');
   document.getElementById('appleCalBtn').addEventListener('click', function() {
     if (acalInfo()) {
-      if (!window.confirm('Disconnect Apple Calendar? Notesino deletes the saved app-specific password. Events it already added stay in your calendar.')) return;
+      if (!window.confirm('Disconnect Apple Calendar? Opus deletes the saved app-specific password. Events it already added stay in your calendar.')) return;
       acalApi('/me/apple/disconnect', {}).catch(function() {}).then(function() { acalStore(null); acalState = { events: null, error: '' }; refreshAccountUi(); setStatusText(accountStatus, 'Apple Calendar disconnected.', 'ok'); });
       return;
     }
@@ -8448,7 +8482,7 @@
       'PRODID:-//Notesino//Timetable//EN',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
-      'X-WR-CALNAME:Notesino Timetable'
+      'X-WR-CALNAME:Opus Timetable'
     ];
 
     function emitEvent(week, dIdx, pIdx, jsWeekday, byDay, entry, period, firstDate, intervalWeeks) {
@@ -8932,7 +8966,7 @@
 
     legacyState = { voiceMemos: state.voiceMemos, fileAttachments: state.fileAttachments, workspaceBg: state.workspaceBg, workspaceBgVideo: state.workspaceBgVideo, connections: state.connections };
 
-    try { nbLoad(state); } catch (err) { if (window.console) console.error('Notesino: notebook load failed', err); NB.pages = NB.pages || []; NB.blocks = NB.blocks || []; }
+    try { nbLoad(state); } catch (err) { if (window.console) console.error('Opus: notebook load failed', err); NB.pages = NB.pages || []; NB.blocks = NB.blocks || []; }
 
     if (state.subjects && state.subjects.length) {
       subjects = state.subjects.map(function(s) { return { id: s.id, name: s.name, color: s.color, note: s.note || '' }; });
@@ -9697,7 +9731,7 @@
       .catch(function() { shareLinkInput.select(); setStatus(shareStatusMine, 'Select and copy the link.', ''); });
   });
   if (!navigator.share) nativeShareBtn.style.display = 'none';
-  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Notesino', text: 'Write in this notebook with me in Notesino', url: shareLinkInput.value }).catch(function() {}); });
+  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Opus', text: 'Write in this notebook with me in Opus', url: shareLinkInput.value }).catch(function() {}); });
   leaveRoomBtn.addEventListener('click', liveLeave);
   window.NotesinoLive = { join: liveJoinRoom, create: liveCreateRoom, board: activeBoard, send: function(m) { try { return liveSend(m); } catch (e) { return false; } }, state: function() { return { status: live.status, room: live.roomId || '', board: live.boardId || '', perm: live.perm || '', peers: Object.keys(live.peers || {}).length }; } };
 
@@ -10616,7 +10650,7 @@
   /* ---------- 1.82: Upozornenia ----------
      Which EduPage changes ring (substitutions, new grades, messages, tests and homework the day before), the
      evening overview of tomorrow and quiet hours. Kept in settings (so every device agrees) and sent to the relay,
-     which watches EduPage and sends the alerts even when Notesino is closed. */
+     which watches EduPage and sends the alerts even when Opus is closed. */
   var ALERT_DEF = { subs: true, grades: true, messages: false, tests: true, digest: true, digestAt: '19:00', digestDays: [0, 1, 2, 3, 4], quiet: true, quietFrom: '22:00', quietTo: '06:30' };
   function alertPrefs() { return Object.assign({}, ALERT_DEF, settings.alerts || {}); }
   var alertSendT = 0;
@@ -10791,7 +10825,7 @@
   /* 1.5: real notifications on iPhone (Home Screen app) and computers.
      Once alerts are allowed and EduPage is connected, this device subscribes
      by itself and hands the server its schedule, so reminders arrive even
-     with Notesino closed. The Android app keeps its own native alarms. */
+     with Opus closed. The Android app keeps its own native alarms. */
   var pushAutoTried = false;
   function pushAuto() {
     if (pushAutoTried || window.NotesinoNative || window.TimetableBridge) return;
@@ -10929,7 +10963,7 @@
           if (rows.some(function(r) { return r.some(function(c) { return nbPlain(c); }); })) push({ t: 'table', rows: rows }, it);
         } else if (e.k === 'image' && it.ph) loose.push({ id: it.ph, name: 'Photo', at: Date.now() });
         else if (e.k === 'folder' && nbArr(it.photos).length) push({ t: 'photos', name: String(it.name || 'Photos'), sort: it.sort || 'az', photos: nbArr(it.photos).filter(function(p) { return p && p.id; }) }, it);
-      } catch (err) { if (window.console) console.warn('Notesino: could not move one item into the page', err); }
+      } catch (err) { if (window.console) console.warn('Opus: could not move one item into the page', err); }
     });
     if (loose.length) push({ t: 'photos', name: 'Photos', sort: 'new', photos: loose }, { linkId: boardId + '_loose' });
     if (!blocks.length) return null;
@@ -10968,7 +11002,7 @@
         var m = nbMigrate(state, bid);
         if (m) { NB.pages = m.pages; NB.blocks = m.blocks; }
         if (!state.pages) nbAdoptDataImages(state.images);
-      } catch (err) { if (window.console) console.warn('Notesino: could not turn this board into a page', err); NB.pages = []; NB.blocks = []; }
+      } catch (err) { if (window.console) console.warn('Opus: could not turn this board into a page', err); NB.pages = []; NB.blocks = []; }
     }
     /* anything malformed is dropped from view, never allowed to stop the app */
     NB.blocks = NB.blocks.filter(function(b) {
@@ -12928,10 +12962,10 @@
   } catch (err) {
     /* never save over data that could not be opened */
     window.__notesinoLoadFailed = true;
-    if (window.console) console.error('Notesino: could not open saved data', err);
+    if (window.console) console.error('Opus: could not open saved data', err);
   }
   initBoards();
-  try { nbInitView(); nbRender(); } catch (err) { if (window.console) console.error('Notesino: notebook view failed', err); }
+  try { nbInitView(); nbRender(); } catch (err) { if (window.console) console.error('Opus: notebook view failed', err); }
   if (window.__notesinoLoadFailed) setTimeout(function() { showToast('Some saved notes could not be opened. Nothing was changed.'); }, 600);
   if (loadNotifyPrefs().enabled) {
     notifyEnabledToggle.checked = true;
@@ -13026,7 +13060,7 @@
   function apSave() { saveSettings(); apApply(); renderTimetable(); if (window.NotesinoReminders && window.NotesinoReminders.reload) window.NotesinoReminders.reload(); if (typeof nbRenderSide === 'function' && NB.ready) { nbRenderSide(); nbRenderPage(); } }
   function apApply() {
     var a = ap(), b = document.body;
-    b.setAttribute('data-tabbar', a.tabStyle === 'float' ? 'float' : 'classic'); b.classList.toggle('tabs-nolabel', a.tabLabels === false);
+    b.setAttribute('data-tabbar', a.tabStyle === 'float' ? 'float' : 'classic'); b.classList.toggle('tabs-nolabel', a.tabLabels === false); Array.prototype.forEach.call(document.querySelectorAll('.tabs'), function(n) { n.__lift = null; n.__lqW = null; }); if (typeof positionTabPills === 'function') positionTabPills();
     b.setAttribute('data-card', a.card); b.setAttribute('data-radius', a.radius); b.setAttribute('data-density', a.density); b.setAttribute('data-ttlayout', a.ttLayout);
     b.classList.toggle('tt-hide-room', !a.showRoom); b.classList.toggle('tt-show-teacher', !!a.showTeacher); b.classList.toggle('tt-hide-pnum', !a.periodNum);
     apApplyTheme();
@@ -14485,6 +14519,135 @@
     refreshAccountUi();
   })();
 
+  /* ----- 1.91 Jelly switch: on change the knob wobbles and a wave spreads across its row ----- */
+  document.addEventListener('change', function(e) {
+    var inp = e.target; if (!inp || inp.type !== 'checkbox' || !inp.closest) return;
+    var row = inp.closest('.sheet-switch'); if (!row || document.body.classList.contains('reduce-motion')) return;
+    var rr = row.getBoundingClientRect(), ir = inp.getBoundingClientRect();
+    row.style.setProperty('--rx', (ir.left - rr.left + (inp.checked ? ir.width - 13 : 13)) + 'px');
+    inp.classList.remove('jl-go'); row.classList.remove('jl-wave'); void inp.offsetWidth;
+    inp.classList.add('jl-go'); row.classList.add('jl-wave');
+    clearTimeout(row.__jl); row.__jl = setTimeout(function() { inp.classList.remove('jl-go'); row.classList.remove('jl-wave'); }, 650);
+  }, true);
+
+  /* ----- 1.91 Orbit menu: the profile floats in the bottom-right corner; a tap opens a ring of
+     shortcuts that fans out toward the screen, sized so no circle is ever cut off by an edge ----- */
+  (function() {
+    var btn = document.getElementById('orbBtn'), menu = document.getElementById('orbMenu'), ring = document.getElementById('orbRing');
+    if (!btn || !menu || !ring) return;
+    var IC = {
+      user: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/>',
+      gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+      palette: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.9 0-1.3-1-1.6-1-2.8 0-1 .8-1.8 1.9-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
+      megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h2l6 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7"/><path d="M7 14l1.6 5"/>',
+      gift: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12"/><path d="M12 9S10.5 4 8 4.5 7.5 9 12 9zm0 0s1.5-5 4-4.5S16.5 9 12 9z"/>',
+      friends: '<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.2a3.5 3.5 0 0 1 0 6.6"/>',
+      shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
+    };
+    function items() {
+      var u = loadUser(), ev = xmEvent(), waiting = ev.active ? xmWaiting().length : 0;
+      return [
+        ['user', u ? 'Profile' : 'Sign in', '#7c3aed', function() { if (u) xpOpen(); else openWelcome(); }],
+        ['gear', 'Settings', '#475569', function() { var b = document.getElementById('settingsBtn'); if (b) b.click(); }],
+        ['palette', 'Appearance', '#db2777', openAppearance],
+        ['megaphone', 'What\'s new', '#0284c7', function() { var b = document.getElementById('newsBtn'); if (b) b.click(); }],
+        ev.active ? ['gift', 'Advent calendar', '#dc2626', xaOpen, waiting] : null,
+        u ? ['friends', 'Friends', '#16a34a', xfOpen] : null,
+        u ? ['shield', 'Account', '#d97706', openAccount] : null
+      ].filter(Boolean);
+    }
+    var S = 50, GAP = 58, M = 12;
+    /* centres for n items on one or two quarter-circles (from pointing left to pointing up);
+       radii shrink to the free space, and when even that cannot fit the items stack upward */
+    function layout(n, cx, cy) {
+      var room = Math.min(cx, cy) - S / 2 - M, pts = [];
+      var need = function(k) { return k > 1 ? (k - 1) * GAP / (Math.PI / 2) : 0; };
+      var arc = function(k, r, list) { for (var i = 0; i < k; i++) { var a = Math.PI + (k > 1 ? (Math.PI / 2) * i / (k - 1) : Math.PI / 4); list.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+      /* one even fan when it fits, else two smaller rings */
+      var r0 = Math.max(96, need(n));
+      if (r0 <= room) { arc(n, r0, pts); return pts; }
+      if (n > 1) { var inner = Math.ceil(n / 2), outer = n - inner, r1 = Math.max(76, need(inner)), r2 = Math.max(r1 + GAP, need(outer));
+        if (r2 <= room) { arc(inner, r1, pts); arc(outer, r2, pts); return pts; } }
+      /* column(s) straight up, then to the left */
+      var per = Math.max(1, Math.floor((cy - S / 2 - M) / GAP));
+      for (var i = 0; i < n; i++) { var col = Math.floor(i / per), row = i % per; pts.push([cx - col * GAP, cy - (row + 1) * GAP]); }
+      return pts;
+    }
+    var open = false, list = [];
+    function build() {
+      list = items();
+      var r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var pts = layout(list.length, cx, cy);
+      ring.innerHTML = '';
+      list.forEach(function(it, i) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'orb-it'; b.setAttribute('role', 'menuitem');
+        b.style.setProperty('--c', it[2]); b.style.setProperty('--i', i);
+        b.style.left = pts[i][0] + 'px'; b.style.top = pts[i][1] + 'px';
+        b.style.setProperty('--fx', (cx - pts[i][0]) + 'px'); b.style.setProperty('--fy', (cy - pts[i][1]) + 'px');
+        b.style.setProperty('--z', Math.round(Math.sin((i / Math.max(1, list.length - 1)) * Math.PI) * 24) + 'px');
+        var label = NS_I18N.t(it[1]);
+        b.setAttribute('aria-label', label + (it[4] ? ', ' + it[4] : ''));
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[it[0]] + '</svg>';
+        var l = document.createElement('span'); l.className = 'orb-l'; l.textContent = label; b.appendChild(l);
+        if (pts[i][0] - S / 2 - 140 < 0) b.classList.add('lb-below');
+        if (it[4]) { var bd = document.createElement('span'); bd.className = 'xm-badge'; bd.textContent = String(it[4]); b.appendChild(bd); }
+        b.addEventListener('click', function() { close(false); setTimeout(it[3], 10); });
+        ring.appendChild(b);
+      });
+    }
+    function setOpen(v, focusBtn) {
+      if (open === v) return; open = v;
+      if (v) build();
+      document.body.classList.toggle('orb-open', v);
+      btn.setAttribute('aria-expanded', String(v));
+      btn.setAttribute('aria-label', NS_I18N.t(v ? 'Close' : 'Profile and settings'));
+      if (v) { var f = ring.querySelector('.orb-it'); if (f) setTimeout(function() { f.focus({ preventScroll: true }); }, 60); }
+      else { ring.style.transform = ''; if (focusBtn) btn.focus({ preventScroll: true }); }
+    }
+    function close(focusBtn) { setOpen(false, focusBtn); }
+    btn.addEventListener('click', function() { setOpen(!open, true); });
+    menu.querySelector('.orb-dim').addEventListener('click', function() { close(true); });
+    document.addEventListener('keydown', function(e) {
+      if (!open) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (/^Arrow/.test(e.key)) {
+        var all = Array.prototype.slice.call(ring.querySelectorAll('.orb-it')), k = all.indexOf(document.activeElement);
+        var d = (e.key === 'ArrowUp' || e.key === 'ArrowRight') ? 1 : -1; e.preventDefault();
+        var n = all[(k + d + all.length) % all.length]; if (n) n.focus();
+      }
+      if (e.key === 'Tab') { var its = ring.querySelectorAll('.orb-it'); if (!its.length) return; var first = its[0], last = its[its.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); btn.focus(); } else if (!e.shiftKey && document.activeElement === btn) { e.preventDefault(); first.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); btn.focus(); } }
+    }, true);
+    /* a swipe down on the ring closes it */
+    var sy = null;
+    menu.addEventListener('touchstart', function(e) { sy = e.touches[0].clientY; }, { passive: true });
+    menu.addEventListener('touchmove', function(e) { if (sy != null && e.touches[0].clientY - sy > 60) { sy = null; close(false); } }, { passive: true });
+    /* with a mouse the ring leans toward the pointer */
+    menu.addEventListener('pointermove', function(e) {
+      if (!open || e.pointerType !== 'mouse' || document.body.classList.contains('reduce-motion')) return;
+      var r = btn.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / window.innerWidth, dy = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
+      ring.style.transformOrigin = (r.left + r.width / 2) + 'px ' + (r.top + r.height / 2) + 'px';
+      ring.style.transform = 'rotateX(' + (-dy * 24).toFixed(2) + 'deg) rotateY(' + (dx * 24).toFixed(2) + 'deg)';
+    });
+    window.addEventListener('resize', function() { if (open) close(false); });
+    document.addEventListener('sheetopen', function() { if (open) close(false); });
+    /* the floating button carries the same picture and badges as the old profile button */
+    function sync() {
+      var src = document.getElementById('avatarBtnFace'), face = document.getElementById('orbFace');
+      if (src && face && face.innerHTML !== src.innerHTML) { face.innerHTML = src.innerHTML; face.style.cssText = src.style.cssText; }
+      var eb = document.getElementById('eventBadge'), ob = document.getElementById('orbBadge');
+      if (eb && ob) { var n = !eb.hidden && document.getElementById('eventBtn') && !document.getElementById('eventBtn').hidden ? eb.textContent : ''; ob.hidden = !n; ob.textContent = n; }
+      var seen = ''; try { seen = localStorage.getItem('notesino_seen_v1_91') || ''; } catch (e) {}
+      var dot = document.getElementById('orbDot'); if (dot) dot.hidden = !!seen || !(ob && ob.hidden);
+      var u = loadUser(); if (!open) btn.setAttribute('aria-label', NS_I18N.t('Profile and settings') + (u && u.profile ? ': ' + u.profile.name : ''));
+    }
+    var mo = new MutationObserver(sync);
+    ['avatarBtnFace', 'eventBadge', 'eventBtn'].forEach(function(id) { var el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, childList: true, subtree: true, characterData: true }); });
+    document.addEventListener('sheetclose', sync);
+    sync();
+    window.NotesinoOrbit = { open: function() { setOpen(true); }, close: function() { close(false); }, layout: layout, sync: sync };
+  })();
+
   /* ----- Android back button: closes the open sheet or gift instead of leaving the app ----- */
   var uiHist = false, uiPendingBack = false, uiWantPush = false;
   function uiPushBack() { if (uiHist) return; if (uiPendingBack) { uiWantPush = true; return; } try { history.pushState({ nsheet: 1 }, ''); uiHist = true; } catch (e) {} }
@@ -14681,16 +14844,79 @@
 
   /* ----- app icon ----- */
   var AP_APPICONS = { classic: { n: 'Classic', c: ['#a78bfa', '#6d28d9', '#ffffff'] }, night: { n: 'Night', c: ['#2a2140', '#120d22', '#b69cff'] }, sunrise: { n: 'Sunrise', c: ['#fcd34d', '#f472b6', '#ffffff'] }, mint: { n: 'Mint', c: ['#6ee7b7', '#047857', '#ffffff'] }, ocean: { n: 'Ocean', c: ['#7dd3fc', '#1d4ed8', '#ffffff'] }, paper: { n: 'Paper', c: ['#ffffff', '#ece8f7', '#241842'] } };
+  /* 1.91 Opus logo, drawn on a 100x100 grid: a big O with a raised eyebrow and a small p with a little face.
+     col = [tile from, tile to, ink, accent]; at 32px and below the face is left out so the mark stays clear. */
+  var AP_LOGO_ACC = { classic: '#fcd34d', night: '#fcd34d', sunrise: '#6d28d9', mint: '#fde68a', ocean: '#fcd34d', paper: '#7c3aed' };
+  function apDrawLogo(x, size, col, opts) {
+    var small = size <= 32, ink = col[2], acc = col[3] || '#fcd34d';
+    var dark = (function(h) { h = h.replace('#', ''); var n = parseInt(h, 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 140; })(acc);
+    x.save(); x.scale(size / 100, size / 100);
+    if (opts && opts.mask) { x.translate(50, 50); x.scale(.74, .74); x.translate(-50, -50); }
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    x.strokeStyle = ink; x.lineWidth = small ? 15 : 13.5;
+    x.beginPath(); x.arc(40, 56, 21, 0, Math.PI * 2); x.stroke();
+    x.lineWidth = small ? 8.5 : 7; x.beginPath(); x.moveTo(22, 28); x.quadraticCurveTo(33, 9, 55, 13); x.stroke();
+    x.strokeStyle = acc; x.fillStyle = acc; x.lineWidth = small ? 9 : 7.5;
+    x.beginPath(); x.moveTo(76, 62); x.lineTo(76, 88); x.stroke();
+    x.beginPath(); x.arc(83.5, 66, small ? 9.5 : 9, 0, Math.PI * 2); x.fill();
+    if (!small) {
+      var face = dark ? '#ffffff' : '#241842';
+      x.fillStyle = face; x.strokeStyle = face; x.lineWidth = 1.7;
+      x.beginPath(); x.arc(80.6, 64.6, 1.5, 0, Math.PI * 2); x.arc(86.6, 64.6, 1.5, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.arc(83.6, 67.2, 3, Math.PI * .2, Math.PI * .8); x.stroke();
+    }
+    x.restore();
+  }
+  /* 1.91 Particle logo: the Opus mark sampled into particles that gather, scatter away from the
+     finger or pointer and flow back. The loop sleeps when the logo is off screen or at rest. */
+  function nsParticleLogo(cv) {
+    if (!cv || cv.__pl) return; var st = cv.__pl = { P: [], mx: -999, my: -999, run: false, raf: 0, quiet: 0 };
+    var ctx = cv.getContext('2d'), wrap = cv.parentNode;
+    function build() {
+      var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return false;
+      var dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var o = document.createElement('canvas'); o.width = w; o.height = h; var ox = o.getContext('2d'), size = Math.min(w, h) * 1.02;
+      var acc = (getComputedStyle(document.body).getPropertyValue('--accent-solid') || '#7c3aed').trim() || '#7c3aed';
+      ox.translate((w - size) / 2, (h - size) / 2 + size * .02); apDrawLogo(ox, size, ['#000', '#000', acc, '#f5b301'], {});
+      var d = ox.getImageData(0, 0, w, h).data, step = Math.max(3, Math.round(size / 46)), pts = [];
+      for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) { var i = (y * w + x) * 4; if (d[i + 3] > 140) pts.push({ hx: x, hy: y, x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')' }); }
+      st.P = pts; st.w = w; st.h = h; st.r = step * .4; return true;
+    }
+    function frame() {
+      st.raf = 0; if (!st.run) return; ctx.clearRect(0, 0, st.w, st.h); var moving = 0;
+      for (var k = 0; k < st.P.length; k++) { var p = st.P[k], dx = p.x - st.mx, dy = p.y - st.my, dd = dx * dx + dy * dy;
+        if (dd < 1600) { var f = (1600 - dd) / 1600 * 2.6, q = Math.sqrt(dd + 1); p.vx += dx / q * f; p.vy += dy / q * f; }
+        p.vx += (p.hx - p.x) * .05; p.vy += (p.hy - p.y) * .05; p.vx *= .8; p.vy *= .8; p.x += p.vx; p.y += p.vy;
+        if (Math.abs(p.vx) + Math.abs(p.vy) > .05) moving++;
+        ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, st.r, 0, 6.283); ctx.fill(); }
+      st.quiet = moving ? 0 : st.quiet + 1;
+      if (st.quiet < 20) st.raf = requestAnimationFrame(frame); else st.run = false;
+    }
+    function still() { ctx.clearRect(0, 0, st.w, st.h); st.P.forEach(function(p) { p.x = p.hx; p.y = p.hy; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, st.r, 0, 6.283); ctx.fill(); }); }
+    function wake(scatter) {
+      if (!st.P.length && !build()) return;
+      if (document.body.classList.contains('reduce-motion')) { still(); return; }
+      if (scatter) st.P.forEach(function(p) { p.x = Math.random() * st.w; p.y = Math.random() * st.h; });
+      st.quiet = 0; if (!st.run) { st.run = true; st.raf = requestAnimationFrame(frame); }
+    }
+    var pt = function(e) { var r = cv.getBoundingClientRect(); st.mx = e.clientX - r.left; st.my = e.clientY - r.top; wake(false); };
+    wrap.addEventListener('pointermove', pt); wrap.addEventListener('pointerdown', pt);
+    wrap.addEventListener('pointerleave', function() { st.mx = st.my = -999; wake(false); });
+    wrap.addEventListener('pointerup', function(e) { if (e.pointerType !== 'mouse') { st.mx = st.my = -999; wake(false); } });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function(es) { es.forEach(function(en) { if (en.isIntersecting) { st.P = []; wake(true); } else { st.run = false; } }); }).observe(cv);
+    document.addEventListener('visibilitychange', function() { if (document.hidden) st.run = false; });
+  }
+  window.NotesinoParticleLogo = nsParticleLogo;
+  Array.prototype.forEach.call(document.querySelectorAll('canvas.ns-plogo'), nsParticleLogo);
+  (function() { var nb = document.querySelector('.ns-about-news'); if (nb) nb.addEventListener('click', function() { var b = document.getElementById('newsBtn'); if (b) b.click(); }); })();
   function apIconPng(k, size, opts) {
-    var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d'), col = (AP_APPICONS[k] || AP_APPICONS.classic).c;
+    var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d'), col = (AP_APPICONS[k] || AP_APPICONS.classic).c.concat(AP_LOGO_ACC[k] || AP_LOGO_ACC.classic);
     var g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); x.fillStyle = g;
     if (opts && opts.round) { var r = size * .22; x.beginPath(); x.moveTo(r, 0); x.arcTo(size, 0, size, size, r); x.arcTo(size, size, 0, size, r); x.arcTo(0, size, 0, 0, r); x.arcTo(0, 0, size, 0, r); x.fill(); } else x.fillRect(0, 0, size, size);
-    var s = opts && opts.mask ? .7 : 1, cx = size / 2, bw = size * .44 * s, bh = size * .09 * s;
-    x.fillStyle = col[2];
-    var bar = function(y, w) { var r = bh / 2; x.beginPath(); x.moveTo(cx - bw / 2 + r, y); x.lineTo(cx - bw / 2 + w - r, y); x.arc(cx - bw / 2 + w - r, y + r, r, -Math.PI / 2, Math.PI / 2); x.lineTo(cx - bw / 2 + r, y + bh); x.arc(cx - bw / 2 + r, y + r, r, Math.PI / 2, Math.PI * 1.5); x.fill(); };
-    bar(cx - bh * 1.35, bw); bar(cx + bh * .35, bw * .58);
+    apDrawLogo(x, size, col, opts);
     return c.toDataURL('image/png');
   }
+  window.NotesinoIconPng = apIconPng;
   var apIconBase = null;
   function apApplyIcon() {
     var k = ap().appIcon || 'classic';
@@ -14828,7 +15054,7 @@
     var g4 = grid(), SI = { off: '<path d="M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/>', auto: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', autumn: AP_CAT_ICONS.Season, winter: AP_CAT_ICONS.Festive, spring: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C12 6 14 4 12 3c-2 1 0 3 0 6.5zM14.5 12c3.5 0 5.5 2 6.5 0-1-2-3 0-6.5 0zM12 14.5c0 3.5-2 5.5 0 6.5 2-1 0-3 0-6.5zM9.5 12C6 12 4 10 3 12c1 2 3 0 6.5 0z"/>', summer: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>', exam: '<path d="M4 5h11l5 5v9H4z"/><path d="M8 12l2.5 2.5L16 9"/>' };
     Object.keys(AP_SEASONS).forEach(function(k) { g4.appendChild(apOptTile(AP_SEASONS[k], (a.season || 'off') === k, ap2Svg(SI[k], 26), function() { pick('season', k); }, 'ap-opt-ic')); });
 
-    sec('App icon', 'On iPhone the home-screen icon is set when you add Notesino, so remove it and add it again from Safari after changing. On Android, reinstall from Chrome’s menu.');
+    sec('App icon', 'On iPhone the home-screen icon is set when you add Opus, so remove it and add it again from Safari after changing. On Android, reinstall from Chrome’s menu.');
     var g5 = grid();
     Object.keys(AP_APPICONS).forEach(function(k) { g5.appendChild(apOptTile(AP_APPICONS[k].n, (a.appIcon || 'classic') === k, '<img class="ap-appicon" alt="" src="' + apIconPng(k, 96, { round: true }) + '">', function() { pick('appIcon', k); apApplyIcon(); })); });
   }
@@ -14892,6 +15118,7 @@
     refreshNotifyPanel();
     if (window.matchMedia && matchMedia('(hover: none)').matches) SET_LAYOUT.hide = ['Account'];
     nsCardify(document.getElementById('setBody') || settingsSheet, SET_LAYOUT);
+    var about = settingsSheet.querySelector('.ns-about'); if (about && about.parentNode !== settingsSheet) settingsSheet.appendChild(about);
     openSheet(settingsSheet);
   }
   document.getElementById('settingsBtn').addEventListener('click', openSettings);
@@ -15047,7 +15274,7 @@
     var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
-      { v: '1.91', items: [['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap'], ['gear', 'Settings come alive: icons move, switches spring, highlights slide, a new colour spreads in a circle; with a mouse, dashboard tiles tilt in 3D']] },
+      { v: '1.91', items: [['sparkle', 'Notesino is now Opus: a new name and logo for your whole school day'], ['blocks', 'New navigation: your profile floats in the corner and opens a ring of shortcuts; a liquid tab bar, jelly switches and a particle logo'], ['photo', 'Adding photos: + opens your phone\'s picker straight away, one list instead of two'], ['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap'], ['gear', 'Settings come alive: icons move, switches spring, highlights slide, a new colour spreads in a circle; with a mouse, dashboard tiles tilt in 3D']] },
       { v: '1.9', items: NEWS },
       { v: '1.81', items: [['globe', 'Slovak and English no longer mix; font and key names stay as they are'], ['bell', 'Your first reminder asks to allow alerts, so it can really ring'], ['blocks', 'Identical lessons in a row join into one block; after school the dashboard shows tomorrow'], ['trend', 'Grades: "What do I need?" works out the mark for your target average'], ['school', 'Tests show in the timetable with a tip when to start revising; homework says which lesson it is for']] },
       { v: '1.80', items: [['blocks', 'Notes: the whole width, + and / to add, a cleaner left panel with icons'], ['photo', 'Photos: new carousel, zoom and pan on computers, see what friends are looking at'], ['folder', 'Materials: your own coloured folders and keywords'], ['school', 'EduPage messages: tap links, open and print attachments'], ['lunch', 'Lunch: every dish of the menu, folded into tidy rows'], ['cloud', 'Calendars stay connected and refresh by themselves; the timetable fits your phone']] },
@@ -15085,8 +15312,9 @@
     function runTour() {
       if (document.querySelector('.sheet.open') || document.querySelector('.ns-tour')) return;
       var bar = Array.prototype.find.call(document.querySelectorAll('.tabs-bottom, .tabs-top'), function(t) { return t.getBoundingClientRect().width > 0; }); if (!bar) return;
-      var STEPS = [['board', 'Notes', 'Notebooks and materials for every subject'], ['timetable', 'Timetable', 'Week A and B, with substitutions from EduPage'], ['today', 'Dashboard', 'What is on today and your next test'], ['reminders', 'Reminders', 'Reminders, homework and tests in one list']]
-        .filter(function(x) { var t = bar.querySelector('[data-tab="' + x[0] + '"]'); return t && t.getBoundingClientRect().width > 0; });
+      var tourEl = function(k) { return k.charAt(0) === '#' ? document.querySelector(k) : bar.querySelector('[data-tab="' + k + '"]'); };
+      var STEPS = [['board', 'Notes', 'Notebooks and materials for every subject'], ['timetable', 'Timetable', 'Week A and B, with substitutions from EduPage'], ['today', 'Dashboard', 'What is on today and your next test'], ['reminders', 'Reminders', 'Reminders, homework and tests in one list'], ['#orbBtn', 'You', 'Your profile, settings and more']]
+        .filter(function(x) { var t = tourEl(x[0]); return t && t.getBoundingClientRect().width > 0; });
       if (!STEPS.length) return; sv(TOUR_KEY, '1');
       var ov = document.createElement('div'); ov.className = 'ns-tour'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', NS_I18N.t('Quick tour'));
       ov.innerHTML = '<div class="ns-tour-spot"></div><div class="ns-tour-tip"><b></b><span></span><div class="ns-tour-row"><div class="ns-tour-dots">' + STEPS.map(function() { return '<i></i>'; }).join('') + '</div><button type="button" class="ns-tour-skip"></button><button type="button" class="btn ns-tour-next"></button></div></div>';
@@ -15094,7 +15322,7 @@
       var i = 0, spot = ov.querySelector('.ns-tour-spot'), tip = ov.querySelector('.ns-tour-tip');
       ov.querySelector('.ns-tour-skip').textContent = NS_I18N.t('Skip');
       function show() {
-        var st = STEPS[i], r = bar.querySelector('[data-tab="' + st[0] + '"]').getBoundingClientRect(), pad = 6;
+        var st = STEPS[i], r = tourEl(st[0]).getBoundingClientRect(), pad = 6;
         spot.style.left = (r.left - pad) + 'px'; spot.style.top = (r.top - pad) + 'px'; spot.style.width = (r.width + 2 * pad) + 'px'; spot.style.height = (r.height + 2 * pad) + 'px';
         tip.querySelector('b').textContent = NS_I18N.t(st[1]); tip.querySelector('span').textContent = NS_I18N.t(st[2]);
         var below = r.top < window.innerHeight / 2; tip.style.top = below ? (r.bottom + 16) + 'px' : ''; tip.style.bottom = below ? '' : (window.innerHeight - r.top + 16) + 'px';

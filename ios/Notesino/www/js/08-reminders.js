@@ -297,7 +297,7 @@
       'action=TEMPLATE',
       'text=' + encodeURIComponent(rem.title),
       'dates=' + fmtStamp(new Date(rem.start), rem.allDay) + '/' + fmtStamp(calEnd(rem), rem.allDay),
-      'details=' + encodeURIComponent('Added from Notesino')
+      'details=' + encodeURIComponent('Added from Opus')
     ];
     var tz = localTz();
     if (tz && !rem.allDay) params.push('ctz=' + encodeURIComponent(tz));
@@ -643,7 +643,7 @@
   notifyBtn.addEventListener('click', function() {
     if (NATIVE) { try { window.NotesinoNative.requestNotify(); } catch (e) {} return; }
     if (!('Notification' in window)) return;
-    Notification.requestPermission().then(function() { updateNotifyBtn(); if (Notification.permission === 'granted' && window.NotesinoPushAuto) window.NotesinoPushAuto(); if (Notification.permission === 'granted') nsNotify('Notesino', 'Alerts are on. Reminders will pop up here.', 'notesino-on'); }, updateNotifyBtn);
+    Notification.requestPermission().then(function() { updateNotifyBtn(); if (Notification.permission === 'granted' && window.NotesinoPushAuto) window.NotesinoPushAuto(); if (Notification.permission === 'granted') nsNotify('Opus', 'Alerts are on. Reminders will pop up here.', 'notesino-on'); }, updateNotifyBtn);
   });
   window.NotesinoNativeNotify = function() { updateNotifyBtn(); scheduleNative(); };
   /* 1.81: the first reminder a person makes asks for permission once, right there, so it can really fire */
@@ -656,13 +656,13 @@
     try { if (localStorage.getItem(K)) return; localStorage.setItem(K, '1'); } catch (e) {}
     notifyBtn.click();
   }
-  window.NotesinoNotify = { notify: nsNotify, state: notifyState, schedule: scheduleNative, ask: askNotifyOnce, text: function() { var st = notifyState(); return st === 'granted' ? (NATIVE ? 'On. Reminders alert you even with the app closed.' : 'On. Reminders pop up while Notesino is open.') : st === 'denied' ? 'Blocked. Allow notifications for Notesino in your phone or browser settings.' : st === 'unsupported' ? 'This browser cannot show notifications.' : 'Off. Allow alerts to hear about reminders.'; } };
+  window.NotesinoNotify = { notify: nsNotify, state: notifyState, schedule: scheduleNative, ask: askNotifyOnce, text: function() { var st = notifyState(); return st === 'granted' ? (NATIVE ? 'On. Reminders alert you even with the app closed.' : 'On. Reminders pop up while Opus is open.') : st === 'denied' ? 'Blocked. Allow notifications for Opus in your phone or browser settings.' : st === 'unsupported' ? 'This browser cannot show notifications.' : 'Off. Allow alerts to hear about reminders.'; } };
   (function() {
     var stEl = document.getElementById('setNotifyState'), allow = document.getElementById('setNotifyAllow'), test = document.getElementById('setNotifyTest');
     if (!stEl) return;
     var paint = function() { var st = notifyState(); stEl.textContent = window.NotesinoNotify.text(); allow.hidden = st === 'granted' || st === 'unsupported'; test.disabled = st !== 'granted'; };
     allow.addEventListener('click', function() { notifyBtn.click(); setTimeout(paint, 600); setTimeout(paint, 2500); });
-    test.addEventListener('click', function() { nsNotify('Notesino', 'This is how a reminder will look.', 'notesino-test'); if (typeof showToast === 'function') showToast('Test sent'); });
+    test.addEventListener('click', function() { nsNotify('Opus', 'This is how a reminder will look.', 'notesino-test'); if (typeof showToast === 'function') showToast('Test sent'); });
     window.NotesinoNotifyPaint = paint; paint();
     var prevNative = window.NotesinoNativeNotify; window.NotesinoNativeNotify = function(x) { if (prevNative) prevNative(x); paint(); };
   })();

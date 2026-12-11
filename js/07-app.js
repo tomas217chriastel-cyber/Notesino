@@ -3574,29 +3574,10 @@
     inp.click();
   }
   var PH_IMG_RE = /\.(jpe?g|png|gif|webp|heic|heif|bmp|avif)$/i;
-  /* one "Add photos" for everything: a small menu with Gallery, Camera and Files */
-  var phMenuEl = null;
-  function phAddMenu(anchor, id) {
-    if (!phMenuEl) {
-      phMenuEl = document.createElement('div'); phMenuEl.className = 'ph-menu'; phMenuEl.hidden = true; phMenuEl.setAttribute('role', 'menu');
-      var I = function(d) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };
-      phMenuEl.innerHTML =
-        '<button type="button" role="menuitem" data-how="gal">' + I('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>') + '<span>Gallery</span></button>' +
-        '<button type="button" role="menuitem" data-how="cam">' + I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>') + '<span>Camera</span></button>' +
-        '<button type="button" role="menuitem" data-how="files">' + I('<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>') + '<span>Files</span></button>';
-      document.body.appendChild(phMenuEl);
-      phMenuEl.addEventListener('click', function(e) { var b = e.target.closest('[data-how]'); if (!b) return; phMenuEl.hidden = true; folderPickPhotos(phMenuEl.__id, b.dataset.how); });
-      document.addEventListener('pointerdown', function(e) { if (!phMenuEl.hidden && !phMenuEl.contains(e.target) && e.target !== phMenuEl.__anchor && !(phMenuEl.__anchor && phMenuEl.__anchor.contains(e.target))) phMenuEl.hidden = true; }, true);
-      document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !phMenuEl.hidden) { phMenuEl.hidden = true; e.stopPropagation(); } }, true);
-    }
-    if (!phMenuEl.hidden && phMenuEl.__anchor === anchor) { phMenuEl.hidden = true; return; }
-    phMenuEl.__id = id; phMenuEl.__anchor = anchor; phMenuEl.hidden = false;
-    var r = anchor.getBoundingClientRect(), mw = phMenuEl.offsetWidth, mh = phMenuEl.offsetHeight;
-    var left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.left + r.width / 2 - mw / 2));
-    var top = r.bottom + 8 + mh > window.innerHeight - 8 ? r.top - mh - 8 : r.bottom + 8;
-    phMenuEl.style.left = left + 'px'; phMenuEl.style.top = Math.max(8, top) + 'px';
-    var first = phMenuEl.querySelector('button'); if (first) first.focus({ preventScroll: true });
-  }
+  /* one "Add photos" for everything: + opens the system picker straight away. On iPhone that
+     sheet already offers Photo Library, Take Photo and Choose File, so our own menu in front of it
+     only added a second list of the same choices. */
+  function phAddMenu(anchor, id) { folderPickPhotos(id, 'files'); }
   window.NotesinoPhotoMenu = phAddMenu;
   [phPicker, phCamera, phFiles].forEach(function(inp) {
     inp.addEventListener('change', function() {

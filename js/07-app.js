@@ -111,6 +111,7 @@
       var pill = nav.querySelector('.tab-pill');
       if (!pill) { pill = document.createElement('span'); pill.className = 'tab-pill'; pill.setAttribute('aria-hidden', 'true'); nav.insertBefore(pill, nav.firstChild); }
       var active = nav.querySelector('.tab.active');
+      if (nav.classList.contains('tabs-bottom') && active && active.offsetWidth && lqUpdate(nav, active)) return;
       if (!active || !active.offsetWidth || (nav.classList.contains('tabs-bottom') && active.classList.contains('tab-today'))) { pill.classList.remove('ready'); return; }
       var bar = nav.classList.contains('tabs-bottom');
       var w = bar ? 32 : active.offsetWidth;
@@ -118,13 +119,63 @@
       var first = !pill.classList.contains('ready');
       if (first) pill.style.transition = 'none';
       pill.style.width = w + 'px';
-      pill.style.transform = 'translateX(' + x + 'px)';
+      var fromX = pill.__x, toX = x;
+      pill.style.transform = 'translateX(' + x + 'px)'; pill.__x = x;
+      /* 1.91 liquid: on the top bar the highlight stretches mid-way and squashes as it lands */
+      if (!bar && !first && fromX != null && Math.abs(toX - fromX) > 4 && pill.animate && !document.body.classList.contains('reduce-motion')) {
+        var mid = (fromX + toX) / 2, sx = 1 + Math.min(.5, Math.abs(toX - fromX) / (w * 4));
+        pill.classList.add('lq-go');
+        var an = pill.animate([{ transform: 'translateX(' + fromX + 'px) scaleX(1)' }, { transform: 'translateX(' + mid + 'px) scaleX(' + sx.toFixed(2) + ') scaleY(.86)', offset: .45 }, { transform: 'translateX(' + toX + 'px) scaleX(.94) scaleY(1.06)', offset: .82 }, { transform: 'translateX(' + toX + 'px) scaleX(1)' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        an.onfinish = an.oncancel = function() { pill.classList.remove('lq-go'); };
+      }
       if (!bar) pill.style.top = active.offsetTop + 'px';
       pill.classList.add('ready');
       if (first) { void pill.offsetWidth; pill.style.transition = ''; }
     });
   }
   window.addEventListener('resize', positionTabPills);
+
+  /* 1.91 Liquid tab bar (phones): the bar is drawn as one SVG shape with a soft dip under the
+     chosen tab; a round drop of the accent colour sits in it. Changing tabs, the drop flows to
+     the new tab and stretches sideways on the way; the tab's icon lifts into the drop. */
+  function lqUpdate(nav, active) {
+    if (window.innerWidth > 720) return false;
+    var svg = nav.querySelector(':scope > .lq-svg');
+    if (!svg) {
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'lq-svg'); svg.setAttribute('aria-hidden', 'true');
+      svg.innerHTML = '<path class="lq-bg"/><ellipse class="lq-drop" rx="23" ry="23"/>';
+      nav.insertBefore(svg, nav.firstChild); nav.classList.add('lq-on');
+    }
+    var W = nav.clientWidth, H = nav.clientHeight + 16; if (!W) return true;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    /* how far the icon must rise to sit in the middle of the drop */
+    var ic = active.querySelector('svg'), nr = nav.getBoundingClientRect();
+    if (ic && !nav.__lift) { var other = nav.querySelector('.tab:not(.active) svg') || ic, orr = other.getBoundingClientRect(); nav.__lift = Math.max(10, Math.round(orr.top + orr.height / 2 - nr.top - 4)); }
+    nav.style.setProperty('--lq-lift', (nav.__lift || 17) + 'px');
+    var ar = active.getBoundingClientRect(), to = ar.left - nr.left + ar.width / 2;
+    var float = document.body.getAttribute('data-tabbar') === 'float', R = float ? 22 : 0;
+    var bg = svg.querySelector('.lq-bg'), drop = svg.querySelector('.lq-drop');
+    var draw = function(x, s) {
+      x = Math.max(44, Math.min(W - 44, x));
+      var top = 16, dip = top + 31, left = Math.max(R, x - 42), right = Math.min(W - R, x + 42);
+      var d = 'M' + R + ' ' + top + ' H' + left + ' C' + (x - 26) + ' ' + top + ' ' + (x - 27) + ' ' + dip + ' ' + x + ' ' + dip + ' C' + (x + 27) + ' ' + dip + ' ' + (x + 26) + ' ' + top + ' ' + right + ' ' + top + ' H' + (W - R);
+      d += R ? ' A' + R + ' ' + R + ' 0 0 1 ' + W + ' ' + (top + R) + ' V' + (H - R) + ' A' + R + ' ' + R + ' 0 0 1 ' + (W - R) + ' ' + H + ' H' + R + ' A' + R + ' ' + R + ' 0 0 1 0 ' + (H - R) + ' V' + (top + R) + ' A' + R + ' ' + R + ' 0 0 1 ' + R + ' ' + top + 'Z'
+             : ' V' + H + ' H0 Z';
+      bg.setAttribute('d', d);
+      drop.setAttribute('cx', x); drop.setAttribute('cy', top + 4); drop.setAttribute('rx', (23 * s).toFixed(2)); drop.setAttribute('ry', (23 / Math.sqrt(s)).toFixed(2));
+    };
+    var from = nav.__lqX;
+    if (nav.__lqRaf) cancelAnimationFrame(nav.__lqRaf);
+    if (from == null || Math.abs(from - to) < 1 || document.body.classList.contains('reduce-motion') || nav.__lqW !== W) { nav.__lqX = to; nav.__lqW = W; draw(to, 1); return true; }
+    var t0 = performance.now(), D = 520;
+    var step = function(now) {
+      var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3), x = from + (to - from) * e;
+      nav.__lqX = x; draw(x, 1 + Math.sin(k * Math.PI) * .45);
+      if (k < 1) nav.__lqRaf = requestAnimationFrame(step); else { nav.__lqRaf = null; nav.__lqX = to; }
+    };
+    nav.__lqRaf = requestAnimationFrame(step);
+    return true;
+  }
 
   function openSectionWindow(key) {
     if (!notesSubs[key]) return;
@@ -13009,7 +13060,7 @@
   function apSave() { saveSettings(); apApply(); renderTimetable(); if (window.NotesinoReminders && window.NotesinoReminders.reload) window.NotesinoReminders.reload(); if (typeof nbRenderSide === 'function' && NB.ready) { nbRenderSide(); nbRenderPage(); } }
   function apApply() {
     var a = ap(), b = document.body;
-    b.setAttribute('data-tabbar', a.tabStyle === 'float' ? 'float' : 'classic'); b.classList.toggle('tabs-nolabel', a.tabLabels === false);
+    b.setAttribute('data-tabbar', a.tabStyle === 'float' ? 'float' : 'classic'); b.classList.toggle('tabs-nolabel', a.tabLabels === false); Array.prototype.forEach.call(document.querySelectorAll('.tabs'), function(n) { n.__lift = null; n.__lqW = null; }); if (typeof positionTabPills === 'function') positionTabPills();
     b.setAttribute('data-card', a.card); b.setAttribute('data-radius', a.radius); b.setAttribute('data-density', a.density); b.setAttribute('data-ttlayout', a.ttLayout);
     b.classList.toggle('tt-hide-room', !a.showRoom); b.classList.toggle('tt-show-teacher', !!a.showTeacher); b.classList.toggle('tt-hide-pnum', !a.periodNum);
     apApplyTheme();
@@ -14468,6 +14519,17 @@
     refreshAccountUi();
   })();
 
+  /* ----- 1.91 Jelly switch: on change the knob wobbles and a wave spreads across its row ----- */
+  document.addEventListener('change', function(e) {
+    var inp = e.target; if (!inp || inp.type !== 'checkbox' || !inp.closest) return;
+    var row = inp.closest('.sheet-switch'); if (!row || document.body.classList.contains('reduce-motion')) return;
+    var rr = row.getBoundingClientRect(), ir = inp.getBoundingClientRect();
+    row.style.setProperty('--rx', (ir.left - rr.left + (inp.checked ? ir.width - 13 : 13)) + 'px');
+    inp.classList.remove('jl-go'); row.classList.remove('jl-wave'); void inp.offsetWidth;
+    inp.classList.add('jl-go'); row.classList.add('jl-wave');
+    clearTimeout(row.__jl); row.__jl = setTimeout(function() { inp.classList.remove('jl-go'); row.classList.remove('jl-wave'); }, 650);
+  }, true);
+
   /* ----- 1.91 Orbit menu: the profile floats in the bottom-right corner; a tap opens a ring of
      shortcuts that fans out toward the screen, sized so no circle is ever cut off by an edge ----- */
   (function() {
@@ -14805,6 +14867,48 @@
     }
     x.restore();
   }
+  /* 1.91 Particle logo: the Opus mark sampled into particles that gather, scatter away from the
+     finger or pointer and flow back. The loop sleeps when the logo is off screen or at rest. */
+  function nsParticleLogo(cv) {
+    if (!cv || cv.__pl) return; var st = cv.__pl = { P: [], mx: -999, my: -999, run: false, raf: 0, quiet: 0 };
+    var ctx = cv.getContext('2d'), wrap = cv.parentNode;
+    function build() {
+      var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return false;
+      var dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var o = document.createElement('canvas'); o.width = w; o.height = h; var ox = o.getContext('2d'), size = Math.min(w, h) * 1.02;
+      var acc = (getComputedStyle(document.body).getPropertyValue('--accent-solid') || '#7c3aed').trim() || '#7c3aed';
+      ox.translate((w - size) / 2, (h - size) / 2 + size * .02); apDrawLogo(ox, size, ['#000', '#000', acc, '#f5b301'], {});
+      var d = ox.getImageData(0, 0, w, h).data, step = Math.max(3, Math.round(size / 46)), pts = [];
+      for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) { var i = (y * w + x) * 4; if (d[i + 3] > 140) pts.push({ hx: x, hy: y, x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')' }); }
+      st.P = pts; st.w = w; st.h = h; st.r = step * .4; return true;
+    }
+    function frame() {
+      st.raf = 0; if (!st.run) return; ctx.clearRect(0, 0, st.w, st.h); var moving = 0;
+      for (var k = 0; k < st.P.length; k++) { var p = st.P[k], dx = p.x - st.mx, dy = p.y - st.my, dd = dx * dx + dy * dy;
+        if (dd < 1600) { var f = (1600 - dd) / 1600 * 2.6, q = Math.sqrt(dd + 1); p.vx += dx / q * f; p.vy += dy / q * f; }
+        p.vx += (p.hx - p.x) * .05; p.vy += (p.hy - p.y) * .05; p.vx *= .8; p.vy *= .8; p.x += p.vx; p.y += p.vy;
+        if (Math.abs(p.vx) + Math.abs(p.vy) > .05) moving++;
+        ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, st.r, 0, 6.283); ctx.fill(); }
+      st.quiet = moving ? 0 : st.quiet + 1;
+      if (st.quiet < 20) st.raf = requestAnimationFrame(frame); else st.run = false;
+    }
+    function still() { ctx.clearRect(0, 0, st.w, st.h); st.P.forEach(function(p) { p.x = p.hx; p.y = p.hy; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, st.r, 0, 6.283); ctx.fill(); }); }
+    function wake(scatter) {
+      if (!st.P.length && !build()) return;
+      if (document.body.classList.contains('reduce-motion')) { still(); return; }
+      if (scatter) st.P.forEach(function(p) { p.x = Math.random() * st.w; p.y = Math.random() * st.h; });
+      st.quiet = 0; if (!st.run) { st.run = true; st.raf = requestAnimationFrame(frame); }
+    }
+    var pt = function(e) { var r = cv.getBoundingClientRect(); st.mx = e.clientX - r.left; st.my = e.clientY - r.top; wake(false); };
+    wrap.addEventListener('pointermove', pt); wrap.addEventListener('pointerdown', pt);
+    wrap.addEventListener('pointerleave', function() { st.mx = st.my = -999; wake(false); });
+    wrap.addEventListener('pointerup', function(e) { if (e.pointerType !== 'mouse') { st.mx = st.my = -999; wake(false); } });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function(es) { es.forEach(function(en) { if (en.isIntersecting) { st.P = []; wake(true); } else { st.run = false; } }); }).observe(cv);
+    document.addEventListener('visibilitychange', function() { if (document.hidden) st.run = false; });
+  }
+  window.NotesinoParticleLogo = nsParticleLogo;
+  Array.prototype.forEach.call(document.querySelectorAll('canvas.ns-plogo'), nsParticleLogo);
+  (function() { var nb = document.querySelector('.ns-about-news'); if (nb) nb.addEventListener('click', function() { var b = document.getElementById('newsBtn'); if (b) b.click(); }); })();
   function apIconPng(k, size, opts) {
     var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d'), col = (AP_APPICONS[k] || AP_APPICONS.classic).c.concat(AP_LOGO_ACC[k] || AP_LOGO_ACC.classic);
     var g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); x.fillStyle = g;
@@ -15014,6 +15118,7 @@
     refreshNotifyPanel();
     if (window.matchMedia && matchMedia('(hover: none)').matches) SET_LAYOUT.hide = ['Account'];
     nsCardify(document.getElementById('setBody') || settingsSheet, SET_LAYOUT);
+    var about = settingsSheet.querySelector('.ns-about'); if (about && about.parentNode !== settingsSheet) settingsSheet.appendChild(about);
     openSheet(settingsSheet);
   }
   document.getElementById('settingsBtn').addEventListener('click', openSettings);

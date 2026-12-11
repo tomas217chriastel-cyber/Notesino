@@ -5129,3 +5129,43 @@
   .reduce-motion .orb-btn, .reduce-motion .orb-it, .reduce-motion .orb-ring { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }
   /* room at the end of the dashboard so its last tiles can scroll clear of the floating profile */
   .td-wrap { padding-bottom: 96px; }
+
+  /* ===== 1.91 Liquid tab bar: a drop of colour flows to the chosen tab and lifts its icon ===== */
+  @media (max-width: 720px) {
+    .tabs-bottom.lq-on { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    .tabs-bottom .lq-svg { position: absolute; left: 0; top: -16px; width: 100%; height: calc(100% + 16px); overflow: visible; pointer-events: none; z-index: 0; }
+    .lq-bg { fill: rgba(var(--panel-rgb), .95); stroke: rgba(var(--ink-rgb), .08); stroke-width: 1; filter: drop-shadow(0 -6px 16px rgba(36, 24, 66, .08)); }
+    html[data-theme="dark"] .lq-bg { stroke: rgba(255, 255, 255, .08); filter: drop-shadow(0 -6px 18px rgba(0, 0, 0, .4)); }
+    .lq-drop { fill: var(--accent-solid); filter: drop-shadow(0 6px 10px rgba(var(--accent-rgb), .4)); }
+    .tabs-bottom.lq-on .tab-pill { display: none; }
+    .tabs-bottom.lq-on .tab, .tabs-bottom.lq-on .tab.tab-today { position: relative; z-index: 1; flex: 1 1 0; align-self: stretch; flex-direction: column; gap: 3px; height: 100%; min-width: 0; margin: 0; padding: 0;
+      border: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 11px; font-weight: 600; color: rgba(var(--ink-rgb), .68); }
+    .tabs-bottom.lq-on .tab svg { stroke: currentColor; transition: transform .46s var(--pop), stroke .2s var(--ease); }
+    .tabs-bottom.lq-on .tab.active { color: var(--accent-solid); font-weight: 700; }
+    .tabs-bottom.lq-on .tab.active svg { transform: translateY(calc(-1 * var(--lq-lift, 17px))); stroke: #fff; }
+    body[data-tabbar="float"] .tabs-bottom.lq-on { border-radius: 22px; }
+  }
+  /* desktop: the highlight stretches as it travels and settles with a squash */
+  .tabs-top .tab-pill.lq-go { transition: none !important; }
+  .reduce-motion .tabs-bottom.lq-on .tab svg { transition: none; }
+
+  /* ===== 1.91 Jelly switch: the knob stretches as it travels and a soft wave crosses the row ===== */
+  .sheet-switch { position: relative; border-radius: 12px; }
+  .sheet-switch input.jl-go::after { animation: ns-jelly .5s var(--ease); }
+  @keyframes ns-jelly { 0% { width: 20px; height: 20px; top: 3px; } 35% { width: 30px; height: 16px; top: 5px; } 65% { width: 17px; height: 22px; top: 2px; } 85% { width: 22px; height: 19px; top: 3.5px; } 100% { width: 20px; height: 20px; top: 3px; } }
+  .sheet-switch input:checked.jl-go::after { animation-name: ns-jelly-r; }
+  @keyframes ns-jelly-r { 0% { width: 20px; height: 20px; top: 3px; margin-left: 0; } 35% { width: 30px; height: 16px; top: 5px; margin-left: -10px; } 65% { width: 17px; height: 22px; top: 2px; margin-left: 3px; } 85% { width: 22px; height: 19px; top: 3.5px; margin-left: -2px; } 100% { width: 20px; height: 20px; top: 3px; margin-left: 0; } }
+  .sheet-switch.jl-wave { overflow: hidden; }
+  .sheet-switch.jl-wave::before { content: ""; position: absolute; left: var(--rx, 90%); top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; pointer-events: none; z-index: -1;
+    background: rgba(var(--accent-rgb), .22); animation: ns-jwave .62s var(--ease) forwards; }
+  @keyframes ns-jwave { from { transform: scale(0); opacity: 1; } to { transform: scale(46); opacity: 0; } }
+  .reduce-motion .sheet-switch input.jl-go::after, .reduce-motion .sheet-switch.jl-wave::before { animation: none; }
+
+  /* ===== 1.91 Particle logo: the Opus mark made of particles that scatter from your finger ===== */
+  .ns-plogo-wrap { position: relative; width: 150px; height: 120px; margin: 0 auto; touch-action: none; }
+  .welcome-art.ns-plogo-wrap { width: 170px; height: 136px; margin: 2px auto 6px; }
+  .ns-plogo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ns-about { display: grid; justify-items: center; gap: 4px; margin: 18px 0 6px; padding: 14px 12px 12px; border-radius: var(--r-lg); background: rgba(var(--accent-rgb), .06); }
+  .ns-about b { font: 700 15px Poppins, sans-serif; color: var(--ink-solid); }
+  .ns-about-news { border: 0; background: none; color: var(--accent-solid); font: 600 14px Inter, sans-serif; min-height: 44px; padding: 0 14px; cursor: pointer; border-radius: 999px; }
+  .ns-about-news:hover { background: rgba(var(--accent-rgb), .1); }

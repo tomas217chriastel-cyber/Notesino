@@ -1,4 +1,4 @@
-// Notesino widgets (Scriptable)
+// Opus widgets (Scriptable)
 // -----------------------------------------------------------------
 // One script, many widgets. Put one of these in the widget's "Parameter"
 // field to choose what it shows:
@@ -23,16 +23,16 @@
 //
 // Set up:
 //   1. Install the free "Scriptable" app from the App Store.
-//   2. In Notesino: Me -> Account -> Widgets -> "Copy widget script".
-//      In Scriptable tap "+", paste, name it "Notesino".
-//   3. Add a Scriptable widget, set Script = Notesino and a Parameter
+//   2. In Opus: Me -> Account -> Widgets -> "Copy widget script".
+//      In Scriptable tap "+", paste, name it "Opus".
+//   3. Add a Scriptable widget, set Script = Opus and a Parameter
 //      from the list above.
 // No EduPage password is stored here, only a widget token you can revoke
-// by signing out in Notesino.
+// by signing out in Opus.
 // -----------------------------------------------------------------
 
 const KEY_CODE = "notesino_widget_code";
-// Filled in by Notesino's "Copy widget script" button, so nothing else needs setting up.
+// Filled in by Opus's "Copy widget script" button, so nothing else needs setting up.
 const PRESET_CODE = "";
 const CACHE_FILE = "notesino-widget-cache.json";
 
@@ -49,20 +49,20 @@ function readCode() {
 async function runSetup() {
   const a = new Alert();
   a.title = "Paste widget code";
-  a.message = "In Notesino: Me -> Account -> Widgets -> Copy widget code. Then paste it below.";
+  a.message = "In Opus: Me -> Account -> Widgets -> Copy widget code. Then paste it below.";
   a.addTextField("Widget code");
   a.addAction("Save");
   a.addCancelAction("Cancel");
   if ((await a.presentAlert()) === -1) throw new Error("Setup cancelled.");
   const code = a.textFieldValue(0).trim();
   try { const o = JSON.parse(atob(code)); if (!o.r || !o.t) throw 0; }
-  catch (e) { throw new Error("That is not a valid widget code. Copy it again from Notesino."); }
+  catch (e) { throw new Error("That is not a valid widget code. Copy it again from Opus."); }
   Keychain.set(KEY_CODE, code);
 }
 
 async function ensureSetup() {
   if (readCode()) return;
-  if (config.runsInWidget) throw new Error("Open Scriptable and run Notesino once to paste your widget code.");
+  if (config.runsInWidget) throw new Error("Open Scriptable and run Opus once to paste your widget code.");
   await runSetup();
 }
 
@@ -70,10 +70,10 @@ async function ensureSetup() {
 async function appMenu() {
   const ready = !!readCode();
   const a = new Alert();
-  a.title = "Notesino widget";
+  a.title = "Opus widget";
   a.message = ready
-    ? "Set up and ready. Add a Scriptable widget, Script = Notesino, Parameter = timetable, today, timeleft, next, countdown, homework…"
-    : "Not set up yet. In Notesino open Me -> Account -> Widgets and tap Copy widget code, then paste it here.";
+    ? "Set up and ready. Add a Scriptable widget, Script = Opus, Parameter = timetable, today, timeleft, next, countdown, homework…"
+    : "Not set up yet. In Opus open Me -> Account -> Widgets and tap Copy widget code, then paste it here.";
   if (ready) { a.addAction("Preview: week timetable"); a.addAction("Preview: today"); a.addAction("Preview: time left"); }
   a.addAction(ready ? "Paste a new widget code" : "Paste widget code");
   a.addCancelAction("Close");
@@ -84,7 +84,7 @@ async function appMenu() {
 }
 async function showError(msg) {
   const e = new Alert();
-  e.title = "Notesino widget";
+  e.title = "Opus widget";
   e.message = msg;
   e.addAction("OK");
   await e.presentAlert();
@@ -110,7 +110,7 @@ async function load() {
       req.headers = { Authorization: "Bearer " + c.token };
       req.timeoutInterval = 20;
       j = await req.loadJSON();
-      if (!j || j.ok === false) throw new Error((j && j.error) || "Could not load Notesino.");
+      if (!j || j.ok === false) throw new Error((j && j.error) || "Could not load Opus.");
     } else j = await loadEduOnly(c);
     saveCache(j);
     return j;
@@ -352,7 +352,7 @@ function buildTimetable(w, d, fam, words) {
     if (list.length > 2) text(w, line(list.slice(2, 4)) + (list.length > 4 ? " …" : ""), Font.systemFont(12), { opacity: 0.85, shrink: 0.8 });
     return;
   }
-  if (!d.snap || !d.snap.weeks) { emptyCard(w, d, "Open Notesino once (signed in) so the widget gets your timetable."); return; }
+  if (!d.snap || !d.snap.weeks) { emptyCard(w, d, "Open Opus once (signed in) so the widget gets your timetable."); return; }
   if (fam === "small") { buildDay(w, d, fam); return; }
   w.setPadding(0, 0, 0, 0);
   w.backgroundImage = drawWeek(d, fam, opts);
@@ -425,10 +425,10 @@ function pickMod(d, type, words) {
   const name = words.slice(1).join(" ").trim();
   return (name && mods.find(m => String(m.l || "").toLowerCase().indexOf(name) !== -1)) || mods[0] || null;
 }
-function emptyCard(w, d, msg) { const th = theme(d); bg(w, th); header(w, th, "info.circle", "Notesino"); text(w, msg, Font.systemFont(12), { color: th.muted, lines: 4 }); w.addSpacer(); }
+function emptyCard(w, d, msg) { const th = theme(d); bg(w, th); header(w, th, "info.circle", "Opus"); text(w, msg, Font.systemFont(12), { color: th.muted, lines: 4 }); w.addSpacer(); }
 function buildCountdown(w, d, fam, words) {
   const m = pickMod(d, "countdown", words);
-  if (!m || !m.d) { if (fam.startsWith("accessory")) { w.addText("Add a countdown in Notesino"); return; } emptyCard(w, d, "Add a Countdown to your Notesino dashboard and set its date."); return; }
+  if (!m || !m.d) { if (fam.startsWith("accessory")) { w.addText("Add a countdown in Opus"); return; } emptyCard(w, d, "Add a Countdown to your Opus dashboard and set its date."); return; }
   const target = new Date(m.d + "T00:00:00"), today = new Date(); today.setHours(0, 0, 0, 0);
   const days = Math.round((target - today) / 86400000);
   const big = days > 0 ? String(days) : days === 0 ? "Today" : "Done", unit = days > 1 ? "days" : days === 1 ? "day" : "";
@@ -445,19 +445,19 @@ function buildCountdown(w, d, fam, words) {
 }
 function buildCounter(w, d, fam, words) {
   const m = pickMod(d, "counter", words);
-  if (!m) { if (fam.startsWith("accessory")) { w.addText("Add a counter in Notesino"); return; } emptyCard(w, d, "Add a Counter to your Notesino dashboard."); return; }
+  if (!m) { if (fam.startsWith("accessory")) { w.addText("Add a counter in Opus"); return; } emptyCard(w, d, "Add a Counter to your Opus dashboard."); return; }
   if (fam === "accessoryInline") { w.addText(m.l + ": " + m.v); return; }
   if (fam === "accessoryCircular") { const s = w.addStack(); s.layoutVertically(); s.centerAlignContent(); text(s, String(m.v), Font.boldRoundedSystemFont(20)); text(s, String(m.l).slice(0, 8), Font.systemFont(9)); return; }
   if (fam === "accessoryRectangular") { text(w, m.l, Font.semiboldSystemFont(12), { opacity: 0.85 }); text(w, String(m.v), Font.boldRoundedSystemFont(26)); return; }
   const th = theme(d); bg(w, th); header(w, th, "number.circle.fill", "Counter");
   text(w, m.l, Font.semiboldSystemFont(13), { color: th.ink });
   text(w, String(m.v), Font.heavyRoundedSystemFont(fam === "small" ? 44 : 50), { color: th.accentInk });
-  text(w, "Change it in Notesino", Font.systemFont(10), { color: th.muted });
+  text(w, "Change it in Opus", Font.systemFont(10), { color: th.muted });
   w.addSpacer();
 }
 function buildMemo(w, d, fam, words) {
   const m = pickMod(d, "memo", words);
-  const body = m ? (m.x || "Empty note") : "Add a Quick note to your Notesino dashboard.";
+  const body = m ? (m.x || "Empty note") : "Add a Quick note to your Opus dashboard.";
   if (fam === "accessoryInline") { w.addText(body.split("\n")[0]); return; }
   if (fam === "accessoryRectangular" || fam === "accessoryCircular") { text(w, body, Font.systemFont(12), { lines: 3 }); return; }
   const th = theme(d); bg(w, th); header(w, th, "note.text", m ? m.l : "Quick note");
@@ -526,7 +526,7 @@ function buildToday(w, d, fam) {
 }
 function buildReminders(w, d, fam) {
   const items = d.reminders || [];
-  if (d.eduOnly) { text(w, "Copy a new widget code in Notesino (Me -> Account -> Widgets) to see reminders.", Font.systemFont(11), { lines: 3 }); return; }
+  if (d.eduOnly) { text(w, "Copy a new widget code in Opus (Me -> Account -> Widgets) to see reminders.", Font.systemFont(11), { lines: 3 }); return; }
   if (fam === "accessoryInline") { w.addText(items[0] ? items[0].time + " " + items[0].title : "No reminders"); return; }
   if (fam === "accessoryCircular") { const s = w.addStack(); s.layoutVertically(); s.centerAlignContent(); text(s, String(items.filter(r => r.today).length), Font.boldRoundedSystemFont(20)); text(s, "today", Font.systemFont(9)); return; }
   if (fam === "accessoryRectangular") { if (!items.length) { text(w, "No reminders", Font.boldSystemFont(14)); return; } items.slice(0, 3).forEach((r, i) => text(w, reminderLine(r), i === 0 ? Font.boldSystemFont(13) : Font.systemFont(12))); return; }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Notesino</title>
+<title>Opus</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#faf8ff">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Notesino">
+<meta name="apple-mobile-web-app-title" content="Opus">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,7 +27,7 @@
 <div class="stage" role="main">
 
   <header class="appbar" id="appbar">
-    <div class="brand" role="img" aria-label="Notesino"><span class="brand-mark"></span><span class="brand-name">Notesino</span></div>
+    <div class="brand" role="img" aria-label="Opus"><span class="brand-mark"></span><span class="brand-name">Opus</span></div>
     <div class="appbar-title" id="appbarTitle"></div>
     <nav class="tabs tabs-top" aria-label="Sections">
       <button class="tab" data-tab="board" aria-label="Notes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M16 4v4h4"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg><span>Notes</span></button>
@@ -303,7 +303,7 @@
         <input type="password" id="edupagePasswordInput" class="sheet-input" placeholder="EduPage password" autocomplete="current-password">
         <a class="edu-forgot" id="eduForgotLink" href="https://www.edupage.org/" target="_blank" rel="noopener">Forgot your password?</a>
         <div id="eduHandleRow" hidden>
-          <label class="sheet-label" for="eduHandleInput">Your Notesino username</label>
+          <label class="sheet-label" for="eduHandleInput">Your Opus username</label>
           <input type="text" id="eduHandleInput" class="sheet-input" placeholder="e.g. alex.studies" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
         </div>
         <div id="eduRelayRow">
@@ -342,14 +342,14 @@
           <button class="btn btn-secondary" id="eduCopyWidgetBtn" type="button">Copy widget code</button>
           <button class="btn btn-secondary" id="edupageDisconnectBtn" type="button">Disconnect this device</button>
         </div>
-        <details class="sheet-details how-to" hidden><summary>How to add a widget</summary><p class="sheet-hint keep">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Signed in with Google? Use Me &rarr; Widgets instead: that code also shows your reminders and homework. Android: install the Notesino app and add its widget &mdash; no code needed.</p></details>
+        <details class="sheet-details how-to" hidden><summary>How to add a widget</summary><p class="sheet-hint keep">iPhone Lock Screen widget: install the free Scriptable app, add the script from the repo&rsquo;s <code>scriptable-widget</code> folder and paste this code when it asks. Signed in with Google? Use Me &rarr; Widgets instead: that code also shows your reminders and homework. Android: install the Opus app and add its widget &mdash; no code needed.</p></details>
         <details class="sheet-details" hidden><summary>Sync details</summary><pre id="eduDiag"></pre></details>
       </div>
     </div>
     <div class="sheet" id="welcomeSheet" role="dialog" aria-modal="true" aria-label="Welcome">
       <div class="sheet-grip"></div>
       <div class="welcome-art" aria-hidden="true"><span class="hero3d" aria-hidden="true"><span class="h3-glow"></span><span class="h3-obj"><i></i><i></i><i></i></span></span></div>
-      <h2 class="sheet-h welcome-h">Welcome to Notesino</h2>
+      <h2 class="sheet-h welcome-h">Welcome to Opus</h2>
       <p class="sheet-p">Sign in once to get your name and picture, share boards with friends and connect Google Calendar in the same step.</p>
       <label class="sheet-field" id="welcomeRelayRow" hidden><span class="sheet-label">Your relay address</span>
         <input type="text" id="welcomeRelayInput" class="sheet-input" placeholder="https://your-relay.workers.dev" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
@@ -382,7 +382,7 @@
       <p class="sheet-p">See your iPhone calendar next to your reminders, and send reminders straight into it. Apple needs a separate password for this:</p>
       <ol class="ac-steps">
         <li>Open <a href="https://account.apple.com/account/manage" target="_blank" rel="noopener">account.apple.com</a> and sign in.</li>
-        <li>In <b>Sign-In and Security</b>, tap <b>App-Specific Passwords</b> and make one named <b>Notesino</b>.</li>
+        <li>In <b>Sign-In and Security</b>, tap <b>App-Specific Passwords</b> and make one named <b>Opus</b>.</li>
         <li>Type your Apple ID email and that new password here.</li>
       </ol>
       <input type="email" class="sheet-input" id="appleCalId" placeholder="Apple ID email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Apple ID email">
@@ -409,7 +409,7 @@
       <label class="sheet-switch"><span>Keep my data in sync</span><input type="checkbox" id="setCloudSync"></label>
       <div class="sheet-row"><span class="sheet-v" id="accountSyncStatus">Ready</span><button class="btn btn-secondary btn-small" id="accountSyncBtn" type="button">Sync now</button></div>
       <h3 class="sheet-h3">Widgets</h3>
-      <details class="sheet-details how-to"><summary>How to add a widget</summary><p class="sheet-hint keep">1. Install the free <b>Scriptable</b> app. 2. Tap <b>Copy widget script</b> below. 3. In Scriptable tap <b>+</b>, paste, name it <b>Notesino</b>. 4. Add a <b>Scriptable</b> widget (Home Screen: long-press → +; Lock Screen: Customize), tap it, choose Script <b>Notesino</b> and type a Parameter:<br><b>timetable</b> whole week as boxes (medium or large; A/B on its own, or <b>timetable A</b> / <b>timetable B</b> / <b>timetable next</b>) · <b>day</b> today's lessons · <b>timeleft</b> live countdown · <b>next</b> next lesson · <b>countdown</b> · <b>counter</b> · <b>memo</b> · <b>homework</b> · <b>grades</b> · <b>reminders</b> · <b>today</b>. On the Lock Screen <b>timetable</b> shows today's lessons.</p></details>
+      <details class="sheet-details how-to"><summary>How to add a widget</summary><p class="sheet-hint keep">1. Install the free <b>Scriptable</b> app. 2. Tap <b>Copy widget script</b> below. 3. In Scriptable tap <b>+</b>, paste, name it <b>Opus</b>. 4. Add a <b>Scriptable</b> widget (Home Screen: long-press → +; Lock Screen: Customize), tap it, choose Script <b>Opus</b> and type a Parameter:<br><b>timetable</b> whole week as boxes (medium or large; A/B on its own, or <b>timetable A</b> / <b>timetable B</b> / <b>timetable next</b>) · <b>day</b> today's lessons · <b>timeleft</b> live countdown · <b>next</b> next lesson · <b>countdown</b> · <b>counter</b> · <b>memo</b> · <b>homework</b> · <b>grades</b> · <b>reminders</b> · <b>today</b>. On the Lock Screen <b>timetable</b> shows today's lessons.</p></details>
       <div class="sheet-row"><span class="sheet-v" id="widgetScriptStatus"></span><button class="btn btn-small" id="widgetScriptBtn" type="button">Copy widget script</button></div>
       <textarea class="sheet-input allow-select" id="widgetScriptOut" readonly hidden rows="4" aria-label="Widget script"></textarea>
       <div class="sheet-row"><span class="sheet-v" id="widgetCodeStatus">Already have the script? Just the code:</span><button class="btn btn-secondary btn-small" id="widgetCodeBtn" type="button">Copy widget code</button></div>

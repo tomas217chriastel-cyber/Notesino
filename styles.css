@@ -2601,20 +2601,9 @@
     width: 28px;
     height: 28px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #8b5cf6, #c084fc);
+    background: #8b5cf6 url(icons/icon-192.png) center / cover no-repeat;
     position: relative;
   }
-  .brand-mark::before,
-  .brand-mark::after {
-    content: "";
-    position: absolute;
-    left: 8px;
-    height: 2px;
-    border-radius: 2px;
-    background: #fff;
-  }
-  .brand-mark::before { top: 10px; width: 12px; }
-  .brand-mark::after { top: 16px; width: 8px; }
   /* the logo is your app icon: its own fixed colours (never recoloured by the accent), with an edge
      that shows on light and dark bars alike */
   .brand-mark.has-icon { width: 32px; height: 32px; border-radius: 10px; background-size: cover; background-position: center;

@@ -1,6 +1,6 @@
 {
-  "name": "Notesino",
-  "short_name": "Notesino",
+  "name": "Opus",
+  "short_name": "Opus",
   "description": "Notes, timetable, reminders and grades for school",
   "start_url": "./index.html",
   "scope": "./",

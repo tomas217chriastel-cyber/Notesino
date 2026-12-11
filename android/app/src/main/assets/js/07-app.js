@@ -2921,7 +2921,7 @@
         ('notes' in parsed || 'tables' in parsed || 'timetable' in parsed ||
          'stickyCanvases' in parsed || 'textLines' in parsed || 'images' in parsed || 'videos' in parsed);
       if (!looksLikeWorkspace) {
-        window.alert('That file doesn\'t look like an Opus workspace export — nothing was imported.');
+        window.alert('That file doesn\'t look like a Notesino workspace export — nothing was imported.');
         return;
       }
       var ok = window.confirm(
@@ -7716,7 +7716,7 @@
   function welcomeHandleMode(on) {
     document.getElementById('welcomeHandleStep').hidden = !on;
     [googleBtn, document.getElementById('welcomeSkipBtn'), welcomeSheet.querySelector('.sheet-p')].forEach(function(e) { if (e) e.hidden = on; });
-    welcomeSheet.querySelector('.welcome-h').textContent = on ? 'Pick a username' : 'Welcome to Opus';
+    welcomeSheet.querySelector('.welcome-h').textContent = on ? 'Pick a username' : 'Welcome to Notesino';
     setStatusText(welcomeStatus, '', '');
     if (on) setTimeout(function() { document.getElementById('welcomeHandleInput').focus(); }, 250);
   }
@@ -7801,7 +7801,7 @@
     accountPost('/me/logout-all').then(function() { accountLocalSignOut(); showToast('Signed out on all devices.'); }).catch(function(e) { setStatusText(document.getElementById('accountStatus'), e.message, 'error'); });
   });
   document.getElementById('accountDeleteBtn').addEventListener('click', function() {
-    if (!window.confirm('Delete your Opus account? Everything stored online for it is removed: synced notes, reminders, settings, your profile, username and friends. Notes on this device stay here.')) return;
+    if (!window.confirm('Delete your Notesino account? Everything stored online for it is removed: synced notes, reminders, settings, your profile, username and friends. Notes on this device stay here.')) return;
     if (!window.confirm('This cannot be undone. Delete the account now?')) return;
     accountPost('/me/delete', { confirm: 'DELETE' }).then(function() { accountLocalSignOut(); showToast('Your account was deleted. Notes on this device stay here.'); }).catch(function(e) { setStatusText(document.getElementById('accountStatus'), e.message, 'error'); });
   });
@@ -7877,7 +7877,7 @@
   function widgetScriptWith(code, src) { return src.replace('const PRESET_CODE = "";', 'const PRESET_CODE = "' + String(code).replace(/[^A-Za-z0-9+/=]/g, '') + '";'); }
   function showWidgetScript(text, copied) {
     var st = document.getElementById('widgetScriptStatus'), out = document.getElementById('widgetScriptOut');
-    st.textContent = (copied ? 'Copied. In Scriptable tap +, paste, name it Opus.' : 'Select all the text below, copy it, and paste it in Scriptable.') + (widgetEduState === 'no-edupage' ? ' Connect EduPage too, so it can show your timetable.' : '');
+    st.textContent = (copied ? 'Copied. In Scriptable tap +, paste, name it Notesino.' : 'Select all the text below, copy it, and paste it in Scriptable.') + (widgetEduState === 'no-edupage' ? ' Connect EduPage too, so it can show your timetable.' : '');
     out.value = text; out.hidden = copied;
     if (!copied) { out.focus(); out.select(); }
   }
@@ -7996,7 +7996,7 @@
       groups.push(g);
     });
     groups.sort(function(a, b) { return a.d - b.d; });
-    var dupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return /^Added from (Opus|Notesino)$/.test(c.description || ''); }); }).map(function(g) { return g.copies; });
+    var dupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return c.description === 'Added from Notesino'; }); }).map(function(g) { return g.copies; });
     groups.forEach(function(g) {
       var row = document.createElement('div'); row.className = 'gcal-ev';
       var d = g.d, t = g.timed ? icsPad(d.getHours()) + ':' + icsPad(d.getMinutes()) : '';
@@ -8020,7 +8020,7 @@
       var fix = document.createElement('button'); fix.type = 'button'; fix.className = 'tt-btn gcal-fix';
       fix.textContent = 'Remove ' + extra + ' extra cop' + (extra === 1 ? 'y' : 'ies');
       fix.addEventListener('click', function() {
-        if (!window.confirm('Delete ' + extra + ' duplicate event' + (extra === 1 ? '' : 's') + ' from your Google Calendar? One copy of each stays. Only events added by Opus are touched.')) return;
+        if (!window.confirm('Delete ' + extra + ' duplicate event' + (extra === 1 ? '' : 's') + ' from your Google Calendar? One copy of each stays. Only events added by Notesino are touched.')) return;
         fix.disabled = true; fix.textContent = 'Removing…';
         window.NotesinoCalendar.removeDuplicates().then(function(n) { showToast('Removed ' + n + ' duplicate' + (n === 1 ? '' : 's')); }).catch(function(err) { showToast(err.message); });
       });
@@ -8049,7 +8049,7 @@
         var tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
         var start = new Date(rem.start), end = new Date(rem.allDay ? rem.start + 86400000 : rem.start + (rem.rrule ? 15 : (rem.duration || 60)) * 60000);
         var ymd = function(d) { return d.getFullYear() + '-' + icsPad(d.getMonth() + 1) + '-' + icsPad(d.getDate()); };
-        var body = { id: gcalEventId(rem), summary: rem.title, description: 'Added from Opus', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
+        var body = { id: gcalEventId(rem), summary: rem.title, description: 'Added from Notesino', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
         if (rem.allDay) { body.start = { date: ymd(start) }; body.end = { date: ymd(end) }; }
         else { body.start = { dateTime: start.toISOString(), timeZone: tz }; body.end = { dateTime: end.toISOString(), timeZone: tz }; }
         try {
@@ -8104,7 +8104,7 @@
   }
   function acalToEvent(ev) {
     var ms = ev.floating ? ev.start + new Date(ev.start).getTimezoneOffset() * 60000 : ev.start;
-    return { summary: ev.summary, start: ev.allDay && ev.date ? { date: ev.date + 'T00:00:00' } : { dateTime: new Date(ms).toISOString() }, recurringEventId: ev.recurringEventId || undefined, description: ev.notesino ? 'Added from Opus' : '' };
+    return { summary: ev.summary, start: ev.allDay && ev.date ? { date: ev.date + 'T00:00:00' } : { dateTime: new Date(ms).toISOString() }, recurringEventId: ev.recurringEventId || undefined, description: ev.notesino ? 'Added from Notesino' : '' };
   }
   async function acalLoad() {
     try { var d = await acalApi('/me/apple/events?days=14'); acalState = { events: (d.events || []).map(acalToEvent), error: d.failed ? 'Some calendars could not be read.' : '' }; calCacheSave('a', acalState.events); }
@@ -8136,7 +8136,7 @@
   var appleCalSheet = document.getElementById('appleCalSheet');
   document.getElementById('appleCalBtn').addEventListener('click', function() {
     if (acalInfo()) {
-      if (!window.confirm('Disconnect Apple Calendar? Opus deletes the saved app-specific password. Events it already added stay in your calendar.')) return;
+      if (!window.confirm('Disconnect Apple Calendar? Notesino deletes the saved app-specific password. Events it already added stay in your calendar.')) return;
       acalApi('/me/apple/disconnect', {}).catch(function() {}).then(function() { acalStore(null); acalState = { events: null, error: '' }; refreshAccountUi(); setStatusText(accountStatus, 'Apple Calendar disconnected.', 'ok'); });
       return;
     }
@@ -8482,7 +8482,7 @@
       'PRODID:-//Notesino//Timetable//EN',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
-      'X-WR-CALNAME:Opus Timetable'
+      'X-WR-CALNAME:Notesino Timetable'
     ];
 
     function emitEvent(week, dIdx, pIdx, jsWeekday, byDay, entry, period, firstDate, intervalWeeks) {
@@ -8966,7 +8966,7 @@
 
     legacyState = { voiceMemos: state.voiceMemos, fileAttachments: state.fileAttachments, workspaceBg: state.workspaceBg, workspaceBgVideo: state.workspaceBgVideo, connections: state.connections };
 
-    try { nbLoad(state); } catch (err) { if (window.console) console.error('Opus: notebook load failed', err); NB.pages = NB.pages || []; NB.blocks = NB.blocks || []; }
+    try { nbLoad(state); } catch (err) { if (window.console) console.error('Notesino: notebook load failed', err); NB.pages = NB.pages || []; NB.blocks = NB.blocks || []; }
 
     if (state.subjects && state.subjects.length) {
       subjects = state.subjects.map(function(s) { return { id: s.id, name: s.name, color: s.color, note: s.note || '' }; });
@@ -9731,7 +9731,7 @@
       .catch(function() { shareLinkInput.select(); setStatus(shareStatusMine, 'Select and copy the link.', ''); });
   });
   if (!navigator.share) nativeShareBtn.style.display = 'none';
-  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Opus', text: 'Write in this notebook with me in Opus', url: shareLinkInput.value }).catch(function() {}); });
+  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Notesino', text: 'Write in this notebook with me in Notesino', url: shareLinkInput.value }).catch(function() {}); });
   leaveRoomBtn.addEventListener('click', liveLeave);
   window.NotesinoLive = { join: liveJoinRoom, create: liveCreateRoom, board: activeBoard, send: function(m) { try { return liveSend(m); } catch (e) { return false; } }, state: function() { return { status: live.status, room: live.roomId || '', board: live.boardId || '', perm: live.perm || '', peers: Object.keys(live.peers || {}).length }; } };
 
@@ -10650,7 +10650,7 @@
   /* ---------- 1.82: Upozornenia ----------
      Which EduPage changes ring (substitutions, new grades, messages, tests and homework the day before), the
      evening overview of tomorrow and quiet hours. Kept in settings (so every device agrees) and sent to the relay,
-     which watches EduPage and sends the alerts even when Opus is closed. */
+     which watches EduPage and sends the alerts even when Notesino is closed. */
   var ALERT_DEF = { subs: true, grades: true, messages: false, tests: true, digest: true, digestAt: '19:00', digestDays: [0, 1, 2, 3, 4], quiet: true, quietFrom: '22:00', quietTo: '06:30' };
   function alertPrefs() { return Object.assign({}, ALERT_DEF, settings.alerts || {}); }
   var alertSendT = 0;
@@ -10825,7 +10825,7 @@
   /* 1.5: real notifications on iPhone (Home Screen app) and computers.
      Once alerts are allowed and EduPage is connected, this device subscribes
      by itself and hands the server its schedule, so reminders arrive even
-     with Opus closed. The Android app keeps its own native alarms. */
+     with Notesino closed. The Android app keeps its own native alarms. */
   var pushAutoTried = false;
   function pushAuto() {
     if (pushAutoTried || window.NotesinoNative || window.TimetableBridge) return;
@@ -10963,7 +10963,7 @@
           if (rows.some(function(r) { return r.some(function(c) { return nbPlain(c); }); })) push({ t: 'table', rows: rows }, it);
         } else if (e.k === 'image' && it.ph) loose.push({ id: it.ph, name: 'Photo', at: Date.now() });
         else if (e.k === 'folder' && nbArr(it.photos).length) push({ t: 'photos', name: String(it.name || 'Photos'), sort: it.sort || 'az', photos: nbArr(it.photos).filter(function(p) { return p && p.id; }) }, it);
-      } catch (err) { if (window.console) console.warn('Opus: could not move one item into the page', err); }
+      } catch (err) { if (window.console) console.warn('Notesino: could not move one item into the page', err); }
     });
     if (loose.length) push({ t: 'photos', name: 'Photos', sort: 'new', photos: loose }, { linkId: boardId + '_loose' });
     if (!blocks.length) return null;
@@ -11002,7 +11002,7 @@
         var m = nbMigrate(state, bid);
         if (m) { NB.pages = m.pages; NB.blocks = m.blocks; }
         if (!state.pages) nbAdoptDataImages(state.images);
-      } catch (err) { if (window.console) console.warn('Opus: could not turn this board into a page', err); NB.pages = []; NB.blocks = []; }
+      } catch (err) { if (window.console) console.warn('Notesino: could not turn this board into a page', err); NB.pages = []; NB.blocks = []; }
     }
     /* anything malformed is dropped from view, never allowed to stop the app */
     NB.blocks = NB.blocks.filter(function(b) {
@@ -12962,10 +12962,10 @@
   } catch (err) {
     /* never save over data that could not be opened */
     window.__notesinoLoadFailed = true;
-    if (window.console) console.error('Opus: could not open saved data', err);
+    if (window.console) console.error('Notesino: could not open saved data', err);
   }
   initBoards();
-  try { nbInitView(); nbRender(); } catch (err) { if (window.console) console.error('Opus: notebook view failed', err); }
+  try { nbInitView(); nbRender(); } catch (err) { if (window.console) console.error('Notesino: notebook view failed', err); }
   if (window.__notesinoLoadFailed) setTimeout(function() { showToast('Some saved notes could not be opened. Nothing was changed.'); }, 600);
   if (loadNotifyPrefs().enabled) {
     notifyEnabledToggle.checked = true;
@@ -14844,30 +14844,7 @@
 
   /* ----- app icon ----- */
   var AP_APPICONS = { classic: { n: 'Classic', c: ['#a78bfa', '#6d28d9', '#ffffff'] }, night: { n: 'Night', c: ['#2a2140', '#120d22', '#b69cff'] }, sunrise: { n: 'Sunrise', c: ['#fcd34d', '#f472b6', '#ffffff'] }, mint: { n: 'Mint', c: ['#6ee7b7', '#047857', '#ffffff'] }, ocean: { n: 'Ocean', c: ['#7dd3fc', '#1d4ed8', '#ffffff'] }, paper: { n: 'Paper', c: ['#ffffff', '#ece8f7', '#241842'] } };
-  /* 1.91 Opus logo, drawn on a 100x100 grid: a big O with a raised eyebrow and a small p with a little face.
-     col = [tile from, tile to, ink, accent]; at 32px and below the face is left out so the mark stays clear. */
-  var AP_LOGO_ACC = { classic: '#fcd34d', night: '#fcd34d', sunrise: '#6d28d9', mint: '#fde68a', ocean: '#fcd34d', paper: '#7c3aed' };
-  function apDrawLogo(x, size, col, opts) {
-    var small = size <= 32, ink = col[2], acc = col[3] || '#fcd34d';
-    var dark = (function(h) { h = h.replace('#', ''); var n = parseInt(h, 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 140; })(acc);
-    x.save(); x.scale(size / 100, size / 100);
-    if (opts && opts.mask) { x.translate(50, 50); x.scale(.74, .74); x.translate(-50, -50); }
-    x.lineCap = 'round'; x.lineJoin = 'round';
-    x.strokeStyle = ink; x.lineWidth = small ? 15 : 13.5;
-    x.beginPath(); x.arc(40, 56, 21, 0, Math.PI * 2); x.stroke();
-    x.lineWidth = small ? 8.5 : 7; x.beginPath(); x.moveTo(22, 28); x.quadraticCurveTo(33, 9, 55, 13); x.stroke();
-    x.strokeStyle = acc; x.fillStyle = acc; x.lineWidth = small ? 9 : 7.5;
-    x.beginPath(); x.moveTo(76, 62); x.lineTo(76, 88); x.stroke();
-    x.beginPath(); x.arc(83.5, 66, small ? 9.5 : 9, 0, Math.PI * 2); x.fill();
-    if (!small) {
-      var face = dark ? '#ffffff' : '#241842';
-      x.fillStyle = face; x.strokeStyle = face; x.lineWidth = 1.7;
-      x.beginPath(); x.arc(80.6, 64.6, 1.5, 0, Math.PI * 2); x.arc(86.6, 64.6, 1.5, 0, Math.PI * 2); x.fill();
-      x.beginPath(); x.arc(83.6, 67.2, 3, Math.PI * .2, Math.PI * .8); x.stroke();
-    }
-    x.restore();
-  }
-  /* 1.91 Particle logo: the Opus mark sampled into particles that gather, scatter away from the
+  /* 1.91 Particle logo: a big N sampled into particles that gather, scatter away from the
      finger or pointer and flow back. The loop sleeps when the logo is off screen or at rest. */
   function nsParticleLogo(cv) {
     if (!cv || cv.__pl) return; var st = cv.__pl = { P: [], mx: -999, my: -999, run: false, raf: 0, quiet: 0 };
@@ -14875,11 +14852,13 @@
     function build() {
       var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return false;
       var dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var o = document.createElement('canvas'); o.width = w; o.height = h; var ox = o.getContext('2d'), size = Math.min(w, h) * 1.02;
+      /* a big N in the app's own face; particles take the accent and two lighter tints */
+      var o = document.createElement('canvas'); o.width = w; o.height = h; var ox = o.getContext('2d'), size = Math.min(w, h);
       var acc = (getComputedStyle(document.body).getPropertyValue('--accent-solid') || '#7c3aed').trim() || '#7c3aed';
-      ox.translate((w - size) / 2, (h - size) / 2 + size * .02); apDrawLogo(ox, size, ['#000', '#000', acc, '#f5b301'], {});
+      ox.fillStyle = '#000'; ox.font = '800 ' + Math.round(size * .92) + 'px Poppins, Inter, sans-serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillText('N', w / 2, h / 2 + size * .06);
+      var tints = [acc, acc, acc, '#a78bfa', '#38bdf8'];
       var d = ox.getImageData(0, 0, w, h).data, step = Math.max(3, Math.round(size / 46)), pts = [];
-      for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) { var i = (y * w + x) * 4; if (d[i + 3] > 140) pts.push({ hx: x, hy: y, x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')' }); }
+      for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) { var i = (y * w + x) * 4; if (d[i + 3] > 140) pts.push({ hx: x, hy: y, x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, c: tints[Math.floor(Math.random() * tints.length)] }); }
       st.P = pts; st.w = w; st.h = h; st.r = step * .4; return true;
     }
     function frame() {
@@ -14910,13 +14889,15 @@
   Array.prototype.forEach.call(document.querySelectorAll('canvas.ns-plogo'), nsParticleLogo);
   (function() { var nb = document.querySelector('.ns-about-news'); if (nb) nb.addEventListener('click', function() { var b = document.getElementById('newsBtn'); if (b) b.click(); }); })();
   function apIconPng(k, size, opts) {
-    var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d'), col = (AP_APPICONS[k] || AP_APPICONS.classic).c.concat(AP_LOGO_ACC[k] || AP_LOGO_ACC.classic);
+    var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d'), col = (AP_APPICONS[k] || AP_APPICONS.classic).c;
     var g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); x.fillStyle = g;
     if (opts && opts.round) { var r = size * .22; x.beginPath(); x.moveTo(r, 0); x.arcTo(size, 0, size, size, r); x.arcTo(size, size, 0, size, r); x.arcTo(0, size, 0, 0, r); x.arcTo(0, 0, size, 0, r); x.fill(); } else x.fillRect(0, 0, size, size);
-    apDrawLogo(x, size, col, opts);
+    var s = opts && opts.mask ? .7 : 1, cx = size / 2, bw = size * .44 * s, bh = size * .09 * s;
+    x.fillStyle = col[2];
+    var bar = function(y, w) { var r = bh / 2; x.beginPath(); x.moveTo(cx - bw / 2 + r, y); x.lineTo(cx - bw / 2 + w - r, y); x.arc(cx - bw / 2 + w - r, y + r, r, -Math.PI / 2, Math.PI / 2); x.lineTo(cx - bw / 2 + r, y + bh); x.arc(cx - bw / 2 + r, y + r, r, Math.PI / 2, Math.PI * 1.5); x.fill(); };
+    bar(cx - bh * 1.35, bw); bar(cx + bh * .35, bw * .58);
     return c.toDataURL('image/png');
   }
-  window.NotesinoIconPng = apIconPng;
   var apIconBase = null;
   function apApplyIcon() {
     var k = ap().appIcon || 'classic';
@@ -15054,7 +15035,7 @@
     var g4 = grid(), SI = { off: '<path d="M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/>', auto: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', autumn: AP_CAT_ICONS.Season, winter: AP_CAT_ICONS.Festive, spring: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C12 6 14 4 12 3c-2 1 0 3 0 6.5zM14.5 12c3.5 0 5.5 2 6.5 0-1-2-3 0-6.5 0zM12 14.5c0 3.5-2 5.5 0 6.5 2-1 0-3 0-6.5zM9.5 12C6 12 4 10 3 12c1 2 3 0 6.5 0z"/>', summer: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>', exam: '<path d="M4 5h11l5 5v9H4z"/><path d="M8 12l2.5 2.5L16 9"/>' };
     Object.keys(AP_SEASONS).forEach(function(k) { g4.appendChild(apOptTile(AP_SEASONS[k], (a.season || 'off') === k, ap2Svg(SI[k], 26), function() { pick('season', k); }, 'ap-opt-ic')); });
 
-    sec('App icon', 'On iPhone the home-screen icon is set when you add Opus, so remove it and add it again from Safari after changing. On Android, reinstall from Chrome’s menu.');
+    sec('App icon', 'On iPhone the home-screen icon is set when you add Notesino, so remove it and add it again from Safari after changing. On Android, reinstall from Chrome’s menu.');
     var g5 = grid();
     Object.keys(AP_APPICONS).forEach(function(k) { g5.appendChild(apOptTile(AP_APPICONS[k].n, (a.appIcon || 'classic') === k, '<img class="ap-appicon" alt="" src="' + apIconPng(k, 96, { round: true }) + '">', function() { pick('appIcon', k); apApplyIcon(); })); });
   }
@@ -15274,7 +15255,7 @@
     var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
-      { v: '1.91', items: [['sparkle', 'Notesino is now Opus: a new name and logo for your whole school day'], ['blocks', 'New navigation: your profile floats in the corner and opens a ring of shortcuts; a liquid tab bar, jelly switches and a particle logo'], ['photo', 'Adding photos: + opens your phone\'s picker straight away, one list instead of two'], ['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap'], ['gear', 'Settings come alive: icons move, switches spring, highlights slide, a new colour spreads in a circle; with a mouse, dashboard tiles tilt in 3D']] },
+      { v: '1.91', items: [['blocks', 'New navigation: your profile floats in the corner and opens a ring of shortcuts; a liquid tab bar, jelly switches and a particle logo'], ['photo', 'Adding photos: + opens your phone\'s picker straight away, one list instead of two'], ['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap'], ['gear', 'Settings come alive: icons move, switches spring, highlights slide, a new colour spreads in a circle; with a mouse, dashboard tiles tilt in 3D']] },
       { v: '1.9', items: NEWS },
       { v: '1.81', items: [['globe', 'Slovak and English no longer mix; font and key names stay as they are'], ['bell', 'Your first reminder asks to allow alerts, so it can really ring'], ['blocks', 'Identical lessons in a row join into one block; after school the dashboard shows tomorrow'], ['trend', 'Grades: "What do I need?" works out the mark for your target average'], ['school', 'Tests show in the timetable with a tip when to start revising; homework says which lesson it is for']] },
       { v: '1.80', items: [['blocks', 'Notes: the whole width, + and / to add, a cleaner left panel with icons'], ['photo', 'Photos: new carousel, zoom and pan on computers, see what friends are looking at'], ['folder', 'Materials: your own coloured folders and keywords'], ['school', 'EduPage messages: tap links, open and print attachments'], ['lunch', 'Lunch: every dish of the menu, folded into tidy rows'], ['cloud', 'Calendars stay connected and refresh by themselves; the timetable fits your phone']] },

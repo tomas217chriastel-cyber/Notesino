@@ -2601,9 +2601,20 @@
     width: 28px;
     height: 28px;
     border-radius: 10px;
-    background: #8b5cf6 url(icons/icon-192.png) center / cover no-repeat;
+    background: linear-gradient(135deg, #8b5cf6, #c084fc);
     position: relative;
   }
+  .brand-mark::before,
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    height: 2px;
+    border-radius: 2px;
+    background: #fff;
+  }
+  .brand-mark::before { top: 10px; width: 12px; }
+  .brand-mark::after { top: 16px; width: 8px; }
   /* the logo is your app icon: its own fixed colours (never recoloured by the accent), with an edge
      that shows on light and dark bars alike */
   .brand-mark.has-icon { width: 32px; height: 32px; border-radius: 10px; background-size: cover; background-position: center;
@@ -5161,7 +5172,7 @@
   @keyframes ns-jwave { from { transform: scale(0); opacity: 1; } to { transform: scale(46); opacity: 0; } }
   .reduce-motion .sheet-switch input.jl-go::after, .reduce-motion .sheet-switch.jl-wave::before { animation: none; }
 
-  /* ===== 1.91 Particle logo: the Opus mark made of particles that scatter from your finger ===== */
+  /* ===== 1.91 Particle logo: a big N made of particles that scatter from your finger ===== */
   .ns-plogo-wrap { position: relative; width: 150px; height: 120px; margin: 0 auto; touch-action: none; }
   .welcome-art.ns-plogo-wrap { width: 170px; height: 136px; margin: 2px auto 6px; }
   .ns-plogo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

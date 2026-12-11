@@ -5097,7 +5097,7 @@
 
   /* ===== 1.91 Orbit menu: the profile floats in the corner and opens a ring of shortcuts ===== */
   #avatarBtn, #newsBtn, #eventBtn, #settingsBtn, #meTab { display: none !important; }
-  .orb-btn { position: fixed; z-index: 900; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px) + 16px);
+  .orb-btn { position: fixed; z-index: 900; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px) + 10px);
     width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; color: #fff;
     background: rgb(var(--panel-rgb, 255 255 255)); box-shadow: 0 0 0 3px rgba(var(--panel-rgb, 255 255 255), .9), 0 10px 26px -8px rgba(36, 24, 66, .5), 0 0 0 5px rgba(var(--accent-rgb), .35);
     transition: transform var(--d-base) var(--pop), opacity var(--d-base) var(--ease), box-shadow var(--d-base) var(--ease); animation: ns-orb-bob 4.2s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
@@ -5123,10 +5123,10 @@
   body.orb-open .orb-dim { opacity: 1; }
   .orb-ring { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .3s var(--ease); pointer-events: none; }
   body.orb-open .orb-it { pointer-events: auto; }
-  .orb-it { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border: 0; padding: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  .orb-it { position: absolute; width: 42px; height: 42px; margin: -21px 0 0 -21px; border: 0; padding: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
     color: #fff; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 72%, #fff), var(--c)); box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--c) 70%, #000), inset 0 1px 0 rgba(255, 255, 255, .4);
     opacity: 0; transform: translate3d(var(--fx, 0px), var(--fy, 0px), 0) scale(.3); transition: transform .42s var(--pop), opacity .2s var(--ease); transition-delay: calc(var(--i) * 28ms); -webkit-tap-highlight-color: transparent; }
-  .orb-it svg { width: 24px; height: 24px; }
+  .orb-it svg { width: 20px; height: 20px; }
   body.orb-open .orb-it { opacity: 1; transform: translate3d(0, 0, var(--z, 0px)) scale(1); transition-delay: calc(var(--i) * 40ms); }
   .orb-it:hover { filter: brightness(1.08); }
   .orb-it:focus-visible { outline: 3px solid rgb(var(--panel-rgb, 255 255 255)); outline-offset: 2px; }
@@ -5140,25 +5140,6 @@
   .reduce-motion .orb-btn, .reduce-motion .orb-it, .reduce-motion .orb-ring { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }
   /* room at the end of the dashboard so its last tiles can scroll clear of the floating profile */
   .td-wrap { padding-bottom: 96px; }
-
-  /* ===== 1.91 Liquid tab bar: a drop of colour flows to the chosen tab and lifts its icon ===== */
-  @media (max-width: 720px) {
-    .tabs-bottom.lq-on { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-    .tabs-bottom .lq-svg { position: absolute; left: 0; top: -16px; width: 100%; height: calc(100% + 16px); overflow: visible; pointer-events: none; z-index: 0; }
-    .lq-bg { fill: rgba(var(--panel-rgb), .95); stroke: rgba(var(--ink-rgb), .08); stroke-width: 1; filter: drop-shadow(0 -6px 16px rgba(36, 24, 66, .08)); }
-    html[data-theme="dark"] .lq-bg { stroke: rgba(255, 255, 255, .08); filter: drop-shadow(0 -6px 18px rgba(0, 0, 0, .4)); }
-    .lq-drop { fill: var(--accent-solid); filter: drop-shadow(0 6px 10px rgba(var(--accent-rgb), .4)); }
-    .tabs-bottom.lq-on .tab-pill { display: none; }
-    .tabs-bottom.lq-on .tab, .tabs-bottom.lq-on .tab.tab-today { position: relative; z-index: 1; flex: 1 1 0; align-self: stretch; flex-direction: column; gap: 3px; height: 100%; min-width: 0; margin: 0; padding: 0;
-      border: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 11px; font-weight: 600; color: rgba(var(--ink-rgb), .68); }
-    .tabs-bottom.lq-on .tab svg { stroke: currentColor; transition: transform .46s var(--pop), stroke .2s var(--ease); }
-    .tabs-bottom.lq-on .tab.active { color: var(--accent-solid); font-weight: 700; }
-    .tabs-bottom.lq-on .tab.active svg { transform: translateY(calc(-1 * var(--lq-lift, 17px))); stroke: #fff; }
-    body[data-tabbar="float"] .tabs-bottom.lq-on { border-radius: 22px; }
-  }
-  /* desktop: the highlight stretches as it travels and settles with a squash */
-  .tabs-top .tab-pill.lq-go { transition: none !important; }
-  .reduce-motion .tabs-bottom.lq-on .tab svg { transition: none; }
 
   /* ===== 1.91 Jelly switch: the knob stretches as it travels and a soft wave crosses the row ===== */
   .sheet-switch { position: relative; border-radius: 12px; }
@@ -5180,3 +5161,18 @@
   .ns-about b { font: 700 15px Poppins, sans-serif; color: var(--ink-solid); }
   .ns-about-news { border: 0; background: none; color: var(--accent-solid); font: 600 14px Inter, sans-serif; min-height: 44px; padding: 0 14px; cursor: pointer; border-radius: 999px; }
   .ns-about-news:hover { background: rgba(var(--accent-rgb), .1); }
+
+  /* ===== 1.96 Calmer navigation: a smaller plain tab bar with Dashboard as the big centre tab ===== */
+  @media (max-width: 720px) {
+    :root { --tabbar-h: 50px; }
+    .tabs-bottom .tab { font-size: 10px; gap: 2px; }
+    .tabs-bottom .tab:not(.tab-today) svg { width: 18px; height: 18px; }
+    .tabs-bottom .tab.tab-today { height: 44px; min-width: 104px; margin-top: -14px; padding: 0 16px; font-size: 14px; border-radius: 16px; }
+    .tabs-bottom .tab.tab-today svg { width: 22px; height: 22px; }
+    body.tabs-nolabel .tabs-bottom .tab:not(.tab-today) svg { width: 21px; height: 21px; }
+    /* the profile sits just above the bar, not on it */
+    body[data-tabbar="float"] .orb-btn { bottom: calc(var(--tabbar-h) + 10px + env(safe-area-inset-bottom, 0px) + 10px); }
+  }
+  /* timetable: no "now" banner; the week fits the screen with no vertical scrolling */
+  .tt-next-banner { display: none !important; }
+  body.tt-fit #sub-timetable .tt-wrap { overflow-y: hidden; overscroll-behavior: none; padding-bottom: 8px; }

@@ -111,7 +111,6 @@
       var pill = nav.querySelector('.tab-pill');
       if (!pill) { pill = document.createElement('span'); pill.className = 'tab-pill'; pill.setAttribute('aria-hidden', 'true'); nav.insertBefore(pill, nav.firstChild); }
       var active = nav.querySelector('.tab.active');
-      if (nav.classList.contains('tabs-bottom') && active && active.offsetWidth && lqUpdate(nav, active)) return;
       if (!active || !active.offsetWidth || (nav.classList.contains('tabs-bottom') && active.classList.contains('tab-today'))) { pill.classList.remove('ready'); return; }
       var bar = nav.classList.contains('tabs-bottom');
       var w = bar ? 32 : active.offsetWidth;
@@ -119,63 +118,13 @@
       var first = !pill.classList.contains('ready');
       if (first) pill.style.transition = 'none';
       pill.style.width = w + 'px';
-      var fromX = pill.__x, toX = x;
       pill.style.transform = 'translateX(' + x + 'px)'; pill.__x = x;
-      /* 1.91 liquid: on the top bar the highlight stretches mid-way and squashes as it lands */
-      if (!bar && !first && fromX != null && Math.abs(toX - fromX) > 4 && pill.animate && !document.body.classList.contains('reduce-motion')) {
-        var mid = (fromX + toX) / 2, sx = 1 + Math.min(.5, Math.abs(toX - fromX) / (w * 4));
-        pill.classList.add('lq-go');
-        var an = pill.animate([{ transform: 'translateX(' + fromX + 'px) scaleX(1)' }, { transform: 'translateX(' + mid + 'px) scaleX(' + sx.toFixed(2) + ') scaleY(.86)', offset: .45 }, { transform: 'translateX(' + toX + 'px) scaleX(.94) scaleY(1.06)', offset: .82 }, { transform: 'translateX(' + toX + 'px) scaleX(1)' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
-        an.onfinish = an.oncancel = function() { pill.classList.remove('lq-go'); };
-      }
       if (!bar) pill.style.top = active.offsetTop + 'px';
       pill.classList.add('ready');
       if (first) { void pill.offsetWidth; pill.style.transition = ''; }
     });
   }
   window.addEventListener('resize', positionTabPills);
-
-  /* 1.91 Liquid tab bar (phones): the bar is drawn as one SVG shape with a soft dip under the
-     chosen tab; a round drop of the accent colour sits in it. Changing tabs, the drop flows to
-     the new tab and stretches sideways on the way; the tab's icon lifts into the drop. */
-  function lqUpdate(nav, active) {
-    if (window.innerWidth > 720) return false;
-    var svg = nav.querySelector(':scope > .lq-svg');
-    if (!svg) {
-      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'lq-svg'); svg.setAttribute('aria-hidden', 'true');
-      svg.innerHTML = '<path class="lq-bg"/><ellipse class="lq-drop" rx="23" ry="23"/>';
-      nav.insertBefore(svg, nav.firstChild); nav.classList.add('lq-on');
-    }
-    var W = nav.clientWidth, H = nav.clientHeight + 16; if (!W) return true;
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    /* how far the icon must rise to sit in the middle of the drop */
-    var ic = active.querySelector('svg'), nr = nav.getBoundingClientRect();
-    if (ic && !nav.__lift) { var other = nav.querySelector('.tab:not(.active) svg') || ic, orr = other.getBoundingClientRect(); nav.__lift = Math.max(10, Math.round(orr.top + orr.height / 2 - nr.top - 4)); }
-    nav.style.setProperty('--lq-lift', (nav.__lift || 17) + 'px');
-    var ar = active.getBoundingClientRect(), to = ar.left - nr.left + ar.width / 2;
-    var float = document.body.getAttribute('data-tabbar') === 'float', R = float ? 22 : 0;
-    var bg = svg.querySelector('.lq-bg'), drop = svg.querySelector('.lq-drop');
-    var draw = function(x, s) {
-      x = Math.max(44, Math.min(W - 44, x));
-      var top = 16, dip = top + 31, left = Math.max(R, x - 42), right = Math.min(W - R, x + 42);
-      var d = 'M' + R + ' ' + top + ' H' + left + ' C' + (x - 26) + ' ' + top + ' ' + (x - 27) + ' ' + dip + ' ' + x + ' ' + dip + ' C' + (x + 27) + ' ' + dip + ' ' + (x + 26) + ' ' + top + ' ' + right + ' ' + top + ' H' + (W - R);
-      d += R ? ' A' + R + ' ' + R + ' 0 0 1 ' + W + ' ' + (top + R) + ' V' + (H - R) + ' A' + R + ' ' + R + ' 0 0 1 ' + (W - R) + ' ' + H + ' H' + R + ' A' + R + ' ' + R + ' 0 0 1 0 ' + (H - R) + ' V' + (top + R) + ' A' + R + ' ' + R + ' 0 0 1 ' + R + ' ' + top + 'Z'
-             : ' V' + H + ' H0 Z';
-      bg.setAttribute('d', d);
-      drop.setAttribute('cx', x); drop.setAttribute('cy', top + 4); drop.setAttribute('rx', (23 * s).toFixed(2)); drop.setAttribute('ry', (23 / Math.sqrt(s)).toFixed(2));
-    };
-    var from = nav.__lqX;
-    if (nav.__lqRaf) cancelAnimationFrame(nav.__lqRaf);
-    if (from == null || Math.abs(from - to) < 1 || document.body.classList.contains('reduce-motion') || nav.__lqW !== W) { nav.__lqX = to; nav.__lqW = W; draw(to, 1); return true; }
-    var t0 = performance.now(), D = 520;
-    var step = function(now) {
-      var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3), x = from + (to - from) * e;
-      nav.__lqX = x; draw(x, 1 + Math.sin(k * Math.PI) * .45);
-      if (k < 1) nav.__lqRaf = requestAnimationFrame(step); else { nav.__lqRaf = null; nav.__lqX = to; }
-    };
-    nav.__lqRaf = requestAnimationFrame(step);
-    return true;
-  }
 
   function openSectionWindow(key) {
     if (!notesSubs[key]) return;
@@ -4930,7 +4879,7 @@
       var pad = (ttGridScroll.getBoundingClientRect().bottom - g.bottom) + 10;
       var avail = bottom - g.top - headH - gap * rows - Math.max(pad, 10);
       var h = Math.floor(avail / rows);
-      h = Math.max(30, Math.min(64, h));
+      h = Math.max(22, Math.min(64, h));
       ttGrid.style.setProperty('--tt-row-h', h + 'px');
       ttGrid.style.gridTemplateRows = 'auto repeat(' + rows + ', ' + h + 'px)';
       document.body.classList.toggle('tt-fit', true);
@@ -13060,7 +13009,7 @@
   function apSave() { saveSettings(); apApply(); renderTimetable(); if (window.NotesinoReminders && window.NotesinoReminders.reload) window.NotesinoReminders.reload(); if (typeof nbRenderSide === 'function' && NB.ready) { nbRenderSide(); nbRenderPage(); } }
   function apApply() {
     var a = ap(), b = document.body;
-    b.setAttribute('data-tabbar', a.tabStyle === 'float' ? 'float' : 'classic'); b.classList.toggle('tabs-nolabel', a.tabLabels === false); Array.prototype.forEach.call(document.querySelectorAll('.tabs'), function(n) { n.__lift = null; n.__lqW = null; }); if (typeof positionTabPills === 'function') positionTabPills();
+    b.setAttribute('data-tabbar', a.tabStyle === 'float' ? 'float' : 'classic'); b.classList.toggle('tabs-nolabel', a.tabLabels === false); if (typeof positionTabPills === 'function') positionTabPills();
     b.setAttribute('data-card', a.card); b.setAttribute('data-radius', a.radius); b.setAttribute('data-density', a.density); b.setAttribute('data-ttlayout', a.ttLayout);
     b.classList.toggle('tt-hide-room', !a.showRoom); b.classList.toggle('tt-show-teacher', !!a.showTeacher); b.classList.toggle('tt-hide-pnum', !a.periodNum);
     apApplyTheme();
@@ -14556,7 +14505,7 @@
         u ? ['shield', 'Account', '#d97706', openAccount] : null
       ].filter(Boolean);
     }
-    var S = 50, GAP = 58, M = 12;
+    var S = 42, GAP = 48, M = 12;
     /* centres for n items on one or two quarter-circles (from pointing left to pointing up);
        radii shrink to the free space, and when even that cannot fit the items stack upward */
     function layout(n, cx, cy) {
@@ -14564,10 +14513,11 @@
       var need = function(k) { return k > 1 ? (k - 1) * GAP / (Math.PI / 2) : 0; };
       var arc = function(k, r, list) { for (var i = 0; i < k; i++) { var a = Math.PI + (k > 1 ? (Math.PI / 2) * i / (k - 1) : Math.PI / 4); list.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
       /* one even fan when it fits, else two smaller rings */
-      var r0 = Math.max(96, need(n));
-      if (r0 <= room) { arc(n, r0, pts); return pts; }
-      if (n > 1) { var inner = Math.ceil(n / 2), outer = n - inner, r1 = Math.max(76, need(inner)), r2 = Math.max(r1 + GAP, need(outer));
+      var r0 = Math.max(62, need(n));
+      if (n <= 3 && r0 <= room) { arc(n, r0, pts); return pts; }
+      if (n > 1) { var inner = Math.ceil(n / 2), outer = n - inner, r1 = Math.max(62, need(inner)), r2 = Math.max(r1 + GAP, need(outer));
         if (r2 <= room) { arc(inner, r1, pts); arc(outer, r2, pts); return pts; } }
+      if (r0 <= room) { arc(n, r0, pts); return pts; }
       /* column(s) straight up, then to the left */
       var per = Math.max(1, Math.floor((cy - S / 2 - M) / GAP));
       for (var i = 0; i < n; i++) { var col = Math.floor(i / per), row = i % per; pts.push([cx - col * GAP, cy - (row + 1) * GAP]); }

@@ -118,6 +118,7 @@
       'Connecting to Google Calendar…': 'Pripájam Google Kalendár…', 'Connecting to iCloud…': 'Pripájam iCloud…', 'Apple ID email': 'E-mail Apple ID', 'App-specific password': 'Heslo pre aplikáciu', 'App-specific password only, stored encrypted': 'Iba heslo pre aplikáciu, uložené šifrovane', 'Which calendar gets reminders': 'Do ktorého kalendára idú upozornenia', 'Some calendars could not be read.': 'Niektoré kalendáre sa nedali načítať.',
       'Type your Apple ID email and that new password here.': 'Sem napíš e-mail Apple ID a to nové heslo.', 'Apple calendar for reminders': 'Apple kalendár pre upozornenia',
       /* advent */
+      'Profile and settings': 'Profil a nastavenia', 'Your profile, settings and more': 'Tvoj profil, nastavenia a ďalšie', 'You': 'Ty',
       'Advent calendar': 'Adventný kalendár', 'Advent calendar…': 'Adventný kalendár…', 'Advent gift': 'Adventný darček', 'Open the advent calendar': 'Otvoriť adventný kalendár', 'Merry Christmas': 'Veselé Vianoce', 'Christmas Today': 'Vianoce dnes', 'Christmas in': 'Vianoce o',
       'That was the last one for now. Come back tomorrow.': 'To bol zatiaľ posledný. Príď zajtra.', 'Open windows to collect looks': 'Otváraj okienka a zbieraj vzhľady', 'This one came from the advent calendar.': 'Tento je z adventného kalendára.', 'Open it in the advent calendar.': 'Otvor ho v adventnom kalendári.', 'Christmas looks from the advent calendar.': 'Vianočné vzhľady z adventného kalendára.',
       /* board canvas */

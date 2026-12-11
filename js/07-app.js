@@ -6361,6 +6361,7 @@
     sheetBackdrop.classList.remove('open');
     document.body.classList.remove('sheet-on');
     document.body.classList.remove('lunch-open');
+    try { document.dispatchEvent(new Event('sheetclose')); } catch (e) {}
   }
   function sheetBackBtn(el) {
     var row = el.querySelector(':scope > .sheet-title-row'); if (!row) return;
@@ -6385,6 +6386,7 @@
     document.body.classList.add('sheet-on');
     sheetBackBtn(el);
     requestAnimationFrame(function() { nsSegAll(el); });
+    try { document.dispatchEvent(new Event('sheetopen')); } catch (e) {}
   }
   function sheetBack() {
     var prev = sheetStack.pop();
@@ -14466,6 +14468,124 @@
     refreshAccountUi();
   })();
 
+  /* ----- 1.91 Orbit menu: the profile floats in the bottom-right corner; a tap opens a ring of
+     shortcuts that fans out toward the screen, sized so no circle is ever cut off by an edge ----- */
+  (function() {
+    var btn = document.getElementById('orbBtn'), menu = document.getElementById('orbMenu'), ring = document.getElementById('orbRing');
+    if (!btn || !menu || !ring) return;
+    var IC = {
+      user: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/>',
+      gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+      palette: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.9 0-1.3-1-1.6-1-2.8 0-1 .8-1.8 1.9-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
+      megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h2l6 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7"/><path d="M7 14l1.6 5"/>',
+      gift: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12"/><path d="M12 9S10.5 4 8 4.5 7.5 9 12 9zm0 0s1.5-5 4-4.5S16.5 9 12 9z"/>',
+      friends: '<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1"/><circle cx="9" cy="7" r="3.5"/><path d="M22 19v-1a4 4 0 0 0-3-3.9M16 3.2a3.5 3.5 0 0 1 0 6.6"/>',
+      shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'
+    };
+    function items() {
+      var u = loadUser(), ev = xmEvent(), waiting = ev.active ? xmWaiting().length : 0;
+      return [
+        ['user', u ? 'Profile' : 'Sign in', '#7c3aed', function() { if (u) xpOpen(); else openWelcome(); }],
+        ['gear', 'Settings', '#475569', function() { var b = document.getElementById('settingsBtn'); if (b) b.click(); }],
+        ['palette', 'Appearance', '#db2777', openAppearance],
+        ['megaphone', 'What\'s new', '#0284c7', function() { var b = document.getElementById('newsBtn'); if (b) b.click(); }],
+        ev.active ? ['gift', 'Advent calendar', '#dc2626', xaOpen, waiting] : null,
+        u ? ['friends', 'Friends', '#16a34a', xfOpen] : null,
+        u ? ['shield', 'Account', '#d97706', openAccount] : null
+      ].filter(Boolean);
+    }
+    var S = 50, GAP = 58, M = 12;
+    /* centres for n items on one or two quarter-circles (from pointing left to pointing up);
+       radii shrink to the free space, and when even that cannot fit the items stack upward */
+    function layout(n, cx, cy) {
+      var room = Math.min(cx, cy) - S / 2 - M, pts = [];
+      var need = function(k) { return k > 1 ? (k - 1) * GAP / (Math.PI / 2) : 0; };
+      var arc = function(k, r, list) { for (var i = 0; i < k; i++) { var a = Math.PI + (k > 1 ? (Math.PI / 2) * i / (k - 1) : Math.PI / 4); list.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+      /* one even fan when it fits, else two smaller rings */
+      var r0 = Math.max(96, need(n));
+      if (r0 <= room) { arc(n, r0, pts); return pts; }
+      if (n > 1) { var inner = Math.ceil(n / 2), outer = n - inner, r1 = Math.max(76, need(inner)), r2 = Math.max(r1 + GAP, need(outer));
+        if (r2 <= room) { arc(inner, r1, pts); arc(outer, r2, pts); return pts; } }
+      /* column(s) straight up, then to the left */
+      var per = Math.max(1, Math.floor((cy - S / 2 - M) / GAP));
+      for (var i = 0; i < n; i++) { var col = Math.floor(i / per), row = i % per; pts.push([cx - col * GAP, cy - (row + 1) * GAP]); }
+      return pts;
+    }
+    var open = false, list = [];
+    function build() {
+      list = items();
+      var r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var pts = layout(list.length, cx, cy);
+      ring.innerHTML = '';
+      list.forEach(function(it, i) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'orb-it'; b.setAttribute('role', 'menuitem');
+        b.style.setProperty('--c', it[2]); b.style.setProperty('--i', i);
+        b.style.left = pts[i][0] + 'px'; b.style.top = pts[i][1] + 'px';
+        b.style.setProperty('--fx', (cx - pts[i][0]) + 'px'); b.style.setProperty('--fy', (cy - pts[i][1]) + 'px');
+        b.style.setProperty('--z', Math.round(Math.sin((i / Math.max(1, list.length - 1)) * Math.PI) * 24) + 'px');
+        var label = NS_I18N.t(it[1]);
+        b.setAttribute('aria-label', label + (it[4] ? ', ' + it[4] : ''));
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[it[0]] + '</svg>';
+        var l = document.createElement('span'); l.className = 'orb-l'; l.textContent = label; b.appendChild(l);
+        if (pts[i][0] - S / 2 - 140 < 0) b.classList.add('lb-below');
+        if (it[4]) { var bd = document.createElement('span'); bd.className = 'xm-badge'; bd.textContent = String(it[4]); b.appendChild(bd); }
+        b.addEventListener('click', function() { close(false); setTimeout(it[3], 10); });
+        ring.appendChild(b);
+      });
+    }
+    function setOpen(v, focusBtn) {
+      if (open === v) return; open = v;
+      if (v) build();
+      document.body.classList.toggle('orb-open', v);
+      btn.setAttribute('aria-expanded', String(v));
+      btn.setAttribute('aria-label', NS_I18N.t(v ? 'Close' : 'Profile and settings'));
+      if (v) { var f = ring.querySelector('.orb-it'); if (f) setTimeout(function() { f.focus({ preventScroll: true }); }, 60); }
+      else { ring.style.transform = ''; if (focusBtn) btn.focus({ preventScroll: true }); }
+    }
+    function close(focusBtn) { setOpen(false, focusBtn); }
+    btn.addEventListener('click', function() { setOpen(!open, true); });
+    menu.querySelector('.orb-dim').addEventListener('click', function() { close(true); });
+    document.addEventListener('keydown', function(e) {
+      if (!open) return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (/^Arrow/.test(e.key)) {
+        var all = Array.prototype.slice.call(ring.querySelectorAll('.orb-it')), k = all.indexOf(document.activeElement);
+        var d = (e.key === 'ArrowUp' || e.key === 'ArrowRight') ? 1 : -1; e.preventDefault();
+        var n = all[(k + d + all.length) % all.length]; if (n) n.focus();
+      }
+      if (e.key === 'Tab') { var its = ring.querySelectorAll('.orb-it'); if (!its.length) return; var first = its[0], last = its[its.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); btn.focus(); } else if (!e.shiftKey && document.activeElement === btn) { e.preventDefault(); first.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); btn.focus(); } }
+    }, true);
+    /* a swipe down on the ring closes it */
+    var sy = null;
+    menu.addEventListener('touchstart', function(e) { sy = e.touches[0].clientY; }, { passive: true });
+    menu.addEventListener('touchmove', function(e) { if (sy != null && e.touches[0].clientY - sy > 60) { sy = null; close(false); } }, { passive: true });
+    /* with a mouse the ring leans toward the pointer */
+    menu.addEventListener('pointermove', function(e) {
+      if (!open || e.pointerType !== 'mouse' || document.body.classList.contains('reduce-motion')) return;
+      var r = btn.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / window.innerWidth, dy = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
+      ring.style.transformOrigin = (r.left + r.width / 2) + 'px ' + (r.top + r.height / 2) + 'px';
+      ring.style.transform = 'rotateX(' + (-dy * 24).toFixed(2) + 'deg) rotateY(' + (dx * 24).toFixed(2) + 'deg)';
+    });
+    window.addEventListener('resize', function() { if (open) close(false); });
+    document.addEventListener('sheetopen', function() { if (open) close(false); });
+    /* the floating button carries the same picture and badges as the old profile button */
+    function sync() {
+      var src = document.getElementById('avatarBtnFace'), face = document.getElementById('orbFace');
+      if (src && face && face.innerHTML !== src.innerHTML) { face.innerHTML = src.innerHTML; face.style.cssText = src.style.cssText; }
+      var eb = document.getElementById('eventBadge'), ob = document.getElementById('orbBadge');
+      if (eb && ob) { var n = !eb.hidden && document.getElementById('eventBtn') && !document.getElementById('eventBtn').hidden ? eb.textContent : ''; ob.hidden = !n; ob.textContent = n; }
+      var seen = ''; try { seen = localStorage.getItem('notesino_seen_v1_91') || ''; } catch (e) {}
+      var dot = document.getElementById('orbDot'); if (dot) dot.hidden = !!seen || !(ob && ob.hidden);
+      var u = loadUser(); if (!open) btn.setAttribute('aria-label', NS_I18N.t('Profile and settings') + (u && u.profile ? ': ' + u.profile.name : ''));
+    }
+    var mo = new MutationObserver(sync);
+    ['avatarBtnFace', 'eventBadge', 'eventBtn'].forEach(function(id) { var el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, childList: true, subtree: true, characterData: true }); });
+    document.addEventListener('sheetclose', sync);
+    sync();
+    window.NotesinoOrbit = { open: function() { setOpen(true); }, close: function() { close(false); }, layout: layout, sync: sync };
+  })();
+
   /* ----- Android back button: closes the open sheet or gift instead of leaving the app ----- */
   var uiHist = false, uiPendingBack = false, uiWantPush = false;
   function uiPushBack() { if (uiHist) return; if (uiPendingBack) { uiWantPush = true; return; } try { history.pushState({ nsheet: 1 }, ''); uiHist = true; } catch (e) {} }
@@ -15087,8 +15207,9 @@
     function runTour() {
       if (document.querySelector('.sheet.open') || document.querySelector('.ns-tour')) return;
       var bar = Array.prototype.find.call(document.querySelectorAll('.tabs-bottom, .tabs-top'), function(t) { return t.getBoundingClientRect().width > 0; }); if (!bar) return;
-      var STEPS = [['board', 'Notes', 'Notebooks and materials for every subject'], ['timetable', 'Timetable', 'Week A and B, with substitutions from EduPage'], ['today', 'Dashboard', 'What is on today and your next test'], ['reminders', 'Reminders', 'Reminders, homework and tests in one list']]
-        .filter(function(x) { var t = bar.querySelector('[data-tab="' + x[0] + '"]'); return t && t.getBoundingClientRect().width > 0; });
+      var tourEl = function(k) { return k.charAt(0) === '#' ? document.querySelector(k) : bar.querySelector('[data-tab="' + k + '"]'); };
+      var STEPS = [['board', 'Notes', 'Notebooks and materials for every subject'], ['timetable', 'Timetable', 'Week A and B, with substitutions from EduPage'], ['today', 'Dashboard', 'What is on today and your next test'], ['reminders', 'Reminders', 'Reminders, homework and tests in one list'], ['#orbBtn', 'You', 'Your profile, settings and more']]
+        .filter(function(x) { var t = tourEl(x[0]); return t && t.getBoundingClientRect().width > 0; });
       if (!STEPS.length) return; sv(TOUR_KEY, '1');
       var ov = document.createElement('div'); ov.className = 'ns-tour'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', NS_I18N.t('Quick tour'));
       ov.innerHTML = '<div class="ns-tour-spot"></div><div class="ns-tour-tip"><b></b><span></span><div class="ns-tour-row"><div class="ns-tour-dots">' + STEPS.map(function() { return '<i></i>'; }).join('') + '</div><button type="button" class="ns-tour-skip"></button><button type="button" class="btn ns-tour-next"></button></div></div>';
@@ -15096,7 +15217,7 @@
       var i = 0, spot = ov.querySelector('.ns-tour-spot'), tip = ov.querySelector('.ns-tour-tip');
       ov.querySelector('.ns-tour-skip').textContent = NS_I18N.t('Skip');
       function show() {
-        var st = STEPS[i], r = bar.querySelector('[data-tab="' + st[0] + '"]').getBoundingClientRect(), pad = 6;
+        var st = STEPS[i], r = tourEl(st[0]).getBoundingClientRect(), pad = 6;
         spot.style.left = (r.left - pad) + 'px'; spot.style.top = (r.top - pad) + 'px'; spot.style.width = (r.width + 2 * pad) + 'px'; spot.style.height = (r.height + 2 * pad) + 'px';
         tip.querySelector('b').textContent = NS_I18N.t(st[1]); tip.querySelector('span').textContent = NS_I18N.t(st[2]);
         var below = r.top < window.innerHeight / 2; tip.style.top = below ? (r.bottom + 16) + 'px' : ''; tip.style.bottom = below ? '' : (window.innerHeight - r.top + 16) + 'px';

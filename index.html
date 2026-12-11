@@ -133,6 +133,9 @@
       <button class="tab" data-tab="reminders" aria-label="Reminders"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a6 6 0 0 0-6 6c0 5-2 6-2 7h16s-2-1-2-7a6 6 0 0 0-6-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Reminders</span></button>
       <button class="tab tab-me" id="meTab" aria-label="Me: account and settings"><span class="av" id="meTabFace" aria-hidden="true"></span><span id="meTabName">Me</span></button>
     </nav>
+  <!-- 1.91: the profile floats in the corner and opens a ring of shortcuts -->
+  <button type="button" class="orb-btn" id="orbBtn" aria-label="Profile and settings" aria-haspopup="menu" aria-expanded="false" aria-controls="orbMenu"><span class="av" id="orbFace" aria-hidden="true"></span><span class="xm-badge orb-badge" id="orbBadge" hidden></span><i class="orb-dot" id="orbDot" hidden></i><svg class="orb-x" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="orb-menu" id="orbMenu" role="menu" aria-label="Profile and settings"><div class="orb-dim"></div><div class="orb-ring" id="orbRing"></div></div>
 
   <div class="notes-sub" id="sub-today"><div class="td-wrap" id="todayWrap"></div></div>
 

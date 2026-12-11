@@ -58,10 +58,10 @@ self.addEventListener('activate', function(event) {
    the push arrives with no readable body (shouldn't normally happen, but a
    silently-dropped push is worse than a vague one). */
 self.addEventListener('push', function(event) {
-  var data = { title: 'Opus', body: 'You have a new notification.' };
+  var data = { title: 'Notesino', body: 'You have a new notification.' };
   try { if (event.data) data = event.data.json(); } catch (e) {}
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Opus', {
+    self.registration.showNotification(data.title || 'Notesino', {
       body: data.body || '',
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-192.png',

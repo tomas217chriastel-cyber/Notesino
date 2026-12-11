@@ -57,7 +57,7 @@
 
 import { buildTimetableModel } from './timetable-model.mjs';
 
-const ALLOWED_ORIGIN = '*'; // tighten to your Opus origin if you want to lock this down
+const ALLOWED_ORIGIN = '*'; // tighten to your Notesino origin if you want to lock this down
 
 /* Public half of your VAPID key pair -- safe to be public (it's also
    embedded in the client's subscribe call, where it MUST match exactly).
@@ -601,7 +601,7 @@ async function handlePushTest(request, env) {
   if (!group.subscriptions.length) {
     return withCors(json({ ok: false, error: 'No devices registered for this sync code yet.' }, 400));
   }
-  const results = await sendToAll(env, group.subscriptions, { title: 'Opus', body: 'Test notification — push is working.' });
+  const results = await sendToAll(env, group.subscriptions, { title: 'Notesino', body: 'Test notification — push is working.' });
   const stillValid = group.subscriptions.filter((s, i) => results[i] !== 'gone');
   if (stillValid.length !== group.subscriptions.length) {
     group.subscriptions = stillValid;
@@ -1907,7 +1907,7 @@ export class Room {
    Learning-material photos live in a SQLite Durable Object, spread over 32
    shards by photo id. The client shrinks each photo (about 1600 px, under
    1.5 MB) and makes a small thumbnail, and picks the id itself so it can work
-   offline and upload later. Photos are read by any signed-in Opus user
+   offline and upload later. Photos are read by any signed-in Notesino user
    who has the id (ids are random and only appear on boards you can see);
    a photo can be deleted by whoever uploaded it, or by the owner of the shared
    board it was uploaded to. */
@@ -2309,7 +2309,7 @@ async function wipeSweep(env) {
   await env.PUSH_KV.put(WIPE_SWEEP_KEY, JSON.stringify(st));
   return st;
 }
-const updateApp = () => withCors(json({ ok: false, step: 'update-app', error: 'Update Opus to the newest version.' }, 426));
+const updateApp = () => withCors(json({ ok: false, step: 'update-app', error: 'Update Notesino to the newest version.' }, 426));
 async function handleSyncIndex(request, env) {
   const auth = await authenticateUser(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
@@ -2483,7 +2483,7 @@ export function buildWidget({ now, tz, cache, reminders, message }) {
 
 async function handleWidget(request, env) {
   const auth = await authenticateUser(request, env);
-  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This widget is not connected any more. Copy a new widget code from Opus.' }, 401));
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'This widget is not connected any more. Copy a new widget code from Notesino.' }, 401));
   const eduId = auth.user.eduAccountId;
   const acct = eduId ? await loadAcct(env, eduId) : null;
   const tz = (acct && acct.tz) || DEFAULT_TZ;
@@ -2684,7 +2684,7 @@ async function refreshAccounts(env) {
     if (changed && !(await loadAlertPrefs(env, oldest.id))) {
       const group = await loadGroup(env, oldest.id);
       if (group.subscriptions.length) {
-        await sendToAll(env, group.subscriptions, { title: 'Opus', body: "Your timetable changed — open the app to see what's new." });
+        await sendToAll(env, group.subscriptions, { title: 'Notesino', body: "Your timetable changed — open the app to see what's new." });
       }
     }
   } catch (err) {
@@ -2973,7 +2973,7 @@ async function handleLunch(request, env, path) {
    app-specific password at account.apple.com and the relay talks to iCloud's
    CalDAV server with it. The password is sealed with the account's own key
    (never stored or returned in plain text) and is only used to list upcoming
-   events and to add Opus reminders as events. */
+   events and to add Notesino reminders as events. */
 const ICLOUD_DAV = 'https://caldav.icloud.com';
 const ACAL_DOC = 'acal';
 const acalKey = (id) => 'acal:' + id;
@@ -3076,7 +3076,7 @@ function icsEvents(ics, calName) {
     const uid = (get('UID').split(':').slice(1).join(':') || '').trim();
     const sum = icsText(get('SUMMARY').split(':').slice(1).join(':'));
     const repeats = !!get('RRULE') || !!get('RECURRENCE-ID');
-    out.push({ id: uid + '|' + s.ms, summary: sum.slice(0, 200), allDay: !!s.date, date: s.date || null, start: s.ms, end: e ? e.ms : null, floating: !!s.floating, recurringEventId: repeats ? uid : null, notesino: /^X-NOTESINO:1/im.test(body) || /DESCRIPTION:Added from (Opus|Notesino)/i.test(body), cal: calName });
+    out.push({ id: uid + '|' + s.ms, summary: sum.slice(0, 200), allDay: !!s.date, date: s.date || null, start: s.ms, end: e ? e.ms : null, floating: !!s.floating, recurringEventId: repeats ? uid : null, notesino: /^X-NOTESINO:1/im.test(body) || /DESCRIPTION:Added from Notesino/i.test(body), cal: calName });
   }
   return out;
 }
@@ -3153,7 +3153,7 @@ async function handleApple(request, env, path) {
     const stamp = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     const day = (ms) => { const d = new Date(ms + (+body.tzOffset || 0) * -60000); return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0'); };
     const uid = 'notesino-' + rid + '@notesino.app';
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Notesino//Reminders//EN', 'BEGIN:VEVENT', 'UID:' + uid, 'DTSTAMP:' + stamp(Date.now()), 'SUMMARY:' + esc(title), 'DESCRIPTION:Added from Opus', 'X-NOTESINO:1'];
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Notesino//Reminders//EN', 'BEGIN:VEVENT', 'UID:' + uid, 'DTSTAMP:' + stamp(Date.now()), 'SUMMARY:' + esc(title), 'DESCRIPTION:Added from Notesino', 'X-NOTESINO:1'];
     if (body.allDay) lines.push('DTSTART;VALUE=DATE:' + day(start), 'DTEND;VALUE=DATE:' + day(end));
     else lines.push('DTSTART:' + stamp(start), 'DTEND:' + stamp(end));
     const alarm = Math.max(0, Math.min(1440, body.alarm == null ? 10 : +body.alarm || 0));

@@ -1,6 +1,6 @@
-# Opus
+# Notesino
 
-Opus (formerly Notesino) is a study companion for school, in Slovak and English: your timetable, notes,
+A study companion for school, in Slovak and English: your timetable, notes,
 reminders, homework, grades, tests and school lunch in one app. It runs in
 any browser, installs to the home screen as a PWA, and also ships as an
 Android app and an iOS project.

@@ -3146,6 +3146,67 @@ async function handleApple(request, env, path) {
   if (!doc) return withCors(json({ ok: false, step: 'apple-not-connected', error: 'Apple Calendar is not connected.' }, 400));
   const dauth = { u: doc.u, p: doc.p };
 
+  /* 1.99: remove one event Orbit made (same file name as when it was added) */
+  const acalTargetUrl = (rid) => {
+    const target = (doc.cals.find(c => c.href === doc.target && !c.ro) || doc.cals.find(c => !c.ro) || {}).href;
+    return target && acalHostOk(target) ? target.replace(/\/?$/, '/') + encodeURIComponent('notesino-' + rid) + '.ics' : '';
+  };
+  const davBasic = 'Basic ' + btoa(dauth.u + ':' + dauth.p);
+  if (path === '/me/apple/event/delete') {
+    if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+    const rid = String(body.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64), url = rid && acalTargetUrl(rid);
+    if (!url) return withCors(json({ ok: false, error: 'Missing event details.' }, 400));
+    const res = await fetch(url, { method: 'DELETE', headers: { 'Authorization': davBasic, 'User-Agent': 'Notesino/1.0' } });
+    if (res.status === 401 || res.status === 403) return withCors(json({ ok: false, step: 'apple-auth', error: 'Apple did not accept the saved app-specific password. Connect Apple Calendar again.' }, 400));
+    if (res.status >= 400 && res.status !== 404) return withCors(json({ ok: false, step: 'apple-dav', error: 'iCloud Calendar answered ' + res.status + '.' }, 502));
+    return withCors(json({ ok: true, removed: res.status < 400 }, 200));
+  }
+  /* 1.99: "Test connection": log in, list calendars, write a test event, read it back, delete it.
+     Every step reports for itself so a person can send a screenshot instead of guessing. */
+  if (path === '/me/apple/test') {
+    if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+    const steps = [], t0 = Date.now(); let revoked = false, failed = false, cleanup = '';
+    const run = async (key, fn) => {
+      if (failed) { steps.push({ key, ok: null }); return; }
+      const t = Date.now();
+      try { const detail = await fn(); steps.push({ key, ok: true, ms: Date.now() - t, detail: detail || '' }); }
+      catch (e) {
+        failed = true; if (e && (e.step === 'apple-auth' || e.status === 401)) revoked = true;
+        steps.push({ key, ok: false, ms: Date.now() - t, error: String((e && e.message) || 'Something went wrong.').slice(0, 200), revoked: e && e.step === 'apple-auth' ? true : undefined });
+      }
+    };
+    let cals = null;
+    await run('login', async () => { await davFetch(ICLOUD_DAV + '/', 'PROPFIND', dauth, '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>', 0); });
+    await run('calendars', async () => { cals = await acalDiscover(dauth); const w = cals.cals.filter(c => !c.ro); if (!w.length) { const e = new Error('None of your iCloud calendars can be written to.'); e.step = 'apple-discover'; throw e; } return cals.cals.length + '/' + w.length; });
+    const rid = 'test-' + Math.random().toString(36).slice(2, 10), url = cals ? acalTargetUrl(rid) : '';
+    await run('write', async () => {
+      if (!url) { const e = new Error('No calendar to write to.'); e.step = 'apple-discover'; throw e; }
+      const st = new Date(Date.now() + 30 * 86400000), stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      const body2 = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Notesino//Test//EN', 'BEGIN:VEVENT', 'UID:notesino-' + rid + '@notesino.app', 'DTSTAMP:' + stamp(new Date()), 'DTSTART:' + stamp(st), 'DTEND:' + stamp(new Date(st.getTime() + 600000)), 'SUMMARY:Orbit connection test (you can delete this)', 'X-NOTESINO:1', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
+      cleanup = url;
+      const res = await fetch(url, { method: 'PUT', headers: { 'Authorization': davBasic, 'Content-Type': 'text/calendar; charset=utf-8', 'User-Agent': 'Notesino/1.0' }, body: body2 });
+      if (res.status === 401 || res.status === 403) { const e = new Error('Apple did not accept the saved app-specific password.'); e.step = 'apple-auth'; throw e; }
+      if (res.status >= 400) { const e = new Error('iCloud Calendar answered ' + res.status + ' when writing.'); e.step = 'apple-dav'; throw e; }
+    });
+    await run('read', async () => {
+      const res = await fetch(url, { method: 'GET', headers: { 'Authorization': davBasic, 'User-Agent': 'Notesino/1.0' } });
+      const txt = await res.text().catch(() => '');
+      if (res.status >= 400) { const e = new Error('iCloud Calendar answered ' + res.status + ' when reading it back.'); e.step = 'apple-dav'; throw e; }
+      if (txt.indexOf('notesino-' + rid) < 0) { const e = new Error('The event was written but could not be read back.'); e.step = 'apple-dav'; throw e; }
+    });
+    /* always try to remove the test event, even when reading it back failed */
+    if (cleanup) {
+      const t = Date.now();
+      try {
+        const res = await fetch(cleanup, { method: 'DELETE', headers: { 'Authorization': davBasic, 'User-Agent': 'Notesino/1.0' } });
+        if (res.status >= 400 && res.status !== 404) throw new Error('iCloud Calendar answered ' + res.status + ' when deleting it.');
+        steps.push({ key: 'delete', ok: true, ms: Date.now() - t });
+      } catch (e) { steps.push({ key: 'delete', ok: false, ms: Date.now() - t, error: String(e.message).slice(0, 200) }); }
+    } else steps.push({ key: 'delete', ok: null });
+    const allOk = steps.every(x => x.ok === true);
+    return withCors(json({ ok: true, passed: allOk, revoked, steps, ms: Date.now() - t0 }, 200));
+  }
+
   if (path === '/me/apple/events') {
     const days = Math.max(1, Math.min(31, +(new URL(request.url).searchParams.get('days')) || 14));
     const now = new Date(), until = new Date(now.getTime() + days * 86400000);

@@ -8190,9 +8190,11 @@
     var u = loadUser(); if (!u) throw new Error('Sign in first.');
     var res = await fetch(u.relayUrl + path, { method: body ? 'POST' : 'GET', headers: { 'Authorization': 'Bearer ' + u.token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     var d = await res.json().catch(function() { return null; });
-    if (!res.ok || !d || d.ok === false) { var e = new Error((d && d.error) || 'The relay did not answer.'); e.step = d && d.step; throw e; }
+    if (!res.ok || !d || d.ok === false) { var e = new Error((d && d.error) || 'The relay did not answer.'); e.step = d && d.step; if (e.step === 'apple-auth' && path !== '/me/apple/connect') acalNeedsReconnect(); throw e; }
     return d;
   }
+  /* 1.99: Apple stopped accepting the saved app-specific password (revoked, or the Apple ID password changed) */
+  function acalNeedsReconnect() { var u = loadUser(); if (u && u.apple && u.apple.connected && !u.apple.needsReconnect) { u.apple.needsReconnect = true; saveUser(u); try { renderAcalAccount(); } catch (e) {} } }
   function acalStore(d) {
     var u = loadUser(); if (!u) return;
     if (d && d.connected) u.apple = { connected: true, appleId: d.appleId, calendars: d.calendars || [], target: d.target };
@@ -8214,8 +8216,10 @@
   function renderAcal() { renderCalInto(document.getElementById('acalList'), acalState || { events: null, error: '' }, !!acalInfo(), 'Apple', false); }
   function renderAcalAccount() {
     var a = acalInfo(), btn = document.getElementById('appleCalBtn');
-    document.getElementById('appleCalStatus').textContent = a ? 'Connected · ' + a.appleId : 'Not connected';
-    btn.textContent = a ? 'Disconnect' : 'Connect';
+    document.getElementById('appleCalStatus').textContent = a ? (a.needsReconnect ? 'Needs a new password · ' : 'Connected · ') + a.appleId : 'Not connected';
+    btn.textContent = a ? (a.needsReconnect ? 'Reconnect' : 'Disconnect') : 'Connect';
+    document.getElementById('appleCalTestRow').hidden = !a;
+    if (!a) document.getElementById('appleCalSteps').hidden = true;
     var tr = document.getElementById('appleCalTargetRow'), sel = document.getElementById('appleCalTarget');
     tr.hidden = !(a && a.calendars && a.calendars.length > 1);
     if (a) {
@@ -8232,7 +8236,7 @@
   }
   var appleCalSheet = document.getElementById('appleCalSheet');
   document.getElementById('appleCalBtn').addEventListener('click', function() {
-    if (acalInfo()) {
+    if (acalInfo() && !acalInfo().needsReconnect) {
       if (!window.confirm('Disconnect Apple Calendar? Orbit deletes the saved app-specific password. Events it already added stay in your calendar.')) return;
       acalApi('/me/apple/disconnect', {}).catch(function() {}).then(function() { acalStore(null); acalState = { events: null, error: '' }; refreshAccountUi(); setStatusText(accountStatus, 'Apple Calendar disconnected.', 'ok'); });
       return;
@@ -8259,6 +8263,24 @@
   document.getElementById('appleCalTarget').addEventListener('change', function() {
     var href = this.value;
     acalApi('/me/apple', { target: href }).then(function(d) { acalStore(d); showToast('Reminders now go to ' + ((d.calendars || []).filter(function(c) { return c.href === href; })[0] || {}).name); }).catch(function(e) { showToast(e.message); renderAcalAccount(); });
+  });
+  /* 1.99: Test connection: sign in, find calendars, write, read back, delete; every step shows for itself */
+  var ACAL_STEPS = [['login', 'Sign in to iCloud'], ['calendars', 'Find your calendars'], ['write', 'Write a test event'], ['read', 'Read it back'], ['delete', 'Delete the test event']];
+  document.getElementById('appleCalTestBtn').addEventListener('click', function() {
+    var btn = this, list = document.getElementById('appleCalSteps'); btn.disabled = true; list.hidden = false; list.textContent = '';
+    var rows = {};
+    ACAL_STEPS.forEach(function(x) { var li = document.createElement('li'); li.className = 'ac-step'; li.dataset.state = 'wait'; var ic = document.createElement('span'); ic.className = 'ac-st-ic'; var tx = document.createElement('span'); tx.className = 'ac-st-tx'; tx.textContent = NS_I18N.t(x[1]); li.appendChild(ic); li.appendChild(tx); list.appendChild(li); rows[x[0]] = li; });
+    acalApi('/me/apple/test', {}).then(function(d) {
+      d.steps.forEach(function(st) {
+        var li = rows[st.key]; if (!li) return; li.dataset.state = st.ok === true ? 'ok' : st.ok === false ? 'bad' : 'skip';
+        if (st.ok === false) { var er = document.createElement('small'); er.className = 'ac-st-er'; er.textContent = NS_I18N.t(st.error || 'Something went wrong.'); li.querySelector('.ac-st-tx').appendChild(er); }
+      });
+      if (d.passed) showToast('Apple Calendar works');
+      else if (d.revoked) acalNeedsReconnect();
+    }).catch(function(e) {
+      ACAL_STEPS.forEach(function(x, i) { rows[x[0]].dataset.state = i === 0 ? 'bad' : 'skip'; });
+      var er = document.createElement('small'); er.className = 'ac-st-er'; er.textContent = NS_I18N.t(e.message || 'The relay did not answer.'); rows.login.querySelector('.ac-st-tx').appendChild(er);
+    }).then(function() { btn.disabled = false; });
   });
   document.getElementById('calWhere').addEventListener('change', function() { var u = loadUser(); if (u) { u.calWhere = this.value; saveUser(u); } });
   document.getElementById('acalRefreshBtn').addEventListener('click', function() { acalLoad(); });

@@ -5342,3 +5342,20 @@
   .dk-grid[data-dtext="l"] .dk-tile small { font-size: 15px; }
   .dk-grid[data-ddens="compact"] { gap: 6px; }
   .dk-grid[data-ddens="compact"] .dk-tile { min-height: 40px; padding-top: 3px; padding-bottom: 3px; }
+
+  /* ---------- 1.99 Apple Calendar: test connection steps ---------- */
+  .ac-steps { list-style: none; margin: 4px 0 8px; padding: 10px 12px; border-radius: 16px; background: rgba(var(--ink-rgb), .045); display: grid; gap: 8px; }
+  .ac-steps[hidden] { display: none; }
+  .ac-step { display: flex; align-items: flex-start; gap: 10px; font: 500 14px/1.3 Inter, -apple-system, sans-serif; }
+  .ac-st-ic { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(var(--ink-rgb), .12); position: relative; }
+  .ac-step[data-state="wait"] .ac-st-ic::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent-solid); border-right-color: transparent; animation: ac-spin .8s linear infinite; }
+  .ac-step[data-state="ok"] .ac-st-ic { background: #1f9d55; }
+  .ac-step[data-state="ok"] .ac-st-ic::after { content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+  .ac-step[data-state="bad"] .ac-st-ic { background: #d33a3a; }
+  .ac-step[data-state="bad"] .ac-st-ic::after { content: "!"; color: #fff; font: 700 13px Inter, sans-serif; }
+  .ac-step[data-state="skip"] { opacity: .5; }
+  .ac-st-tx { min-width: 0; overflow-wrap: anywhere; }
+  .ac-st-er { display: block; margin-top: 2px; color: #b3261e; font-size: 13px; }
+  html[data-theme="dark"] .ac-st-er { color: #ff8a80; }
+  @keyframes ac-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ac-step[data-state="wait"] .ac-st-ic::after { animation: none; } }

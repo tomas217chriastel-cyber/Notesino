@@ -14,7 +14,7 @@ var APP_SHELL = [
   SHELL_URL,
   'styles.css?v=' + ASSET_V,
   'js/01-language.js?v=' + ASSET_V, 'js/02-clean-start.js?v=' + ASSET_V, 'js/03-theme-boot.js?v=' + ASSET_V, 'js/04-icons.js?v=' + ASSET_V,
-  'js/05-date-parser.js?v=' + ASSET_V, 'js/06-error-banner.js?v=' + ASSET_V, 'js/07-app.js?v=' + ASSET_V, 'js/08-reminders.js?v=' + ASSET_V,
+  'js/05-date-parser.js?v=' + ASSET_V, 'js/06-error-banner.js?v=' + ASSET_V, 'js/06-calculator.js?v=' + ASSET_V, 'js/07-app.js?v=' + ASSET_V, 'js/08-reminders.js?v=' + ASSET_V,
   'js/09-colour-picker.js?v=' + ASSET_V, 'js/10-i18n-sk.js?v=' + ASSET_V,
   'manifest.json',
   'icons/icon-192.png',

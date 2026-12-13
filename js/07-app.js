@@ -5819,7 +5819,7 @@
     cozy: '<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/>', compact: '<rect x="4" y="4" width="16" height="4" rx="1.5"/><rect x="4" y="10" width="16" height="4" rx="1.5"/><rect x="4" y="16" width="16" height="4" rx="1.5"/>',
     hourglass: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5"/>',
     sticky: '<path d="M5 4.5h14v10l-5 5H5z"/><path d="M14 19.5v-5h5M8.5 9h7M8.5 12.5h4"/>',
-    counter: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 12h3M9.5 10.5v3M14 12h3"/>',
+    counter: '<rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8 7.5h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
     flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
     clock2: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5h4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
@@ -5853,7 +5853,7 @@
     messages: { n: 'Messages', ic: 'mail', size: 's', one: 1 },
     clock: { n: 'Clock', ic: 'clock2', size: 's', one: 1 },
     memo: { n: 'Quick note', ic: 'sticky', size: 'w' },
-    counter: { n: 'Counter', ic: 'counter', size: 's' },
+    counter: { n: 'Calculator', ic: 'counter', size: 's' }, /* 1.99: the old counter became a calculator; the id stays so saved layouts keep their place */
     countdown: { n: 'Countdown', ic: 'flag', size: 's' }
   };
   var DASH_W = DASH_TYPES;
@@ -5902,9 +5902,8 @@
     var mon = startOfWeekMonday(new Date()); mon.setDate(mon.getDate() - 7);
     for (var i = 0; i < 10; i++) { var d = new Date(mon); d.setDate(mon.getDate() + i * 7); var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); letters[key] = weekLetterForDate(d); }
     var rot = !!(timetable.rotation && timetable.rotation.enabled) && Object.keys(timetable.cellsB || {}).length > 0;
-    var mods = dashCfg().items.filter(function(it) { return it.t === 'counter' || it.t === 'countdown' || it.t === 'memo'; }).map(function(it) {
+    var mods = dashCfg().items.filter(function(it) { return it.t === 'countdown' || it.t === 'memo'; }).map(function(it) {
       var c = it.cfg || {}, m = { t: it.t, l: c.label || DASH_TYPES[it.t].n };
-      if (it.t === 'counter') m.v = Number(c.n) || 0;
       if (it.t === 'countdown') m.d = c.date || '';
       if (it.t === 'memo') m.x = String(c.text || '').slice(0, 400);
       return m;
@@ -5932,16 +5931,14 @@
     var cfg = it.cfg || (it.cfg = {});
     var persist = function() { var c = dashCfg(), mine = dashItem(c, it.id); if (mine) { mine.cfg = cfg; dashSave(c, true); } };
     if (it.t === 'counter') {
-      var t = ttEl('div', 'td-tile td-counter');
-      t.appendChild(ttEl('span', 'td-k', cfg.label || 'Counter'));
-      var num = ttEl('span', 'td-big td-count', String(cfg.n || 0)); t.appendChild(num);
-      var row = ttEl('span', 'td-count-btns');
-      [['minus', -1, 'Minus one'], ['plus', 1, 'Plus one']].forEach(function(x) {
-        var bt = ttEl('button', 'td-cbtn'); bt.type = 'button'; bt.innerHTML = dashIco(x[0], 20); bt.setAttribute('aria-label', x[2] + ', ' + (cfg.label || 'counter'));
-        bt.addEventListener('click', function(e) { e.stopPropagation(); cfg.n = (cfg.n || 0) + x[1]; num.textContent = String(cfg.n); persist(); });
-        row.appendChild(bt);
-      });
-      t.appendChild(row);
+      var t = ttEl('button', 'td-tile td-calc'); t.type = 'button';
+      var lb = (cfg.label && cfg.label !== 'Counter') ? cfg.label : 'Calculator';
+      t.setAttribute('aria-label', NS_I18N.t('Open the calculator'));
+      t.appendChild(ttEl('span', 'td-k', lb));
+      var face = ttEl('span', 'td-calc-face'); face.setAttribute('aria-hidden', 'true'); for (var q = 0; q < 12; q++) face.appendChild(document.createElement('i')); t.appendChild(face);
+      var lastR = window.NsCalc && window.NsCalc.last && window.NsCalc.last();
+      t.appendChild(ttEl('span', 'td-big td-count', lastR ? lastR : '0'));
+      t.addEventListener('click', function() { if (window.NsCalc) window.NsCalc.open(); });
       return t;
     }
     if (it.t === 'memo') {
@@ -6088,12 +6085,11 @@
         act(wide ? 'half' : 'wide', wide ? 'Half width' : 'Full width', function() { sel.size = wide ? 's' : 'w'; }, sel.t === 'week');
         act('trash', 'Remove', function() { c.items.splice(idx, 1); dashSel = ''; });
         box.appendChild(bar);
-        if (sel.t === 'counter' || sel.t === 'countdown' || sel.t === 'memo') {
+        if (sel.t === 'countdown' || sel.t === 'memo') {
           var cfg = sel.cfg || (sel.cfg = {}), f = ttEl('div', 'dk-fields');
           var field = function(label, type, val, set) { var l = ttEl('label', 'dk-field'); l.appendChild(ttEl('span', null, label)); var inp = document.createElement('input'); inp.type = type; inp.className = 'sheet-input'; inp.value = val || ''; if (type === 'text') { inp.maxLength = 30; inp.autocapitalize = 'sentences'; } inp.addEventListener('change', function() { set(inp.value); dashSave(c); render(); }); l.appendChild(inp); f.appendChild(l); };
           field('Name', 'text', cfg.label, function(v) { cfg.label = v.trim(); });
           if (sel.t === 'countdown') field('Date', 'date', cfg.date, function(v) { cfg.date = v; });
-          if (sel.t === 'counter') { var rs0 = ttEl('button', 'dk-act'); rs0.type = 'button'; rs0.innerHTML = dashIco('reset', 20) + '<small>Back to 0</small>'; rs0.addEventListener('click', function() { cfg.n = 0; commit(); }); f.appendChild(rs0); }
           box.appendChild(f);
         }
       }
@@ -6109,10 +6105,9 @@
         b.setAttribute('aria-label', has ? ty.n + ', already on the dashboard' : 'Add ' + ty.n);
         b.addEventListener('click', function() {
           var it = { id: dashNewId(t), t: t, size: ty.size };
-          if (t === 'counter') it.cfg = { label: 'Counter', n: 0 };
           if (t === 'countdown') it.cfg = { label: 'Countdown' };
           if (t === 'memo') it.cfg = { label: 'Quick note', text: '' };
-          c.items.push(it); dashSel = (t === 'countdown' || t === 'counter') ? it.id : ''; commit();
+          c.items.push(it); dashSel = (t === 'countdown') ? it.id : ''; commit();
           if (typeof showToast === 'function') showToast(ty.n + ' added');
         });
         cat.appendChild(b);
@@ -6131,7 +6126,7 @@
       opt(gh, 'Date', 'cal', c.date, function() { c.date = !c.date; });
       opt(gh, 'Icons', 'sCards', c.icons, function() { c.icons = !c.icons; });
       var rs = ttEl('button', 'dz-reset'); rs.type = 'button'; rs.innerHTML = dashIco('reset', 18) + '<span>Reset dashboard</span>';
-      rs.addEventListener('click', function() { if (!window.confirm('Reset the dashboard? Counters, quick notes and countdowns are removed.')) return; settings.dash = null; saveSettings(); dashSel = ''; if (openSection === 'today') renderToday(); render(); });
+      rs.addEventListener('click', function() { if (!window.confirm('Reset the dashboard? Quick notes and countdowns are removed.')) return; settings.dash = null; saveSettings(); dashSel = ''; if (openSection === 'today') renderToday(); render(); });
       box.appendChild(rs);
     };
     render();
@@ -6460,6 +6455,7 @@
     try { prev.dispatchEvent(new CustomEvent('sheetback')); } catch (e) {}
   }
   window.NotesinoSheetBack = sheetBack;
+  window.NotesinoCloseSheets = closeSheets;
   sheetBackdrop.addEventListener('click', closeSheets);
   Array.prototype.forEach.call(document.querySelectorAll('[data-sheet-close]'), function(b) { b.addEventListener('click', closeSheets); });
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && sheetBackdrop.classList.contains('open')) { if (sheetStack.length) sheetBack(); else closeSheets(); } });

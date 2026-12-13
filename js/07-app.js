@@ -6093,12 +6093,55 @@
           box.appendChild(f);
         }
       }
-      /* 2. what can be added */
+      /* 2. the look: three dropdowns; the dock above previews the choice at once */
+      var applyLook = function() { dock.setAttribute('data-dstyle', c.style); dock.setAttribute('data-dtext', c.text); dock.setAttribute('data-ddens', c.density); };
+      applyLook();
+      box.appendChild(ttEl('h3', 'sheet-h3', 'Look'));
+      var lookRow = ttEl('div', 'dk-looks'); box.appendChild(lookRow);
+      var dropdown = function(label, opts, val, set) {
+        var l = ttEl('label', 'dk-sel'); l.appendChild(ttEl('span', null, label));
+        var sl = document.createElement('select'); sl.className = 'sheet-input';
+        opts.forEach(function(o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = NS_I18N.t(o[1]); if (o[0] === val) op.selected = true; sl.appendChild(op); });
+        sl.addEventListener('change', function() { set(sl.value); dashSave(c, true); applyLook(); if (openSection === 'today') renderToday(); });
+        l.appendChild(sl); lookRow.appendChild(l);
+      };
+      dropdown('Style', [['cards', 'Cards'], ['glass', 'Glass'], ['minimal', 'Minimal'], ['bold', 'Bold']], c.style, function(v) { c.style = v; });
+      dropdown('Text size', [['m', 'Normal'], ['l', 'Large']], c.text, function(v) { c.text = v; });
+      dropdown('Spacing', [['cozy', 'Comfortable'], ['compact', 'Compact']], c.density, function(v) { c.density = v; });
+      var shows = ttEl('div', 'dk-shows'); box.appendChild(shows);
+      [['greet', 'Greeting', 'sMinimal'], ['date', 'Date', 'cal'], ['icons', 'Icons', 'sCards']].forEach(function(x) {
+        var b2 = ttEl('button', 'dk-chip' + (c[x[0]] ? ' on' : '')); b2.type = 'button'; b2.setAttribute('aria-pressed', c[x[0]] ? 'true' : 'false');
+        b2.innerHTML = dashIco(c[x[0]] ? 'check' : x[2], 16) + '<span>' + NS_I18N.t(x[1]) + '</span>';
+        b2.addEventListener('click', function() { c[x[0]] = !c[x[0]]; commit(); });
+        shows.appendChild(b2);
+      });
+      /* 3. what can be added: category chips and a search box */
       box.appendChild(ttEl('h3', 'sheet-h3', 'Add elements'));
+      var DASH_CATS = { week: 'today', hero: 'today', next: 'today', timeleft: 'today', clock: 'today', countdown: 'today', test: 'school', lunch: 'school', homework: 'school', grades: 'school', messages: 'school', reminders: 'school', note: 'tools', memo: 'tools', counter: 'tools' };
+      var filt = box.__dkFilt || (box.__dkFilt = { cat: 'all', q: '' });
+      var fbar = ttEl('div', 'dk-filter'); box.appendChild(fbar);
+      var chips = ttEl('div', 'dk-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', NS_I18N.t('Show')); fbar.appendChild(chips);
+      var search = document.createElement('input'); search.type = 'search'; search.className = 'sheet-input dk-search'; search.placeholder = NS_I18N.t('Search elements'); search.setAttribute('aria-label', NS_I18N.t('Search elements')); search.value = filt.q; fbar.appendChild(search);
       var cat = ttEl('div', 'dk-cat'); box.appendChild(cat);
+      var none = ttEl('p', 'ui-empty', 'Nothing found'); none.hidden = true; box.appendChild(none);
+      var applyFilter = function() {
+        var q = filt.q.trim().toLowerCase(), shown = 0;
+        Array.prototype.forEach.call(cat.children, function(b3) {
+          var ok = (filt.cat === 'all' || b3.dataset.cat === filt.cat) && (!q || b3.dataset.name.indexOf(q) >= 0);
+          b3.hidden = !ok; if (ok) shown++;
+        });
+        none.hidden = shown > 0;
+        Array.prototype.forEach.call(chips.children, function(ch) { var on = ch.dataset.cat === filt.cat; ch.classList.toggle('on', on); ch.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      };
+      [['all', 'All'], ['today', 'Today'], ['school', 'School'], ['tools', 'Tools']].forEach(function(x) {
+        var ch = ttEl('button', 'dk-chip'); ch.type = 'button'; ch.dataset.cat = x[0]; ch.textContent = NS_I18N.t(x[1]);
+        ch.addEventListener('click', function() { filt.cat = x[0]; applyFilter(); }); chips.appendChild(ch);
+      });
+      search.addEventListener('input', function() { filt.q = search.value; applyFilter(); });
       Object.keys(DASH_TYPES).forEach(function(t) {
         var ty = DASH_TYPES[t], has = ty.one && c.items.some(function(x) { return x.t === t; });
         var b = ttEl('button', 'dk-add' + (has ? ' added' : '')); b.type = 'button'; b.disabled = !!has;
+        b.dataset.cat = DASH_CATS[t] || 'tools'; b.dataset.name = (NS_I18N.t(ty.n) + ' ' + ty.n).toLowerCase();
         b.innerHTML = '<span class="dk-ic">' + dashIco(ty.ic, 20) + '</span>';
         b.appendChild(ttEl('small', null, ty.n));
         var plus = ttEl('span', 'dk-plus'); plus.innerHTML = dashIco(has ? 'check' : 'plus', 13); b.appendChild(plus);
@@ -6107,24 +6150,12 @@
           var it = { id: dashNewId(t), t: t, size: ty.size };
           if (t === 'countdown') it.cfg = { label: 'Countdown' };
           if (t === 'memo') it.cfg = { label: 'Quick note', text: '' };
-          c.items.push(it); dashSel = (t === 'countdown') ? it.id : ''; commit();
+          filt.q = ''; c.items.push(it); dashSel = (t === 'countdown') ? it.id : ''; commit();
           if (typeof showToast === 'function') showToast(ty.n + ' added');
         });
         cat.appendChild(b);
       });
-      /* 3. look */
-      var group = function(title) { box.appendChild(ttEl('h3', 'sheet-h3', title)); var g = ttEl('div', 'dz-opts'); box.appendChild(g); return g; };
-      var opt = function(g, label, ic, on, fn) { var b = ttEl('button', 'dz-opt' + (on ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.innerHTML = '<span class="dz-art">' + dashIco(ic, 22) + '</span><small>' + label + '</small>'; b.addEventListener('click', function() { fn(); commit(); }); g.appendChild(b); };
-      var gs = group('Style');
-      [['cards', 'Cards', 'sCards'], ['glass', 'Glass', 'sGlass'], ['minimal', 'Minimal', 'sMinimal'], ['bold', 'Bold', 'sBold']].forEach(function(x) { opt(gs, x[1], x[2], c.style === x[0], function() { c.style = x[0]; }); });
-      var gt = group('Text size');
-      [['m', 'Normal', 'tM'], ['l', 'Large', 'tL']].forEach(function(x) { opt(gt, x[1], x[2], c.text === x[0], function() { c.text = x[0]; }); });
-      var gd = group('Spacing');
-      [['cozy', 'Comfortable', 'cozy'], ['compact', 'Compact', 'compact']].forEach(function(x) { opt(gd, x[1], x[2], c.density === x[0], function() { c.density = x[0]; }); });
-      var gh = group('Show');
-      opt(gh, 'Greeting', 'sMinimal', c.greet, function() { c.greet = !c.greet; });
-      opt(gh, 'Date', 'cal', c.date, function() { c.date = !c.date; });
-      opt(gh, 'Icons', 'sCards', c.icons, function() { c.icons = !c.icons; });
+      applyFilter();
       var rs = ttEl('button', 'dz-reset'); rs.type = 'button'; rs.innerHTML = dashIco('reset', 18) + '<span>Reset dashboard</span>';
       rs.addEventListener('click', function() { if (!window.confirm('Reset the dashboard? Quick notes and countdowns are removed.')) return; settings.dash = null; saveSettings(); dashSel = ''; if (openSection === 'today') renderToday(); render(); });
       box.appendChild(rs);

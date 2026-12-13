@@ -5317,3 +5317,28 @@
   .td-calc-face i:nth-child(4n) { background: rgba(var(--accent-rgb), .55); }
   .td-calc-face i:last-child { background: var(--accent-solid); }
   .td-wrap[data-dstyle="bold"] .td-calc-face i { background: rgba(255, 255, 255, .35); }
+
+  /* ---------- 1.99 dock editor: dropdown look, filter chips, no clipped names or buttons ---------- */
+  .dk-grid { padding: 16px 14px 12px 12px; gap: 10px; }
+  .dk-tile small { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; overflow-wrap: anywhere; }
+  .dk-x { top: -9px; right: -9px; width: 28px; height: 28px; }
+  .dk-x::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
+  .dk-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 340px) { .dk-looks { grid-template-columns: 1fr 1fr; } }
+  .dk-sel { display: grid; gap: 4px; min-width: 0; font: 600 12px Inter, -apple-system, sans-serif; color: rgba(var(--ink-rgb), .68); }
+  .dk-sel select { width: 100%; min-height: 44px; padding-left: 10px; padding-right: 4px; font-size: 14px; text-overflow: ellipsis; }
+  .dk-shows, .dk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .dk-chips { margin-top: 0; }
+  .dk-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(var(--ink-rgb), .06); color: var(--ink-solid); font: 600 13px Inter, -apple-system, sans-serif; cursor: pointer; }
+  .dk-chip.on { background: var(--accent-solid); color: #fff; }
+  .dk-filter { display: grid; gap: 8px; margin-bottom: 10px; }
+  .dk-search { width: 100%; min-height: 44px; }
+  .dk-add[hidden] { display: none; }
+  /* the dock above mirrors the chosen look */
+  .dk-grid[data-dstyle="glass"] .dk-tile { background: rgba(var(--accent-rgb), .1); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .25); backdrop-filter: blur(6px); }
+  .dk-grid[data-dstyle="minimal"] .dk-tile { background: none; box-shadow: inset 0 -1px 0 rgba(var(--ink-rgb), .16); border-radius: 4px; }
+  .dk-grid[data-dstyle="bold"] .dk-tile { background: var(--accent-solid); color: #fff; box-shadow: none; }
+  .dk-grid[data-dstyle="bold"] .dk-tile .dk-ic { background: rgba(255, 255, 255, .22); color: #fff; }
+  .dk-grid[data-dtext="l"] .dk-tile small { font-size: 15px; }
+  .dk-grid[data-ddens="compact"] { gap: 6px; }
+  .dk-grid[data-ddens="compact"] .dk-tile { min-height: 40px; padding-top: 3px; padding-bottom: 3px; }

@@ -2922,7 +2922,7 @@
         ('notes' in parsed || 'tables' in parsed || 'timetable' in parsed ||
          'stickyCanvases' in parsed || 'textLines' in parsed || 'images' in parsed || 'videos' in parsed);
       if (!looksLikeWorkspace) {
-        window.alert('That file doesn\'t look like a Notesino workspace export — nothing was imported.');
+        window.alert('That file doesn\'t look like a Orbit workspace export — nothing was imported.');
         return;
       }
       var ok = window.confirm(
@@ -7731,7 +7731,7 @@
   function welcomeHandleMode(on) {
     document.getElementById('welcomeHandleStep').hidden = !on;
     [googleBtn, document.getElementById('welcomeSkipBtn'), welcomeSheet.querySelector('.sheet-p')].forEach(function(e) { if (e) e.hidden = on; });
-    welcomeSheet.querySelector('.welcome-h').textContent = on ? 'Pick a username' : 'Welcome to Notesino';
+    welcomeSheet.querySelector('.welcome-h').textContent = on ? 'Pick a username' : 'Welcome to Orbit';
     setStatusText(welcomeStatus, '', '');
     if (on) setTimeout(function() { document.getElementById('welcomeHandleInput').focus(); }, 250);
   }
@@ -7816,7 +7816,7 @@
     accountPost('/me/logout-all').then(function() { accountLocalSignOut(); showToast('Signed out on all devices.'); }).catch(function(e) { setStatusText(document.getElementById('accountStatus'), e.message, 'error'); });
   });
   document.getElementById('accountDeleteBtn').addEventListener('click', function() {
-    if (!window.confirm('Delete your Notesino account? Everything stored online for it is removed: synced notes, reminders, settings, your profile, username and friends. Notes on this device stay here.')) return;
+    if (!window.confirm('Delete your Orbit account? Everything stored online for it is removed: synced notes, reminders, settings, your profile, username and friends. Notes on this device stay here.')) return;
     if (!window.confirm('This cannot be undone. Delete the account now?')) return;
     accountPost('/me/delete', { confirm: 'DELETE' }).then(function() { accountLocalSignOut(); showToast('Your account was deleted. Notes on this device stay here.'); }).catch(function(e) { setStatusText(document.getElementById('accountStatus'), e.message, 'error'); });
   });
@@ -7892,7 +7892,7 @@
   function widgetScriptWith(code, src) { return src.replace('const PRESET_CODE = "";', 'const PRESET_CODE = "' + String(code).replace(/[^A-Za-z0-9+/=]/g, '') + '";'); }
   function showWidgetScript(text, copied) {
     var st = document.getElementById('widgetScriptStatus'), out = document.getElementById('widgetScriptOut');
-    st.textContent = (copied ? 'Copied. In Scriptable tap +, paste, name it Notesino.' : 'Select all the text below, copy it, and paste it in Scriptable.') + (widgetEduState === 'no-edupage' ? ' Connect EduPage too, so it can show your timetable.' : '');
+    st.textContent = (copied ? 'Copied. In Scriptable tap +, paste, name it Orbit.' : 'Select all the text below, copy it, and paste it in Scriptable.') + (widgetEduState === 'no-edupage' ? ' Connect EduPage too, so it can show your timetable.' : '');
     out.value = text; out.hidden = copied;
     if (!copied) { out.focus(); out.select(); }
   }
@@ -8011,7 +8011,7 @@
       groups.push(g);
     });
     groups.sort(function(a, b) { return a.d - b.d; });
-    var dupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return c.description === 'Added from Notesino'; }); }).map(function(g) { return g.copies; });
+    var dupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return /^Added from (Orbit|Notesino)$/.test(c.description || ''); }); }).map(function(g) { return g.copies; });
     groups.forEach(function(g) {
       var row = document.createElement('div'); row.className = 'gcal-ev';
       var d = g.d, t = g.timed ? icsPad(d.getHours()) + ':' + icsPad(d.getMinutes()) : '';
@@ -8035,7 +8035,7 @@
       var fix = document.createElement('button'); fix.type = 'button'; fix.className = 'tt-btn gcal-fix';
       fix.textContent = 'Remove ' + extra + ' extra cop' + (extra === 1 ? 'y' : 'ies');
       fix.addEventListener('click', function() {
-        if (!window.confirm('Delete ' + extra + ' duplicate event' + (extra === 1 ? '' : 's') + ' from your Google Calendar? One copy of each stays. Only events added by Notesino are touched.')) return;
+        if (!window.confirm('Delete ' + extra + ' duplicate event' + (extra === 1 ? '' : 's') + ' from your Google Calendar? One copy of each stays. Only events added by Orbit are touched.')) return;
         fix.disabled = true; fix.textContent = 'Removing…';
         window.NotesinoCalendar.removeDuplicates().then(function(n) { showToast('Removed ' + n + ' duplicate' + (n === 1 ? '' : 's')); }).catch(function(err) { showToast(err.message); });
       });
@@ -8064,7 +8064,7 @@
         var tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
         var start = new Date(rem.start), end = new Date(rem.allDay ? rem.start + 86400000 : rem.start + (rem.rrule ? 15 : (rem.duration || 60)) * 60000);
         var ymd = function(d) { return d.getFullYear() + '-' + icsPad(d.getMonth() + 1) + '-' + icsPad(d.getDate()); };
-        var body = { id: gcalEventId(rem), summary: rem.title, description: 'Added from Notesino', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
+        var body = { id: gcalEventId(rem), summary: rem.title, description: 'Added from Orbit', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
         if (rem.allDay) { body.start = { date: ymd(start) }; body.end = { date: ymd(end) }; }
         else { body.start = { dateTime: start.toISOString(), timeZone: tz }; body.end = { dateTime: end.toISOString(), timeZone: tz }; }
         try {
@@ -8119,7 +8119,7 @@
   }
   function acalToEvent(ev) {
     var ms = ev.floating ? ev.start + new Date(ev.start).getTimezoneOffset() * 60000 : ev.start;
-    return { summary: ev.summary, start: ev.allDay && ev.date ? { date: ev.date + 'T00:00:00' } : { dateTime: new Date(ms).toISOString() }, recurringEventId: ev.recurringEventId || undefined, description: ev.notesino ? 'Added from Notesino' : '' };
+    return { summary: ev.summary, start: ev.allDay && ev.date ? { date: ev.date + 'T00:00:00' } : { dateTime: new Date(ms).toISOString() }, recurringEventId: ev.recurringEventId || undefined, description: ev.notesino ? 'Added from Orbit' : '' };
   }
   async function acalLoad() {
     try { var d = await acalApi('/me/apple/events?days=14'); acalState = { events: (d.events || []).map(acalToEvent), error: d.failed ? 'Some calendars could not be read.' : '' }; calCacheSave('a', acalState.events); }
@@ -8151,7 +8151,7 @@
   var appleCalSheet = document.getElementById('appleCalSheet');
   document.getElementById('appleCalBtn').addEventListener('click', function() {
     if (acalInfo()) {
-      if (!window.confirm('Disconnect Apple Calendar? Notesino deletes the saved app-specific password. Events it already added stay in your calendar.')) return;
+      if (!window.confirm('Disconnect Apple Calendar? Orbit deletes the saved app-specific password. Events it already added stay in your calendar.')) return;
       acalApi('/me/apple/disconnect', {}).catch(function() {}).then(function() { acalStore(null); acalState = { events: null, error: '' }; refreshAccountUi(); setStatusText(accountStatus, 'Apple Calendar disconnected.', 'ok'); });
       return;
     }
@@ -8497,7 +8497,7 @@
       'PRODID:-//Notesino//Timetable//EN',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
-      'X-WR-CALNAME:Notesino Timetable'
+      'X-WR-CALNAME:Orbit Timetable'
     ];
 
     function emitEvent(week, dIdx, pIdx, jsWeekday, byDay, entry, period, firstDate, intervalWeeks) {
@@ -8981,7 +8981,7 @@
 
     legacyState = { voiceMemos: state.voiceMemos, fileAttachments: state.fileAttachments, workspaceBg: state.workspaceBg, workspaceBgVideo: state.workspaceBgVideo, connections: state.connections };
 
-    try { nbLoad(state); } catch (err) { if (window.console) console.error('Notesino: notebook load failed', err); NB.pages = NB.pages || []; NB.blocks = NB.blocks || []; }
+    try { nbLoad(state); } catch (err) { if (window.console) console.error('Orbit: notebook load failed', err); NB.pages = NB.pages || []; NB.blocks = NB.blocks || []; }
 
     if (state.subjects && state.subjects.length) {
       subjects = state.subjects.map(function(s) { return { id: s.id, name: s.name, color: s.color, note: s.note || '' }; });
@@ -9746,7 +9746,7 @@
       .catch(function() { shareLinkInput.select(); setStatus(shareStatusMine, 'Select and copy the link.', ''); });
   });
   if (!navigator.share) nativeShareBtn.style.display = 'none';
-  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Notesino', text: 'Write in this notebook with me in Notesino', url: shareLinkInput.value }).catch(function() {}); });
+  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Orbit', text: 'Write in this notebook with me in Orbit', url: shareLinkInput.value }).catch(function() {}); });
   leaveRoomBtn.addEventListener('click', liveLeave);
   window.NotesinoLive = { join: liveJoinRoom, create: liveCreateRoom, board: activeBoard, send: function(m) { try { return liveSend(m); } catch (e) { return false; } }, state: function() { return { status: live.status, room: live.roomId || '', board: live.boardId || '', perm: live.perm || '', peers: Object.keys(live.peers || {}).length }; } };
 
@@ -10666,7 +10666,7 @@
   /* ---------- 1.82: Upozornenia ----------
      Which EduPage changes ring (substitutions, new grades, messages, tests and homework the day before), the
      evening overview of tomorrow and quiet hours. Kept in settings (so every device agrees) and sent to the relay,
-     which watches EduPage and sends the alerts even when Notesino is closed. */
+     which watches EduPage and sends the alerts even when Orbit is closed. */
   var ALERT_DEF = { subs: true, grades: true, messages: false, tests: true, digest: true, digestAt: '19:00', digestDays: [0, 1, 2, 3, 4], quiet: true, quietFrom: '22:00', quietTo: '06:30' };
   function alertPrefs() { return Object.assign({}, ALERT_DEF, settings.alerts || {}); }
   var alertSendT = 0;
@@ -10841,7 +10841,7 @@
   /* 1.5: real notifications on iPhone (Home Screen app) and computers.
      Once alerts are allowed and EduPage is connected, this device subscribes
      by itself and hands the server its schedule, so reminders arrive even
-     with Notesino closed. The Android app keeps its own native alarms. */
+     with Orbit closed. The Android app keeps its own native alarms. */
   var pushAutoTried = false;
   function pushAuto() {
     if (pushAutoTried || window.NotesinoNative || window.TimetableBridge) return;
@@ -10979,7 +10979,7 @@
           if (rows.some(function(r) { return r.some(function(c) { return nbPlain(c); }); })) push({ t: 'table', rows: rows }, it);
         } else if (e.k === 'image' && it.ph) loose.push({ id: it.ph, name: 'Photo', at: Date.now() });
         else if (e.k === 'folder' && nbArr(it.photos).length) push({ t: 'photos', name: String(it.name || 'Photos'), sort: it.sort || 'az', photos: nbArr(it.photos).filter(function(p) { return p && p.id; }) }, it);
-      } catch (err) { if (window.console) console.warn('Notesino: could not move one item into the page', err); }
+      } catch (err) { if (window.console) console.warn('Orbit: could not move one item into the page', err); }
     });
     if (loose.length) push({ t: 'photos', name: 'Photos', sort: 'new', photos: loose }, { linkId: boardId + '_loose' });
     if (!blocks.length) return null;
@@ -11018,7 +11018,7 @@
         var m = nbMigrate(state, bid);
         if (m) { NB.pages = m.pages; NB.blocks = m.blocks; }
         if (!state.pages) nbAdoptDataImages(state.images);
-      } catch (err) { if (window.console) console.warn('Notesino: could not turn this board into a page', err); NB.pages = []; NB.blocks = []; }
+      } catch (err) { if (window.console) console.warn('Orbit: could not turn this board into a page', err); NB.pages = []; NB.blocks = []; }
     }
     /* anything malformed is dropped from view, never allowed to stop the app */
     NB.blocks = NB.blocks.filter(function(b) {
@@ -12997,10 +12997,10 @@
   } catch (err) {
     /* never save over data that could not be opened */
     window.__notesinoLoadFailed = true;
-    if (window.console) console.error('Notesino: could not open saved data', err);
+    if (window.console) console.error('Orbit: could not open saved data', err);
   }
   initBoards();
-  try { nbInitView(); nbRender(); } catch (err) { if (window.console) console.error('Notesino: notebook view failed', err); }
+  try { nbInitView(); nbRender(); } catch (err) { if (window.console) console.error('Orbit: notebook view failed', err); }
   if (window.__notesinoLoadFailed) setTimeout(function() { showToast('Some saved notes could not be opened. Nothing was changed.'); }, 600);
   if (loadNotifyPrefs().enabled) {
     notifyEnabledToggle.checked = true;
@@ -14916,7 +14916,7 @@
 
   /* ----- app icon ----- */
   var AP_APPICONS = { classic: { n: 'Classic', c: ['#a78bfa', '#6d28d9', '#ffffff'] }, night: { n: 'Night', c: ['#2a2140', '#120d22', '#b69cff'] }, sunrise: { n: 'Sunrise', c: ['#fcd34d', '#f472b6', '#ffffff'] }, mint: { n: 'Mint', c: ['#6ee7b7', '#047857', '#ffffff'] }, ocean: { n: 'Ocean', c: ['#7dd3fc', '#1d4ed8', '#ffffff'] }, paper: { n: 'Paper', c: ['#ffffff', '#ece8f7', '#241842'] } };
-  /* 1.91 Particle logo: a big N sampled into particles that gather, scatter away from the
+  /* 1.91 Particle logo: the app mark sampled into particles that gather, scatter away from the
      finger or pointer and flow back. The loop sleeps when the logo is off screen or at rest. */
   function nsParticleLogo(cv) {
     if (!cv || cv.__pl) return; var st = cv.__pl = { P: [], mx: -999, my: -999, run: false, raf: 0, quiet: 0 };
@@ -14924,13 +14924,12 @@
     function build() {
       var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return false;
       var dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      /* a big N in the app's own face; particles take the accent and two lighter tints */
+      /* the app's own mark (planet with its ring), in the accent colour with a warm planet */
       var o = document.createElement('canvas'); o.width = w; o.height = h; var ox = o.getContext('2d'), size = Math.min(w, h);
       var acc = (getComputedStyle(document.body).getPropertyValue('--accent-solid') || '#7c3aed').trim() || '#7c3aed';
-      ox.fillStyle = '#000'; ox.font = '800 ' + Math.round(size * .92) + 'px Poppins, Inter, sans-serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillText('N', w / 2, h / 2 + size * .06);
-      var tints = [acc, acc, acc, '#a78bfa', '#38bdf8'];
+      ox.translate((w - size) / 2, (h - size) / 2); apDrawMark(ox, size, apIconPrefs().k, apIconPrefs().mark, 'filled', { bare: true, ink: acc, acc: '#f5b301' });
       var d = ox.getImageData(0, 0, w, h).data, step = Math.max(3, Math.round(size / 46)), pts = [];
-      for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) { var i = (y * w + x) * 4; if (d[i + 3] > 140) pts.push({ hx: x, hy: y, x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, c: tints[Math.floor(Math.random() * tints.length)] }); }
+      for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) { var i = (y * w + x) * 4; if (d[i + 3] > 140) pts.push({ hx: x, hy: y, x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')' }); }
       st.P = pts; st.w = w; st.h = h; st.r = step * .4; return true;
     }
     function frame() {
@@ -14960,24 +14959,55 @@
   window.NotesinoParticleLogo = nsParticleLogo;
   Array.prototype.forEach.call(document.querySelectorAll('canvas.ns-plogo'), nsParticleLogo);
   (function() { var nb = document.querySelector('.ns-about-news'); if (nb) nb.addEventListener('click', function() { var b = document.getElementById('newsBtn'); if (b) b.click(); }); })();
+  /* 1.99 The Orbit icon: a mark inside a tilted ring with a small planet. Four marks (the default is the smiling
+     planet "Friendly"), six colourways (default Paper) and three styles (default Mono: one ink on white).
+     Drawn with Canvas paths, so the app icon, favicon, home-screen icon and the particle logo share one source. */
+  if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) { r = Math.min(r || 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+  var AP_MARKS = { buddy: 'Friendly', orbit: 'Notes', school: 'School', bell: 'Reminders' };
+  var AP_STYLES = { mono: 'Mono', filled: 'Filled', glass: 'Glass' };
+  var AP_ACC = { classic: '#fcd34d', night: '#fcd34d', sunrise: '#6d28d9', mint: '#fde68a', ocean: '#fcd34d', paper: '#7c3aed' };
+  function apIconPrefs() { var a = ap(); return { k: a.appIcon || 'paper', mark: AP_MARKS[a.appMark] ? a.appMark : 'buddy', style: AP_STYLES[a.appStyle] ? a.appStyle : 'mono' }; }
+  function apDrawMark(x, size, k, mark, style, o) {
+    o = o || {}; var cw = AP_APPICONS[k] || AP_APPICONS.paper, c = cw.c, small = size <= 32, sw = small ? 7 : 5, mono = style === 'mono' && !o.bare;
+    var ink = mono ? (k === 'paper' ? '#241842' : c[1]) : (o.ink || c[2]), acc = mono ? ink : (o.acc || AP_ACC[k] || '#fcd34d');
+    x.save(); x.scale(size / 100, size / 100); x.lineCap = 'round'; x.lineJoin = 'round';
+    var tile = x.createLinearGradient(0, 0, 100, 100); tile.addColorStop(0, c[0]); tile.addColorStop(1, c[1]); var cut = mono ? '#ffffff' : tile;
+    if (!o.bare) {
+      x.fillStyle = mono ? '#ffffff' : tile;
+      if (o.round) { x.beginPath(); x.roundRect(0, 0, 100, 100, 23); x.fill(); } else x.fillRect(0, 0, 100, 100);
+      if (mono && o.round) { x.globalAlpha = .16; x.strokeStyle = ink; x.lineWidth = 2; x.beginPath(); x.roundRect(1, 1, 98, 98, 22); x.stroke(); x.globalAlpha = 1; }
+      if (style === 'glass') { var hl = x.createLinearGradient(0, 0, 0, 100); hl.addColorStop(0, 'rgba(255,255,255,.5)'); hl.addColorStop(.5, 'rgba(255,255,255,0)'); x.fillStyle = hl; x.beginPath(); x.roundRect(3, 3, 94, 94, 20); x.fill(); x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = 2; x.beginPath(); x.roundRect(1, 1, 98, 98, 22); x.stroke(); }
+    }
+    if (o.mask) { x.translate(50, 50); x.scale(.74, .74); x.translate(-50, -50); }
+    var ring = function(front) { var p = new Path2D(); p.addPath(new Path2D(front ? 'M-40 0A40 14 0 0 0 40 0' : 'M-40 0A40 14 0 0 1 40 0'), new DOMMatrix().translate(50, 50).rotate(-22)); return p; };
+    var fill = function(col, fn) { x.fillStyle = col; x.beginPath(); fn(); x.fill(); }, stroke = function(col, w, path) { x.strokeStyle = col; x.lineWidth = w; x.stroke(path); };
+    var circ = function(cx, cy, r, col) { fill(col, function() { x.arc(cx, cy, r, 0, Math.PI * 2); }); };
+    x.globalAlpha = mono ? 1 : .7; stroke(ink, sw, ring(false)); x.globalAlpha = 1;
+    x.fillStyle = ink;
+    if (mark === 'orbit') { x.beginPath(); x.roundRect(33, 25, 34, 48, 9); x.fill(); if (!small && !o.bare) { x.fillStyle = cut; x.beginPath(); x.roundRect(40, 40, 20, 5.5, 2.75); x.roundRect(40, 50, 12, 5.5, 2.75); x.fill(); } }
+    else if (mark === 'school') { x.fill(new Path2D('M50 28 80 40 50 52 20 40Z')); x.fill(new Path2D('M33 46v11c10 8 24 8 34 0V46l-17 7Z')); if (!small) { var tas = new Path2D('M50 40 72 45v13'); if (!o.bare) stroke(cut, 5, tas); stroke(ink, 2.6, tas); } }
+    else if (mark === 'bell') { x.fill(new Path2D('M50 22c-12 0-19 9-19 20v11l-6 9h50l-6-9V42c0-11-7-20-19-20Z')); if (!small && !o.bare) stroke(cut, 3.4, new Path2D('M42 33c3-3 6-4 9-4')); }
+    else { circ(50, 50, 23, ink); if (!small && !o.bare) { circ(42, 45, 3.4, cut); circ(58, 45, 3.4, cut); stroke(cut, 3.6, new Path2D('M41 55q9 8 18 0')); } }
+    if (!o.bare) stroke(cut, sw + 6, ring(true)); stroke(ink, sw, ring(true));
+    if (mark === 'orbit' || mark === 'buddy') { if (!o.bare) circ(81.74, 46.88, small ? 9 : 8.5, cut); circ(81.74, 46.88, small ? 6.5 : 6, acc); }
+    if (mark === 'school' && !small) { if (!o.bare) circ(72, 62, 5.5, cut); circ(72, 62, 4.2, acc); }
+    if (mark === 'bell') { if (!o.bare) circ(50, 71, 8.5, cut); circ(50, 71, 6.2, acc); }
+    x.restore();
+  }
   function apIconPng(k, size, opts) {
-    var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d'), col = (AP_APPICONS[k] || AP_APPICONS.classic).c;
-    var g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); x.fillStyle = g;
-    if (opts && opts.round) { var r = size * .22; x.beginPath(); x.moveTo(r, 0); x.arcTo(size, 0, size, size, r); x.arcTo(size, size, 0, size, r); x.arcTo(0, size, 0, 0, r); x.arcTo(0, 0, size, 0, r); x.fill(); } else x.fillRect(0, 0, size, size);
-    var s = opts && opts.mask ? .7 : 1, cx = size / 2, bw = size * .44 * s, bh = size * .09 * s;
-    x.fillStyle = col[2];
-    var bar = function(y, w) { var r = bh / 2; x.beginPath(); x.moveTo(cx - bw / 2 + r, y); x.lineTo(cx - bw / 2 + w - r, y); x.arc(cx - bw / 2 + w - r, y + r, r, -Math.PI / 2, Math.PI / 2); x.lineTo(cx - bw / 2 + r, y + bh); x.arc(cx - bw / 2 + r, y + r, r, Math.PI / 2, Math.PI * 1.5); x.fill(); };
-    bar(cx - bh * 1.35, bw); bar(cx + bh * .35, bw * .58);
+    opts = opts || {}; var pr = apIconPrefs(), c = document.createElement('canvas'); c.width = c.height = size;
+    apDrawMark(c.getContext('2d'), size, k || pr.k, opts.mark || pr.mark, opts.style || pr.style, { round: !!opts.round, mask: !!opts.mask });
     return c.toDataURL('image/png');
   }
+  window.NotesinoIconPng = apIconPng;
   var apIconBase = null;
   function apApplyIcon() {
-    var k = ap().appIcon || 'classic';
+    var pr = apIconPrefs(), k = pr.k, isDefault = !ap().appIcon && !ap().appMark && !ap().appStyle;
     var mark = apIconPng(k, 96, { round: true });
     Array.prototype.forEach.call(document.querySelectorAll('.brand-mark'), function(m) { m.classList.add('has-icon'); m.style.backgroundImage = 'url("' + mark + '")'; });
     var links = { fav: document.querySelectorAll('link[rel="icon"]'), apple: document.querySelector('link[rel="apple-touch-icon"]'), man: document.querySelector('link[rel="manifest"]') };
     if (!apIconBase) apIconBase = { fav: Array.prototype.map.call(links.fav, function(l) { return l.href; }), apple: links.apple && links.apple.href, man: links.man && links.man.href };
-    if (k === 'classic') { Array.prototype.forEach.call(links.fav, function(l, i) { l.href = apIconBase.fav[i]; }); if (links.apple) links.apple.href = apIconBase.apple; if (links.man) links.man.href = apIconBase.man; return; }
+    if (isDefault) { Array.prototype.forEach.call(links.fav, function(l, i) { l.href = apIconBase.fav[i]; }); if (links.apple) links.apple.href = apIconBase.apple; if (links.man) links.man.href = apIconBase.man; return; }
     Array.prototype.forEach.call(links.fav, function(l) { l.href = apIconPng(k, 64, { round: true }); });
     if (links.apple) links.apple.href = apIconPng(k, 180);
     if (links.man) fetch(apIconBase.man).then(function(r) { return r.json(); }).then(function(m) {
@@ -15107,9 +15137,11 @@
     var g4 = grid(), SI = { off: '<path d="M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/>', auto: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', autumn: AP_CAT_ICONS.Season, winter: AP_CAT_ICONS.Festive, spring: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C12 6 14 4 12 3c-2 1 0 3 0 6.5zM14.5 12c3.5 0 5.5 2 6.5 0-1-2-3 0-6.5 0zM12 14.5c0 3.5-2 5.5 0 6.5 2-1 0-3 0-6.5zM9.5 12C6 12 4 10 3 12c1 2 3 0 6.5 0z"/>', summer: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>', exam: '<path d="M4 5h11l5 5v9H4z"/><path d="M8 12l2.5 2.5L16 9"/>' };
     Object.keys(AP_SEASONS).forEach(function(k) { g4.appendChild(apOptTile(AP_SEASONS[k], (a.season || 'off') === k, ap2Svg(SI[k], 26), function() { pick('season', k); }, 'ap-opt-ic')); });
 
-    sec('App icon', 'On iPhone the home-screen icon is set when you add Notesino, so remove it and add it again from Safari after changing. On Android, reinstall from Chrome’s menu.');
-    var g5 = grid();
-    Object.keys(AP_APPICONS).forEach(function(k) { g5.appendChild(apOptTile(AP_APPICONS[k].n, (a.appIcon || 'classic') === k, '<img class="ap-appicon" alt="" src="' + apIconPng(k, 96, { round: true }) + '">', function() { pick('appIcon', k); apApplyIcon(); })); });
+    sec('App icon', 'On iPhone the home-screen icon is set when you add Orbit, so remove it and add it again from Safari after changing. On Android, reinstall from Chrome’s menu.');
+    var pr = apIconPrefs(), tile = function(label, on, o, fn) { return apOptTile(label, on, '<img class="ap-appicon" alt="" src="' + apIconPng(o.k || pr.k, 96, Object.assign({ round: true }, o)) + '">', fn); };
+    var gm = grid(); Object.keys(AP_MARKS).forEach(function(m) { gm.appendChild(tile(AP_MARKS[m], pr.mark === m, { mark: m }, function() { pick('appMark', m); apApplyIcon(); })); });
+    var gk = grid(); Object.keys(AP_APPICONS).forEach(function(k) { gk.appendChild(tile(AP_APPICONS[k].n, pr.k === k, { k: k }, function() { pick('appIcon', k); apApplyIcon(); })); });
+    var gs = grid(); Object.keys(AP_STYLES).forEach(function(st) { gs.appendChild(tile(AP_STYLES[st], pr.style === st, { style: st }, function() { pick('appStyle', st); apApplyIcon(); })); });
   }
   /* wallpaper tiles join the Background section (animated backgrounds are already there) */
   function apWallTiles(body) {

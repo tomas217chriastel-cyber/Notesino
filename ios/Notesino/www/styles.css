@@ -4339,7 +4339,7 @@
   .rm-row { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
   .rm-date { flex: none; width: 48px; padding: 6px 0 7px; border-radius: 14px; text-align: center; background: rgba(var(--accent-rgb), .1); color: var(--accent-solid); }
   .rm-item.has-subj .rm-date { background: color-mix(in srgb, var(--sc) 30%, #fff); color: color-mix(in srgb, var(--sc), #241842 70%); }
-  .rm-date small { display: block; font: 700 10.5px Inter, -apple-system, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+  .rm-date small { display: block; font: 700 12px Inter, -apple-system, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
   .rm-date b { display: block; font: 800 20px/1.1 Poppins, -apple-system, sans-serif; }
   .rm-item-main { padding-top: 2px; }
   .rm-item-title { font: 650 16.5px/1.3 Inter, -apple-system, sans-serif; }
@@ -4436,7 +4436,7 @@
   @keyframes xaWig { 0%, 80%, 100% { rotate: 0deg; } 85% { rotate: -3deg; } 90% { rotate: 3deg; } 95% { rotate: -2deg; } }
   .xa-win.locked .xa-door, .xa-win.lost .xa-door { filter: saturate(.4) brightness(.62); }
   .xa-win.locked, .xa-win.lost { cursor: default; }
-  .xa-door small { position: absolute; left: 0; right: 0; bottom: 5px; font: 600 10.5px Inter, sans-serif; opacity: .9; }
+  .xa-door small { position: absolute; left: 0; right: 0; bottom: 5px; font: 600 12px Inter, sans-serif; opacity: .9; }
   .xa-items { display: grid; gap: 8px; margin-top: 6px; }
   .xa-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: rgba(var(--ink-rgb), .04); }
   .xa-item > span:not(.xa-ico):not(.xp-mini) { flex: 1; min-width: 0; display: grid; }
@@ -5235,6 +5235,7 @@
   @media (hover: hover) { .ns-cloud:hover::after { opacity: 1; transform: none; } }
   .ns-cloud.tip-on::after, .ns-cloud:focus-visible::after { opacity: 1; transform: none; }
   .tt-controls .sync-chip { display: none; }
+  .tt-controls .sync-chip + .add-menu-wrap { margin-left: auto; } /* the chip is gone, so the options button takes its place at the right edge */
   .reduce-motion .ns-cloud .nc-busy { animation: none; }
   .appbar { z-index: 60; } /* above the page so the cloud tooltip is never covered; below sheets (90+) */
 
@@ -5386,3 +5387,10 @@
   html[data-theme="dark"] body .ap-group.on { background: #221a3a; }
   html[data-theme="dark"] body .ap-fold { background: rgba(255, 255, 255, .05); }
   @media (prefers-reduced-motion: reduce) { .ap-fold-chev, .ap-adv-h::after { transition: none; } }
+
+  /* 1.99: the last controls under 44px on touch screens */
+  @media (pointer: coarse), (max-width: 720px) {
+    .ob-ver, .gr2-wb, .nb-page-btn.nb-page-new, .seg-btn { min-height: 44px; }
+    .td-day { min-width: 44px; }
+    #ttMenuBtn, #undoBtn, #redoBtn, #moreMenuBtn { min-width: 44px; min-height: 44px; }
+  }

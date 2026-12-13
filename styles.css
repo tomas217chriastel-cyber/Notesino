@@ -5235,6 +5235,7 @@
   @media (hover: hover) { .ns-cloud:hover::after { opacity: 1; transform: none; } }
   .ns-cloud.tip-on::after, .ns-cloud:focus-visible::after { opacity: 1; transform: none; }
   .tt-controls .sync-chip { display: none; }
+  .tt-controls .sync-chip + .add-menu-wrap { margin-left: auto; } /* the chip is gone, so the options button takes its place at the right edge */
   .reduce-motion .ns-cloud .nc-busy { animation: none; }
   .appbar { z-index: 60; } /* above the page so the cloud tooltip is never covered; below sheets (90+) */
 

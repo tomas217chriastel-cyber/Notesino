@@ -179,6 +179,7 @@
 
   function openSectionWindow(key) {
     if (!notesSubs[key]) return;
+    if (window.nsCloudUpdate) setTimeout(window.nsCloudUpdate, 0);
     if (key !== 'board' && window.NotesinoHideFmt) window.NotesinoHideFmt();
     var prevKey = openSection;
     openSection = key;
@@ -7089,6 +7090,7 @@
   }
 
   function refreshSyncChip(state) {
+    if (window.nsCloudEdu) window.nsCloudEdu(state);
     var conn = loadEduConn();
     var meta = loadEduMeta();
     ttSyncChip.classList.remove('off', 'busy', 'error');
@@ -10270,6 +10272,7 @@
 
   function syncSetStatus(status, note) {
     sync.status = status; sync.note = note || '';
+    if (window.nsCloudUpdate) window.nsCloudUpdate();
     var el = document.getElementById('accountSyncStatus');
     if (!el) return;
     var txt = status === 'busy' ? 'Syncing…' : status === 'error' ? ('Could not sync: ' + sync.note) : status === 'paused' ? 'Paused' : status === 'off' ? 'Off' : 'On';
@@ -14518,6 +14521,39 @@
     var ab = document.getElementById('avatarBtn');
     if (ab) { var c2 = ab.cloneNode(true); ab.parentNode.replaceChild(c2, ab); c2.addEventListener('click', openMe); }
     refreshAccountUi();
+  })();
+
+  /* ----- 1.99 Cloud: one sync icon in the top bar of every page. Green = synced, spinning = syncing,
+     red = failed (tap to retry), grey = not connected. Hover or tap shows when it was last synced. ----- */
+  (function() {
+    var el = document.getElementById('nsCloud'); if (!el) return; var edu = 'ok', bubble = 0;
+    var RANK = { error: 4, busy: 3, paused: 2, off: 1, ok: 0 };
+    function acctState() { if (!loadUser() || !settings.cloudSync) return 'off'; var st = sync.status; return st === 'ok' || st === 'idle' ? 'ok' : st; }
+    function eduState() { return loadEduConn() ? (edu === 'busy' || edu === 'error' ? edu : 'ok') : 'off'; }
+    function line(label, st, ts, note) {
+      var T = NS_I18N.t, when = ts ? ' ' + eduFormatTime(ts) : '';
+      var txt = st === 'ok' ? (ts ? T('Synced' + when) : T('Synced')) : st === 'busy' ? T('Syncing…') : st === 'error' ? T('Sync failed · tap to retry') + (note ? ' · ' + note : '') : st === 'paused' ? T('Paused') : (label === 'EduPage' ? T('Not connected') : T('Sync is off'));
+      return T(label) + ' · ' + txt;
+    }
+    function update() {
+      var page = typeof openSection !== 'undefined' ? openSection : 'today', parts = [];
+      if (page === 'timetable' || page === 'today') parts.push(['EduPage', eduState(), loadEduMeta().updatedAt || 0, '']);
+      if (page !== 'timetable') parts.push(['Account', acctState(), sync.last || 0, sync.note]);
+      var live = parts.filter(function(x) { return x[1] !== 'off'; }), worst = (live.length ? live : parts).reduce(function(a, x) { return RANK[x[1]] > RANK[a] ? x[1] : a; }, live.length ? 'ok' : 'off');
+      if (!live.length) worst = 'off';
+      var tip = parts.map(function(x) { return line(x[0], x[1], x[2], x[3]); }).join('\n');
+      el.dataset.state = worst; el.dataset.cloudTip = tip; el.setAttribute('aria-label', tip.replace(/\n/g, '. ')); el.title = tip;
+    }
+    window.nsCloudUpdate = update; window.nsCloudEdu = function(st) { edu = st || 'ok'; update(); };
+    el.addEventListener('click', function() {
+      var page = typeof openSection !== 'undefined' ? openSection : 'today', st = el.dataset.state;
+      el.classList.add('tip-on'); clearTimeout(bubble); bubble = setTimeout(function() { el.classList.remove('tip-on'); }, 2200);
+      if (st === 'busy') return;
+      if (page === 'timetable' || (page === 'today' && eduState() !== 'off')) { var c = document.getElementById('ttSyncChip'); if (c) c.click(); return; }
+      if (acctState() === 'off') { if (!loadUser()) openWelcome(); else openSettings(); return; }
+      if (typeof syncCycle === 'function') syncCycle(true);
+    });
+    setInterval(update, 30000); update(); setTimeout(update, 1200); window.addEventListener('load', function() { setTimeout(update, 400); });
   })();
 
   /* ----- 1.99 idle: endless decorative loops pause after 12 s without a touch, key or scroll ----- */

@@ -5208,3 +5208,32 @@
   }
   .orb-it.lb-on .orb-l { opacity: 1; }
   .reduce-motion .orb-it { scale: none !important; translate: none !important; }
+
+  /* ===== 1.99 Dashboard tab without glow; logo without drop shadow ===== */
+  .tabs-top .tab.tab-today, .tabs-top .tab.tab-today.active { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .tabs-top .tab.tab-today { background: rgba(var(--accent-rgb), .08); border: 1.5px solid rgba(var(--accent-rgb), .45); }
+  .tabs-top .tab.tab-today.active { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
+  .tabs-top .tab.tab-today.active svg { stroke: #fff; }
+  .tabs-bottom:not(.lq-on) .tab.tab-today, .tabs-bottom:not(.lq-on) .tab.tab-today.active { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .brand-mark.has-icon, html[data-theme="dark"] .brand-mark.has-icon { box-shadow: 0 0 0 1px rgba(var(--ink-rgb), .12); }
+  html[data-theme="dark"] .brand-mark.has-icon { box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); }
+
+  /* ===== 1.99 Cloud sync icon (top bar of every page); it replaces the Timetable's "Synced" button ===== */
+  .ns-cloud { position: relative; flex: none; margin-left: auto; width: 44px; height: 44px; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #16a34a; -webkit-tap-highlight-color: transparent; }
+  .ns-cloud:hover { background: rgba(var(--ink-rgb), .06); }
+  .ns-cloud:focus-visible { outline: 3px solid var(--accent-solid); outline-offset: 1px; }
+  .ns-cloud svg { width: 26px; height: 26px; }
+  .ns-cloud .nc-ok, .ns-cloud .nc-busy, .ns-cloud .nc-err, .ns-cloud .nc-off { display: none; }
+  .ns-cloud[data-state="ok"] .nc-ok { display: block; }
+  .ns-cloud[data-state="busy"] { color: var(--accent-solid); } .ns-cloud[data-state="busy"] .nc-busy { display: block; animation: ns-cloud-up 1s ease-in-out infinite; }
+  .ns-cloud[data-state="error"] { color: #dc2626; } .ns-cloud[data-state="error"] .nc-err { display: block; }
+  .ns-cloud[data-state="paused"] { color: #d97706; } .ns-cloud[data-state="paused"] .nc-err { display: block; }
+  .ns-cloud[data-state="off"] { color: rgba(var(--ink-rgb), .55); } .ns-cloud[data-state="off"] .nc-off { display: block; }
+  @keyframes ns-cloud-up { 0% { transform: translateY(2px); opacity: .3; } 50% { transform: translateY(-1.5px); opacity: 1; } 100% { transform: translateY(2px); opacity: .3; } }
+  .ns-cloud::after { content: attr(data-cloud-tip); position: absolute; right: 0; left: auto; bottom: auto; width: max-content; max-width: min(320px, 86vw); top: calc(100% + 6px); white-space: pre; text-align: left; padding: 6px 10px; border-radius: 10px; background: #241842; color: #fff; font: 600 13px/1.35 Inter, -apple-system, sans-serif;
+    box-shadow: 0 8px 22px rgba(36, 24, 66, .3); opacity: 0; transform: translateY(-3px); pointer-events: none; transition: opacity .15s var(--ease), transform .15s var(--ease); z-index: 950; }
+  @media (hover: hover) { .ns-cloud:hover::after { opacity: 1; transform: none; } }
+  .ns-cloud.tip-on::after, .ns-cloud:focus-visible::after { opacity: 1; transform: none; }
+  .tt-controls .sync-chip { display: none; }
+  .reduce-motion .ns-cloud .nc-busy { animation: none; }
+  .appbar { z-index: 60; } /* above the page so the cloud tooltip is never covered; below sheets (90+) */

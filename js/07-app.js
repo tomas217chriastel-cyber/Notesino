@@ -5621,17 +5621,17 @@
       var meal = lunchMeal(pick);
       if (meal) {
         var locked = lunchLocked(meal), u = lunchUntil(meal);
-        var info = ttEl('div', 'lunch-info');
+        var info = ttEl('div', 'lunch-info'), lunchTail = [];
         info.appendChild(ttEl('span', null, lunchDayLabel(pick.date)));
         if (meal.from) info.appendChild(ttEl('span', 'no-i18n', meal.from + '–' + meal.to));
         if (u && !locked) info.appendChild(ttEl('span', 'lunch-until', 'Change until ' + icsPad(u.getHours()) + ':' + icsPad(u.getMinutes()) + (isoDateLocal(u) !== pick.date ? ' · ' + u.getDate() + '.' + (u.getMonth() + 1) + '.' : '')));
-        ttSheetBody.appendChild(info);
+        /* 1.99: nothing sits above the menus; the day, time and deadline go right under them */
         /* past the deadline: one bold line that can't be missed */
         if (u && locked) {
           var lk = ttEl('div', 'lunch-lock');
           lk.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
           lk.appendChild(ttEl('b', null, 'Changes closed ' + icsPad(u.getHours()) + ':' + icsPad(u.getMinutes())));
-          ttSheetBody.appendChild(lk);
+          lunchTail.push(lk);
         }
         /* the menus: one compact row per letter; tap it to see what that menu is, and order from there.
            1.82: nothing loose above them (lines that belong to no menu sit inside every dropdown), and menus
@@ -5682,6 +5682,7 @@
           so.addEventListener('click', function() { lunchOpenRows[pick.date + ':soup'] = !showSoup; openLunchSheet(pick.date); });
           ttSheetBody.appendChild(so);
         }
+        lunchTail.unshift(info); lunchTail.forEach(function(x) { ttSheetBody.appendChild(x); });
         var off = ttEl('button', 'btn btn-secondary lunch-off', meal.ordered ? 'Sign off lunch' : 'Signed off'); off.type = 'button'; off.disabled = locked || !meal.ordered;
         off.addEventListener('click', function() { off.disabled = true; lunchOrder(pick.date, meal, 'AX'); });
         ttSheetBody.appendChild(off);
@@ -11099,6 +11100,24 @@
       '<span class="nb-mark-grp"><button type="button" data-f="mark" aria-label="Highlight" title="Highlight">' + '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5L10 19l-5.5.5.5-5.5z"/><path d="M4 21.5h16" class="nb-mark-bar" stroke-width="3"/></svg>' + '</button><button type="button" class="nb-mark-pick" data-f="markpick" aria-label="Highlight colour" title="Highlight colour"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span><span class="sep"></span>' +
       '<button type="button" class="nb-fmt-aa" data-f="aa" aria-label="Font and size" title="Font and size">Aa</button></div>' +
       '<div class="nb-fmt-pal" role="group" aria-label="Highlight colour"><button type="button" data-f="palback" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' + NB_MARKS.map(function(m) { return '<button type="button" class="nb-mk" data-f="mk" data-c="' + m[0] + '" aria-label="' + m[1] + '" title="' + m[1] + '"><span style="background:' + m[0] + '"></span></button>'; }).join('') + '<button type="button" class="nb-mk nb-mk-none" data-f="mk" data-c="none" aria-label="Remove highlight" title="Remove highlight"><span></span></button><span class="sep"></span>' + NB_TEXT_COLORS.map(function(m) { return '<button type="button" class="nb-tc" data-f="tc" data-c="' + m[0] + '" aria-label="' + m[1] + ' text" title="' + m[1] + ' text"><b style="color:' + m[0] + '">A</b></button>'; }).join('') + '<button type="button" class="nb-tc" data-f="tc" data-c="none" aria-label="Normal text colour" title="Normal text colour"><b>A</b></button></div></div>';
+  /* 1.99 Readable text on any page: a colour with too little contrast against the page (white on white,
+     black on dark) gets a thin automatic halo. The saved colour never changes. */
+  function nbLum(c) { var m = /rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c); if (!m) return null; var f = function(v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(+m[1]) + .7152 * f(+m[2]) + .0722 * f(+m[3]); }
+  var nbHaloT = 0;
+  function nbHalo() {
+    clearTimeout(nbHaloT); nbHaloT = setTimeout(function() {
+      if (!nbBlocksEl) return; var dark = document.documentElement.getAttribute('data-theme') === 'dark', glass = document.body.getAttribute('data-nbglass') || 'glass';
+      /* the page under the text: light or dark theme; a clear page lets the wallpaper through, so there we judge both ways */
+      var back = dark ? .02 : .8;
+      Array.prototype.forEach.call(nbBlocksEl.querySelectorAll('[style*="color"], font[color], mark, span'), function(e) {
+        var l = nbLum(getComputedStyle(e).color); if (l == null) return;
+        var ratio = (Math.max(l, back) + .05) / (Math.min(l, back) + .05);
+        var bad = ratio < 3 || (glass === 'clear' && ratio < 4.5);
+        e.classList.toggle('nb-halo', bad); e.classList.toggle('nb-halo-d', bad && l > .5);
+      });
+    }, 250);
+  }
+  window.addEventListener('input', function(e) { if (e.target && e.target.closest && e.target.closest('#nbBlocks')) nbHalo(); }, true);
   var nbBooks, nbBlocksEl, nbTitleEl, nbSlashEl, nbMenuEl, nbFmtEl, nbAaPop;
   function nbInitView() {
     if (NB.ready) return;
@@ -11441,6 +11460,7 @@
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + spec + '&display=swap'; document.head.appendChild(l);
   }
   function nbRenderPage() {
+    nbHalo();
     if (!NB.ready || !boardsManifest) return;
     if (matIsOpen()) { matRender(); return; }
     document.body.classList.remove('nb-mat-on');
@@ -13075,6 +13095,7 @@
   function apSave() { saveSettings(); apApply(); renderTimetable(); if (window.NotesinoReminders && window.NotesinoReminders.reload) window.NotesinoReminders.reload(); if (typeof nbRenderSide === 'function' && NB.ready) { nbRenderSide(); nbRenderPage(); } }
   function apApply() {
     var a = ap(), b = document.body;
+    b.setAttribute('data-nbglass', a.nbGlass === 'solid' || a.nbGlass === 'clear' ? a.nbGlass : 'glass');
     b.setAttribute('data-tabbar', a.tabStyle === 'float' ? 'float' : 'classic'); b.classList.toggle('tabs-nolabel', a.tabLabels === false); Array.prototype.forEach.call(document.querySelectorAll('.tabs'), function(n) { n.__lift = null; n.__lqW = null; }); if (typeof positionTabPills === 'function') positionTabPills();
     b.setAttribute('data-card', a.card); b.setAttribute('data-radius', a.radius); b.setAttribute('data-density', a.density); b.setAttribute('data-ttlayout', a.ttLayout);
     b.classList.toggle('tt-hide-room', !a.showRoom); b.classList.toggle('tt-show-teacher', !!a.showTeacher); b.classList.toggle('tt-hide-pnum', !a.periodNum);
@@ -13314,6 +13335,8 @@
     seg('Corners', 'radius', [['round', 'Round'], ['soft', 'Soft'], ['square', 'Square']]);
     seg('Spacing', 'density', [['cozy', 'Comfortable'], ['compact', 'Compact']]);
 
+    sec('Notes page');
+    seg('Page', 'nbGlass', [['solid', 'Solid'], ['glass', 'Glass'], ['clear', 'Clear']]);
     sec('Tab bar');
     seg('Style', 'tabStyle', [['classic', 'Classic'], ['float', 'Floating']]);
     var tbl = ttEl('div', 'ap-opts'); tbl.appendChild(apOptTile('Labels', a.tabLabels !== false, ap2Svg('<path d="M4 7h16M4 12h10M4 17h7"/>', 26), function() { a.tabLabels = a.tabLabels === false; apSave(); apRender(); }, 'ap-opt-ic tb-labels')); body.appendChild(tbl);

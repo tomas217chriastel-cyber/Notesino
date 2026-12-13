@@ -1,3 +1,4 @@
 android/build/
 android/debug.keystore
 android/releases/
+tests/node_modules/

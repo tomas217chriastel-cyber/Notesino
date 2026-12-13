@@ -1,0 +1,10 @@
+const assert = require('assert'); const { open } = require('../lib/common.cjs');
+(async () => { const { b, p, errs } = await open({ phone: true, lang: 'sk', tab: 'today' });
+  await p.evaluate(() => document.getElementById('settingsBtn').click()); await p.waitForTimeout(600);
+  const sel = await p.evaluate(() => { const i = Array.from(document.querySelectorAll('#settingsSheet .sheet-switch input[type=checkbox]')).find(x => x.getBoundingClientRect().width > 0); if (!i) return null; i.id = i.id || 'jlTest'; i.scrollIntoView({ block: 'center' }); return '#' + i.id; });
+  assert(sel, 'a visible switch in Settings'); await p.waitForTimeout(300);
+  await p.evaluate(s => document.querySelector(s).click(), sel); await p.waitForTimeout(170);
+  const mid = await p.evaluate(s => { const i = document.querySelector(s), row = i.closest('.sheet-switch'); return { an: getComputedStyle(i, '::after').animationName + '|' + getComputedStyle(i, '::after').animationDuration, w: parseFloat(getComputedStyle(i, '::after').width), go: i.classList.contains('jl-go'), run: document.getAnimations().filter(a => /ns-jelly/.test(a.animationName) && a.playState === 'running').length, wave: row.classList.contains('jl-wave'), wb: getComputedStyle(row, '::before').animationName }; }, sel);
+  console.log('mid', JSON.stringify(mid)); assert(mid.go && mid.wave && mid.run === 1 && mid.wb === 'ns-jwave', 'knob stretches and wave runs');
+  await p.waitForTimeout(700); const end = await p.evaluate(s => parseFloat(getComputedStyle(document.querySelector(s), '::after').width), sel); console.log('end width', end); assert(end === 20);
+  assert(!errs.length, errs.join(';')); await b.close(); console.log('jelly passed'); })().catch(e => { console.error(e); process.exit(1); });

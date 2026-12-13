@@ -14565,21 +14565,18 @@
         u ? ['shield', 'Account', '#d97706', openAccount] : null
       ].filter(Boolean);
     }
-    var S = 50, GAP = 58, M = 12;
-    /* centres for n items on one or two quarter-circles (from pointing left to pointing up);
-       radii shrink to the free space, and when even that cannot fit the items stack upward */
+    var M = 12, S = 52;
+    /* 1.99: every item sits on ONE circular arc (from pointing left to pointing up) with equal angles.
+       The radius comes from the spacing: chord = item size + gap. Phones use smaller, tighter items;
+       if the arch would not fit, items shrink (down to 36px); only then do they stack in a column. */
+    function metrics() { return matchMedia('(max-width: 720px), (pointer: coarse)').matches ? { S: 42, gap: 8 } : { S: 52, gap: 16 }; }
     function layout(n, cx, cy) {
-      var room = Math.min(cx, cy) - S / 2 - M, pts = [];
-      var need = function(k) { return k > 1 ? (k - 1) * GAP / (Math.PI / 2) : 0; };
-      var arc = function(k, r, list) { for (var i = 0; i < k; i++) { var a = Math.PI + (k > 1 ? (Math.PI / 2) * i / (k - 1) : Math.PI / 4); list.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
-      /* one even fan when it fits, else two smaller rings */
-      var r0 = Math.max(96, need(n));
-      if (r0 <= room) { arc(n, r0, pts); return pts; }
-      if (n > 1) { var inner = Math.ceil(n / 2), outer = n - inner, r1 = Math.max(76, need(inner)), r2 = Math.max(r1 + GAP, need(outer));
-        if (r2 <= room) { arc(inner, r1, pts); arc(outer, r2, pts); return pts; } }
-      /* column(s) straight up, then to the left */
-      var per = Math.max(1, Math.floor((cy - S / 2 - M) / GAP));
-      for (var i = 0; i < n; i++) { var col = Math.floor(i / per), row = i % per; pts.push([cx - col * GAP, cy - (row + 1) * GAP]); }
+      var m = metrics(), pts = [], span = Math.PI / 2, found = 0;
+      var radius = function(size, gap) { var th = n > 1 ? span / (n - 1) : span, r = n > 1 ? Math.max(size * 2.2, (size + gap) / (2 * Math.sin(th / 2))) : size * 2.2; return r <= Math.min(cx, cy) - size / 2 - M ? r : 0; };
+      for (var size = m.S, gap = m.gap; size >= 36 && !found; size -= 2, gap = Math.max(6, gap - 1)) { var r = radius(size, gap); if (r) { found = r; S = size; } }
+      if (found) { for (var i = 0; i < n; i++) { var a = Math.PI + (n > 1 ? span * i / (n - 1) : span / 2); pts.push([cx + found * Math.cos(a), cy + found * Math.sin(a), a]); } return pts; }
+      S = 36; var per = Math.max(1, Math.floor((cy - S / 2 - M) / (S + 8)));
+      for (var j = 0; j < n; j++) { var col = Math.floor(j / per), row = j % per; pts.push([cx - col * (S + 8), cy - (row + 1) * (S + 8) - 14, Math.PI * 1.5]); }
       return pts;
     }
     var open = false, list = [];
@@ -14587,20 +14584,23 @@
       list = items();
       var r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       var pts = layout(list.length, cx, cy);
-      ring.innerHTML = '';
+      ring.innerHTML = ''; ring.style.setProperty('--orb-s', S + 'px');
       list.forEach(function(it, i) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'orb-it'; b.setAttribute('role', 'menuitem');
         b.style.setProperty('--c', it[2]); b.style.setProperty('--i', i);
         b.style.left = pts[i][0] + 'px'; b.style.top = pts[i][1] + 'px';
         b.style.setProperty('--fx', (cx - pts[i][0]) + 'px'); b.style.setProperty('--fy', (cy - pts[i][1]) + 'px');
-        b.style.setProperty('--z', Math.round(Math.sin((i / Math.max(1, list.length - 1)) * Math.PI) * 24) + 'px');
+        b.style.setProperty('--tx', (-Math.sin(pts[i][2]) * 10).toFixed(1)); b.style.setProperty('--ty', (Math.cos(pts[i][2]) * 10).toFixed(1));
         var label = NS_I18N.t(it[1]);
         b.setAttribute('aria-label', label + (it[4] ? ', ' + it[4] : ''));
         b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[it[0]] + '</svg>';
         var l = document.createElement('span'); l.className = 'orb-l'; l.textContent = label; b.appendChild(l);
         if (pts[i][0] - S / 2 - 140 < 0) b.classList.add('lb-below');
         if (it[4]) { var bd = document.createElement('span'); bd.className = 'xm-badge'; bd.textContent = String(it[4]); b.appendChild(bd); }
-        b.addEventListener('click', function() { close(false); setTimeout(it[3], 10); });
+        var lp = 0, held = false;
+        b.addEventListener('pointerdown', function(e) { held = false; if (e.pointerType === 'mouse') return; lp = setTimeout(function() { held = true; ring.querySelectorAll('.lb-on').forEach(function(x) { x.classList.remove('lb-on'); }); b.classList.add('lb-on'); }, 380); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(ev) { b.addEventListener(ev, function() { clearTimeout(lp); }); });
+        b.addEventListener('click', function(e) { if (held) { e.preventDefault(); held = false; setTimeout(function() { b.classList.remove('lb-on'); }, 1400); return; } close(false); setTimeout(it[3], 10); });
         ring.appendChild(b);
       });
     }
@@ -14631,13 +14631,6 @@
     var sy = null;
     menu.addEventListener('touchstart', function(e) { sy = e.touches[0].clientY; }, { passive: true });
     menu.addEventListener('touchmove', function(e) { if (sy != null && e.touches[0].clientY - sy > 60) { sy = null; close(false); } }, { passive: true });
-    /* with a mouse the ring leans toward the pointer */
-    menu.addEventListener('pointermove', function(e) {
-      if (!open || e.pointerType !== 'mouse' || document.body.classList.contains('reduce-motion')) return;
-      var r = btn.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / window.innerWidth, dy = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
-      ring.style.transformOrigin = (r.left + r.width / 2) + 'px ' + (r.top + r.height / 2) + 'px';
-      ring.style.transform = 'rotateX(' + (-dy * 24).toFixed(2) + 'deg) rotateY(' + (dx * 24).toFixed(2) + 'deg)';
-    });
     window.addEventListener('resize', function() { if (open) close(false); });
     document.addEventListener('sheetopen', function() { if (open) close(false); });
     /* the floating button carries the same picture and badges as the old profile button */

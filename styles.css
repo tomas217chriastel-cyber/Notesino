@@ -5237,3 +5237,16 @@
   .tt-controls .sync-chip { display: none; }
   .reduce-motion .ns-cloud .nc-busy { animation: none; }
   .appbar { z-index: 60; } /* above the page so the cloud tooltip is never covered; below sheets (90+) */
+
+  /* ===== 1.99 Dashboard grid: no holes. Phone/tablet: a lone small tile stretches; wide screens: a 12-column grid that fills gaps ===== */
+  .td-grid > .td-tile.td-fill { grid-column: 1 / -1; }
+  @media (min-width: 1100px) { .td-wrap { max-width: 1160px; } }
+  @media (min-width: 1600px) { .td-wrap { max-width: 1360px; } }
+  @media (min-width: 900px) {
+    .td-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: row dense; }
+    .td-grid > .td-tile { grid-column: span 3; }
+    .td-grid > .td-tile.td-wide, .td-grid > .td-hero, .td-grid > .td-rem { grid-column: span 6; grid-row: auto; }
+    .td-grid > .td-tile.td-week { grid-column: 1 / -1; }
+    .td-grid > .td-tile.td-fill { grid-column: 1 / -1; }
+  }
+  @media (min-width: 1500px) { .td-grid > .td-tile { grid-column: span 3; } .td-grid > .td-tile.td-wide, .td-grid > .td-hero, .td-grid > .td-rem { grid-column: span 6; } }

@@ -5828,6 +5828,16 @@
      The dashboard is a list of elements (settings.dash.items) the user adds,
      removes, moves and resizes in Appearance > Dashboard. Some elements exist
      once (Week, Lesson now...), counters, notes and countdowns as often as wanted. */
+  /* 1.99: on phones and tablets (two columns) a small tile that would sit alone in its row stretches across it, so no empty cell is left */
+  function dashFillHoles(grid) {
+    if (!grid || !grid.isConnected) return; var cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length, kids = Array.prototype.slice.call(grid.children);
+    kids.forEach(function(k) { k.classList.remove('td-fill'); }); if (cols !== 2) return;
+    var pos = 0, prev = null;
+    kids.forEach(function(k) { var big = k.classList.contains('td-wide') || k.classList.contains('td-hero') || k.classList.contains('td-week');
+      if (big) { if (pos === 1 && prev) prev.classList.add('td-fill'); pos = 0; prev = null; } else { pos = (pos + 1) % 2; prev = pos === 1 ? k : null; } });
+    if (pos === 1 && prev) prev.classList.add('td-fill');
+  }
+  window.addEventListener('resize', function() { var g = document.querySelector('#todayWrap .td-grid'); if (g) dashFillHoles(g); });
   var DASH_TYPES = {
     week: { n: 'Week', ic: 'cal', size: 'w', one: 1 },
     hero: { n: 'Lesson now', ic: 'play', size: 'w', one: 1 },
@@ -6163,6 +6173,7 @@
 
     var grid = ttEl('div', 'td-grid');
     todayWrap.appendChild(grid);
+    setTimeout(function() { dashFillHoles(grid); }, 0);
     if (typeof ap2Ready !== 'undefined' && ap2Ready) apTodayExtras();
 
     /* week strip */

@@ -179,6 +179,7 @@
 
   function openSectionWindow(key) {
     if (!notesSubs[key]) return;
+    if (window.nsCloudUpdate) setTimeout(window.nsCloudUpdate, 0);
     if (key !== 'board' && window.NotesinoHideFmt) window.NotesinoHideFmt();
     var prevKey = openSection;
     openSection = key;
@@ -2921,7 +2922,7 @@
         ('notes' in parsed || 'tables' in parsed || 'timetable' in parsed ||
          'stickyCanvases' in parsed || 'textLines' in parsed || 'images' in parsed || 'videos' in parsed);
       if (!looksLikeWorkspace) {
-        window.alert('That file doesn\'t look like a Notesino workspace export — nothing was imported.');
+        window.alert('That file doesn\'t look like a Orbit workspace export — nothing was imported.');
         return;
       }
       var ok = window.confirm(
@@ -4924,6 +4925,7 @@
       var rows = ttGrid.querySelectorAll('.tt-time').length; if (!rows) return;
       var tb = document.querySelector('.tabs-bottom'), bottom = window.innerHeight;
       if (tb && tb.offsetParent) bottom = Math.min(bottom, tb.getBoundingClientRect().top);
+      bottom -= 48; /* 1.99: the floating profile button needs a free corner below the grid */
       var g = ttGrid.getBoundingClientRect(), head = ttGrid.querySelector('.tt-dayhead');
       var headH = head ? head.getBoundingClientRect().height : 30;
       var gap = parseFloat(getComputedStyle(ttGrid).rowGap) || 3;
@@ -5619,17 +5621,17 @@
       var meal = lunchMeal(pick);
       if (meal) {
         var locked = lunchLocked(meal), u = lunchUntil(meal);
-        var info = ttEl('div', 'lunch-info');
+        var info = ttEl('div', 'lunch-info'), lunchTail = [];
         info.appendChild(ttEl('span', null, lunchDayLabel(pick.date)));
         if (meal.from) info.appendChild(ttEl('span', 'no-i18n', meal.from + '–' + meal.to));
         if (u && !locked) info.appendChild(ttEl('span', 'lunch-until', 'Change until ' + icsPad(u.getHours()) + ':' + icsPad(u.getMinutes()) + (isoDateLocal(u) !== pick.date ? ' · ' + u.getDate() + '.' + (u.getMonth() + 1) + '.' : '')));
-        ttSheetBody.appendChild(info);
+        /* 1.99: nothing sits above the menus; the day, time and deadline go right under them */
         /* past the deadline: one bold line that can't be missed */
         if (u && locked) {
           var lk = ttEl('div', 'lunch-lock');
           lk.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
           lk.appendChild(ttEl('b', null, 'Changes closed ' + icsPad(u.getHours()) + ':' + icsPad(u.getMinutes())));
-          ttSheetBody.appendChild(lk);
+          lunchTail.push(lk);
         }
         /* the menus: one compact row per letter; tap it to see what that menu is, and order from there.
            1.82: nothing loose above them (lines that belong to no menu sit inside every dropdown), and menus
@@ -5680,6 +5682,7 @@
           so.addEventListener('click', function() { lunchOpenRows[pick.date + ':soup'] = !showSoup; openLunchSheet(pick.date); });
           ttSheetBody.appendChild(so);
         }
+        lunchTail.unshift(info); lunchTail.forEach(function(x) { ttSheetBody.appendChild(x); });
         var off = ttEl('button', 'btn btn-secondary lunch-off', meal.ordered ? 'Sign off lunch' : 'Signed off'); off.type = 'button'; off.disabled = locked || !meal.ordered;
         off.addEventListener('click', function() { off.disabled = true; lunchOrder(pick.date, meal, 'AX'); });
         ttSheetBody.appendChild(off);
@@ -5816,7 +5819,7 @@
     cozy: '<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/>', compact: '<rect x="4" y="4" width="16" height="4" rx="1.5"/><rect x="4" y="10" width="16" height="4" rx="1.5"/><rect x="4" y="16" width="16" height="4" rx="1.5"/>',
     hourglass: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5"/>',
     sticky: '<path d="M5 4.5h14v10l-5 5H5z"/><path d="M14 19.5v-5h5M8.5 9h7M8.5 12.5h4"/>',
-    counter: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 12h3M9.5 10.5v3M14 12h3"/>',
+    counter: '<rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8 7.5h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
     flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
     clock2: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5h4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
@@ -5826,6 +5829,16 @@
      The dashboard is a list of elements (settings.dash.items) the user adds,
      removes, moves and resizes in Appearance > Dashboard. Some elements exist
      once (Week, Lesson now...), counters, notes and countdowns as often as wanted. */
+  /* 1.99: on phones and tablets (two columns) a small tile that would sit alone in its row stretches across it, so no empty cell is left */
+  function dashFillHoles(grid) {
+    if (!grid || !grid.isConnected) return; var cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length, kids = Array.prototype.slice.call(grid.children);
+    kids.forEach(function(k) { k.classList.remove('td-fill'); }); if (cols !== 2) return;
+    var pos = 0, prev = null;
+    kids.forEach(function(k) { var big = k.classList.contains('td-wide') || k.classList.contains('td-hero') || k.classList.contains('td-week');
+      if (big) { if (pos === 1 && prev) prev.classList.add('td-fill'); pos = 0; prev = null; } else { pos = (pos + 1) % 2; prev = pos === 1 ? k : null; } });
+    if (pos === 1 && prev) prev.classList.add('td-fill');
+  }
+  window.addEventListener('resize', function() { var g = document.querySelector('#todayWrap .td-grid'); if (g) dashFillHoles(g); });
   var DASH_TYPES = {
     week: { n: 'Week', ic: 'cal', size: 'w', one: 1 },
     hero: { n: 'Lesson now', ic: 'play', size: 'w', one: 1 },
@@ -5840,7 +5853,7 @@
     messages: { n: 'Messages', ic: 'mail', size: 's', one: 1 },
     clock: { n: 'Clock', ic: 'clock2', size: 's', one: 1 },
     memo: { n: 'Quick note', ic: 'sticky', size: 'w' },
-    counter: { n: 'Counter', ic: 'counter', size: 's' },
+    counter: { n: 'Calculator', ic: 'counter', size: 's' }, /* 1.99: the old counter became a calculator; the id stays so saved layouts keep their place */
     countdown: { n: 'Countdown', ic: 'flag', size: 's' }
   };
   var DASH_W = DASH_TYPES;
@@ -5889,9 +5902,8 @@
     var mon = startOfWeekMonday(new Date()); mon.setDate(mon.getDate() - 7);
     for (var i = 0; i < 10; i++) { var d = new Date(mon); d.setDate(mon.getDate() + i * 7); var key = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); letters[key] = weekLetterForDate(d); }
     var rot = !!(timetable.rotation && timetable.rotation.enabled) && Object.keys(timetable.cellsB || {}).length > 0;
-    var mods = dashCfg().items.filter(function(it) { return it.t === 'counter' || it.t === 'countdown' || it.t === 'memo'; }).map(function(it) {
+    var mods = dashCfg().items.filter(function(it) { return it.t === 'countdown' || it.t === 'memo'; }).map(function(it) {
       var c = it.cfg || {}, m = { t: it.t, l: c.label || DASH_TYPES[it.t].n };
-      if (it.t === 'counter') m.v = Number(c.n) || 0;
       if (it.t === 'countdown') m.d = c.date || '';
       if (it.t === 'memo') m.x = String(c.text || '').slice(0, 400);
       return m;
@@ -5919,16 +5931,14 @@
     var cfg = it.cfg || (it.cfg = {});
     var persist = function() { var c = dashCfg(), mine = dashItem(c, it.id); if (mine) { mine.cfg = cfg; dashSave(c, true); } };
     if (it.t === 'counter') {
-      var t = ttEl('div', 'td-tile td-counter');
-      t.appendChild(ttEl('span', 'td-k', cfg.label || 'Counter'));
-      var num = ttEl('span', 'td-big td-count', String(cfg.n || 0)); t.appendChild(num);
-      var row = ttEl('span', 'td-count-btns');
-      [['minus', -1, 'Minus one'], ['plus', 1, 'Plus one']].forEach(function(x) {
-        var bt = ttEl('button', 'td-cbtn'); bt.type = 'button'; bt.innerHTML = dashIco(x[0], 20); bt.setAttribute('aria-label', x[2] + ', ' + (cfg.label || 'counter'));
-        bt.addEventListener('click', function(e) { e.stopPropagation(); cfg.n = (cfg.n || 0) + x[1]; num.textContent = String(cfg.n); persist(); });
-        row.appendChild(bt);
-      });
-      t.appendChild(row);
+      var t = ttEl('button', 'td-tile td-calc'); t.type = 'button';
+      var lb = (cfg.label && cfg.label !== 'Counter') ? cfg.label : 'Calculator';
+      t.setAttribute('aria-label', NS_I18N.t('Open the calculator'));
+      t.appendChild(ttEl('span', 'td-k', lb));
+      var face = ttEl('span', 'td-calc-face'); face.setAttribute('aria-hidden', 'true'); for (var q = 0; q < 12; q++) face.appendChild(document.createElement('i')); t.appendChild(face);
+      var lastR = window.NsCalc && window.NsCalc.last && window.NsCalc.last();
+      t.appendChild(ttEl('span', 'td-big td-count', lastR ? lastR : '0'));
+      t.addEventListener('click', function() { if (window.NsCalc) window.NsCalc.open(); });
       return t;
     }
     if (it.t === 'memo') {
@@ -6075,50 +6085,79 @@
         act(wide ? 'half' : 'wide', wide ? 'Half width' : 'Full width', function() { sel.size = wide ? 's' : 'w'; }, sel.t === 'week');
         act('trash', 'Remove', function() { c.items.splice(idx, 1); dashSel = ''; });
         box.appendChild(bar);
-        if (sel.t === 'counter' || sel.t === 'countdown' || sel.t === 'memo') {
+        if (sel.t === 'countdown' || sel.t === 'memo') {
           var cfg = sel.cfg || (sel.cfg = {}), f = ttEl('div', 'dk-fields');
           var field = function(label, type, val, set) { var l = ttEl('label', 'dk-field'); l.appendChild(ttEl('span', null, label)); var inp = document.createElement('input'); inp.type = type; inp.className = 'sheet-input'; inp.value = val || ''; if (type === 'text') { inp.maxLength = 30; inp.autocapitalize = 'sentences'; } inp.addEventListener('change', function() { set(inp.value); dashSave(c); render(); }); l.appendChild(inp); f.appendChild(l); };
           field('Name', 'text', cfg.label, function(v) { cfg.label = v.trim(); });
           if (sel.t === 'countdown') field('Date', 'date', cfg.date, function(v) { cfg.date = v; });
-          if (sel.t === 'counter') { var rs0 = ttEl('button', 'dk-act'); rs0.type = 'button'; rs0.innerHTML = dashIco('reset', 20) + '<small>Back to 0</small>'; rs0.addEventListener('click', function() { cfg.n = 0; commit(); }); f.appendChild(rs0); }
           box.appendChild(f);
         }
       }
-      /* 2. what can be added */
+      /* 2. the look: three dropdowns; the dock above previews the choice at once */
+      var applyLook = function() { dock.setAttribute('data-dstyle', c.style); dock.setAttribute('data-dtext', c.text); dock.setAttribute('data-ddens', c.density); };
+      applyLook();
+      box.appendChild(ttEl('h3', 'sheet-h3', 'Look'));
+      var lookRow = ttEl('div', 'dk-looks'); box.appendChild(lookRow);
+      var dropdown = function(label, opts, val, set) {
+        var l = ttEl('label', 'dk-sel'); l.appendChild(ttEl('span', null, label));
+        var sl = document.createElement('select'); sl.className = 'sheet-input';
+        opts.forEach(function(o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = NS_I18N.t(o[1]); if (o[0] === val) op.selected = true; sl.appendChild(op); });
+        sl.addEventListener('change', function() { set(sl.value); dashSave(c, true); applyLook(); if (openSection === 'today') renderToday(); });
+        l.appendChild(sl); lookRow.appendChild(l);
+      };
+      dropdown('Style', [['cards', 'Cards'], ['glass', 'Glass'], ['minimal', 'Minimal'], ['bold', 'Bold']], c.style, function(v) { c.style = v; });
+      dropdown('Text size', [['m', 'Normal'], ['l', 'Large']], c.text, function(v) { c.text = v; });
+      dropdown('Spacing', [['cozy', 'Comfortable'], ['compact', 'Compact']], c.density, function(v) { c.density = v; });
+      var shows = ttEl('div', 'dk-shows'); box.appendChild(shows);
+      [['greet', 'Greeting', 'sMinimal'], ['date', 'Date', 'cal'], ['icons', 'Icons', 'sCards']].forEach(function(x) {
+        var b2 = ttEl('button', 'dk-chip' + (c[x[0]] ? ' on' : '')); b2.type = 'button'; b2.setAttribute('aria-pressed', c[x[0]] ? 'true' : 'false');
+        b2.innerHTML = dashIco(c[x[0]] ? 'check' : x[2], 16) + '<span>' + NS_I18N.t(x[1]) + '</span>';
+        b2.addEventListener('click', function() { c[x[0]] = !c[x[0]]; commit(); });
+        shows.appendChild(b2);
+      });
+      /* 3. what can be added: category chips and a search box */
       box.appendChild(ttEl('h3', 'sheet-h3', 'Add elements'));
+      var DASH_CATS = { week: 'today', hero: 'today', next: 'today', timeleft: 'today', clock: 'today', countdown: 'today', test: 'school', lunch: 'school', homework: 'school', grades: 'school', messages: 'school', reminders: 'school', note: 'tools', memo: 'tools', counter: 'tools' };
+      var filt = box.__dkFilt || (box.__dkFilt = { cat: 'all', q: '' });
+      var fbar = ttEl('div', 'dk-filter'); box.appendChild(fbar);
+      var chips = ttEl('div', 'dk-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', NS_I18N.t('Show')); fbar.appendChild(chips);
+      var search = document.createElement('input'); search.type = 'search'; search.className = 'sheet-input dk-search'; search.placeholder = NS_I18N.t('Search elements'); search.setAttribute('aria-label', NS_I18N.t('Search elements')); search.value = filt.q; fbar.appendChild(search);
       var cat = ttEl('div', 'dk-cat'); box.appendChild(cat);
+      var none = ttEl('p', 'ui-empty', 'Nothing found'); none.hidden = true; box.appendChild(none);
+      var applyFilter = function() {
+        var q = filt.q.trim().toLowerCase(), shown = 0;
+        Array.prototype.forEach.call(cat.children, function(b3) {
+          var ok = (filt.cat === 'all' || b3.dataset.cat === filt.cat) && (!q || b3.dataset.name.indexOf(q) >= 0);
+          b3.hidden = !ok; if (ok) shown++;
+        });
+        none.hidden = shown > 0;
+        Array.prototype.forEach.call(chips.children, function(ch) { var on = ch.dataset.cat === filt.cat; ch.classList.toggle('on', on); ch.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      };
+      [['all', 'All'], ['today', 'Today'], ['school', 'School'], ['tools', 'Tools']].forEach(function(x) {
+        var ch = ttEl('button', 'dk-chip'); ch.type = 'button'; ch.dataset.cat = x[0]; ch.textContent = NS_I18N.t(x[1]);
+        ch.addEventListener('click', function() { filt.cat = x[0]; applyFilter(); }); chips.appendChild(ch);
+      });
+      search.addEventListener('input', function() { filt.q = search.value; applyFilter(); });
       Object.keys(DASH_TYPES).forEach(function(t) {
         var ty = DASH_TYPES[t], has = ty.one && c.items.some(function(x) { return x.t === t; });
         var b = ttEl('button', 'dk-add' + (has ? ' added' : '')); b.type = 'button'; b.disabled = !!has;
+        b.dataset.cat = DASH_CATS[t] || 'tools'; b.dataset.name = (NS_I18N.t(ty.n) + ' ' + ty.n).toLowerCase();
         b.innerHTML = '<span class="dk-ic">' + dashIco(ty.ic, 20) + '</span>';
         b.appendChild(ttEl('small', null, ty.n));
         var plus = ttEl('span', 'dk-plus'); plus.innerHTML = dashIco(has ? 'check' : 'plus', 13); b.appendChild(plus);
         b.setAttribute('aria-label', has ? ty.n + ', already on the dashboard' : 'Add ' + ty.n);
         b.addEventListener('click', function() {
           var it = { id: dashNewId(t), t: t, size: ty.size };
-          if (t === 'counter') it.cfg = { label: 'Counter', n: 0 };
           if (t === 'countdown') it.cfg = { label: 'Countdown' };
           if (t === 'memo') it.cfg = { label: 'Quick note', text: '' };
-          c.items.push(it); dashSel = (t === 'countdown' || t === 'counter') ? it.id : ''; commit();
+          filt.q = ''; c.items.push(it); dashSel = (t === 'countdown') ? it.id : ''; commit();
           if (typeof showToast === 'function') showToast(ty.n + ' added');
         });
         cat.appendChild(b);
       });
-      /* 3. look */
-      var group = function(title) { box.appendChild(ttEl('h3', 'sheet-h3', title)); var g = ttEl('div', 'dz-opts'); box.appendChild(g); return g; };
-      var opt = function(g, label, ic, on, fn) { var b = ttEl('button', 'dz-opt' + (on ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.innerHTML = '<span class="dz-art">' + dashIco(ic, 22) + '</span><small>' + label + '</small>'; b.addEventListener('click', function() { fn(); commit(); }); g.appendChild(b); };
-      var gs = group('Style');
-      [['cards', 'Cards', 'sCards'], ['glass', 'Glass', 'sGlass'], ['minimal', 'Minimal', 'sMinimal'], ['bold', 'Bold', 'sBold']].forEach(function(x) { opt(gs, x[1], x[2], c.style === x[0], function() { c.style = x[0]; }); });
-      var gt = group('Text size');
-      [['m', 'Normal', 'tM'], ['l', 'Large', 'tL']].forEach(function(x) { opt(gt, x[1], x[2], c.text === x[0], function() { c.text = x[0]; }); });
-      var gd = group('Spacing');
-      [['cozy', 'Comfortable', 'cozy'], ['compact', 'Compact', 'compact']].forEach(function(x) { opt(gd, x[1], x[2], c.density === x[0], function() { c.density = x[0]; }); });
-      var gh = group('Show');
-      opt(gh, 'Greeting', 'sMinimal', c.greet, function() { c.greet = !c.greet; });
-      opt(gh, 'Date', 'cal', c.date, function() { c.date = !c.date; });
-      opt(gh, 'Icons', 'sCards', c.icons, function() { c.icons = !c.icons; });
+      applyFilter();
       var rs = ttEl('button', 'dz-reset'); rs.type = 'button'; rs.innerHTML = dashIco('reset', 18) + '<span>Reset dashboard</span>';
-      rs.addEventListener('click', function() { if (!window.confirm('Reset the dashboard? Counters, quick notes and countdowns are removed.')) return; settings.dash = null; saveSettings(); dashSel = ''; if (openSection === 'today') renderToday(); render(); });
+      rs.addEventListener('click', function() { if (!window.confirm('Reset the dashboard? Quick notes and countdowns are removed.')) return; settings.dash = null; saveSettings(); dashSel = ''; if (openSection === 'today') renderToday(); render(); });
       box.appendChild(rs);
     };
     render();
@@ -6161,6 +6200,7 @@
 
     var grid = ttEl('div', 'td-grid');
     todayWrap.appendChild(grid);
+    setTimeout(function() { dashFillHoles(grid); }, 0);
     if (typeof ap2Ready !== 'undefined' && ap2Ready) apTodayExtras();
 
     /* week strip */
@@ -6446,6 +6486,7 @@
     try { prev.dispatchEvent(new CustomEvent('sheetback')); } catch (e) {}
   }
   window.NotesinoSheetBack = sheetBack;
+  window.NotesinoCloseSheets = closeSheets;
   sheetBackdrop.addEventListener('click', closeSheets);
   Array.prototype.forEach.call(document.querySelectorAll('[data-sheet-close]'), function(b) { b.addEventListener('click', closeSheets); });
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && sheetBackdrop.classList.contains('open')) { if (sheetStack.length) sheetBack(); else closeSheets(); } });
@@ -7088,6 +7129,7 @@
   }
 
   function refreshSyncChip(state) {
+    if (window.nsCloudEdu) window.nsCloudEdu(state);
     var conn = loadEduConn();
     var meta = loadEduMeta();
     ttSyncChip.classList.remove('off', 'busy', 'error');
@@ -7648,6 +7690,59 @@
       gCode.requestCode();
     });
   }
+  /* ----- 1.99 Consent: a plain choice before anything is stored in the cloud; under 16 a parent confirms ----- */
+  var CONSENT_KEY = 'notesino_consent_v1', POLICY_V = 1;
+  function consentLocal() { try { var c = JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null'); if (c) c.current = c.v === POLICY_V; return c; } catch (e) { return null; } }
+  function consentSave(c) { try { localStorage.setItem(CONSENT_KEY, JSON.stringify(c)); } catch (e) {} }
+  var consentThen = null;
+  function consentFormOk() {
+    var y = parseInt(document.getElementById('consentYear').value, 10), now = new Date().getFullYear(), okY = y >= now - 100 && y <= now, under = okY && now - y < 16;
+    document.getElementById('consentParentRow').hidden = !under;
+    var pe = document.getElementById('consentParent').value.trim(), okP = !under || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(pe);
+    document.getElementById('consentGo').disabled = !(document.getElementById('consentTerms').checked && okY && okP);
+  }
+  function askConsent(then) {
+    consentThen = then || null; var c = consentLocal();
+    document.getElementById('consentTerms').checked = !!(c && c.items && c.items.terms); document.getElementById('consentSharing').checked = !!(c && c.items && c.items.sharing); document.getElementById('consentSync').checked = !c || !c.items || c.items.sync !== false;
+    document.getElementById('consentYear').value = c && c.birthYear ? c.birthYear : ''; document.getElementById('consentParent').value = ''; document.getElementById('consentStatus').textContent = '';
+    openSheet(document.getElementById('consentSheet')); consentFormOk();
+  }
+  ['consentTerms', 'consentSharing', 'consentSync', 'consentYear', 'consentParent'].forEach(function(id) { var e = document.getElementById(id); e.addEventListener('input', consentFormOk); e.addEventListener('change', consentFormOk); });
+  document.getElementById('consentNo').addEventListener('click', function() { consentThen = null; closeSheets(); });
+  document.getElementById('consentGo').addEventListener('click', function() {
+    var y = parseInt(document.getElementById('consentYear').value, 10), now = new Date().getFullYear();
+    var c = { v: POLICY_V, at: Date.now(), birthYear: y, ageBand: now - y < 16 ? 'under16' : '16plus', items: { terms: true, sharing: document.getElementById('consentSharing').checked, sync: document.getElementById('consentSync').checked }, parentEmail: now - y < 16 ? document.getElementById('consentParent').value.trim() : '' };
+    consentSave(c); var then = consentThen; consentThen = null; closeSheets(); if (then) setTimeout(then, 60);
+  });
+  /* tell the relay what was agreed (right after sign-in, and again when it is missing there) */
+  async function consentPush() {
+    var u = loadUser(), c = consentLocal(); if (!u || !c) return;
+    try {
+      var res = await fetch(u.relayUrl + '/me/consent', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + u.token }, body: JSON.stringify({ v: c.v, items: c.items, birthYear: c.birthYear, parentEmail: c.parentEmail }) });
+      var d = await res.json().catch(function() { return null; }); if (!d || !d.ok) return;
+      c.status = d.consent.status; c.parentOk = d.consent.parentOk; if (d.parentToken) c.parentToken = d.parentToken; c.parentEmail = ''; consentSave(c);
+      if (c.status === 'pending-parent') showParent();
+    } catch (e) {}
+  }
+  function parentLinkUrl(c) { return new URL('parent.html', location.href).href + '?t=' + encodeURIComponent(c.parentToken || '') + '&r=' + encodeURIComponent((loadUser() || {}).relayUrl || ''); }
+  function showParent() { var c = consentLocal(); if (!c || !c.parentToken) return; document.getElementById('parentLink').value = parentLinkUrl(c); document.getElementById('parentStatus').textContent = ''; openSheet(document.getElementById('parentSheet')); }
+  document.getElementById('parentShare').addEventListener('click', function() { var c = consentLocal(), url = parentLinkUrl(c), txt = NS_I18N.t('Please confirm my Orbit account:') + ' ' + url;
+    if (navigator.share) navigator.share({ title: 'Orbit', text: txt }).catch(function() {}); else { try { navigator.clipboard.writeText(url); document.getElementById('parentStatus').textContent = NS_I18N.t('Link copied'); } catch (e) { document.getElementById('parentLink').select(); } } });
+  document.getElementById('parentCheck').addEventListener('click', async function() {
+    var u = loadUser(); if (!u) return; var st = document.getElementById('parentStatus'); st.textContent = '…';
+    try { var d = await (await fetch(u.relayUrl + '/me/consent', { headers: { Authorization: 'Bearer ' + u.token } })).json(); var c = consentLocal();
+      if (d.ok && d.consent && d.consent.status === 'active') { c.status = 'active'; c.parentOk = true; consentSave(c); st.textContent = NS_I18N.t('Confirmed. Sync and EduPage are on.'); setTimeout(function() { closeSheets(); if (typeof syncCycle === 'function') syncCycle(true); }, 900); }
+      else st.textContent = NS_I18N.t('Not confirmed yet.'); } catch (e) { st.textContent = NS_I18N.t('Could not check. Try again.'); } });
+  document.getElementById('privacyExport').addEventListener('click', async function() {
+    var u = loadUser(), st = document.getElementById('privacyStatus'); if (!u) { st.textContent = NS_I18N.t('Sign in first.'); return; }
+    try { var d = await (await fetch(u.relayUrl + '/me/export', { headers: { Authorization: 'Bearer ' + u.token } })).json(); if (!d.ok) throw new Error(d.error);
+      var blob = new Blob([JSON.stringify(d.data, null, 2)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'orbit-my-data.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function() { URL.revokeObjectURL(a.href); }, 4000); st.textContent = NS_I18N.t('Downloaded'); }
+    catch (e) { st.textContent = NS_I18N.t('Could not download. Try again.'); } });
+  document.getElementById('privacyWithdraw').addEventListener('click', async function() {
+    var u = loadUser(); if (!u) return; if (!window.confirm('Stop sharing and syncing? Your data stays on this device. You can agree again later.')) return;
+    try { await fetch(u.relayUrl + '/me/consent/withdraw', { method: 'POST', headers: { Authorization: 'Bearer ' + u.token } }); settings.cloudSync = false; saveSettings(); var c = consentLocal(); if (c) { c.v = 0; c.status = 'withdrawn'; consentSave(c); } document.getElementById('privacyStatus').textContent = NS_I18N.t('Consent withdrawn'); if (window.nsCloudUpdate) window.nsCloudUpdate(); } catch (e) {} });
+  window.NotesinoConsent = { ask: askConsent, push: consentPush, local: consentLocal };
+
   async function googleSignIn(statusEl, relayRaw) {
     var relay = sanitizeRelayUrl(relayRaw) || userRelay();
     var calendarOk = true, sendBody, offline = false;
@@ -7671,6 +7766,7 @@
       offline = !!data.google.offline;
     }
     saveUser({ relayUrl: relay, token: data.token, profile: data.profile, calendar: calendarOk, gOff: offline });
+    setTimeout(consentPush, 300);
     try { localStorage.setItem(EDU_RELAY_HINT_KEY, relay); localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
     refreshAccountUi();
     if (calendarOk) gcalLoad(false);
@@ -7696,6 +7792,7 @@
 
   welcomeRelayInput.addEventListener('change', function() { gReady = false; gPreparing = null; gPrepare(welcomeRelayInput.value).catch(function(err) { setStatusText(welcomeStatus, err.message, 'error'); }); });
   googleBtn.addEventListener('click', function() {
+    if (!consentLocal() || !consentLocal().current) { askConsent(function() { googleBtn.click(); }); return; }
     if (!gReady) {
       setStatusText(welcomeStatus, 'Getting ready…', '');
       gPrepare(welcomeRelayInput.value).then(function() { setStatusText(welcomeStatus, 'Ready. Tap Continue with Google again.', 'ok'); })
@@ -7716,7 +7813,7 @@
   function welcomeHandleMode(on) {
     document.getElementById('welcomeHandleStep').hidden = !on;
     [googleBtn, document.getElementById('welcomeSkipBtn'), welcomeSheet.querySelector('.sheet-p')].forEach(function(e) { if (e) e.hidden = on; });
-    welcomeSheet.querySelector('.welcome-h').textContent = on ? 'Pick a username' : 'Welcome to Notesino';
+    welcomeSheet.querySelector('.welcome-h').textContent = on ? 'Pick a username' : 'Welcome to Orbit';
     setStatusText(welcomeStatus, '', '');
     if (on) setTimeout(function() { document.getElementById('welcomeHandleInput').focus(); }, 250);
   }
@@ -7801,7 +7898,7 @@
     accountPost('/me/logout-all').then(function() { accountLocalSignOut(); showToast('Signed out on all devices.'); }).catch(function(e) { setStatusText(document.getElementById('accountStatus'), e.message, 'error'); });
   });
   document.getElementById('accountDeleteBtn').addEventListener('click', function() {
-    if (!window.confirm('Delete your Notesino account? Everything stored online for it is removed: synced notes, reminders, settings, your profile, username and friends. Notes on this device stay here.')) return;
+    if (!window.confirm('Delete your Orbit account? Everything stored online for it is removed: synced notes, reminders, settings, your profile, username and friends. Notes on this device stay here.')) return;
     if (!window.confirm('This cannot be undone. Delete the account now?')) return;
     accountPost('/me/delete', { confirm: 'DELETE' }).then(function() { accountLocalSignOut(); showToast('Your account was deleted. Notes on this device stay here.'); }).catch(function(e) { setStatusText(document.getElementById('accountStatus'), e.message, 'error'); });
   });
@@ -7877,7 +7974,7 @@
   function widgetScriptWith(code, src) { return src.replace('const PRESET_CODE = "";', 'const PRESET_CODE = "' + String(code).replace(/[^A-Za-z0-9+/=]/g, '') + '";'); }
   function showWidgetScript(text, copied) {
     var st = document.getElementById('widgetScriptStatus'), out = document.getElementById('widgetScriptOut');
-    st.textContent = (copied ? 'Copied. In Scriptable tap +, paste, name it Notesino.' : 'Select all the text below, copy it, and paste it in Scriptable.') + (widgetEduState === 'no-edupage' ? ' Connect EduPage too, so it can show your timetable.' : '');
+    st.textContent = (copied ? 'Copied. In Scriptable tap +, paste, name it Orbit.' : 'Select all the text below, copy it, and paste it in Scriptable.') + (widgetEduState === 'no-edupage' ? ' Connect EduPage too, so it can show your timetable.' : '');
     out.value = text; out.hidden = copied;
     if (!copied) { out.focus(); out.select(); }
   }
@@ -7996,7 +8093,7 @@
       groups.push(g);
     });
     groups.sort(function(a, b) { return a.d - b.d; });
-    var dupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return c.description === 'Added from Notesino'; }); }).map(function(g) { return g.copies; });
+    var dupes = groups.filter(function(g) { return !g.repeats && g.copies.length > 1 && g.copies.every(function(c) { return /^Added from (Orbit|Notesino)$/.test(c.description || ''); }); }).map(function(g) { return g.copies; });
     groups.forEach(function(g) {
       var row = document.createElement('div'); row.className = 'gcal-ev';
       var d = g.d, t = g.timed ? icsPad(d.getHours()) + ':' + icsPad(d.getMinutes()) : '';
@@ -8020,7 +8117,7 @@
       var fix = document.createElement('button'); fix.type = 'button'; fix.className = 'tt-btn gcal-fix';
       fix.textContent = 'Remove ' + extra + ' extra cop' + (extra === 1 ? 'y' : 'ies');
       fix.addEventListener('click', function() {
-        if (!window.confirm('Delete ' + extra + ' duplicate event' + (extra === 1 ? '' : 's') + ' from your Google Calendar? One copy of each stays. Only events added by Notesino are touched.')) return;
+        if (!window.confirm('Delete ' + extra + ' duplicate event' + (extra === 1 ? '' : 's') + ' from your Google Calendar? One copy of each stays. Only events added by Orbit are touched.')) return;
         fix.disabled = true; fix.textContent = 'Removing…';
         window.NotesinoCalendar.removeDuplicates().then(function(n) { showToast('Removed ' + n + ' duplicate' + (n === 1 ? '' : 's')); }).catch(function(err) { showToast(err.message); });
       });
@@ -8049,7 +8146,7 @@
         var tz = 'UTC'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) {}
         var start = new Date(rem.start), end = new Date(rem.allDay ? rem.start + 86400000 : rem.start + (rem.rrule ? 15 : (rem.duration || 60)) * 60000);
         var ymd = function(d) { return d.getFullYear() + '-' + icsPad(d.getMonth() + 1) + '-' + icsPad(d.getDate()); };
-        var body = { id: gcalEventId(rem), summary: rem.title, description: 'Added from Notesino', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
+        var body = { id: gcalEventId(rem), summary: rem.title, description: 'Added from Orbit', reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] } };
         if (rem.allDay) { body.start = { date: ymd(start) }; body.end = { date: ymd(end) }; }
         else { body.start = { dateTime: start.toISOString(), timeZone: tz }; body.end = { dateTime: end.toISOString(), timeZone: tz }; }
         try {
@@ -8093,9 +8190,11 @@
     var u = loadUser(); if (!u) throw new Error('Sign in first.');
     var res = await fetch(u.relayUrl + path, { method: body ? 'POST' : 'GET', headers: { 'Authorization': 'Bearer ' + u.token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     var d = await res.json().catch(function() { return null; });
-    if (!res.ok || !d || d.ok === false) { var e = new Error((d && d.error) || 'The relay did not answer.'); e.step = d && d.step; throw e; }
+    if (!res.ok || !d || d.ok === false) { var e = new Error((d && d.error) || 'The relay did not answer.'); e.step = d && d.step; if (e.step === 'apple-auth' && path !== '/me/apple/connect') acalNeedsReconnect(); throw e; }
     return d;
   }
+  /* 1.99: Apple stopped accepting the saved app-specific password (revoked, or the Apple ID password changed) */
+  function acalNeedsReconnect() { var u = loadUser(); if (u && u.apple && u.apple.connected && !u.apple.needsReconnect) { u.apple.needsReconnect = true; saveUser(u); try { renderAcalAccount(); } catch (e) {} } }
   function acalStore(d) {
     var u = loadUser(); if (!u) return;
     if (d && d.connected) u.apple = { connected: true, appleId: d.appleId, calendars: d.calendars || [], target: d.target };
@@ -8104,7 +8203,7 @@
   }
   function acalToEvent(ev) {
     var ms = ev.floating ? ev.start + new Date(ev.start).getTimezoneOffset() * 60000 : ev.start;
-    return { summary: ev.summary, start: ev.allDay && ev.date ? { date: ev.date + 'T00:00:00' } : { dateTime: new Date(ms).toISOString() }, recurringEventId: ev.recurringEventId || undefined, description: ev.notesino ? 'Added from Notesino' : '' };
+    return { summary: ev.summary, start: ev.allDay && ev.date ? { date: ev.date + 'T00:00:00' } : { dateTime: new Date(ms).toISOString() }, recurringEventId: ev.recurringEventId || undefined, description: ev.notesino ? 'Added from Orbit' : '' };
   }
   async function acalLoad() {
     try { var d = await acalApi('/me/apple/events?days=14'); acalState = { events: (d.events || []).map(acalToEvent), error: d.failed ? 'Some calendars could not be read.' : '' }; calCacheSave('a', acalState.events); }
@@ -8117,8 +8216,10 @@
   function renderAcal() { renderCalInto(document.getElementById('acalList'), acalState || { events: null, error: '' }, !!acalInfo(), 'Apple', false); }
   function renderAcalAccount() {
     var a = acalInfo(), btn = document.getElementById('appleCalBtn');
-    document.getElementById('appleCalStatus').textContent = a ? 'Connected · ' + a.appleId : 'Not connected';
-    btn.textContent = a ? 'Disconnect' : 'Connect';
+    document.getElementById('appleCalStatus').textContent = a ? (a.needsReconnect ? 'Needs a new password · ' : 'Connected · ') + a.appleId : 'Not connected';
+    btn.textContent = a ? (a.needsReconnect ? 'Reconnect' : 'Disconnect') : 'Connect';
+    document.getElementById('appleCalTestRow').hidden = !a;
+    if (!a) document.getElementById('appleCalSteps').hidden = true;
     var tr = document.getElementById('appleCalTargetRow'), sel = document.getElementById('appleCalTarget');
     tr.hidden = !(a && a.calendars && a.calendars.length > 1);
     if (a) {
@@ -8135,8 +8236,8 @@
   }
   var appleCalSheet = document.getElementById('appleCalSheet');
   document.getElementById('appleCalBtn').addEventListener('click', function() {
-    if (acalInfo()) {
-      if (!window.confirm('Disconnect Apple Calendar? Notesino deletes the saved app-specific password. Events it already added stay in your calendar.')) return;
+    if (acalInfo() && !acalInfo().needsReconnect) {
+      if (!window.confirm('Disconnect Apple Calendar? Orbit deletes the saved app-specific password. Events it already added stay in your calendar.')) return;
       acalApi('/me/apple/disconnect', {}).catch(function() {}).then(function() { acalStore(null); acalState = { events: null, error: '' }; refreshAccountUi(); setStatusText(accountStatus, 'Apple Calendar disconnected.', 'ok'); });
       return;
     }
@@ -8162,6 +8263,24 @@
   document.getElementById('appleCalTarget').addEventListener('change', function() {
     var href = this.value;
     acalApi('/me/apple', { target: href }).then(function(d) { acalStore(d); showToast('Reminders now go to ' + ((d.calendars || []).filter(function(c) { return c.href === href; })[0] || {}).name); }).catch(function(e) { showToast(e.message); renderAcalAccount(); });
+  });
+  /* 1.99: Test connection: sign in, find calendars, write, read back, delete; every step shows for itself */
+  var ACAL_STEPS = [['login', 'Sign in to iCloud'], ['calendars', 'Find your calendars'], ['write', 'Write a test event'], ['read', 'Read it back'], ['delete', 'Delete the test event']];
+  document.getElementById('appleCalTestBtn').addEventListener('click', function() {
+    var btn = this, list = document.getElementById('appleCalSteps'); btn.disabled = true; list.hidden = false; list.textContent = '';
+    var rows = {};
+    ACAL_STEPS.forEach(function(x) { var li = document.createElement('li'); li.className = 'ac-step'; li.dataset.state = 'wait'; var ic = document.createElement('span'); ic.className = 'ac-st-ic'; var tx = document.createElement('span'); tx.className = 'ac-st-tx'; tx.textContent = NS_I18N.t(x[1]); li.appendChild(ic); li.appendChild(tx); list.appendChild(li); rows[x[0]] = li; });
+    acalApi('/me/apple/test', {}).then(function(d) {
+      d.steps.forEach(function(st) {
+        var li = rows[st.key]; if (!li) return; li.dataset.state = st.ok === true ? 'ok' : st.ok === false ? 'bad' : 'skip';
+        if (st.ok === false) { var er = document.createElement('small'); er.className = 'ac-st-er'; er.textContent = NS_I18N.t(st.error || 'Something went wrong.'); li.querySelector('.ac-st-tx').appendChild(er); }
+      });
+      if (d.passed) showToast('Apple Calendar works');
+      else if (d.revoked) acalNeedsReconnect();
+    }).catch(function(e) {
+      ACAL_STEPS.forEach(function(x, i) { rows[x[0]].dataset.state = i === 0 ? 'bad' : 'skip'; });
+      var er = document.createElement('small'); er.className = 'ac-st-er'; er.textContent = NS_I18N.t(e.message || 'The relay did not answer.'); rows.login.querySelector('.ac-st-tx').appendChild(er);
+    }).then(function() { btn.disabled = false; });
   });
   document.getElementById('calWhere').addEventListener('change', function() { var u = loadUser(); if (u) { u.calWhere = this.value; saveUser(u); } });
   document.getElementById('acalRefreshBtn').addEventListener('click', function() { acalLoad(); });
@@ -8482,7 +8601,7 @@
       'PRODID:-//Notesino//Timetable//EN',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
-      'X-WR-CALNAME:Notesino Timetable'
+      'X-WR-CALNAME:Orbit Timetable'
     ];
 
     function emitEvent(week, dIdx, pIdx, jsWeekday, byDay, entry, period, firstDate, intervalWeeks) {
@@ -8966,7 +9085,7 @@
 
     legacyState = { voiceMemos: state.voiceMemos, fileAttachments: state.fileAttachments, workspaceBg: state.workspaceBg, workspaceBgVideo: state.workspaceBgVideo, connections: state.connections };
 
-    try { nbLoad(state); } catch (err) { if (window.console) console.error('Notesino: notebook load failed', err); NB.pages = NB.pages || []; NB.blocks = NB.blocks || []; }
+    try { nbLoad(state); } catch (err) { if (window.console) console.error('Orbit: notebook load failed', err); NB.pages = NB.pages || []; NB.blocks = NB.blocks || []; }
 
     if (state.subjects && state.subjects.length) {
       subjects = state.subjects.map(function(s) { return { id: s.id, name: s.name, color: s.color, note: s.note || '' }; });
@@ -9731,7 +9850,7 @@
       .catch(function() { shareLinkInput.select(); setStatus(shareStatusMine, 'Select and copy the link.', ''); });
   });
   if (!navigator.share) nativeShareBtn.style.display = 'none';
-  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Notesino', text: 'Write in this notebook with me in Notesino', url: shareLinkInput.value }).catch(function() {}); });
+  nativeShareBtn.addEventListener('click', function() { navigator.share({ title: 'Orbit', text: 'Write in this notebook with me in Orbit', url: shareLinkInput.value }).catch(function() {}); });
   leaveRoomBtn.addEventListener('click', liveLeave);
   window.NotesinoLive = { join: liveJoinRoom, create: liveCreateRoom, board: activeBoard, send: function(m) { try { return liveSend(m); } catch (e) { return false; } }, state: function() { return { status: live.status, room: live.roomId || '', board: live.boardId || '', perm: live.perm || '', peers: Object.keys(live.peers || {}).length }; } };
 
@@ -10269,6 +10388,7 @@
 
   function syncSetStatus(status, note) {
     sync.status = status; sync.note = note || '';
+    if (window.nsCloudUpdate) window.nsCloudUpdate();
     var el = document.getElementById('accountSyncStatus');
     if (!el) return;
     var txt = status === 'busy' ? 'Syncing…' : status === 'error' ? ('Could not sync: ' + sync.note) : status === 'paused' ? 'Paused' : status === 'off' ? 'Off' : 'On';
@@ -10650,7 +10770,7 @@
   /* ---------- 1.82: Upozornenia ----------
      Which EduPage changes ring (substitutions, new grades, messages, tests and homework the day before), the
      evening overview of tomorrow and quiet hours. Kept in settings (so every device agrees) and sent to the relay,
-     which watches EduPage and sends the alerts even when Notesino is closed. */
+     which watches EduPage and sends the alerts even when Orbit is closed. */
   var ALERT_DEF = { subs: true, grades: true, messages: false, tests: true, digest: true, digestAt: '19:00', digestDays: [0, 1, 2, 3, 4], quiet: true, quietFrom: '22:00', quietTo: '06:30' };
   function alertPrefs() { return Object.assign({}, ALERT_DEF, settings.alerts || {}); }
   var alertSendT = 0;
@@ -10825,7 +10945,7 @@
   /* 1.5: real notifications on iPhone (Home Screen app) and computers.
      Once alerts are allowed and EduPage is connected, this device subscribes
      by itself and hands the server its schedule, so reminders arrive even
-     with Notesino closed. The Android app keeps its own native alarms. */
+     with Orbit closed. The Android app keeps its own native alarms. */
   var pushAutoTried = false;
   function pushAuto() {
     if (pushAutoTried || window.NotesinoNative || window.TimetableBridge) return;
@@ -10963,7 +11083,7 @@
           if (rows.some(function(r) { return r.some(function(c) { return nbPlain(c); }); })) push({ t: 'table', rows: rows }, it);
         } else if (e.k === 'image' && it.ph) loose.push({ id: it.ph, name: 'Photo', at: Date.now() });
         else if (e.k === 'folder' && nbArr(it.photos).length) push({ t: 'photos', name: String(it.name || 'Photos'), sort: it.sort || 'az', photos: nbArr(it.photos).filter(function(p) { return p && p.id; }) }, it);
-      } catch (err) { if (window.console) console.warn('Notesino: could not move one item into the page', err); }
+      } catch (err) { if (window.console) console.warn('Orbit: could not move one item into the page', err); }
     });
     if (loose.length) push({ t: 'photos', name: 'Photos', sort: 'new', photos: loose }, { linkId: boardId + '_loose' });
     if (!blocks.length) return null;
@@ -11002,7 +11122,7 @@
         var m = nbMigrate(state, bid);
         if (m) { NB.pages = m.pages; NB.blocks = m.blocks; }
         if (!state.pages) nbAdoptDataImages(state.images);
-      } catch (err) { if (window.console) console.warn('Notesino: could not turn this board into a page', err); NB.pages = []; NB.blocks = []; }
+      } catch (err) { if (window.console) console.warn('Orbit: could not turn this board into a page', err); NB.pages = []; NB.blocks = []; }
     }
     /* anything malformed is dropped from view, never allowed to stop the app */
     NB.blocks = NB.blocks.filter(function(b) {
@@ -11084,6 +11204,24 @@
       '<span class="nb-mark-grp"><button type="button" data-f="mark" aria-label="Highlight" title="Highlight">' + '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5L10 19l-5.5.5.5-5.5z"/><path d="M4 21.5h16" class="nb-mark-bar" stroke-width="3"/></svg>' + '</button><button type="button" class="nb-mark-pick" data-f="markpick" aria-label="Highlight colour" title="Highlight colour"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span><span class="sep"></span>' +
       '<button type="button" class="nb-fmt-aa" data-f="aa" aria-label="Font and size" title="Font and size">Aa</button></div>' +
       '<div class="nb-fmt-pal" role="group" aria-label="Highlight colour"><button type="button" data-f="palback" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' + NB_MARKS.map(function(m) { return '<button type="button" class="nb-mk" data-f="mk" data-c="' + m[0] + '" aria-label="' + m[1] + '" title="' + m[1] + '"><span style="background:' + m[0] + '"></span></button>'; }).join('') + '<button type="button" class="nb-mk nb-mk-none" data-f="mk" data-c="none" aria-label="Remove highlight" title="Remove highlight"><span></span></button><span class="sep"></span>' + NB_TEXT_COLORS.map(function(m) { return '<button type="button" class="nb-tc" data-f="tc" data-c="' + m[0] + '" aria-label="' + m[1] + ' text" title="' + m[1] + ' text"><b style="color:' + m[0] + '">A</b></button>'; }).join('') + '<button type="button" class="nb-tc" data-f="tc" data-c="none" aria-label="Normal text colour" title="Normal text colour"><b>A</b></button></div></div>';
+  /* 1.99 Readable text on any page: a colour with too little contrast against the page (white on white,
+     black on dark) gets a thin automatic halo. The saved colour never changes. */
+  function nbLum(c) { var m = /rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c); if (!m) return null; var f = function(v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(+m[1]) + .7152 * f(+m[2]) + .0722 * f(+m[3]); }
+  var nbHaloT = 0;
+  function nbHalo() {
+    clearTimeout(nbHaloT); nbHaloT = setTimeout(function() {
+      if (!nbBlocksEl) return; var dark = document.documentElement.getAttribute('data-theme') === 'dark', glass = document.body.getAttribute('data-nbglass') || 'glass';
+      /* the page under the text: light or dark theme; a clear page lets the wallpaper through, so there we judge both ways */
+      var back = dark ? .02 : .8;
+      Array.prototype.forEach.call(nbBlocksEl.querySelectorAll('[style*="color"], font[color], mark, span'), function(e) {
+        var l = nbLum(getComputedStyle(e).color); if (l == null) return;
+        var ratio = (Math.max(l, back) + .05) / (Math.min(l, back) + .05);
+        var bad = ratio < 3 || (glass === 'clear' && ratio < 4.5);
+        e.classList.toggle('nb-halo', bad); e.classList.toggle('nb-halo-d', bad && l > .5);
+      });
+    }, 250);
+  }
+  window.addEventListener('input', function(e) { if (e.target && e.target.closest && e.target.closest('#nbBlocks')) nbHalo(); }, true);
   var nbBooks, nbBlocksEl, nbTitleEl, nbSlashEl, nbMenuEl, nbFmtEl, nbAaPop;
   function nbInitView() {
     if (NB.ready) return;
@@ -11426,6 +11564,7 @@
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + spec + '&display=swap'; document.head.appendChild(l);
   }
   function nbRenderPage() {
+    nbHalo();
     if (!NB.ready || !boardsManifest) return;
     if (matIsOpen()) { matRender(); return; }
     document.body.classList.remove('nb-mat-on');
@@ -12962,10 +13101,10 @@
   } catch (err) {
     /* never save over data that could not be opened */
     window.__notesinoLoadFailed = true;
-    if (window.console) console.error('Notesino: could not open saved data', err);
+    if (window.console) console.error('Orbit: could not open saved data', err);
   }
   initBoards();
-  try { nbInitView(); nbRender(); } catch (err) { if (window.console) console.error('Notesino: notebook view failed', err); }
+  try { nbInitView(); nbRender(); } catch (err) { if (window.console) console.error('Orbit: notebook view failed', err); }
   if (window.__notesinoLoadFailed) setTimeout(function() { showToast('Some saved notes could not be opened. Nothing was changed.'); }, 600);
   if (loadNotifyPrefs().enabled) {
     notifyEnabledToggle.checked = true;
@@ -13060,6 +13199,7 @@
   function apSave() { saveSettings(); apApply(); renderTimetable(); if (window.NotesinoReminders && window.NotesinoReminders.reload) window.NotesinoReminders.reload(); if (typeof nbRenderSide === 'function' && NB.ready) { nbRenderSide(); nbRenderPage(); } }
   function apApply() {
     var a = ap(), b = document.body;
+    b.setAttribute('data-nbglass', a.nbGlass === 'solid' || a.nbGlass === 'clear' ? a.nbGlass : 'glass');
     b.setAttribute('data-tabbar', a.tabStyle === 'float' ? 'float' : 'classic'); b.classList.toggle('tabs-nolabel', a.tabLabels === false); Array.prototype.forEach.call(document.querySelectorAll('.tabs'), function(n) { n.__lift = null; n.__lqW = null; }); if (typeof positionTabPills === 'function') positionTabPills();
     b.setAttribute('data-card', a.card); b.setAttribute('data-radius', a.radius); b.setAttribute('data-density', a.density); b.setAttribute('data-ttlayout', a.ttLayout);
     b.classList.toggle('tt-hide-room', !a.showRoom); b.classList.toggle('tt-show-teacher', !!a.showTeacher); b.classList.toggle('tt-hide-pnum', !a.periodNum);
@@ -13299,6 +13439,8 @@
     seg('Corners', 'radius', [['round', 'Round'], ['soft', 'Soft'], ['square', 'Square']]);
     seg('Spacing', 'density', [['cozy', 'Comfortable'], ['compact', 'Compact']]);
 
+    sec('Notes page');
+    seg('Page', 'nbGlass', [['solid', 'Solid'], ['glass', 'Glass'], ['clear', 'Clear']]);
     sec('Tab bar');
     seg('Style', 'tabStyle', [['classic', 'Classic'], ['float', 'Floating']]);
     var tbl = ttEl('div', 'ap-opts'); tbl.appendChild(apOptTile('Labels', a.tabLabels !== false, ap2Svg('<path d="M4 7h16M4 12h10M4 17h7"/>', 26), function() { a.tabLabels = a.tabLabels === false; apSave(); apRender(); }, 'ap-opt-ic tb-labels')); body.appendChild(tbl);
@@ -14519,6 +14661,47 @@
     refreshAccountUi();
   })();
 
+  /* ----- 1.99 Cloud: one sync icon in the top bar of every page. Green = synced, spinning = syncing,
+     red = failed (tap to retry), grey = not connected. Hover or tap shows when it was last synced. ----- */
+  (function() {
+    var el = document.getElementById('nsCloud'); if (!el) return; var edu = 'ok', bubble = 0;
+    var RANK = { error: 4, busy: 3, paused: 2, off: 1, ok: 0 };
+    function acctState() { if (!loadUser() || !settings.cloudSync) return 'off'; var st = sync.status; return st === 'ok' || st === 'idle' ? 'ok' : st; }
+    function eduState() { return loadEduConn() ? (edu === 'busy' || edu === 'error' ? edu : 'ok') : 'off'; }
+    function line(label, st, ts, note) {
+      var T = NS_I18N.t, when = ts ? ' ' + eduFormatTime(ts) : '';
+      var txt = st === 'ok' ? (ts ? T('Synced' + when) : T('Synced')) : st === 'busy' ? T('Syncing…') : st === 'error' ? T('Sync failed · tap to retry') + (note ? ' · ' + note : '') : st === 'paused' ? T('Paused') : (label === 'EduPage' ? T('Not connected') : T('Sync is off'));
+      return T(label) + ' · ' + txt;
+    }
+    function update() {
+      var page = typeof openSection !== 'undefined' ? openSection : 'today', parts = [];
+      if (page === 'timetable' || page === 'today') parts.push(['EduPage', eduState(), loadEduMeta().updatedAt || 0, '']);
+      if (page !== 'timetable') parts.push(['Account', acctState(), sync.last || 0, sync.note]);
+      var live = parts.filter(function(x) { return x[1] !== 'off'; }), worst = (live.length ? live : parts).reduce(function(a, x) { return RANK[x[1]] > RANK[a] ? x[1] : a; }, live.length ? 'ok' : 'off');
+      if (!live.length) worst = 'off';
+      var tip = parts.map(function(x) { return line(x[0], x[1], x[2], x[3]); }).join('\n');
+      el.dataset.state = worst; el.dataset.cloudTip = tip; el.setAttribute('aria-label', tip.replace(/\n/g, '. ')); el.title = tip;
+    }
+    window.nsCloudUpdate = update; window.nsCloudEdu = function(st) { edu = st || 'ok'; update(); };
+    el.addEventListener('click', function() {
+      var page = typeof openSection !== 'undefined' ? openSection : 'today', st = el.dataset.state;
+      el.classList.add('tip-on'); clearTimeout(bubble); bubble = setTimeout(function() { el.classList.remove('tip-on'); }, 2200);
+      if (st === 'busy') return;
+      if (page === 'timetable' || (page === 'today' && eduState() !== 'off')) { var c = document.getElementById('ttSyncChip'); if (c) c.click(); return; }
+      if (acctState() === 'off') { if (!loadUser()) openWelcome(); else openSettings(); return; }
+      if (typeof syncCycle === 'function') syncCycle(true);
+    });
+    setInterval(update, 30000); update(); setTimeout(update, 1200); window.addEventListener('load', function() { setTimeout(update, 400); });
+  })();
+
+  /* ----- 1.99 idle: endless decorative loops pause after 12 s without a touch, key or scroll ----- */
+  (function() {
+    var t = 0, go = function() { document.body.classList.remove('ns-idle'); clearTimeout(t); t = setTimeout(function() { document.body.classList.add('ns-idle'); }, 12000); };
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function(e) { window.addEventListener(e, go, { passive: true, capture: true }); });
+    document.addEventListener('visibilitychange', function() { if (document.hidden) document.body.classList.add('ns-idle'); else go(); });
+    go();
+  })();
+
   /* ----- 1.91 Jelly switch: on change the knob wobbles and a wave spreads across its row ----- */
   document.addEventListener('change', function(e) {
     var inp = e.target; if (!inp || inp.type !== 'checkbox' || !inp.closest) return;
@@ -14556,21 +14739,18 @@
         u ? ['shield', 'Account', '#d97706', openAccount] : null
       ].filter(Boolean);
     }
-    var S = 50, GAP = 58, M = 12;
-    /* centres for n items on one or two quarter-circles (from pointing left to pointing up);
-       radii shrink to the free space, and when even that cannot fit the items stack upward */
+    var M = 12, S = 52;
+    /* 1.99: every item sits on ONE circular arc (from pointing left to pointing up) with equal angles.
+       The radius comes from the spacing: chord = item size + gap. Phones use smaller, tighter items;
+       if the arch would not fit, items shrink (down to 36px); only then do they stack in a column. */
+    function metrics() { return matchMedia('(max-width: 720px), (pointer: coarse)').matches ? { S: 42, gap: 8 } : { S: 52, gap: 16 }; }
     function layout(n, cx, cy) {
-      var room = Math.min(cx, cy) - S / 2 - M, pts = [];
-      var need = function(k) { return k > 1 ? (k - 1) * GAP / (Math.PI / 2) : 0; };
-      var arc = function(k, r, list) { for (var i = 0; i < k; i++) { var a = Math.PI + (k > 1 ? (Math.PI / 2) * i / (k - 1) : Math.PI / 4); list.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
-      /* one even fan when it fits, else two smaller rings */
-      var r0 = Math.max(96, need(n));
-      if (r0 <= room) { arc(n, r0, pts); return pts; }
-      if (n > 1) { var inner = Math.ceil(n / 2), outer = n - inner, r1 = Math.max(76, need(inner)), r2 = Math.max(r1 + GAP, need(outer));
-        if (r2 <= room) { arc(inner, r1, pts); arc(outer, r2, pts); return pts; } }
-      /* column(s) straight up, then to the left */
-      var per = Math.max(1, Math.floor((cy - S / 2 - M) / GAP));
-      for (var i = 0; i < n; i++) { var col = Math.floor(i / per), row = i % per; pts.push([cx - col * GAP, cy - (row + 1) * GAP]); }
+      var m = metrics(), pts = [], span = Math.PI / 2, found = 0;
+      var radius = function(size, gap) { var th = n > 1 ? span / (n - 1) : span, r = n > 1 ? Math.max(size * 2.2, (size + gap) / (2 * Math.sin(th / 2))) : size * 2.2; return r <= Math.min(cx, cy) - size / 2 - M ? r : 0; };
+      for (var size = m.S, gap = m.gap; size >= 36 && !found; size -= 2, gap = Math.max(6, gap - 1)) { var r = radius(size, gap); if (r) { found = r; S = size; } }
+      if (found) { for (var i = 0; i < n; i++) { var a = Math.PI + (n > 1 ? span * i / (n - 1) : span / 2); pts.push([cx + found * Math.cos(a), cy + found * Math.sin(a), a]); } return pts; }
+      S = 36; var per = Math.max(1, Math.floor((cy - S / 2 - M) / (S + 8)));
+      for (var j = 0; j < n; j++) { var col = Math.floor(j / per), row = j % per; pts.push([cx - col * (S + 8), cy - (row + 1) * (S + 8) - 14, Math.PI * 1.5]); }
       return pts;
     }
     var open = false, list = [];
@@ -14578,20 +14758,23 @@
       list = items();
       var r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       var pts = layout(list.length, cx, cy);
-      ring.innerHTML = '';
+      ring.innerHTML = ''; ring.style.setProperty('--orb-s', S + 'px');
       list.forEach(function(it, i) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'orb-it'; b.setAttribute('role', 'menuitem');
         b.style.setProperty('--c', it[2]); b.style.setProperty('--i', i);
         b.style.left = pts[i][0] + 'px'; b.style.top = pts[i][1] + 'px';
         b.style.setProperty('--fx', (cx - pts[i][0]) + 'px'); b.style.setProperty('--fy', (cy - pts[i][1]) + 'px');
-        b.style.setProperty('--z', Math.round(Math.sin((i / Math.max(1, list.length - 1)) * Math.PI) * 24) + 'px');
+        b.style.setProperty('--tx', (-Math.sin(pts[i][2]) * 10).toFixed(1)); b.style.setProperty('--ty', (Math.cos(pts[i][2]) * 10).toFixed(1));
         var label = NS_I18N.t(it[1]);
         b.setAttribute('aria-label', label + (it[4] ? ', ' + it[4] : ''));
         b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[it[0]] + '</svg>';
         var l = document.createElement('span'); l.className = 'orb-l'; l.textContent = label; b.appendChild(l);
         if (pts[i][0] - S / 2 - 140 < 0) b.classList.add('lb-below');
         if (it[4]) { var bd = document.createElement('span'); bd.className = 'xm-badge'; bd.textContent = String(it[4]); b.appendChild(bd); }
-        b.addEventListener('click', function() { close(false); setTimeout(it[3], 10); });
+        var lp = 0, held = false;
+        b.addEventListener('pointerdown', function(e) { held = false; if (e.pointerType === 'mouse') return; lp = setTimeout(function() { held = true; ring.querySelectorAll('.lb-on').forEach(function(x) { x.classList.remove('lb-on'); }); b.classList.add('lb-on'); }, 380); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(ev) { b.addEventListener(ev, function() { clearTimeout(lp); }); });
+        b.addEventListener('click', function(e) { if (held) { e.preventDefault(); held = false; setTimeout(function() { b.classList.remove('lb-on'); }, 1400); return; } close(false); setTimeout(it[3], 10); });
         ring.appendChild(b);
       });
     }
@@ -14622,13 +14805,6 @@
     var sy = null;
     menu.addEventListener('touchstart', function(e) { sy = e.touches[0].clientY; }, { passive: true });
     menu.addEventListener('touchmove', function(e) { if (sy != null && e.touches[0].clientY - sy > 60) { sy = null; close(false); } }, { passive: true });
-    /* with a mouse the ring leans toward the pointer */
-    menu.addEventListener('pointermove', function(e) {
-      if (!open || e.pointerType !== 'mouse' || document.body.classList.contains('reduce-motion')) return;
-      var r = btn.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / window.innerWidth, dy = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
-      ring.style.transformOrigin = (r.left + r.width / 2) + 'px ' + (r.top + r.height / 2) + 'px';
-      ring.style.transform = 'rotateX(' + (-dy * 24).toFixed(2) + 'deg) rotateY(' + (dx * 24).toFixed(2) + 'deg)';
-    });
     window.addEventListener('resize', function() { if (open) close(false); });
     document.addEventListener('sheetopen', function() { if (open) close(false); });
     /* the floating button carries the same picture and badges as the old profile button */
@@ -14637,7 +14813,7 @@
       if (src && face && face.innerHTML !== src.innerHTML) { face.innerHTML = src.innerHTML; face.style.cssText = src.style.cssText; }
       var eb = document.getElementById('eventBadge'), ob = document.getElementById('orbBadge');
       if (eb && ob) { var n = !eb.hidden && document.getElementById('eventBtn') && !document.getElementById('eventBtn').hidden ? eb.textContent : ''; ob.hidden = !n; ob.textContent = n; }
-      var seen = ''; try { seen = localStorage.getItem('notesino_seen_v1_95') || ''; } catch (e) {}
+      var seen = ''; try { seen = localStorage.getItem('notesino_seen_v1_99') || ''; } catch (e) {}
       var dot = document.getElementById('orbDot'); if (dot) dot.hidden = !!seen || !(ob && ob.hidden);
       var u = loadUser(); if (!open) btn.setAttribute('aria-label', NS_I18N.t('Profile and settings') + (u && u.profile ? ': ' + u.profile.name : ''));
     }
@@ -14844,7 +15020,7 @@
 
   /* ----- app icon ----- */
   var AP_APPICONS = { classic: { n: 'Classic', c: ['#a78bfa', '#6d28d9', '#ffffff'] }, night: { n: 'Night', c: ['#2a2140', '#120d22', '#b69cff'] }, sunrise: { n: 'Sunrise', c: ['#fcd34d', '#f472b6', '#ffffff'] }, mint: { n: 'Mint', c: ['#6ee7b7', '#047857', '#ffffff'] }, ocean: { n: 'Ocean', c: ['#7dd3fc', '#1d4ed8', '#ffffff'] }, paper: { n: 'Paper', c: ['#ffffff', '#ece8f7', '#241842'] } };
-  /* 1.91 Particle logo: a big N sampled into particles that gather, scatter away from the
+  /* 1.91 Particle logo: the app mark sampled into particles that gather, scatter away from the
      finger or pointer and flow back. The loop sleeps when the logo is off screen or at rest. */
   function nsParticleLogo(cv) {
     if (!cv || cv.__pl) return; var st = cv.__pl = { P: [], mx: -999, my: -999, run: false, raf: 0, quiet: 0 };
@@ -14852,13 +15028,12 @@
     function build() {
       var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return false;
       var dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      /* a big N in the app's own face; particles take the accent and two lighter tints */
+      /* the app's own mark (planet with its ring), in the accent colour with a warm planet */
       var o = document.createElement('canvas'); o.width = w; o.height = h; var ox = o.getContext('2d'), size = Math.min(w, h);
       var acc = (getComputedStyle(document.body).getPropertyValue('--accent-solid') || '#7c3aed').trim() || '#7c3aed';
-      ox.fillStyle = '#000'; ox.font = '800 ' + Math.round(size * .92) + 'px Poppins, Inter, sans-serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillText('N', w / 2, h / 2 + size * .06);
-      var tints = [acc, acc, acc, '#a78bfa', '#38bdf8'];
+      ox.translate((w - size) / 2, (h - size) / 2); apDrawMark(ox, size, apIconPrefs().k, apIconPrefs().mark, 'filled', { bare: true, ink: acc, acc: '#f5b301' });
       var d = ox.getImageData(0, 0, w, h).data, step = Math.max(3, Math.round(size / 46)), pts = [];
-      for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) { var i = (y * w + x) * 4; if (d[i + 3] > 140) pts.push({ hx: x, hy: y, x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, c: tints[Math.floor(Math.random() * tints.length)] }); }
+      for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) { var i = (y * w + x) * 4; if (d[i + 3] > 140) pts.push({ hx: x, hy: y, x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')' }); }
       st.P = pts; st.w = w; st.h = h; st.r = step * .4; return true;
     }
     function frame() {
@@ -14888,24 +15063,55 @@
   window.NotesinoParticleLogo = nsParticleLogo;
   Array.prototype.forEach.call(document.querySelectorAll('canvas.ns-plogo'), nsParticleLogo);
   (function() { var nb = document.querySelector('.ns-about-news'); if (nb) nb.addEventListener('click', function() { var b = document.getElementById('newsBtn'); if (b) b.click(); }); })();
+  /* 1.99 The Orbit icon: a mark inside a tilted ring with a small planet. Four marks (the default is the smiling
+     planet "Friendly"), six colourways (default Paper) and three styles (default Mono: one ink on white).
+     Drawn with Canvas paths, so the app icon, favicon, home-screen icon and the particle logo share one source. */
+  if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) { r = Math.min(r || 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+  var AP_MARKS = { buddy: 'Friendly', orbit: 'Notes', school: 'School', bell: 'Reminders' };
+  var AP_STYLES = { mono: 'Mono', filled: 'Filled', glass: 'Glass' };
+  var AP_ACC = { classic: '#fcd34d', night: '#fcd34d', sunrise: '#6d28d9', mint: '#fde68a', ocean: '#fcd34d', paper: '#7c3aed' };
+  function apIconPrefs() { var a = ap(); return { k: a.appIcon || 'paper', mark: AP_MARKS[a.appMark] ? a.appMark : 'buddy', style: AP_STYLES[a.appStyle] ? a.appStyle : 'mono' }; }
+  function apDrawMark(x, size, k, mark, style, o) {
+    o = o || {}; var cw = AP_APPICONS[k] || AP_APPICONS.paper, c = cw.c, small = size <= 32, sw = small ? 7 : 5, mono = style === 'mono' && !o.bare;
+    var ink = mono ? (k === 'paper' ? '#241842' : c[1]) : (o.ink || c[2]), acc = mono ? ink : (o.acc || AP_ACC[k] || '#fcd34d');
+    x.save(); x.scale(size / 100, size / 100); x.lineCap = 'round'; x.lineJoin = 'round';
+    var tile = x.createLinearGradient(0, 0, 100, 100); tile.addColorStop(0, c[0]); tile.addColorStop(1, c[1]); var cut = mono ? '#ffffff' : tile;
+    if (!o.bare) {
+      x.fillStyle = mono ? '#ffffff' : tile;
+      if (o.round) { x.beginPath(); x.roundRect(0, 0, 100, 100, 23); x.fill(); } else x.fillRect(0, 0, 100, 100);
+      if (mono && o.round) { x.globalAlpha = .16; x.strokeStyle = ink; x.lineWidth = 2; x.beginPath(); x.roundRect(1, 1, 98, 98, 22); x.stroke(); x.globalAlpha = 1; }
+      if (style === 'glass') { var hl = x.createLinearGradient(0, 0, 0, 100); hl.addColorStop(0, 'rgba(255,255,255,.5)'); hl.addColorStop(.5, 'rgba(255,255,255,0)'); x.fillStyle = hl; x.beginPath(); x.roundRect(3, 3, 94, 94, 20); x.fill(); x.strokeStyle = 'rgba(255,255,255,.45)'; x.lineWidth = 2; x.beginPath(); x.roundRect(1, 1, 98, 98, 22); x.stroke(); }
+    }
+    if (o.mask) { x.translate(50, 50); x.scale(.74, .74); x.translate(-50, -50); }
+    var ring = function(front) { var p = new Path2D(); p.addPath(new Path2D(front ? 'M-40 0A40 14 0 0 0 40 0' : 'M-40 0A40 14 0 0 1 40 0'), new DOMMatrix().translate(50, 50).rotate(-22)); return p; };
+    var fill = function(col, fn) { x.fillStyle = col; x.beginPath(); fn(); x.fill(); }, stroke = function(col, w, path) { x.strokeStyle = col; x.lineWidth = w; x.stroke(path); };
+    var circ = function(cx, cy, r, col) { fill(col, function() { x.arc(cx, cy, r, 0, Math.PI * 2); }); };
+    x.globalAlpha = mono ? 1 : .7; stroke(ink, sw, ring(false)); x.globalAlpha = 1;
+    x.fillStyle = ink;
+    if (mark === 'orbit') { x.beginPath(); x.roundRect(33, 25, 34, 48, 9); x.fill(); if (!small && !o.bare) { x.fillStyle = cut; x.beginPath(); x.roundRect(40, 40, 20, 5.5, 2.75); x.roundRect(40, 50, 12, 5.5, 2.75); x.fill(); } }
+    else if (mark === 'school') { x.fill(new Path2D('M50 28 80 40 50 52 20 40Z')); x.fill(new Path2D('M33 46v11c10 8 24 8 34 0V46l-17 7Z')); if (!small) { var tas = new Path2D('M50 40 72 45v13'); if (!o.bare) stroke(cut, 5, tas); stroke(ink, 2.6, tas); } }
+    else if (mark === 'bell') { x.fill(new Path2D('M50 22c-12 0-19 9-19 20v11l-6 9h50l-6-9V42c0-11-7-20-19-20Z')); if (!small && !o.bare) stroke(cut, 3.4, new Path2D('M42 33c3-3 6-4 9-4')); }
+    else { circ(50, 50, 23, ink); if (!small && !o.bare) { circ(42, 45, 3.4, cut); circ(58, 45, 3.4, cut); stroke(cut, 3.6, new Path2D('M41 55q9 8 18 0')); } }
+    if (!o.bare) stroke(cut, sw + 6, ring(true)); stroke(ink, sw, ring(true));
+    if (mark === 'orbit' || mark === 'buddy') { if (!o.bare) circ(81.74, 46.88, small ? 9 : 8.5, cut); circ(81.74, 46.88, small ? 6.5 : 6, acc); }
+    if (mark === 'school' && !small) { if (!o.bare) circ(72, 62, 5.5, cut); circ(72, 62, 4.2, acc); }
+    if (mark === 'bell') { if (!o.bare) circ(50, 71, 8.5, cut); circ(50, 71, 6.2, acc); }
+    x.restore();
+  }
   function apIconPng(k, size, opts) {
-    var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d'), col = (AP_APPICONS[k] || AP_APPICONS.classic).c;
-    var g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); x.fillStyle = g;
-    if (opts && opts.round) { var r = size * .22; x.beginPath(); x.moveTo(r, 0); x.arcTo(size, 0, size, size, r); x.arcTo(size, size, 0, size, r); x.arcTo(0, size, 0, 0, r); x.arcTo(0, 0, size, 0, r); x.fill(); } else x.fillRect(0, 0, size, size);
-    var s = opts && opts.mask ? .7 : 1, cx = size / 2, bw = size * .44 * s, bh = size * .09 * s;
-    x.fillStyle = col[2];
-    var bar = function(y, w) { var r = bh / 2; x.beginPath(); x.moveTo(cx - bw / 2 + r, y); x.lineTo(cx - bw / 2 + w - r, y); x.arc(cx - bw / 2 + w - r, y + r, r, -Math.PI / 2, Math.PI / 2); x.lineTo(cx - bw / 2 + r, y + bh); x.arc(cx - bw / 2 + r, y + r, r, Math.PI / 2, Math.PI * 1.5); x.fill(); };
-    bar(cx - bh * 1.35, bw); bar(cx + bh * .35, bw * .58);
+    opts = opts || {}; var pr = apIconPrefs(), c = document.createElement('canvas'); c.width = c.height = size;
+    apDrawMark(c.getContext('2d'), size, k || pr.k, opts.mark || pr.mark, opts.style || pr.style, { round: !!opts.round, mask: !!opts.mask });
     return c.toDataURL('image/png');
   }
+  window.NotesinoIconPng = apIconPng;
   var apIconBase = null;
   function apApplyIcon() {
-    var k = ap().appIcon || 'classic';
+    var pr = apIconPrefs(), k = pr.k, isDefault = !ap().appIcon && !ap().appMark && !ap().appStyle;
     var mark = apIconPng(k, 96, { round: true });
     Array.prototype.forEach.call(document.querySelectorAll('.brand-mark'), function(m) { m.classList.add('has-icon'); m.style.backgroundImage = 'url("' + mark + '")'; });
     var links = { fav: document.querySelectorAll('link[rel="icon"]'), apple: document.querySelector('link[rel="apple-touch-icon"]'), man: document.querySelector('link[rel="manifest"]') };
     if (!apIconBase) apIconBase = { fav: Array.prototype.map.call(links.fav, function(l) { return l.href; }), apple: links.apple && links.apple.href, man: links.man && links.man.href };
-    if (k === 'classic') { Array.prototype.forEach.call(links.fav, function(l, i) { l.href = apIconBase.fav[i]; }); if (links.apple) links.apple.href = apIconBase.apple; if (links.man) links.man.href = apIconBase.man; return; }
+    if (isDefault) { Array.prototype.forEach.call(links.fav, function(l, i) { l.href = apIconBase.fav[i]; }); if (links.apple) links.apple.href = apIconBase.apple; if (links.man) links.man.href = apIconBase.man; return; }
     Array.prototype.forEach.call(links.fav, function(l) { l.href = apIconPng(k, 64, { round: true }); });
     if (links.apple) links.apple.href = apIconPng(k, 180);
     if (links.man) fetch(apIconBase.man).then(function(r) { return r.json(); }).then(function(m) {
@@ -14957,31 +15163,61 @@
     b.addEventListener('click', fn);
     return b;
   }
+  /* 1.99: four groups instead of sixteen tiles. Each group lists its sections as folds, one open at a time; rarely used ones sit under "More options". */
+  var AP_GROUPS = [
+    { k: 'Look', ic: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 3.5a8.5 8.5 0 0 1 0 17" fill="currentColor"/>', main: ['Presets', 'Theme', 'Accent', 'Background'], adv: ['Season', 'Festive'] },
+    { k: 'Layout', ic: '<rect x="3.5" y="4" width="17" height="6" rx="2"/><rect x="3.5" y="13" width="7.5" height="7" rx="2"/><rect x="13" y="13" width="7.5" height="7" rx="2"/>', main: ['Dashboard', 'Lesson cards', 'Timetable', 'Tab bar', 'Notes page'], adv: ['Card effect'] },
+    { k: 'Subjects', ic: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="17" r="3"/>', main: ['Subjects'], adv: [] },
+    { k: 'App', ic: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.5 10h7M8.5 14h4"/>', main: ['App icon', 'Font', 'Paper'], adv: [] }
+  ];
+  var apLastIn = {};
   function apTabs(body) {
     var kids = Array.prototype.slice.call(body.children), secs = {}, cur = null, order = [];
     kids.forEach(function(el) {
       if (el.matches('h3.sheet-h3')) { cur = { title: el.getAttribute('data-en') || el.textContent.trim(), els: [] }; secs[cur.title] = cur; order.push(cur.title); el.remove(); return; }
       if (cur) { cur.els.push(el); el.remove(); }
     });
-    var titles = AP_CAT_ORDER.filter(function(t) { return secs[t]; }).concat(order.filter(function(t) { return AP_CAT_ORDER.indexOf(t) < 0; }));
+    /* sections nobody placed (older code, new ones) go to the end of App, under More options */
+    var placed = {}; AP_GROUPS.forEach(function(g) { g.main.concat(g.adv).forEach(function(t) { placed[t] = 1; }); });
+    var strays = order.filter(function(t) { return !placed[t]; });
+    var groupOf = function(t) { for (var i = 0; i < AP_GROUPS.length; i++) { if (AP_GROUPS[i].main.indexOf(t) >= 0 || AP_GROUPS[i].adv.indexOf(t) >= 0) return AP_GROUPS[i]; } return AP_GROUPS[3]; };
     var active = ''; try { active = localStorage.getItem(AP_TAB_KEY) || ''; } catch (e) {}
-    if (!secs[active]) active = titles[0];
-    var grid = ttEl('div', 'ap-cats'); grid.setAttribute('role', 'tablist'); grid.setAttribute('aria-label', 'Appearance');
+    if (!secs[active]) active = 'Presets'; if (!secs[active]) active = order[0];
+    var bar = ttEl('div', 'ap-groups'); bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Appearance');
     var panel = ttEl('div', 'ap-panel'); panel.setAttribute('role', 'tabpanel');
-    var show = function(t) {
-      active = t; try { localStorage.setItem(AP_TAB_KEY, t); } catch (e) {}
-      panel.innerHTML = ''; panel.appendChild(ttEl('h3', 'ap-panel-h', t)); secs[t].els.forEach(function(el) { panel.appendChild(el); });
-      Array.prototype.forEach.call(grid.children, function(b) { var on = b.getAttribute('data-t') === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    var fold = function(t) {
+      var d = ttEl('details', 'ap-fold'); d.setAttribute('data-t', t);
+      var sm = ttEl('summary', 'ap-cat'); sm.setAttribute('data-t', t);
+      var ic = ttEl('span', 'ap-cat-ic'); ic.innerHTML = ap2Svg(AP_CAT_ICONS[t] || '<circle cx="12" cy="12" r="8"/>'); sm.appendChild(ic);
+      sm.appendChild(ttEl('span', 'ap-cat-l', t === 'Lesson cards' ? 'Cards' : t === 'Card effect' ? 'Card FX' : t));
+      sm.appendChild(ttEl('span', 'ap-fold-chev')); d.appendChild(sm);
+      var bd = ttEl('div', 'ap-fold-b'); secs[t].els.forEach(function(el) { bd.appendChild(el); }); d.appendChild(bd);
+      /* one open at a time; tapping the open one keeps it open, like a tab */
+      sm.addEventListener('click', function(e) { e.preventDefault(); show(t); });
+      return d;
     };
-    titles.forEach(function(t) {
-      var b = ttEl('button', 'ap-cat'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('data-t', t);
-      var ic = ttEl('span', 'ap-cat-ic'); ic.innerHTML = ap2Svg(AP_CAT_ICONS[t] || '<circle cx="12" cy="12" r="8"/>'); b.appendChild(ic);
-      b.appendChild(ttEl('span', 'ap-cat-l', t === 'Lesson cards' ? 'Cards' : t === 'Card effect' ? 'Card FX' : t));
-      b.addEventListener('click', function() { show(t); });
-      grid.appendChild(b);
+    var show = function(t) {
+      active = t; apLastIn[groupOf(t).k] = t; try { localStorage.setItem(AP_TAB_KEY, t); } catch (e) {}
+      var g = groupOf(t);
+      if (panel.getAttribute('data-g') !== g.k) {
+        panel.innerHTML = ''; panel.setAttribute('data-g', g.k);
+        g.main.filter(function(x) { return secs[x]; }).forEach(function(x) { panel.appendChild(fold(x)); });
+        var adv = g.adv.concat(g.k === 'App' ? strays : []).filter(function(x) { return secs[x]; });
+        if (adv.length) { var ad = ttEl('details', 'ap-adv'); ad.appendChild(ttEl('summary', 'ap-adv-h', 'More options')); var ab = ttEl('div', 'ap-adv-b'); adv.forEach(function(x) { ab.appendChild(fold(x)); }); ad.appendChild(ab); panel.appendChild(ad); }
+      }
+      Array.prototype.forEach.call(panel.querySelectorAll('details.ap-fold'), function(d) { var on = d.getAttribute('data-t') === t; d.open = on; d.firstChild.classList.toggle('on', on); });
+      var adv2 = panel.querySelector('details.ap-adv'); if (adv2 && adv2.querySelector('details.ap-fold[data-t="' + t.replace(/"/g, '') + '"]')) adv2.open = true;
+      Array.prototype.forEach.call(bar.children, function(b) { var on = b.getAttribute('data-g') === g.k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    };
+    AP_GROUPS.forEach(function(g) {
+      var b = ttEl('button', 'ap-group'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('data-g', g.k);
+      var ic = ttEl('span', 'ap-group-ic'); ic.innerHTML = ap2Svg(g.ic); b.appendChild(ic); b.appendChild(ttEl('span', 'ap-group-l', g.k));
+      b.addEventListener('click', function() { var want = apLastIn[g.k] && secs[apLastIn[g.k]] ? apLastIn[g.k] : g.main[0]; show(want); });
+      bar.appendChild(b);
     });
-    body.appendChild(grid); body.appendChild(panel);
+    body.appendChild(bar); body.appendChild(panel);
     if (active) show(active);
+    window.NotesinoApGo = function(t) { if (secs[t]) show(t); };
   }
   /* new sections, built after the original ones */
   function apExtraSections(body) {
@@ -15035,9 +15271,11 @@
     var g4 = grid(), SI = { off: '<path d="M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/>', auto: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', autumn: AP_CAT_ICONS.Season, winter: AP_CAT_ICONS.Festive, spring: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C12 6 14 4 12 3c-2 1 0 3 0 6.5zM14.5 12c3.5 0 5.5 2 6.5 0-1-2-3 0-6.5 0zM12 14.5c0 3.5-2 5.5 0 6.5 2-1 0-3 0-6.5zM9.5 12C6 12 4 10 3 12c1 2 3 0 6.5 0z"/>', summer: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>', exam: '<path d="M4 5h11l5 5v9H4z"/><path d="M8 12l2.5 2.5L16 9"/>' };
     Object.keys(AP_SEASONS).forEach(function(k) { g4.appendChild(apOptTile(AP_SEASONS[k], (a.season || 'off') === k, ap2Svg(SI[k], 26), function() { pick('season', k); }, 'ap-opt-ic')); });
 
-    sec('App icon', 'On iPhone the home-screen icon is set when you add Notesino, so remove it and add it again from Safari after changing. On Android, reinstall from Chrome’s menu.');
-    var g5 = grid();
-    Object.keys(AP_APPICONS).forEach(function(k) { g5.appendChild(apOptTile(AP_APPICONS[k].n, (a.appIcon || 'classic') === k, '<img class="ap-appicon" alt="" src="' + apIconPng(k, 96, { round: true }) + '">', function() { pick('appIcon', k); apApplyIcon(); })); });
+    sec('App icon', 'On iPhone the home-screen icon is set when you add Orbit, so remove it and add it again from Safari after changing. On Android, reinstall from Chrome’s menu.');
+    var pr = apIconPrefs(), tile = function(label, on, o, fn) { return apOptTile(label, on, '<img class="ap-appicon" alt="" src="' + apIconPng(o.k || pr.k, 96, Object.assign({ round: true }, o)) + '">', fn); };
+    var gm = grid(); Object.keys(AP_MARKS).forEach(function(m) { gm.appendChild(tile(AP_MARKS[m], pr.mark === m, { mark: m }, function() { pick('appMark', m); apApplyIcon(); })); });
+    var gk = grid(); Object.keys(AP_APPICONS).forEach(function(k) { gk.appendChild(tile(AP_APPICONS[k].n, pr.k === k, { k: k }, function() { pick('appIcon', k); apApplyIcon(); })); });
+    var gs = grid(); Object.keys(AP_STYLES).forEach(function(st) { gs.appendChild(tile(AP_STYLES[st], pr.style === st, { style: st }, function() { pick('appStyle', st); apApplyIcon(); })); });
   }
   /* wallpaper tiles join the Background section (animated backgrounds are already there) */
   function apWallTiles(body) {
@@ -15153,7 +15391,7 @@
   /* ---------- 1.5: getting started (language → account → EduPage → look),
      the language picker, "What's new" and the sync cloud in the top bar ---------- */
   (function() {
-    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_95';
+    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_99';
     var auto = !navigator.webdriver || /[?&]welcome=1/.test(location.search);
     function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function sv(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -15255,6 +15493,7 @@
     var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
+      { v: '1.99', items: [['sparkle', 'Orbit: a new name and a friendly planet icon, in your colours'],['blocks', 'The Orbit menu sits on one even arch with room around every icon'],['cloud', 'A cloud icon on every page shows whether you are synced; hover it for the time'],['palette', 'Notes page: see-through glass (Solid, Glass or Clear) and text that stays readable'],['blocks', 'A calculator replaces the counter: full window, scientific keys, history and memory'],['gear', 'Dashboard editor: dropdowns for style, text and spacing, filters and search for elements'],['palette', 'Appearance in four groups: Look, Layout, Subjects and App'],['school', 'Apple Calendar: test the connection step by step and reconnect clearly'],['moon', 'Privacy: your choices at first sign-in, a parent confirms under 16, download your data'],['pointer', 'Easier on small screens: bigger tap targets, no text under 12 px, a dashboard without holes']] },
       { v: '1.95', items: [['blocks', 'New navigation: your profile floats in the corner and opens a ring of shortcuts; a liquid tab bar, jelly switches and a particle logo'], ['photo', 'Adding photos: + opens your phone\'s picker straight away, one list instead of two'], ['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap'], ['gear', 'Settings come alive: icons move, switches spring, highlights slide, a new colour spreads in a circle; with a mouse, dashboard tiles tilt in 3D']] },
       { v: '1.9', items: NEWS },
       { v: '1.81', items: [['globe', 'Slovak and English no longer mix; font and key names stay as they are'], ['bell', 'Your first reminder asks to allow alerts, so it can really ring'], ['blocks', 'Identical lessons in a row join into one block; after school the dashboard shows tomorrow'], ['trend', 'Grades: "What do I need?" works out the mark for your target average'], ['school', 'Tests show in the timetable with a tip when to start revising; homework says which lesson it is for']] },

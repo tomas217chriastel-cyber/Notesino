@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 
 cp index.html ios/Notesino/www/index.html
 cp styles.css ios/Notesino/www/styles.css
+cp privacy.html ios/Notesino/www/privacy.html
 rm -rf ios/Notesino/www/js && mkdir -p ios/Notesino/www/js && cp js/*.js ios/Notesino/www/js/
 cp manifest.json ios/Notesino/www/manifest.json
 cp service-worker.js ios/Notesino/www/service-worker.js

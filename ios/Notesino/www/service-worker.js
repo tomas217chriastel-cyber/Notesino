@@ -7,14 +7,14 @@
    immediately when available, while a fresh copy is fetched in the
    background and cached for next time. Bump CACHE_NAME whenever the shell list below
    changes, so old caches get cleaned up on activate. */
-var CACHE_NAME = 'notesino-cache-v74';
+var CACHE_NAME = 'notesino-cache-v75';
 var SHELL_URL = 'index.html';
-var ASSET_V = '74';
+var ASSET_V = '75';
 var APP_SHELL = [
   SHELL_URL,
   'styles.css?v=' + ASSET_V,
   'js/01-language.js?v=' + ASSET_V, 'js/02-clean-start.js?v=' + ASSET_V, 'js/03-theme-boot.js?v=' + ASSET_V, 'js/04-icons.js?v=' + ASSET_V,
-  'js/05-date-parser.js?v=' + ASSET_V, 'js/06-error-banner.js?v=' + ASSET_V, 'js/07-app.js?v=' + ASSET_V, 'js/08-reminders.js?v=' + ASSET_V,
+  'js/05-date-parser.js?v=' + ASSET_V, 'js/06-error-banner.js?v=' + ASSET_V, 'js/06-calculator.js?v=' + ASSET_V, 'js/07-app.js?v=' + ASSET_V, 'js/08-reminders.js?v=' + ASSET_V,
   'js/09-colour-picker.js?v=' + ASSET_V, 'js/10-i18n-sk.js?v=' + ASSET_V,
   'manifest.json',
   'icons/icon-192.png',
@@ -58,10 +58,10 @@ self.addEventListener('activate', function(event) {
    the push arrives with no readable body (shouldn't normally happen, but a
    silently-dropped push is worse than a vague one). */
 self.addEventListener('push', function(event) {
-  var data = { title: 'Notesino', body: 'You have a new notification.' };
+  var data = { title: 'Orbit', body: 'You have a new notification.' };
   try { if (event.data) data = event.data.json(); } catch (e) {}
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Notesino', {
+    self.registration.showNotification(data.title || 'Orbit', {
       body: data.body || '',
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-192.png',

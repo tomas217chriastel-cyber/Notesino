@@ -1304,7 +1304,20 @@ function userKey(id) { return 'user:' + id; }
 async function loadUser(env, id) {
   const raw = await env.PUSH_KV.get(userKey(id));
   if (!raw) return null;
-  try { return JSON.parse(raw); } catch (e) { return null; }
+  let u; try { u = JSON.parse(raw); } catch (e) { return null; }
+  /* 1.99: the e-mail is stored encrypted; in memory it is plain again for the person it belongs to */
+  if (u && u.emailEnc && credKeySecret(env)) { try { u.email = await decryptCredential(env, u.emailEnc); } catch (e) { u.email = ''; } }
+  return u;
+}
+/* the only way a user record is written: the e-mail address never reaches storage in the clear */
+async function saveUser(env, id, user) {
+  const out = Object.assign({}, user);
+  if (credKeySecret(env)) {
+    if (out.email) { out.emailEnc = await encryptCredential(env, out.email); out.emailIdx = await hmacHex(env, 'email:' + String(out.email).toLowerCase()); }
+    else { delete out.emailEnc; delete out.emailIdx; }
+    delete out.email;
+  }
+  await env.PUSH_KV.put(userKey(id), JSON.stringify(out));
 }
 
 async function authenticateUser(request, env) {
@@ -1364,7 +1377,7 @@ async function handleGoogleLogin(request, env) {
   };
   if (prev.gRefresh) user.gRefresh = prev.gRefresh;
   if (gTokens && gTokens.refresh_token) user.gRefresh = await encryptCredential(env, gTokens.refresh_token);
-  await env.PUSH_KV.put(userKey(id), JSON.stringify(user));
+  await saveUser(env, id, user);
   const out = { ok: true, token: id + '.' + secret, profile: publicProfile(id, user), firstTime: !prev.lastSeen };
   if (gTokens) out.google = { accessToken: gTokens.access_token, expiresIn: gTokens.expires_in, scope: gTokens.scope || '', offline: !!user.gRefresh };
   return withCors(json(out, 200));
@@ -1400,7 +1413,7 @@ async function handleMeGoogle(request, env, path) {
     const ui = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + t.access_token } });
     const prof = ui.ok ? await ui.json().catch(() => null) : null;
     if (!prof || prof.sub !== user.sub) return withCors(json({ ok: false, step: 'google-other-account', error: 'That is a different Google account than the one you signed in with.' }, 409));
-    if (t.refresh_token) { user.gRefresh = await encryptCredential(env, t.refresh_token); await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(user)); }
+    if (t.refresh_token) { user.gRefresh = await encryptCredential(env, t.refresh_token); await saveUser(env, auth.id, user); }
     return withCors(json({ ok: true, accessToken: t.access_token, expiresIn: t.expires_in, scope: t.scope || '', offline: !!user.gRefresh }, 200));
   }
   if (!user.gRefresh) return withCors(json({ ok: false, step: 'google-offline-none', error: 'Google is not linked for staying signed in.' }, 409));
@@ -1408,7 +1421,7 @@ async function handleMeGoogle(request, env, path) {
   try { refresh = await decryptCredential(env, user.gRefresh); } catch (e) {}
   const t = refresh ? await googleExchange(env, { refresh_token: refresh, grant_type: 'refresh_token' }) : { ok: false, status: 401, step: 'google-offline-revoked', error: 'Sign in to Google again.' };
   if (!t.ok) {
-    if (t.step === 'google-offline-revoked') { delete user.gRefresh; await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(user)); }
+    if (t.step === 'google-offline-revoked') { delete user.gRefresh; await saveUser(env, auth.id, user); }
     return withCors(json({ ok: false, step: t.step, error: t.error }, t.status));
   }
   return withCors(json({ ok: true, accessToken: t.access_token, expiresIn: t.expires_in, scope: t.scope || '' }, 200));
@@ -1418,7 +1431,7 @@ async function handleMe(request, env) {
   const auth = await authenticateUser(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
   auth.user.lastSeen = Date.now();
-  await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
+  await saveUser(env, auth.id, auth.user);
   return withCors(json({ ok: true, profile: publicProfile(auth.id, auth.user) }, 200));
 }
 
@@ -1427,7 +1440,7 @@ async function handleMeLogout(request, env) {
   const auth = await authenticateUser(request, env);
   if (!auth) return withCors(json({ ok: true }, 200));
   auth.user.devices = auth.user.devices.filter(d => d.h !== auth.hash);
-  await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
+  await saveUser(env, auth.id, auth.user);
   return withCors(json({ ok: true }, 200));
 }
 
@@ -1619,7 +1632,7 @@ async function handleMeLogoutAll(request, env) {
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
   auth.user.devices = [];
   delete auth.user.gRefresh;
-  await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
+  await saveUser(env, auth.id, auth.user);
   return withCors(json({ ok: true }, 200));
 }
 
@@ -1633,7 +1646,12 @@ async function handleMeDelete(request, env) {
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
   let body = {}; try { body = await request.json(); } catch (e) {}
   if (body.confirm !== 'DELETE') return withCors(json({ ok: false, step: 'confirm', error: 'Confirmation missing.' }, 400));
-  const id = auth.id;
+  await deleteAccountData(env, auth.id, auth.user);
+  return withCors(json({ ok: true }, 200));
+}
+
+/* everything stored about one person (used by "Delete my account" and by the owner console) */
+async function deleteAccountData(env, id, user) {
   const index = await loadSyncIndex(env, id);
   for (const k of Object.keys(index)) await env.PUSH_KV.delete(syncDocKey(id, k));
   await env.PUSH_KV.delete(syncIndexKey(id));
@@ -1649,9 +1667,10 @@ async function handleMeDelete(request, env) {
     t.f = t.f.filter(x => x !== id); t.in = t.in.filter(x => x.from !== id); t.out = t.out.filter(x => x.to !== id); t.inv = t.inv.filter(v => v.from !== id);
     await saveFriends(env, o, t);
   }
-  for (const k of [profKey(id), 'uav:' + id, 'uban:' + id, 'wsnap:' + id, friendsKey(id), acalKey(id), userKey(id)]) await env.PUSH_KV.delete(k);
+  const eduId = user && user.eduAccountId;
+  if (eduId && /^[0-9a-f]{24}$/.test(eduId)) for (const k of [acctKey(eduId), cacheKey(eduId), msgsKey(eduId), gradesKey(eduId), alertPrefsKey(eduId), alertQueueKey(eduId), alertDigestKey(eduId)]) await env.PUSH_KV.delete(k);
+  for (const k of [profKey(id), 'uav:' + id, 'uban:' + id, 'wsnap:' + id, friendsKey(id), acalKey(id), 'consent:' + id, userKey(id)]) await env.PUSH_KV.delete(k);
   userKeyCache.delete(id);
-  return withCors(json({ ok: true }, 200));
 }
 
 /* Public name + picture of other people (for showing collaborators). */
@@ -2386,7 +2405,7 @@ async function handleEduLink(request, env) {
     return withCors(json({ ok: false, step: 'edu-token', error: 'That EduPage connection is no longer valid on this relay.' }, 400));
   }
   auth.user.eduAccountId = m[1];
-  await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
+  await saveUser(env, auth.id, auth.user);
   return withCors(json({ ok: true, subdomain: acct.subdomain, username: acct.username }, 200));
 }
 
@@ -2519,7 +2538,7 @@ async function handleWidgetToken(request, env) {
   const widgets = auth.user.devices.filter(d => d.label === 'Widget');
   const others = auth.user.devices.filter(d => d.label !== 'Widget');
   auth.user.devices = others.concat(widgets.slice(-2)).concat([{ h: await sha256Hex(secret), label: 'Widget', createdAt: Date.now() }]).slice(-(MAX_DEVICES + 3));
-  await env.PUSH_KV.put(userKey(auth.id), JSON.stringify(auth.user));
+  await saveUser(env, auth.id, auth.user);
   return withCors(json({ ok: true, token: auth.id + '.' + secret }, 200));
 }
 
@@ -3172,7 +3191,7 @@ async function handleApple(request, env, path) {
 }
 
 const RATE = new Map();
-const RATE_RULES = [[/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300], [/^\/files\//, 200], [/^\/lunch/, 30], [/^\/qr\/start$/, 12], [/^\/qr\/poll$/, 60]];
+const RATE_RULES = [[/^\/admin\//, 60], [/^\/consent\//, 30], [/^\/(profile\/google|auth\/login)$/, 20], [/^\/users\/find$/, 30], [/^\/friends\/request$/, 20], [/^\/me\/profile$/, 40], [/^\/me\/(delete|logout-all)$/, 10], [/^\/me\/apple\/connect$/, 8], [/^\/share\/set$/, 60], [/^\/me\/apple\/(events|event)$/, 60], [/^\/rooms$/, 30], [/^\/me\/sync\/push$/, 240], [/^\/me\/widget-data$/, 30], [/^\/photos\//, 300], [/^\/files\//, 200], [/^\/lunch/, 30], [/^\/qr\/start$/, 12], [/^\/qr\/poll$/, 60]];
 function rateLimited(request, path) {
   let limit = 900, bucket = '*';
   for (const [re, n] of RATE_RULES) if (re.test(path)) { limit = n; bucket = re.source; break; }
@@ -3200,6 +3219,213 @@ function withSafety(res) {
   return res;
 }
 
+/* ===================================================================================================
+   1.99 Privacy and the owner console
+
+   - Consent: before anything is stored in the cloud a person agrees to the privacy policy and chooses
+     whether to share with friends and whether to sync. Under 16 a parent has to confirm with a link.
+   - The e-mail address is stored encrypted (AES-GCM with the same key as the EduPage logins).
+   - The owner console (/admin/*) is open only to the Google account(s) in ADMIN_EMAIL. Every look at
+     personal data is written to an audit log. NO endpoint here ever returns a password: EduPage and
+     Apple logins stay encrypted and only the relay itself can use them to sync.
+   - A daily health check logs in to a test EduPage account and warns the owner when EduPage changed.
+   =================================================================================================== */
+const POLICY_VERSION = 1;
+const ADMIN_TOKEN_TTL = 3600;
+const CONSENT_BLOCKING = { 'pending-parent': 1, withdrawn: 1 };
+
+function adminEmails(env) { return String(env.ADMIN_EMAIL || '').toLowerCase().split(/[\s,;]+/).filter(Boolean); }
+async function hmacHex(env, text) {
+  const key = await crypto.subtle.importKey('raw', b64urlDecode(credKeySecret(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)));
+  return Array.from(sig).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function maskEmail(e) { const t = String(e || ''), at = t.indexOf('@'); return at > 0 ? t.slice(0, 1) + '***' + t.slice(at) : ''; }
+const consentKey = (id) => 'consent:' + id;
+const parentKey = (h) => 'parent:' + h;
+
+/* -------- consent -------- */
+async function loadConsent(env, id) { try { const r = await env.PUSH_KV.get(consentKey(id)); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+async function handleConsent(request, env, path) {
+  /* a parent opens the link their child showed them: no sign-in, only the one-time token */
+  if (path === '/consent/parent') {
+    const t = request.method === 'POST' ? String(((await request.json().catch(() => ({}))) || {}).token || '') : String(new URL(request.url).searchParams.get('t') || '');
+    if (!/^[A-Za-z0-9_-]{30,80}$/.test(t)) return withCors(json({ ok: false, step: 'parent-token', error: 'This link is not valid.' }, 400));
+    const h = await sha256Hex(t), id = await env.PUSH_KV.get(parentKey(h));
+    if (!id) return withCors(json({ ok: false, step: 'parent-token', error: 'This link has expired or was already used.' }, 404));
+    if (request.method !== 'POST') return withCors(json({ ok: true, pending: true }, 200));
+    const c = await loadConsent(env, id);
+    if (c) { c.status = 'active'; c.parentOk = true; c.parentAt = Date.now(); await env.PUSH_KV.put(consentKey(id), JSON.stringify(c)); }
+    await env.PUSH_KV.delete(parentKey(h));
+    return withCors(json({ ok: true, confirmed: true }, 200));
+  }
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  if (path === '/me/consent' && request.method === 'GET') return withCors(json({ ok: true, policyVersion: POLICY_VERSION, consent: publicConsent(await loadConsent(env, auth.id)) }, 200));
+  if (path === '/me/consent/withdraw' && request.method === 'POST') {
+    const c = (await loadConsent(env, auth.id)) || { v: POLICY_VERSION, items: {} };
+    c.status = 'withdrawn'; c.items = { terms: false, sharing: false, sync: false }; c.withdrawnAt = Date.now();
+    await env.PUSH_KV.put(consentKey(auth.id), JSON.stringify(c));
+    return withCors(json({ ok: true, consent: publicConsent(c) }, 200));
+  }
+  if (path === '/me/consent' && request.method === 'POST') {
+    let b; try { b = await request.json(); } catch (e) { return withCors(json({ ok: false, step: 'request-body', error: 'Invalid JSON body' }, 400)); }
+    const items = { terms: !!(b.items && b.items.terms), sharing: !!(b.items && b.items.sharing), sync: !!(b.items && b.items.sync) };
+    if (!items.terms) return withCors(json({ ok: false, step: 'consent-terms', error: 'The privacy policy has to be accepted to use an account.' }, 400));
+    const year = new Date().getUTCFullYear(), by = parseInt(b.birthYear, 10);
+    if (!(by >= year - 100 && by <= year)) return withCors(json({ ok: false, step: 'consent-age', error: 'Please give your birth year.' }, 400));
+    const under16 = year - by < 16, c = { v: POLICY_VERSION, at: Date.now(), items, ageBand: under16 ? 'under16' : '16plus', status: 'active', parentOk: !under16 };
+    let parentToken = '';
+    if (under16) {
+      const pe = String(b.parentEmail || '').trim().toLowerCase();
+      if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(pe)) return withCors(json({ ok: false, step: 'consent-parent', error: 'A parent or guardian e-mail is needed under 16.' }, 400));
+      c.status = 'pending-parent'; c.parentEmailEnc = credKeySecret(env) ? await encryptCredential(env, pe) : null;
+      parentToken = b64urlEncode(crypto.getRandomValues(new Uint8Array(30)));
+      await env.PUSH_KV.put(parentKey(await sha256Hex(parentToken)), auth.id, { expirationTtl: 14 * 86400 });
+    }
+    await env.PUSH_KV.put(consentKey(auth.id), JSON.stringify(c));
+    return withCors(json({ ok: true, consent: publicConsent(c), parentToken }, 200));
+  }
+  return withCors(json({ ok: false, error: 'Not found' }, 404));
+}
+function publicConsent(c) { return c ? { v: c.v, at: c.at, items: c.items, ageBand: c.ageBand, status: c.status, parentOk: !!c.parentOk, current: c.v === POLICY_VERSION } : null; }
+/* sync, EduPage and calendar linking wait until a child's parent has confirmed, and stop after consent is withdrawn */
+async function consentGate(request, env) {
+  if (request.method === 'OPTIONS' || !request.headers.get('Authorization')) return null;
+  const auth = await authenticateUser(request, env); if (!auth) return null;
+  const c = await loadConsent(env, auth.id);
+  if (c && CONSENT_BLOCKING[c.status]) return withCors(json({ ok: false, step: 'consent-required', error: c.status === 'pending-parent' ? 'A parent or guardian has to confirm first.' : 'Consent was withdrawn.', consent: publicConsent(c) }, 403));
+  return null;
+}
+/* "Download my data": what is stored about the signed-in person, without any secret */
+async function handleMeExport(request, env) {
+  const auth = await authenticateUser(request, env);
+  if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
+  return withCors(json({ ok: true, data: await exportPerson(env, auth.id, auth.user, true) }, 200));
+}
+async function exportPerson(env, id, user, includeEmail) {
+  const index = await loadSyncIndex(env, id).catch(() => ({}));
+  return {
+    id, createdAt: user.createdAt, lastSeen: user.lastSeen, name: user.name, picture: user.picture, email: includeEmail ? (user.email || '') : maskEmail(user.email),
+    devices: (user.devices || []).map(d => ({ label: d.label || '', createdAt: d.createdAt })),
+    consent: publicConsent(await loadConsent(env, id)),
+    services: { edupage: !!user.eduAccountId, google: !!user.gRefresh, apple: !!(await env.PUSH_KV.get(acalKey(id))) },
+    syncedDocuments: Object.keys(index || {}).length
+  };
+}
+
+/* -------- owner console -------- */
+async function auditLog(env, who, action, target, extra) {
+  const k = 'audit:' + String(9999999999999 - Date.now()).padStart(13, '0') + ':' + b64urlEncode(crypto.getRandomValues(new Uint8Array(4)));
+  await env.PUSH_KV.put(k, JSON.stringify({ at: Date.now(), who, action, target: target || '', extra: extra || '' }), { expirationTtl: 400 * 86400 });
+}
+async function adminAuth(request, env) {
+  const m = /^Bearer\s+adm\.([A-Za-z0-9_-]{30,80})$/.exec(request.headers.get('Authorization') || ''); if (!m) return null;
+  const raw = await env.PUSH_KV.get('admin:' + await sha256Hex(m[1])); if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+async function adminLogin(request, env) {
+  if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
+  const ip = request.headers.get('CF-Connecting-IP') || 'local', failKey = 'adminfail:' + await sha256Hex(ip);
+  const fails = parseInt((await env.PUSH_KV.get(failKey)) || '0', 10);
+  if (fails >= 5) return withCors(json({ ok: false, step: 'admin-locked', error: 'Too many tries. Wait 15 minutes.' }, 429));
+  const bad = async (why) => { await env.PUSH_KV.put(failKey, String(fails + 1), { expirationTtl: 900 }); await auditLog(env, 'unknown', 'admin-login-failed', '', why); return withCors(json({ ok: false, step: 'admin-denied', error: 'This account is not allowed here.' }, 403)); };
+  if (!adminEmails(env).length) return withCors(json({ ok: false, step: 'admin-not-configured', error: 'The owner console is not set up (ADMIN_EMAIL is missing).' }, 503));
+  let b; try { b = await request.json(); } catch (e) { return withCors(json({ ok: false, error: 'Invalid JSON body' }, 400)); }
+  const at = String((b && b.accessToken) || ''); if (at.length < 20 || at.length > 4096) return bad('no token');
+  const info = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(at));
+  const ti = info.ok ? await info.json().catch(() => null) : null;
+  if (!ti || (ti.aud || ti.azp) !== env.GOOGLE_CLIENT_ID) return bad('token not ours');
+  const ui = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + at } });
+  const pr = ui.ok ? await ui.json().catch(() => null) : null;
+  const email = pr && pr.email_verified !== false ? String(pr.email || '').toLowerCase() : '';
+  if (!email || adminEmails(env).indexOf(email) === -1) return bad('not an owner');
+  const tok = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  await env.PUSH_KV.put('admin:' + await sha256Hex(tok), JSON.stringify({ email: maskEmail(email), at: Date.now() }), { expirationTtl: ADMIN_TOKEN_TTL });
+  await env.PUSH_KV.delete(failKey); await auditLog(env, maskEmail(email), 'admin-login', '');
+  return withCors(json({ ok: true, token: 'adm.' + tok, expiresIn: ADMIN_TOKEN_TTL }, 200));
+}
+async function listAllUserIds(env, max) {
+  const ids = []; let cursor;
+  do { const l = await env.PUSH_KV.list({ prefix: 'user:', cursor }); for (const k of l.keys) ids.push(k.name.slice(5)); cursor = l.list_complete ? undefined : l.cursor; } while (cursor && ids.length < (max || 5000));
+  return ids;
+}
+async function adminSummary(env, id, reveal) {
+  const u = await loadUser(env, id); if (!u) return null; const c = await loadConsent(env, id);
+  return { id, name: u.name, email: reveal ? (u.email || '') : maskEmail(u.email), createdAt: u.createdAt, lastSeen: u.lastSeen, devices: (u.devices || []).length,
+    consent: c ? { status: c.status, v: c.v, ageBand: c.ageBand, parentOk: !!c.parentOk, items: c.items } : null, services: { edupage: !!u.eduAccountId, google: !!u.gRefresh } };
+}
+async function handleAdmin(request, env, path) {
+  if (path === '/admin/login') return adminLogin(request, env);
+  const who = await adminAuth(request, env);
+  if (!who) return withCors(json({ ok: false, step: 'admin-unauthorized', error: 'Sign in again.' }, 401));
+  const url = new URL(request.url), id = String(url.searchParams.get('id') || '');
+  const needId = () => (/^[0-9a-f]{24}$/.test(id) ? null : withCors(json({ ok: false, error: 'Bad id' }, 400)));
+  if (path === '/admin/stats') {
+    const ids = await listAllUserIds(env), now = Date.now(), day = 86400000, perDay = {}, st = { users: ids.length, new7: 0, new30: 0, active7: 0, consent: {}, noConsent: 0, edupage: 0, under16: 0 };
+    for (const uid of ids) { const u = await loadUser(env, uid); if (!u) continue; const c = await loadConsent(env, uid);
+      if (u.createdAt > now - 7 * day) st.new7++; if (u.createdAt > now - 30 * day) { st.new30++; const d = new Date(u.createdAt).toISOString().slice(0, 10); perDay[d] = (perDay[d] || 0) + 1; }
+      if (u.lastSeen > now - 7 * day) st.active7++; if (u.eduAccountId) st.edupage++;
+      if (c) { st.consent[c.status] = (st.consent[c.status] || 0) + 1; if (c.ageBand === 'under16') st.under16++; } else st.noConsent++; }
+    return withCors(json({ ok: true, stats: st, signupsPerDay: perDay, policyVersion: POLICY_VERSION }, 200));
+  }
+  if (path === '/admin/users') {
+    const reveal = url.searchParams.get('reveal') === '1', ids = await listAllUserIds(env), out = [];
+    for (const uid of ids.slice(0, 500)) { const s = await adminSummary(env, uid, reveal); if (s) out.push(s); }
+    out.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    await auditLog(env, who.email, reveal ? 'users-list-with-email' : 'users-list', '', String(out.length));
+    return withCors(json({ ok: true, users: out }, 200));
+  }
+  if (path === '/admin/export') { const bad = needId(); if (bad) return bad; const u = await loadUser(env, id); if (!u) return withCors(json({ ok: false, error: 'No such person' }, 404));
+    await auditLog(env, who.email, 'export', id); return withCors(json({ ok: true, data: await exportPerson(env, id, u, true) }, 200)); }
+  if (path === '/admin/delete' && request.method === 'POST') { const bad = needId(); if (bad) return bad; const u = await loadUser(env, id); if (!u) return withCors(json({ ok: false, error: 'No such person' }, 404));
+    await deleteAccountData(env, id, u); await auditLog(env, who.email, 'delete', id); return withCors(json({ ok: true }, 200)); }
+  if (path === '/admin/reset-connection' && request.method === 'POST') { const bad = needId(); if (bad) return bad; const u = await loadUser(env, id); if (!u) return withCors(json({ ok: false, error: 'No such person' }, 404));
+    /* wipes the stored school login and calendar credentials; the person signs in again. Nothing is shown to anyone. */
+    const eduId = u.eduAccountId; if (eduId && /^[0-9a-f]{24}$/.test(eduId)) for (const k of [acctKey(eduId), cacheKey(eduId), msgsKey(eduId), gradesKey(eduId)]) await env.PUSH_KV.delete(k);
+    delete u.eduAccountId; delete u.gRefresh; await saveUser(env, id, u); await env.PUSH_KV.delete(acalKey(id));
+    await auditLog(env, who.email, 'reset-connection', id); return withCors(json({ ok: true }, 200)); }
+  if (path === '/admin/health') { const last = await env.PUSH_KV.get('health:last'), hist = await env.PUSH_KV.get('health:hist');
+    return withCors(json({ ok: true, configured: !!(env.HEALTH_EDU_SUBDOMAIN && env.HEALTH_EDU_USER && env.HEALTH_EDU_PASS), last: last ? JSON.parse(last) : null, history: hist ? JSON.parse(hist) : [] }, 200)); }
+  if (path === '/admin/health/run' && request.method === 'POST') { const r = await runHealthCheck(env, true); await auditLog(env, who.email, 'health-run', '', r.ok ? 'ok' : 'failed'); return withCors(json({ ok: true, result: r }, 200)); }
+  if (path === '/admin/audit') { const l = await env.PUSH_KV.list({ prefix: 'audit:', limit: 200 }), out = [];
+    for (const k of l.keys) { try { out.push(JSON.parse(await env.PUSH_KV.get(k.name))); } catch (e) {} } return withCors(json({ ok: true, entries: out }, 200)); }
+  if (path === '/admin/push' && request.method === 'POST') { let b = {}; try { b = await request.json(); } catch (e) {}
+    if (!b.subscription || !b.subscription.endpoint) return withCors(json({ ok: false, error: 'No subscription' }, 400));
+    await env.PUSH_KV.put('admin:push', JSON.stringify(b.subscription)); await auditLog(env, who.email, 'push-enabled', ''); return withCors(json({ ok: true }, 200)); }
+  return withCors(json({ ok: false, error: 'Not found' }, 404));
+}
+
+/* -------- daily EduPage health check -------- */
+async function runHealthCheck(env, force) {
+  const sub = env.HEALTH_EDU_SUBDOMAIN, user = env.HEALTH_EDU_USER, pass = env.HEALTH_EDU_PASS;
+  if (!sub || !user || !pass) return { ok: false, at: Date.now(), skipped: true, steps: [], note: 'No test account configured.' };
+  const steps = []; let session = null;
+  const step = async (name, fn) => { const t0 = Date.now(); try { const detail = await fn(); steps.push({ name, ok: true, ms: Date.now() - t0, detail: detail || '' }); } catch (e) { steps.push({ name, ok: false, ms: Date.now() - t0, error: String((e && e.message) || e).slice(0, 160) }); } };
+  const today = new Date(), iso = (d) => d.toISOString().slice(0, 10), from = iso(today), to = iso(new Date(+today + 6 * 86400000));
+  await step('login', async () => { session = await loginToEdupage({ subdomain: sub, username: user, password: pass }); if (!session || !session.jar) throw new Error('no session'); });
+  if (session) {
+    await step('timetable', async () => { const t = await fetchTimetableRangeByDay(session, from, to); const ds = (t && t.days) || {}, lessons = Object.keys(ds).reduce((n, k) => n + (ds[k] ? ds[k].length : 0), 0), fd = (t && t.failedDays) || {}, f0 = Object.keys(fd)[0]; if (f0 && !lessons) throw new Error((fd[f0].step || 'timetable') + ': ' + (fd[f0].message || '')); if (!lessons) throw new Error('the answer has no lessons'); return lessons + ' lessons'; });
+    await step('grades', async () => { const g = await fetchGrades(session); if (!g) throw new Error('empty'); return Array.isArray(g) ? g.length + ' grades' : 'ok'; });
+    await step('messages', async () => { const m = await fetchMessages(session, 'Europe/Bratislava'); return (m && m.messages ? m.messages.length : Array.isArray(m) ? m.length : 0) + ' messages'; });
+    await step('lunch', async () => { const l = await lunchFetch(session, sub, from); return l && l.none ? 'no menu today' : 'menu read'; });
+  }
+  const result = { ok: steps.length > 0 && steps.every(s => s.ok), at: Date.now(), steps };
+  const prevRaw = await env.PUSH_KV.get('health:last'); let prev = null; try { prev = prevRaw ? JSON.parse(prevRaw) : null; } catch (e) {}
+  await env.PUSH_KV.put('health:last', JSON.stringify(result));
+  let hist = []; try { hist = JSON.parse((await env.PUSH_KV.get('health:hist')) || '[]'); } catch (e) {}
+  hist.push({ at: result.at, ok: result.ok, failed: steps.filter(s => !s.ok).map(s => s.name) }); await env.PUSH_KV.put('health:hist', JSON.stringify(hist.slice(-60)));
+  /* tell the owner when it breaks, and once when it works again */
+  const wasOk = !prev || prev.ok, sub0 = await env.PUSH_KV.get('admin:push');
+  if (sub0 && (wasOk !== result.ok)) { try { await sendWebPush(env, JSON.parse(sub0), { title: 'Orbit', body: result.ok ? 'EduPage check is working again.' : 'EduPage check failed: ' + steps.filter(s => !s.ok).map(s => s.name).join(', ') }); } catch (e) {} }
+  return result;
+}
+async function healthTick(env, when) {
+  const d = new Date(when || Date.now()); if (d.getUTCHours() !== 5 || d.getUTCMinutes() >= 5) return;
+  const day = d.toISOString().slice(0, 10); if ((await env.PUSH_KV.get('health:day')) === day) return;
+  await env.PUSH_KV.put('health:day', day, { expirationTtl: 2 * 86400 }); await runHealthCheck(env, false);
+}
+
 const RELAY = {
   async fetch(request, env, ctx) {
     const p0 = new URL(request.url).pathname.replace(/\/+$/, '');
@@ -3217,6 +3443,10 @@ const RELAY = {
     // did not respond as expected." Catching it here means the client
     // always gets back real JSON with the actual error message instead.
     try {
+      if (path === '/consent/parent' || path === '/me/consent' || path === '/me/consent/withdraw') return await handleConsent(request, env, path);
+      if (path === '/me/export') return await handleMeExport(request, env);
+      if (path.startsWith('/admin/')) return await handleAdmin(request, env, path);
+      if (/^\/me\/(sync|edupage|apple\/connect|google\/code)/.test(path)) { const blocked = await consentGate(request, env); if (blocked) return blocked; }
       if (path === '/auth/login') return await handleAuthLogin(request, env, ctx);
       if (path === '/qr/start' || path === '/qr/poll') return await handleQr(request, env, path, ctx);
       if (path === '/auth/me') return await handleAuthMe(request, env);
@@ -3274,6 +3504,7 @@ const RELAY = {
     ctx.waitUntil(sweepAndSendPushes(env));
     ctx.waitUntil(alertsTick(env).catch(() => {}));
     ctx.waitUntil(wipeSweep(env).catch(() => {}));
+    ctx.waitUntil(healthTick(env, event.scheduledTime).catch(() => {}));
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 10 < 5) ctx.waitUntil(refreshAccounts(env));
   }
 };

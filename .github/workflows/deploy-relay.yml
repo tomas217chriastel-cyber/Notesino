@@ -71,6 +71,23 @@ jobs:
             echo "No GOOGLE_CLIENT_SECRET repository secret; skipping."
           fi
 
+      - name: Owner console and daily EduPage check (optional secrets)
+        working-directory: edupage-relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ADMIN_EMAIL_V: ${{ secrets.ADMIN_EMAIL }}
+          HEALTH_SUB: ${{ secrets.HEALTH_EDU_SUBDOMAIN }}
+          HEALTH_USER: ${{ secrets.HEALTH_EDU_USER }}
+          HEALTH_PASS: ${{ secrets.HEALTH_EDU_PASS }}
+        run: |
+          # ADMIN_EMAIL = the Google account(s) allowed to open the owner console (comma separated).
+          # HEALTH_EDU_* = a test EduPage account for the daily check. Both are optional.
+          put() { if [ -n "$2" ]; then printf '%s' "$2" | npx --yes wrangler@3.90.0 secret put "$1"; else echo "No $1 repository secret; skipping."; fi; }
+          put ADMIN_EMAIL "$ADMIN_EMAIL_V"
+          put HEALTH_EDU_SUBDOMAIN "$HEALTH_SUB"
+          put HEALTH_EDU_USER "$HEALTH_USER"
+          put HEALTH_EDU_PASS "$HEALTH_PASS"
+
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:

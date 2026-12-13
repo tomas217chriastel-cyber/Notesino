@@ -7663,6 +7663,59 @@
       gCode.requestCode();
     });
   }
+  /* ----- 1.99 Consent: a plain choice before anything is stored in the cloud; under 16 a parent confirms ----- */
+  var CONSENT_KEY = 'notesino_consent_v1', POLICY_V = 1;
+  function consentLocal() { try { var c = JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null'); if (c) c.current = c.v === POLICY_V; return c; } catch (e) { return null; } }
+  function consentSave(c) { try { localStorage.setItem(CONSENT_KEY, JSON.stringify(c)); } catch (e) {} }
+  var consentThen = null;
+  function consentFormOk() {
+    var y = parseInt(document.getElementById('consentYear').value, 10), now = new Date().getFullYear(), okY = y >= now - 100 && y <= now, under = okY && now - y < 16;
+    document.getElementById('consentParentRow').hidden = !under;
+    var pe = document.getElementById('consentParent').value.trim(), okP = !under || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(pe);
+    document.getElementById('consentGo').disabled = !(document.getElementById('consentTerms').checked && okY && okP);
+  }
+  function askConsent(then) {
+    consentThen = then || null; var c = consentLocal();
+    document.getElementById('consentTerms').checked = !!(c && c.items && c.items.terms); document.getElementById('consentSharing').checked = !!(c && c.items && c.items.sharing); document.getElementById('consentSync').checked = !c || !c.items || c.items.sync !== false;
+    document.getElementById('consentYear').value = c && c.birthYear ? c.birthYear : ''; document.getElementById('consentParent').value = ''; document.getElementById('consentStatus').textContent = '';
+    openSheet(document.getElementById('consentSheet')); consentFormOk();
+  }
+  ['consentTerms', 'consentSharing', 'consentSync', 'consentYear', 'consentParent'].forEach(function(id) { var e = document.getElementById(id); e.addEventListener('input', consentFormOk); e.addEventListener('change', consentFormOk); });
+  document.getElementById('consentNo').addEventListener('click', function() { consentThen = null; closeSheets(); });
+  document.getElementById('consentGo').addEventListener('click', function() {
+    var y = parseInt(document.getElementById('consentYear').value, 10), now = new Date().getFullYear();
+    var c = { v: POLICY_V, at: Date.now(), birthYear: y, ageBand: now - y < 16 ? 'under16' : '16plus', items: { terms: true, sharing: document.getElementById('consentSharing').checked, sync: document.getElementById('consentSync').checked }, parentEmail: now - y < 16 ? document.getElementById('consentParent').value.trim() : '' };
+    consentSave(c); var then = consentThen; consentThen = null; closeSheets(); if (then) setTimeout(then, 60);
+  });
+  /* tell the relay what was agreed (right after sign-in, and again when it is missing there) */
+  async function consentPush() {
+    var u = loadUser(), c = consentLocal(); if (!u || !c) return;
+    try {
+      var res = await fetch(u.relayUrl + '/me/consent', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + u.token }, body: JSON.stringify({ v: c.v, items: c.items, birthYear: c.birthYear, parentEmail: c.parentEmail }) });
+      var d = await res.json().catch(function() { return null; }); if (!d || !d.ok) return;
+      c.status = d.consent.status; c.parentOk = d.consent.parentOk; if (d.parentToken) c.parentToken = d.parentToken; c.parentEmail = ''; consentSave(c);
+      if (c.status === 'pending-parent') showParent();
+    } catch (e) {}
+  }
+  function parentLinkUrl(c) { return new URL('parent.html', location.href).href + '?t=' + encodeURIComponent(c.parentToken || '') + '&r=' + encodeURIComponent((loadUser() || {}).relayUrl || ''); }
+  function showParent() { var c = consentLocal(); if (!c || !c.parentToken) return; document.getElementById('parentLink').value = parentLinkUrl(c); document.getElementById('parentStatus').textContent = ''; openSheet(document.getElementById('parentSheet')); }
+  document.getElementById('parentShare').addEventListener('click', function() { var c = consentLocal(), url = parentLinkUrl(c), txt = NS_I18N.t('Please confirm my Orbit account:') + ' ' + url;
+    if (navigator.share) navigator.share({ title: 'Orbit', text: txt }).catch(function() {}); else { try { navigator.clipboard.writeText(url); document.getElementById('parentStatus').textContent = NS_I18N.t('Link copied'); } catch (e) { document.getElementById('parentLink').select(); } } });
+  document.getElementById('parentCheck').addEventListener('click', async function() {
+    var u = loadUser(); if (!u) return; var st = document.getElementById('parentStatus'); st.textContent = '…';
+    try { var d = await (await fetch(u.relayUrl + '/me/consent', { headers: { Authorization: 'Bearer ' + u.token } })).json(); var c = consentLocal();
+      if (d.ok && d.consent && d.consent.status === 'active') { c.status = 'active'; c.parentOk = true; consentSave(c); st.textContent = NS_I18N.t('Confirmed. Sync and EduPage are on.'); setTimeout(function() { closeSheets(); if (typeof syncCycle === 'function') syncCycle(true); }, 900); }
+      else st.textContent = NS_I18N.t('Not confirmed yet.'); } catch (e) { st.textContent = NS_I18N.t('Could not check. Try again.'); } });
+  document.getElementById('privacyExport').addEventListener('click', async function() {
+    var u = loadUser(), st = document.getElementById('privacyStatus'); if (!u) { st.textContent = NS_I18N.t('Sign in first.'); return; }
+    try { var d = await (await fetch(u.relayUrl + '/me/export', { headers: { Authorization: 'Bearer ' + u.token } })).json(); if (!d.ok) throw new Error(d.error);
+      var blob = new Blob([JSON.stringify(d.data, null, 2)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'orbit-my-data.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function() { URL.revokeObjectURL(a.href); }, 4000); st.textContent = NS_I18N.t('Downloaded'); }
+    catch (e) { st.textContent = NS_I18N.t('Could not download. Try again.'); } });
+  document.getElementById('privacyWithdraw').addEventListener('click', async function() {
+    var u = loadUser(); if (!u) return; if (!window.confirm('Stop sharing and syncing? Your data stays on this device. You can agree again later.')) return;
+    try { await fetch(u.relayUrl + '/me/consent/withdraw', { method: 'POST', headers: { Authorization: 'Bearer ' + u.token } }); settings.cloudSync = false; saveSettings(); var c = consentLocal(); if (c) { c.v = 0; c.status = 'withdrawn'; consentSave(c); } document.getElementById('privacyStatus').textContent = NS_I18N.t('Consent withdrawn'); if (window.nsCloudUpdate) window.nsCloudUpdate(); } catch (e) {} });
+  window.NotesinoConsent = { ask: askConsent, push: consentPush, local: consentLocal };
+
   async function googleSignIn(statusEl, relayRaw) {
     var relay = sanitizeRelayUrl(relayRaw) || userRelay();
     var calendarOk = true, sendBody, offline = false;
@@ -7686,6 +7739,7 @@
       offline = !!data.google.offline;
     }
     saveUser({ relayUrl: relay, token: data.token, profile: data.profile, calendar: calendarOk, gOff: offline });
+    setTimeout(consentPush, 300);
     try { localStorage.setItem(EDU_RELAY_HINT_KEY, relay); localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
     refreshAccountUi();
     if (calendarOk) gcalLoad(false);
@@ -7711,6 +7765,7 @@
 
   welcomeRelayInput.addEventListener('change', function() { gReady = false; gPreparing = null; gPrepare(welcomeRelayInput.value).catch(function(err) { setStatusText(welcomeStatus, err.message, 'error'); }); });
   googleBtn.addEventListener('click', function() {
+    if (!consentLocal() || !consentLocal().current) { askConsent(function() { googleBtn.click(); }); return; }
     if (!gReady) {
       setStatusText(welcomeStatus, 'Getting ready…', '');
       gPrepare(welcomeRelayInput.value).then(function() { setStatusText(welcomeStatus, 'Ready. Tap Continue with Google again.', 'ok'); })

@@ -35,8 +35,10 @@ Android app and an iOS project.
   is merged when you reconnect.
 - **Calendars.** Google Calendar stays connected after the first sign-in; Apple
   Calendar works with an app-specific password. Everything exports as `.ics`.
+- **Calculator.** The dashboard tile opens a full window over the blurred page: brackets, powers, roots, trigonometry in degrees or radians, percentages (`200 + 10%` is 220), memory, history and keyboard input. Results are rounded to 12 digits, so `0.1 + 0.2` is `0.3`. There is no `eval`: a small parser reads the expression.
 - **Look.** Themes, dark mode, card styles, subject colours and emoji, an
-  Advent calendar in December.
+  Advent calendar in December. Appearance has four groups (Look, Layout, Subjects, App); rarely used options sit under *More options*.
+- **Privacy.** A first sign-in asks for consent (privacy policy, sharing, cloud sync) and a birth year; under 16 a parent confirms by e-mail link. *Download my data* and *Withdraw consent* are in Account. E-mail addresses are stored encrypted. See [`privacy.html`](privacy.html) (a draft that needs legal review).
 - **Widgets.** iPhone Lock Screen and Home Screen widgets through the free
   Scriptable app (see [`scriptable-widget/`](scriptable-widget/README.md)), and
   a timetable widget on Android.
@@ -61,7 +63,9 @@ Android app and an iOS project.
 | `android/` | Android WebView app with a timetable widget, built without Android Studio. |
 | `ios/` | iOS WebView project; `ios/sync-web-assets.sh` copies the web app into it. |
 | `scriptable-widget/` | Lock Screen and Home Screen widget script for iPhone. |
-| `.github/workflows/` | Deploys: GitHub Pages, the relay, and the Android APK. |
+| `admin/`, `privacy.html`, `parent.html` | The owner console (Google sign-in, only the `ADMIN_EMAIL` account), the privacy policy and the page a parent opens to confirm. |
+| `tests/` | Browser and relay tests; `cd tests && npm install && npm test`. They run on every push. |
+| `.github/workflows/` | Deploys: GitHub Pages, the relay, and the Android APK; and the tests. |
 
 Still no build step: open `index.html` and it works. Script and style links carry
 `?v=<cache number>`; raise it together with `CACHE_NAME` in `service-worker.js`
@@ -76,6 +80,30 @@ for every release so installed copies never mix old and new files.
 - **Spacing:** `--s-1` … `--s-6` (4 to 24 px in steps of 4).
 - **Shadows:** `--sh-1` (subtle), `--sh-2` (cards), `--sh-3` (sheets and pop-ups), `--sh-focus` (keyboard focus ring).
 - **Motion:** `--d-fast` .14 s for presses, `--d-base` .22 s for changes, `--d-slow` .34 s for things that arrive; curves `--ease`, `--ease-in`, `--pop` (ticks and new dots only). With the system's Reduce Motion setting every change appears at once.
+
+## Owner console and the daily EduPage check
+
+`admin/` is a page for the owner only. It signs in with Google and the relay lets in the account(s) listed in the `ADMIN_EMAIL` secret. It shows people (e-mails masked until you ask), sign-ups, which services are connected (yes or no), the daily check and an audit log of everything an admin did. Actions: export one person's data, **Reset connection** (wipes the stored EduPage or Apple login so the person signs in again) and delete a person.
+
+**There is no screen, export or endpoint that returns a password.** EduPage and Apple logins are stored encrypted so the relay can sync for the person, and only the relay uses them.
+
+The daily check (05:00 UTC, also *Run now* in the console) signs in to a **test** EduPage account and checks login, timetable, grades, messages and lunch; a change pushes a notification to the owner. Add these as GitHub **Secrets** (they are copied to Cloudflare by the deploy): `ADMIN_EMAIL`, `HEALTH_EDU_SUBDOMAIN`, `HEALTH_EDU_USER`, `HEALTH_EDU_PASS`.
+
+## Calendars: Google and Apple side by side
+
+| | Google Calendar | Apple Calendar |
+|---|---|---|
+| Stays connected | refresh token on the relay | app-specific password on the relay (encrypted) |
+| Read the next 14 days | yes | yes |
+| Choose where reminders go | primary calendar | any writable calendar |
+| Add a reminder as an event | yes; adding twice updates it | yes; same file name, so adding twice updates it |
+| Remove an event Orbit made | yes | yes (`/me/apple/event/delete`) |
+| Repeated lines shown once | yes | yes (same list) |
+| Refresh by itself | start, back to the app, every 15 min | the same |
+| Stopped working (revoked) | sign in again | status says *Needs a new password*; **Reconnect** |
+| Test connection | not needed | **Test connection**: sign in, find calendars, write, read back, delete, one line per step |
+
+Apple Calendar can only be tried against a fake iCloud here; the *Test connection* button lets the one real user check their account and send a screenshot.
 
 ## Develop and deploy
 

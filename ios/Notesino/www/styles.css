@@ -5389,3 +5389,6 @@
   /* timetable: no "now" banner; the week fits the screen with no vertical scrolling */
   .tt-next-banner { display: none !important; }
   body.tt-fit #sub-timetable .tt-wrap { overflow-y: hidden; overscroll-behavior: none; padding-bottom: 8px; }
+
+  /* the first orbit item sits level with the profile button; on desktop the button is lifted a little so that item has room to grow and slide on hover without leaving the screen */
+  @media (min-width: 721px) { .orb-btn { bottom: calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px) + 30px); } }

@@ -14688,7 +14688,7 @@
         u ? ['shield', 'Account', '#d97706', openAccount] : null
       ].filter(Boolean);
     }
-    var M = 12, S = 52;
+    var M = 20, S = 52; /* margin includes the room an item grows by on hover */
     /* 1.99: every item sits on ONE circular arc (from pointing left to pointing up) with equal angles.
        The radius comes from the spacing: chord = item size + gap. Phones use smaller, tighter items;
        if the arch would not fit, items shrink (down to 36px); only then do they stack in a column. */

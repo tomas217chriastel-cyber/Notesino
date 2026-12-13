@@ -15163,31 +15163,61 @@
     b.addEventListener('click', fn);
     return b;
   }
+  /* 1.99: four groups instead of sixteen tiles. Each group lists its sections as folds, one open at a time; rarely used ones sit under "More options". */
+  var AP_GROUPS = [
+    { k: 'Look', ic: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 3.5a8.5 8.5 0 0 1 0 17" fill="currentColor"/>', main: ['Presets', 'Theme', 'Accent', 'Background'], adv: ['Season', 'Festive'] },
+    { k: 'Layout', ic: '<rect x="3.5" y="4" width="17" height="6" rx="2"/><rect x="3.5" y="13" width="7.5" height="7" rx="2"/><rect x="13" y="13" width="7.5" height="7" rx="2"/>', main: ['Dashboard', 'Lesson cards', 'Timetable', 'Tab bar', 'Notes page'], adv: ['Card effect'] },
+    { k: 'Subjects', ic: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="17" r="3"/>', main: ['Subjects'], adv: [] },
+    { k: 'App', ic: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.5 10h7M8.5 14h4"/>', main: ['App icon', 'Font', 'Paper'], adv: [] }
+  ];
+  var apLastIn = {};
   function apTabs(body) {
     var kids = Array.prototype.slice.call(body.children), secs = {}, cur = null, order = [];
     kids.forEach(function(el) {
       if (el.matches('h3.sheet-h3')) { cur = { title: el.getAttribute('data-en') || el.textContent.trim(), els: [] }; secs[cur.title] = cur; order.push(cur.title); el.remove(); return; }
       if (cur) { cur.els.push(el); el.remove(); }
     });
-    var titles = AP_CAT_ORDER.filter(function(t) { return secs[t]; }).concat(order.filter(function(t) { return AP_CAT_ORDER.indexOf(t) < 0; }));
+    /* sections nobody placed (older code, new ones) go to the end of App, under More options */
+    var placed = {}; AP_GROUPS.forEach(function(g) { g.main.concat(g.adv).forEach(function(t) { placed[t] = 1; }); });
+    var strays = order.filter(function(t) { return !placed[t]; });
+    var groupOf = function(t) { for (var i = 0; i < AP_GROUPS.length; i++) { if (AP_GROUPS[i].main.indexOf(t) >= 0 || AP_GROUPS[i].adv.indexOf(t) >= 0) return AP_GROUPS[i]; } return AP_GROUPS[3]; };
     var active = ''; try { active = localStorage.getItem(AP_TAB_KEY) || ''; } catch (e) {}
-    if (!secs[active]) active = titles[0];
-    var grid = ttEl('div', 'ap-cats'); grid.setAttribute('role', 'tablist'); grid.setAttribute('aria-label', 'Appearance');
+    if (!secs[active]) active = 'Presets'; if (!secs[active]) active = order[0];
+    var bar = ttEl('div', 'ap-groups'); bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Appearance');
     var panel = ttEl('div', 'ap-panel'); panel.setAttribute('role', 'tabpanel');
-    var show = function(t) {
-      active = t; try { localStorage.setItem(AP_TAB_KEY, t); } catch (e) {}
-      panel.innerHTML = ''; panel.appendChild(ttEl('h3', 'ap-panel-h', t)); secs[t].els.forEach(function(el) { panel.appendChild(el); });
-      Array.prototype.forEach.call(grid.children, function(b) { var on = b.getAttribute('data-t') === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    var fold = function(t) {
+      var d = ttEl('details', 'ap-fold'); d.setAttribute('data-t', t);
+      var sm = ttEl('summary', 'ap-cat'); sm.setAttribute('data-t', t);
+      var ic = ttEl('span', 'ap-cat-ic'); ic.innerHTML = ap2Svg(AP_CAT_ICONS[t] || '<circle cx="12" cy="12" r="8"/>'); sm.appendChild(ic);
+      sm.appendChild(ttEl('span', 'ap-cat-l', t === 'Lesson cards' ? 'Cards' : t === 'Card effect' ? 'Card FX' : t));
+      sm.appendChild(ttEl('span', 'ap-fold-chev')); d.appendChild(sm);
+      var bd = ttEl('div', 'ap-fold-b'); secs[t].els.forEach(function(el) { bd.appendChild(el); }); d.appendChild(bd);
+      /* one open at a time; tapping the open one keeps it open, like a tab */
+      sm.addEventListener('click', function(e) { e.preventDefault(); show(t); });
+      return d;
     };
-    titles.forEach(function(t) {
-      var b = ttEl('button', 'ap-cat'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('data-t', t);
-      var ic = ttEl('span', 'ap-cat-ic'); ic.innerHTML = ap2Svg(AP_CAT_ICONS[t] || '<circle cx="12" cy="12" r="8"/>'); b.appendChild(ic);
-      b.appendChild(ttEl('span', 'ap-cat-l', t === 'Lesson cards' ? 'Cards' : t === 'Card effect' ? 'Card FX' : t));
-      b.addEventListener('click', function() { show(t); });
-      grid.appendChild(b);
+    var show = function(t) {
+      active = t; apLastIn[groupOf(t).k] = t; try { localStorage.setItem(AP_TAB_KEY, t); } catch (e) {}
+      var g = groupOf(t);
+      if (panel.getAttribute('data-g') !== g.k) {
+        panel.innerHTML = ''; panel.setAttribute('data-g', g.k);
+        g.main.filter(function(x) { return secs[x]; }).forEach(function(x) { panel.appendChild(fold(x)); });
+        var adv = g.adv.concat(g.k === 'App' ? strays : []).filter(function(x) { return secs[x]; });
+        if (adv.length) { var ad = ttEl('details', 'ap-adv'); ad.appendChild(ttEl('summary', 'ap-adv-h', 'More options')); var ab = ttEl('div', 'ap-adv-b'); adv.forEach(function(x) { ab.appendChild(fold(x)); }); ad.appendChild(ab); panel.appendChild(ad); }
+      }
+      Array.prototype.forEach.call(panel.querySelectorAll('details.ap-fold'), function(d) { var on = d.getAttribute('data-t') === t; d.open = on; d.firstChild.classList.toggle('on', on); });
+      var adv2 = panel.querySelector('details.ap-adv'); if (adv2 && adv2.querySelector('details.ap-fold[data-t="' + t.replace(/"/g, '') + '"]')) adv2.open = true;
+      Array.prototype.forEach.call(bar.children, function(b) { var on = b.getAttribute('data-g') === g.k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    };
+    AP_GROUPS.forEach(function(g) {
+      var b = ttEl('button', 'ap-group'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('data-g', g.k);
+      var ic = ttEl('span', 'ap-group-ic'); ic.innerHTML = ap2Svg(g.ic); b.appendChild(ic); b.appendChild(ttEl('span', 'ap-group-l', g.k));
+      b.addEventListener('click', function() { var want = apLastIn[g.k] && secs[apLastIn[g.k]] ? apLastIn[g.k] : g.main[0]; show(want); });
+      bar.appendChild(b);
     });
-    body.appendChild(grid); body.appendChild(panel);
+    body.appendChild(bar); body.appendChild(panel);
     if (active) show(active);
+    window.NotesinoApGo = function(t) { if (secs[t]) show(t); };
   }
   /* new sections, built after the original ones */
   function apExtraSections(body) {

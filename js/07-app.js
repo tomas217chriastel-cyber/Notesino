@@ -4924,6 +4924,7 @@
       var rows = ttGrid.querySelectorAll('.tt-time').length; if (!rows) return;
       var tb = document.querySelector('.tabs-bottom'), bottom = window.innerHeight;
       if (tb && tb.offsetParent) bottom = Math.min(bottom, tb.getBoundingClientRect().top);
+      bottom -= 48; /* 1.99: the floating profile button needs a free corner below the grid */
       var g = ttGrid.getBoundingClientRect(), head = ttGrid.querySelector('.tt-dayhead');
       var headH = head ? head.getBoundingClientRect().height : 30;
       var gap = parseFloat(getComputedStyle(ttGrid).rowGap) || 3;
@@ -14517,6 +14518,14 @@
     var ab = document.getElementById('avatarBtn');
     if (ab) { var c2 = ab.cloneNode(true); ab.parentNode.replaceChild(c2, ab); c2.addEventListener('click', openMe); }
     refreshAccountUi();
+  })();
+
+  /* ----- 1.99 idle: endless decorative loops pause after 12 s without a touch, key or scroll ----- */
+  (function() {
+    var t = 0, go = function() { document.body.classList.remove('ns-idle'); clearTimeout(t); t = setTimeout(function() { document.body.classList.add('ns-idle'); }, 12000); };
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function(e) { window.addEventListener(e, go, { passive: true, capture: true }); });
+    document.addEventListener('visibilitychange', function() { if (document.hidden) document.body.classList.add('ns-idle'); else go(); });
+    go();
   })();
 
   /* ----- 1.91 Jelly switch: on change the knob wobbles and a wave spreads across its row ----- */

@@ -178,7 +178,13 @@
   var shared = state; delete shared.expr; delete shared.justEvaluated;
   if (typeof shared.wsci !== 'boolean') { try { shared.wsci = !!(JSON.parse(localStorage.getItem(KEY) || '{}').wsci); } catch (e) { shared.wsci = false; } }
   var all = [];
-  function changed(src) { all.forEach(function(c) { if (c !== src) c.sync(); }); }
+  function changed(src) { all.forEach(function(c) { if (c !== src) c.sync(); }); toOutside(); }
+  /* 2.0: the Android home-screen calculator and the lock-screen widgets show the last result too */
+  function toOutside() {
+    try { if (window.NotesinoNative && window.NotesinoNative.saveCalc) window.NotesinoNative.saveCalc(JSON.stringify({ last: shared.last || '', lang: document.documentElement.lang === 'sk' ? 'sk' : 'en' })); } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent('nscalc')); } catch (e) {}
+  }
+  if (window.addEventListener) window.addEventListener('load', function() { setTimeout(toOutside, 1500); });
   var MAIN = [
     ['AC', 'ac', 'fn'], ['( )', 'br', 'fn'], ['%', '%', 'fn'], ['÷', '/', 'op'],
     ['7', '7'], ['8', '8'], ['9', '9'], ['×', '*', 'op'],
@@ -220,7 +226,7 @@
     if (!state.expr) return;
     try {
       var v = evaluate(state.expr, { angle: state.angle }), shown = format(v);
-      state.hist.unshift({ e: state.expr, r: shown }); state.hist = state.hist.slice(0, 30); state.last = shown;
+      state.hist.unshift({ e: state.expr, r: shown, t: Date.now() }); state.hist = state.hist.slice(0, 30); state.last = shown;
       dispRes.textContent = '= ' + format(v, { comma: comma() });
       state.expr = shown; state.justEvaluated = true; dispExpr.textContent = pretty(state.expr); save(); renderHist(); changed(me);
       announce(dispRes.textContent);

@@ -72,7 +72,7 @@ async function appMenu() {
   const a = new Alert();
   a.title = "Orbit widget";
   a.message = ready
-    ? "Set up and ready. Add a Scriptable widget, Script = Orbit, Parameter = timetable, today, timeleft, next, countdown, homework…"
+    ? "Set up and ready. Add a Scriptable widget, Script = Orbit, Parameter = timetable, today, timeleft, next, countdown, calc, homework…"
     : "Not set up yet. In Orbit open Me -> Account -> Widgets and tap Copy widget code, then paste it here.";
   if (ready) { a.addAction("Preview: week timetable"); a.addAction("Preview: today"); a.addAction("Preview: time left"); }
   a.addAction(ready ? "Paste a new widget code" : "Paste widget code");
@@ -443,17 +443,19 @@ function buildCountdown(w, d, fam, words) {
   text(w, DAY_NAMES[target.getDay()] + " " + target.getDate() + "." + (target.getMonth() + 1) + ".", Font.systemFont(11), { color: th.muted });
   w.addSpacer();
 }
-function buildCounter(w, d, fam, words) {
-  const m = pickMod(d, "counter", words);
-  if (!m) { if (fam.startsWith("accessory")) { w.addText("Add a counter in Orbit"); return; } emptyCard(w, d, "Add a Counter to your Orbit dashboard."); return; }
-  if (fam === "accessoryInline") { w.addText(m.l + ": " + m.v); return; }
-  if (fam === "accessoryCircular") { const s = w.addStack(); s.layoutVertically(); s.centerAlignContent(); text(s, String(m.v), Font.boldRoundedSystemFont(20)); text(s, String(m.l).slice(0, 8), Font.systemFont(9)); return; }
-  if (fam === "accessoryRectangular") { text(w, m.l, Font.semiboldSystemFont(12), { opacity: 0.85 }); text(w, String(m.v), Font.boldRoundedSystemFont(26)); return; }
-  const th = theme(d); bg(w, th); header(w, th, "number.circle.fill", "Counter");
-  text(w, m.l, Font.semiboldSystemFont(13), { color: th.ink });
-  text(w, String(m.v), Font.heavyRoundedSystemFont(fam === "small" ? 44 : 50), { color: th.accentInk });
-  text(w, "Change it in Orbit", Font.systemFont(10), { color: th.muted });
+// 2.0: the calculator's last answer (lock screen and home screen); a tap opens Orbit's calculator
+function buildCalc(w, d, fam) {
+  const c = d.snap && d.snap.calc;
+  if (d.snap && d.snap.url) w.url = d.snap.url + "#calc";
+  const r = c && c.r ? String(c.r) : "", e = c && c.e ? String(c.e).replace(/\*/g, "×").replace(/\//g, "÷").replace(/-/g, "−") : "";
+  if (fam === "accessoryInline") { w.addText(r ? "= " + r : "Calculator"); return; }
+  if (fam === "accessoryCircular") { const s = w.addStack(); s.layoutVertically(); s.centerAlignContent(); text(s, r || "＋−", Font.boldRoundedSystemFont(r.length > 6 ? 13 : r.length > 4 ? 16 : 20), { lines: 1 }); text(s, "calc", Font.systemFont(9), { opacity: 0.7 }); return; }
+  if (fam === "accessoryRectangular") { text(w, "Calculator", Font.semiboldSystemFont(12), { opacity: 0.85 }); if (e) text(w, e, Font.systemFont(11), { opacity: 0.75, lines: 1 }); text(w, r ? "= " + r : "Tap to calculate", Font.boldRoundedSystemFont(r ? 20 : 14), { lines: 1 }); return; }
+  const th = theme(d); bg(w, th); header(w, th, "plus.forwardslash.minus", "Calculator");
+  if (e) text(w, e, Font.mediumSystemFont(13), { color: th.muted, lines: 1 });
+  text(w, r ? "= " + r : "0", Font.heavyRoundedSystemFont(fam === "small" ? 34 : 42), { color: th.accentInk, lines: 1 });
   w.addSpacer();
+  text(w, "Tap to calculate", Font.systemFont(11), { color: th.muted });
 }
 function buildMemo(w, d, fam, words) {
   const m = pickMod(d, "memo", words);
@@ -560,7 +562,7 @@ async function buildWidget(forced) {
     else if (kind === "day") buildDay(w, d, fam);
     else if (kind === "next") buildNext(w, d, fam);
     else if (kind.startsWith("count") && kind !== "counter") buildCountdown(w, d, fam, words);
-    else if (kind === "counter") buildCounter(w, d, fam, words);
+    else if (kind === "counter" || kind.startsWith("calc")) buildCalc(w, d, fam);
     else if (kind === "memo" || kind === "note") buildMemo(w, d, fam, words);
     else if (kind.startsWith("home") || kind === "hw") buildHomework(w, d, fam);
     else if (kind.startsWith("grade")) buildGrades(w, d, fam);

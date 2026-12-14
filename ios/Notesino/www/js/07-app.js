@@ -5455,7 +5455,7 @@
     return lunchPending.then(function(r) { lunchPending = null; return r; }, function() { lunchPending = null; return lunchLoad(); });
   }
   /* a refresh started by drawing the tile or sheet: at most once a minute, never while one runs */
-  function lunchAutoOk() { return !lunchPending && Date.now() - lunchTriedAt > 60 * 1000; }
+  function lunchAutoOk(gap) { return !lunchPending && Date.now() - lunchTriedAt > (gap || 60 * 1000); }
   function lunchMeal(day) { return day && (day.meals.filter(function(m) { return m.k === '2'; })[0] || day.meals[0]); }
   /* a dish belongs to one or more menus (r.ns); dishes of every menu (soup, salad) show once above the menus */
   function lunchNs(r) { return r.ns && r.ns.length ? r.ns : (r.n ? [r.n] : []); }
@@ -5503,7 +5503,7 @@
     else {
       var row = ttEl('span', 'td-lunch-row');
       var badge = ttEl('span', 'td-lunch-badge no-i18n', meal.ordered || '–'); if (!meal.ordered) badge.classList.add('off');
-      var bl = window.NS_I18N ? NS_I18N.t(meal.ordered ? 'Menu {m} ordered' : 'No menu ordered yet. Tap to choose one', { m: meal.ordered }) : '';
+      var bl = window.NS_I18N ? NS_I18N.t(meal.ordered ? 'Menu {m} ordered' : 'Not signed in to lunch. Tap to choose', { m: meal.ordered }) : '';
       badge.title = bl; badge.setAttribute('aria-label', bl); badge.setAttribute('role', 'img');
       var tx = ttEl('span', 'td-lunch-t');
       var name = meal.ordered ? lunchMainName(meal, meal.ordered) : '';
@@ -5519,8 +5519,13 @@
     return t;
   }
   var lunchJustOrdered = '';
+  /* the menu someone had before signing off, so switching lunch back on brings it back */
+  var LUNCH_PREV_KEY = 'notesino_lunch_prev_v1';
+  function lunchPrevChoice(date, meal) { var m = {}; try { m = JSON.parse(localStorage.getItem(LUNCH_PREV_KEY) || '{}'); } catch (e) {} var p = m[date]; return p && meal.choices.indexOf(p) !== -1 ? p : (meal.choices[0] || 'A'); }
+  function lunchRememberChoice(date, letter) { var m = {}; try { m = JSON.parse(localStorage.getItem(LUNCH_PREV_KEY) || '{}'); } catch (e) {} m[date] = letter; Object.keys(m).sort().slice(0, -30).forEach(function(k) { delete m[k]; }); try { localStorage.setItem(LUNCH_PREV_KEY, JSON.stringify(m)); } catch (e) {} }
   async function lunchOrder(date, meal, choice, undoOf, btn) {
     var c = lunchLoad();
+    if (choice === 'AX' && meal.ordered) lunchRememberChoice(date, meal.ordered);
     try {
       var data = await eduApi('/lunch/order', { method: 'POST', body: { date: date, meal: meal.k, choice: choice, from: lunchFrom() }, timeout: 45000 });
       /* 1.91: the Order button shrinks into a green tick, then the menu gets its "Ordered" stamp */
@@ -5591,6 +5596,16 @@
         var soupOnly = letters.filter(function(l) { return l !== meal.ordered && !lunchRowsFor(meal, l).some(function(r) { return !lunchIsSoup(r); }) && !shared.some(function(r) { return !lunchIsSoup(r); }); });
         if (soupOnly.length < 2 || soupOnly.length === letters.length) soupOnly = [];
         var showSoup = !!lunchOpenRows[pick.date + ':soup'];
+        /* 2.0: one switch to sign in to lunch or sign off, right in the app (on: the menu you had before, else the first) */
+        var sw = ttEl('label', 'sheet-switch lunch-signin' + (locked ? ' locked' : ''));
+        sw.appendChild(ttEl('span', null, 'Signed in to lunch'));
+        var swi = document.createElement('input'); swi.type = 'checkbox'; swi.checked = !!meal.ordered; swi.disabled = locked; swi.setAttribute('aria-label', T('Signed in to lunch'));
+        swi.addEventListener('change', function() {
+          swi.disabled = true;
+          if (swi.checked) lunchOrder(pick.date, meal, lunchPrevChoice(pick.date, meal));
+          else lunchOrder(pick.date, meal, 'AX');
+        });
+        sw.appendChild(swi); ttSheetBody.appendChild(sw);
         letters.forEach(function(letter) {
           if (soupOnly.indexOf(letter) !== -1 && !showSoup) return;
           var rows = lunchUniq(shared.concat(lunchRowsFor(meal, letter))), key = pick.date + ':' + letter, isOn = meal.ordered === letter;
@@ -5632,16 +5647,14 @@
           ttSheetBody.appendChild(so);
         }
         lunchTail.unshift(info); lunchTail.forEach(function(x) { ttSheetBody.appendChild(x); });
-        var off = ttEl('button', 'btn btn-secondary lunch-off', meal.ordered ? 'Sign off lunch' : 'Signed off'); off.type = 'button'; off.disabled = locked || !meal.ordered;
-        off.addEventListener('click', function() { off.disabled = true; lunchOrder(pick.date, meal, 'AX'); });
-        ttSheetBody.appendChild(off);
       } else ttSheetBody.appendChild(ttEl('p', 'sheet-p', 'No lunch this day'));
     } else ttSheetBody.appendChild(c && c.err ? ttEl('p', 'sheet-p ns-error', c.err) : nsSkel(4, true));
     var actions = ttEl('div', 'sheet-actions'); var close = ttEl('button', 'btn', 'Close'); close.type = 'button'; close.addEventListener('click', closeSheets);
     actions.appendChild(close); ttSheetBody.appendChild(actions);
     if (!ttSheet.classList.contains('open')) openSheet(ttSheet);
     document.body.classList.add('lunch-open');
-    if ((!c || Date.now() - c.at > 20 * 60 * 1000 || (c.err && !c.days.length)) && lunchAutoOk()) lunchRefresh(!!c).then(function(n) { if (n && (!c || n.at !== c.at || n.err !== c.err) && document.body.classList.contains('lunch-open')) openLunchSheet(dayIso); });
+    /* 2.0: opening the sheet asks EduPage again when the copy is over a minute old, so an order made on EduPage itself shows up */
+    if ((!c || Date.now() - c.at > 60 * 1000 || (c.err && !c.days.length)) && lunchAutoOk(15 * 1000)) lunchRefresh(!!c).then(function(n) { if (n && (!c || n.at !== c.at || n.err !== c.err) && document.body.classList.contains('lunch-open')) openLunchSheet(dayIso); });
   }
   window.NotesinoLunch = { open: openLunchSheet, refresh: lunchRefresh };
 
@@ -5868,12 +5881,18 @@
       v: 1, days: (timetable.days || []).slice(0, 7), periods: periods, rot: rot, letters: letters,
       weeks: rot ? { A: grid(timetable.cells), B: grid(timetable.cellsB) } : { A: grid(timetable.cells) },
       mods: mods, hw: hw,
+      /* 2.0: the calculator's last answer, for the lock-screen widget */
+      calc: (function() { var cs = window.NsCalc && window.NsCalc._state; if (!cs || !cs.last) return null; var h = (cs.hist || [])[0] || {}; return { r: String(cs.last), e: h.r === cs.last ? String(h.e || '').slice(0, 60) : '', at: h.t || 0 }; })(),
       grades: { avg: nums.length ? Math.round(nums.reduce(function(a, b) { return a + b; }, 0) / nums.length * 100) / 100 : null, last: grades.slice(0, 4).map(function(g) { return { s: g.short || g.subject || '', v: g.value }; }) },
       accent: (cs.getPropertyValue('--accent-solid') || '#7c3aed').trim(), dark: document.documentElement.getAttribute('data-theme') === 'dark',
       url: /^https?:/.test(location.protocol) ? location.href.replace(/[#?].*$/, '') : 'https://tomas217chriastel-cyber.github.io/Notesino/'
     };
   }
   window.NotesinoWidgetSnapshot = widgetSnapshot;
+  document.addEventListener('nscalc', function() { if (window.NotesinoWidgetPushSoon) window.NotesinoWidgetPushSoon(); });
+  /* 2.0: Orbit opened with #calc (from a lock-screen or home-screen widget) goes straight to the calculator */
+  function calcFromHash() { if (location.hash !== '#calc' || !window.NsCalc) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} setTimeout(function() { window.NsCalc.open(); }, 300); }
+  window.addEventListener('hashchange', calcFromHash); window.addEventListener('load', function() { setTimeout(calcFromHash, 900); });
   function dashSave(c, keepView) { settings.dash = c; saveSettings(); if (window.NotesinoWidgetPushSoon) window.NotesinoWidgetPushSoon(); if (!keepView && openSection === 'today') renderToday(); }
   function dashItem(c, id) { return c.items.filter(function(x) { return x.id === id; })[0]; }
 
@@ -7236,6 +7255,11 @@
     return 'Synced ' + lessonCount + ' lessons this week' + (anyDifference ? ', alternating Week A/B' : '') + '.';
   }
 
+  /* 2.0: what EduPage says about lunch, raw, so a school that still looks wrong can be checked from one screenshot */
+  function lunchDiagText() {
+    var c = typeof lunchLoad === 'function' ? lunchLoad() : null; if (!c || !c.days || !c.days.length) return '';
+    return '\nLunch: ' + c.days.slice(0, 5).map(function(d) { var m = d.meals[0] || {}; return d.date.slice(5) + ' ' + (m.ordered || (m.off ? 'off' : '-')) + (m.st ? '/' + m.st : ''); }).join('  ');
+  }
   function eduDiagText(data) {
     var lines = [];
     var d = data.diag || {};
@@ -7273,7 +7297,7 @@
     }
     var meta = loadEduMeta();
     eduAccount.textContent = eduStatusText();
-    eduDiag.textContent = meta.diagText || 'No sync yet.';
+    eduDiag.textContent = (meta.diagText || 'No sync yet.') + lunchDiagText();
     var showWeeks = timetable.rotation.enabled && eduLastWeeks;
     eduWeekRow.style.display = showWeeks ? 'flex' : 'none';
     if (showWeeks) {
@@ -15487,7 +15511,7 @@
     var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
-      { v: '2.0', items: [['pointer', 'The privacy policy opens inside the app, with a way back'], ['school', 'Lunch: every dish shows once in each menu'], ['cloud', 'One sync cloud: the second one on Notes is gone'], ['blocks', 'Notes: the notebooks tab sits on the side panel’s edge, and the panel is slimmer'], ['gear', 'A full calculator right on the dashboard, in the calculator’s own look'], ['palette', 'A calmer dashboard: one card look, less text and no floating extras']] },
+      { v: '2.0', items: [['pointer', 'The privacy policy opens inside the app, with a way back'], ['school', 'Lunch: every dish shows once in each menu'], ['cloud', 'One sync cloud: the second one on Notes is gone'], ['blocks', 'Notes: the notebooks tab sits on the side panel’s edge, and the panel is slimmer'], ['gear', 'A full calculator right on the dashboard, in the calculator’s own look'], ['palette', 'A calmer dashboard: one card look, less text and no floating extras'], ['gear', 'Calculator on the Android home screen; the last result on the iPhone lock screen'], ['school', 'Lunch shows what you ordered on EduPage, with a switch to sign in or out']] },
       { v: '1.99', items: [['sparkle', 'Orbit: a new name and a friendly planet icon, in your colours'],['blocks', 'The Orbit menu sits on one even arch with room around every icon'],['cloud', 'A cloud icon on every page shows whether you are synced; hover it for the time'],['palette', 'Notes page: see-through glass (Solid, Glass or Clear) and text that stays readable'],['blocks', 'A calculator replaces the counter: full window, scientific keys, history and memory'],['gear', 'Dashboard editor: dropdowns for style, text and spacing, filters and search for elements'],['palette', 'Appearance in four groups: Look, Layout, Subjects and App'],['school', 'Apple Calendar: test the connection step by step and reconnect clearly'],['moon', 'Privacy: your choices at first sign-in, a parent confirms under 16, download your data'],['pointer', 'Easier on small screens: bigger tap targets, no text under 12 px, a dashboard without holes']] },
       { v: '1.95', items: [['blocks', 'New navigation: your profile floats in the corner and opens a ring of shortcuts; a liquid tab bar, jelly switches and a particle logo'], ['photo', 'Adding photos: + opens your phone\'s picker straight away, one list instead of two'], ['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap'], ['gear', 'Settings come alive: icons move, switches spring, highlights slide, a new colour spreads in a circle; with a mouse, dashboard tiles tilt in 3D']] },
       { v: '1.9', items: NEWS },

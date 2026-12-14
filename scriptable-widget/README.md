@@ -23,7 +23,8 @@ Lock Screen sizes: rectangular, inline (the line above the clock) and the small 
 | `day` | today's lessons as a list (tomorrow's after school) |
 | `timeleft` | live countdown to the end of the lesson (or of the break) |
 | `next` | the next lesson with time, room and teacher |
-| `countdown` / `counter` / `memo` | your dashboard modules; add the name to pick one: `countdown exams` |
+| `countdown` / `memo` | your dashboard modules; add the name to pick one: `countdown exams` |
+| `calc` | the calculator's last answer (Lock Screen too); tapping it opens Orbit's calculator in Safari. Apple doesn't allow keys on widgets, so the sums are done in the app |
 | `homework`, `grades`, `reminders`, `today` | like the dashboard cards |
 
 The widget draws from the timetable, colours and dashboard in Notesino, which uploads them to your account when they change. Without network it shows the last copy.

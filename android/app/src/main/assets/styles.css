@@ -5467,3 +5467,7 @@ html[data-theme="dark"] body .td-wrap:not([data-dstyle="glass"]):not([data-dstyl
 .td-wrap[data-dtext="s"] .td-hero-name { font-size: 22px; }
 .td-hw .td-row { padding-bottom: 0; }
 .td-hw .td-hw-when { margin: 0 0 4px 16px; -webkit-line-clamp: 1; }
+
+/* 2.0: sign in to lunch / sign off with one switch */
+.lunch-signin { margin: 4px 0 10px; padding: 10px 14px; min-height: 52px; border-radius: 16px; background: rgba(var(--accent-rgb), .08); font-weight: 700; }
+.lunch-signin.locked { opacity: .6; }

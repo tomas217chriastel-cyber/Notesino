@@ -5159,7 +5159,7 @@
     .sync-chip, .btn.btn-small, .gr2-seg-b { min-height: 44px; }
     .tb-btn, .seg-btn, .td-day, .ns-ico { position: relative; }
     .tb-btn::after, .seg-btn::after { content: ""; position: absolute; inset: -5px; }
-    .td-day::after { content: ""; position: absolute; inset: -2px -3px; }
+    .td-day::before { content: ""; position: absolute; inset: -2px -3px; }
   }
   .sheet small, .ns-stat small, .ns-sec small, .me-t small { overflow-wrap: anywhere; min-width: 0; }
   /* the floating profile needs a clear corner at the end of every list */
@@ -5441,3 +5441,27 @@ html[data-theme="dark"] body .nb-mat-entry { color: #ece8f7 !important; }
 .td-calcw .calc-inline:focus-within .calc-disp { box-shadow: inset 0 0 0 2px rgba(var(--accent-rgb), .35); }
 html[data-theme="dark"] body .td-calcw .calc-inline { background: none !important; }
 .calc-win:not(.open) .calc-hist { visibility: hidden !important; }
+
+/* 2.0: calmer dashboard. One card look for every tile (the subject shows as a dot, not as a tinted tile),
+   softer shadows, no pulsing hero, no stripe, smaller greeting, icon-only Customize. */
+.td-wrap:not([data-dstyle="glass"]):not([data-dstyle="bold"]):not([data-dstyle="minimal"]) .td-tile:not(.td-hero) { background: rgba(255, 255, 255, .78); border: 1px solid rgba(var(--ink-rgb), .06); box-shadow: 0 2px 10px rgba(76, 29, 149, .06); }
+html[data-theme="dark"] body .td-wrap:not([data-dstyle="glass"]):not([data-dstyle="bold"]):not([data-dstyle="minimal"]) .td-tile:not(.td-hero) { background: rgba(30, 23, 52, .8); border-color: rgba(255, 255, 255, .07); box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+.td-hw { border-left: 0 !important; }
+.td-hero { box-shadow: 0 8px 20px rgba(124, 58, 237, .18); }
+.td-live { animation: none; }
+.td-bar { height: 4px; margin-top: 8px; }
+.td-hello, .td-wrap .td-hello { font-size: 26px; }
+.td-custom { min-width: 44px; min-height: 44px; padding: 0; place-items: center; }
+.td-custom small { display: none; }
+.td-dotbig { display: flex; align-items: center; gap: 8px; }
+.td-dotbig .td-dot { flex: none; width: 10px; height: 10px; margin: 0; }
+.td-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: rgba(var(--accent-rgb), .14); color: var(--accent-solid); font: 800 12px Inter, sans-serif; letter-spacing: 0; vertical-align: 1px; }
+.td-wrap .td-ntest .td-big { font-size: 22px; }
+.td-ring { width: 44px; height: 44px; }
+.td-ring b { font-size: 15px; }
+.td-test-go { height: 36px; padding: 0 14px; border-radius: 12px; }
+.td-lunch-deco { display: none !important; }
+.td-wrap .td-lunch-t .td-big { font-size: 17px; line-height: 1.25; }
+.td-wrap .td-hero-name { font-size: 26px; }
+.td-wrap[data-dtext="l"] .td-hero-name { font-size: 28px; }
+.td-wrap[data-dtext="s"] .td-hero-name { font-size: 22px; }

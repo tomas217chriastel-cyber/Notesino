@@ -5512,9 +5512,7 @@
       row.appendChild(badge); row.appendChild(tx); t.appendChild(row);
     }
     /* 1.9: the 3D lunch box lives here now (it used to sit on the school's-over card) */
-    var deco = ttEl('span', 'hero3d hero3d-sm td-lunch-deco'); deco.setAttribute('aria-hidden', 'true');
-    deco.innerHTML = '<span class="h3-glow"></span><span class="h3-obj"><i></i><i></i><i></i></span>';
-    t.appendChild(deco);
+    /* 2.0: the floating 3D lunch box is gone: the letter and the dish say enough */
     if (loadEduConn() && (!c || c.from !== lunchFrom() || Date.now() - c.at > 20 * 60 * 1000) && lunchAutoOk()) {
       lunchRefresh(false).then(function(n) { if (n && (!c || n.at !== c.at) && document.body.contains(t)) { var nt = lunchTile(); nt.className = t.className; t.replaceWith(nt); } });
     }
@@ -6133,6 +6131,8 @@
   }
   window.NotesinoDash = { panel: dashPanel, open: dashOpen };
 
+  /* 2.0: a subject shows as a small dot next to its name, not as a coloured tile */
+  function tdDotBig(color, text) { var b = ttEl('span', 'td-big td-dotbig'); var d = ttEl('span', 'td-dot'); if (color) d.style.background = color; b.appendChild(d); b.appendChild(document.createTextNode(text)); return b; }
   function renderToday() {
     if (!todayWrap) return;
     var ae0 = document.activeElement; if (ae0 && ae0.isContentEditable && todayWrap.contains(ae0)) return; // typing in a quick note
@@ -6153,7 +6153,7 @@
     if (D.date) ht.appendChild(ttEl('div', 'td-date', DAY_FULL_NAMES[JS_DAY_TO_CODE[now.getDay()]] + ' ' + now.getDate() + ' ' + TD_MONTHS[now.getMonth()] + rot));
     head.appendChild(ht);
     var cz = ttEl('button', 'td-custom'); cz.type = 'button'; cz.setAttribute('aria-label', 'Customize dashboard'); cz.title = 'Customize dashboard';
-    cz.innerHTML = dashIco('sliders', 20) + '<small>Customize</small>'; cz.addEventListener('click', function() { dashOpen(); });
+    cz.innerHTML = dashIco('sliders', 22); /* 2.0: icon only; the name is in the tooltip */ cz.addEventListener('click', function() { dashOpen(); });
     head.appendChild(cz);
     todayWrap.appendChild(head);
 
@@ -6251,13 +6251,13 @@
     if (after) {
       nextT = tdTile('td-next', 'Next', function() { tdOpenLesson(after); });
       nextT.style.setProperty('--tc', after.color);
-      nextT.appendChild(ttEl('span', 'td-big', after.short || after.name));
+      nextT.appendChild(tdDotBig(after.color, after.short || after.name));
       nextT.appendChild(ttEl('span', 'td-small', after.start + (after.room ? ' · ' + after.room : '')));
     } else if (ns) {
       /* after school: the next tile shows tomorrow's first lesson */
       nextT = tdTile('td-next', 'Next', function() { openSectionWindow('timetable'); });
       nextT.style.setProperty('--tc', ns.first.color);
-      nextT.appendChild(ttEl('span', 'td-big', ns.first.short || ns.first.name));
+      nextT.appendChild(tdDotBig(ns.first.color, ns.first.short || ns.first.name));
       nextT.appendChild(ttEl('span', 'td-small', tdDayWord(ns.date, now) + ' ' + ns.first.start + (ns.first.room ? ' · ' + ns.first.room : '')));
     } else {
       nextT = tdTile('td-next', 'Next', function() { openSectionWindow('timetable'); });
@@ -6269,16 +6269,19 @@
     /* homework tile */
     var hw = rems.filter(function(r) { return r.kind === 'homework'; }).sort(function(a, b) { return (a.due || a.start) - (b.due || b.start); });
     var hwT = tdTile('td-hw', 'Homework', function() { openSectionWindow('reminders'); });
-    hwT.appendChild(ttEl('span', 'td-big', String(hw.length)));
+    /* 2.0: the first two things due (no big count); how many in all sits as a small badge by the name */
     if (hw.length) {
-      var d0 = new Date(hw[0].due || hw[0].start);
-      var dd = Math.round((new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
-      var hnl = hw[0].subject ? nextLessonFor(hw[0].subject, new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime()) : null;
-      var hsm = ttEl('span', 'td-small');
-      hsm.appendChild(ttEl('span', 'no-i18n', hw[0].title.slice(0, 40) + ' · '));
-      hsm.appendChild(ttEl('span', null, hnl ? (hnl.word === 'today' ? 'for today\'s lesson' : hnl.word === 'tomorrow' ? 'for tomorrow\'s lesson' : 'for the ' + hnl.word + ' lesson') : 'due ' + (dd <= 0 ? 'today' : dd === 1 ? 'tomorrow' : TD_DOW[d0.getDay()])));
-      hwT.appendChild(hsm);
-      if (hw[0].subject) hwT.style.setProperty('--sc', subjectColor(hw[0].subject));
+      var hk = hwT.querySelector('.td-k'); if (hk && hw.length > 1) hk.appendChild(ttEl('span', 'td-badge no-i18n', String(hw.length)));
+      hw.slice(0, 2).forEach(function(h) {
+        var d0 = new Date(h.due || h.start);
+        var dd = Math.round((new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+        var hnl = h.subject ? nextLessonFor(h.subject, new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime()) : null;
+        var row = ttEl('span', 'td-row');
+        var nm = ttEl('span', 'td-row-name no-i18n'); var dot = ttEl('span', 'td-dot'); dot.style.background = (h.subject && subjectColor(h.subject)) || 'var(--accent-solid)';
+        nm.appendChild(dot); nm.appendChild(document.createTextNode(String(h.title || '').slice(0, 60))); row.appendChild(nm);
+        row.appendChild(ttEl('span', 'td-row-time', hnl ? (hnl.word === 'today' ? 'today' : hnl.word === 'tomorrow' ? 'tomorrow' : hnl.word) : (dd <= 0 ? 'today' : dd === 1 ? 'tomorrow' : TD_DOW[d0.getDay()])));
+        hwT.appendChild(row);
+      });
     } else hwT.appendChild(ttEl('span', 'td-small', 'Nothing due'));
     T.homework = hwT;
 
@@ -6331,17 +6334,17 @@
     if (nt) {
       var days = Math.round((new Date(nt.d.getFullYear(), nt.d.getMonth(), nt.d.getDate()) - todayStart) / 864e5);
       var frac = Math.max(0.06, Math.min(1, 1 - days / 14)), circ = 2 * Math.PI * 22;
-      var ring = ttEl('span', 'td-ring'); ring.innerHTML = '<svg viewBox="0 0 52 52" width="52" height="52"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="5"/><circle class="td-ring-p" cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (circ * frac).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 26 26)" style="--len:' + (circ * frac).toFixed(1) + '"/></svg>';
+      var ring = ttEl('span', 'td-ring'); ring.innerHTML = '<svg viewBox="0 0 52 52" width="44" height="44"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="5"/><circle class="td-ring-p" cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (circ * frac).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 26 26)" style="--len:' + (circ * frac).toFixed(1) + '"/></svg>';
       ring.appendChild(ttEl('b', null, String(days)));
       var tb = ttEl('span', 'td-test-t');
       tb.appendChild(ttEl('span', 'td-big no-i18n', nt.t.subject || nt.t.kind || 'Test'));
       tb.appendChild(ttEl('span', 'td-small', (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days') + (nt.t.title ? ' · ' : '')));
       if (nt.t.title) tb.lastChild.appendChild(ttEl('span', 'no-i18n', nt.t.title.slice(0, 60)));
       var plan = testPlan(nt.t);
-      if (plan) tb.appendChild(ttEl('span', 'td-small td-plan', 'Start revising ' + (plan.today ? 'today' : TD_DOW[plan.start.getDay()] + ' ' + plan.start.getDate() + '.' + (plan.start.getMonth() + 1) + '.')));
+      var planTxt = plan ? NS_I18N.t('Start revising ' + (plan.today ? 'today' : TD_DOW[plan.start.getDay()] + ' ' + plan.start.getDate() + '.' + (plan.start.getMonth() + 1) + '.')) : '';
       var row = ttEl('span', 'td-test-row'); row.appendChild(ring); row.appendChild(tb);
       /* inside the tile button: a label that reacts to taps; keyboard users open the tile itself (no control nested in a control) */
-      var go = ttEl('span', 'td-test-go', 'Study');
+      var go = ttEl('span', 'td-test-go', 'Study'); if (planTxt) { go.title = planTxt; go.setAttribute('aria-label', NS_I18N.t('Study') + '. ' + planTxt); }
       go.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go.click(); } });
       go.addEventListener('click', function(e) { e.stopPropagation(); if (window.NotesinoMaterials) window.NotesinoMaterials(nt.t.subject || 'Other'); });
       row.appendChild(go); testT.appendChild(row);
@@ -6365,10 +6368,10 @@
     var lastToday = today.length ? today[today.length - 1] : null, endMin = lastToday ? tdMin(lastToday.end) : null;
     if (current) {
       tl.appendChild(ttEl('span', 'td-big', tdLeft(Math.max(0, Math.ceil(tdMin(current.end) - nowMin)))));
-      tl.appendChild(ttEl('span', 'td-small', 'of this lesson' + (endMin !== null ? ' · school ends ' + lastToday.end : '')));
+      tl.appendChild(ttEl('span', 'td-small', 'until the bell'));
     } else if (upcoming.length) {
       tl.appendChild(ttEl('span', 'td-big', tdLeft(Math.max(0, Math.ceil(tdMin(upcoming[0].start) - nowMin)))));
-      tl.appendChild(ttEl('span', 'td-small', (today.some(function(l) { return tdMin(l.end) <= nowMin; }) ? 'of the break' : 'until school starts') + (endMin !== null ? ' · ends ' + lastToday.end : '')));
+      tl.appendChild(ttEl('span', 'td-small', today.some(function(l) { return tdMin(l.end) <= nowMin; }) ? 'until the next lesson' : 'until school starts'));
     } else if (ns) {
       /* after school: how long until the first lesson of the next school day */
       var toFirst = Math.max(0, Math.ceil((ns.date - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 60000 + tdMin(ns.first.start) - nowMin));

@@ -5,13 +5,13 @@ const ids=['week','hero','test','lunch','next','timeleft','homework','reminders'
   const {b,p,errs}=await open({phone,tab:'today',lang,settings:{dash:{items:ids.slice(0,6).map(t=>({id:t,t,size:'s'}))}}});
   await p.evaluate(()=>window.NotesinoDash.open());await p.waitForTimeout(800);
   const names=async()=>p.$$eval('#apBody .dk-add',e=>e.filter(x=>!x.hidden).map(x=>x.dataset.name.split(' ').pop()+'|'+x.dataset.cat));
-  const all=await names();assert.strictEqual(all.length,15,'all 15 element types listed');
+  const all=await names();assert.strictEqual(all.length,16,'all 16 element types listed (2.0 adds the calculator widget)');
   const chip=async c=>p.click('#apBody .dk-chips [data-cat="'+c+'"]');
   await chip('school');let n=await names();assert.strictEqual(n.length,6);assert(n.every(x=>x.endsWith('|school')),n.join());
-  await chip('tools');n=await names();assert.strictEqual(n.length,3);
+  await chip('tools');n=await names();assert.strictEqual(n.length,4);
   await chip('today');n=await names();assert.strictEqual(n.length,6);
   await chip('all');
-  await p.fill('#apBody .dk-search','calc');n=await names();assert.strictEqual(n.length,1,'search finds the calculator: '+n);
+  await p.fill('#apBody .dk-search','calc');n=await names();assert.strictEqual(n.length,2,'search finds the calculator and its shortcut: '+n);
   await p.fill('#apBody .dk-search','zzzz');assert.strictEqual((await names()).length,0);assert(await p.isVisible('#apBody .ui-empty'),'nothing found shown');
   await p.fill('#apBody .dk-search','');
   // looks: dropdowns

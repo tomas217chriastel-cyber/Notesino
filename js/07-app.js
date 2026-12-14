@@ -5469,9 +5469,11 @@
     if (sub.length && /^(polievka|šalát|salát|dezert|múčnik|nápoj|príloha|soup|salad|dessert|drink)\s*:?$/i.test(nm)) return nm.replace(/:$/, '') + ': ' + sub[0];
     return nm || sub[0] || '';
   }
+  /* 2.0: the same dish listed twice (older relay copies) shows once */
+  function lunchUniq(rows) { var seen = {}; return rows.filter(function(r) { var k = String(lunchDish(r)).toLowerCase().replace(/\s*:\s*/g, ': ').replace(/\s+/g, ' ').trim(); if (seen[k]) return false; seen[k] = 1; return true; }); }
   function lunchIsSoup(r) { return /^\s*(polievka|soup)\b/i.test(r.name || ''); }
   /* the dish to name for a menu: its main course, not the soup every menu shares */
-  function lunchMainName(meal, letter) { var rs = lunchRowsFor(meal, letter), m = rs.filter(function(r) { return !lunchIsSoup(r); }); return (m.length ? m : rs).map(lunchDish).join(', '); }
+  function lunchMainName(meal, letter) { var rs = lunchUniq(lunchRowsFor(meal, letter)), m = rs.filter(function(r) { return !lunchIsSoup(r); }); return (m.length ? m : rs).map(lunchDish).join(', '); }
   function lunchMore(r) { var d = lunchDish(r); return (r.sub || []).filter(function(x) { return x !== d && d.slice(-x.length - 2) !== ': ' + x; }); }
   function lunchUntil(meal) { var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/.exec(meal.until || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
   function lunchLocked(meal) { var u = lunchUntil(meal); return !!u && Date.now() > u.getTime(); }
@@ -5593,7 +5595,7 @@
         var showSoup = !!lunchOpenRows[pick.date + ':soup'];
         letters.forEach(function(letter) {
           if (soupOnly.indexOf(letter) !== -1 && !showSoup) return;
-          var rows = shared.concat(lunchRowsFor(meal, letter)), key = pick.date + ':' + letter, isOn = meal.ordered === letter;
+          var rows = lunchUniq(shared.concat(lunchRowsFor(meal, letter))), key = pick.date + ':' + letter, isOn = meal.ordered === letter;
           var card = ttEl('div', 'lunch-opt' + (isOn ? ' on' : '') + (locked ? ' locked' : ''));
           card.dataset.letter = letter;
           var hd = ttEl('button', 'lunch-opt-h'); hd.type = 'button';

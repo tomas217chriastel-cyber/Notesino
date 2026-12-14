@@ -2877,7 +2877,7 @@ function lunchChoices(cm) {
   const zero = keys.length && keys.every(k => /^\d+$/.test(k)) && keys.some(k => k === '0');
   return keys.map(k => lunchLetter(k, zero)).filter(k => /^[A-Z]$/.test(k));
 }
-const LUNCH_SOUP = /^\s*(polievka|soup)\b/i;
+const lunchDishKey = s => String(s || '').toLowerCase().replace(/\s*:\s*/g, ': ').replace(/\s+/g, ' ').trim();
 export function lunchShape(listok, from, days) {
   const out = [];
   const d0 = new Date(from + 'T12:00:00Z');
@@ -2901,10 +2901,15 @@ export function lunchShape(listok, from, days) {
       /* menus given as their own blocks: every line goes into that menu's dropdown */
       const groups = lunchMenuGroups(m), used = new Set();
       if (groups.length) {
-        const have = new Set(rows.map(r => (r.name || '').toLowerCase()));
+        /* 2.0: a line the rows already have is the same dish, not a second one (main dishes used to show twice) */
+        const byName = new Map(rows.map(r => [lunchDishKey(r.name), r]));
         groups.forEach(g => {
           if (choices.indexOf(g.n) === -1) choices.push(g.n);
-          g.lines.forEach(l => { used.add(l); if (!have.has(l.toLowerCase()) || !LUNCH_SOUP.test(l)) rows.push({ n: g.n, ns: [g.n], name: l, sub: [], al: '', w: '' }); });
+          g.lines.forEach(l => {
+            used.add(l); const ex = byName.get(lunchDishKey(l));
+            if (ex) { if (ex.ns.length && ex.ns.indexOf(g.n) === -1) ex.ns.push(g.n); return; }
+            const r = { n: g.n, ns: [g.n], name: l, sub: [], al: '', w: '' }; rows.push(r); byName.set(lunchDishKey(l), r);
+          });
         });
         choices.sort();
       }

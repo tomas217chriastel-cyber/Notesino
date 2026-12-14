@@ -5428,3 +5428,16 @@ html[data-theme="dark"] body .nb-mat-entry { color: #ece8f7 !important; }
 .nb-pages { margin: 0 0 4px 14px !important; padding-left: 6px !important; }
 .nb-page-btn { padding: 4px 8px; }
 .nb-pagehead .nb-peers { flex: 0 0 auto; }
+
+/* 2.0: the full calculator as a dashboard widget, in the same look as the calculator window */
+.td-calcw { display: flex; flex-direction: column; gap: 8px; }
+.td-calcw .calc-inline { width: 100%; max-height: none; overflow: visible; padding: 0; gap: 8px; border-radius: 0; background: none !important; box-shadow: none !important; transform: none; outline: none; }
+.td-calcw .calc-inline .calc-disp { min-height: 72px; }
+.td-calcw .calc-inline .calc-expr { font-size: 26px; }
+.td-calcw .calc-inline .calc-k { min-height: 46px; font-size: 19px; }
+.td-calcw .calc-inline .calc-k.sci { min-height: 44px; font-size: 14px; }
+.td-calcw .calc-inline .calc-main { gap: 6px; }
+.td-calcw .calc-inline .calc-bar { gap: 6px; }
+.td-calcw .calc-inline:focus-within .calc-disp { box-shadow: inset 0 0 0 2px rgba(var(--accent-rgb), .35); }
+html[data-theme="dark"] body .td-calcw .calc-inline { background: none !important; }
+.calc-win:not(.open) .calc-hist { visibility: hidden !important; }

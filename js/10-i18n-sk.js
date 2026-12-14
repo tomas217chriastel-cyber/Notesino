@@ -150,6 +150,7 @@
       'Easier on small screens: bigger tap targets, no text under 12 px, a dashboard without holes': 'Pohodlnejšie na malých obrazovkách: väčšie plochy na ťuknutie, žiadny text pod 12 px, prehľad bez dier',
       'Offline · changes go up when you are back': 'Offline · zmeny sa nahrajú, keď budeš znova online',
       'Show notebooks': 'Zobraziť zošity', 'Hide notebooks': 'Skryť zošity',
+      'Calculator shortcut': 'Skratka kalkulačky', 'Open full calculator': 'Otvoriť celú kalkulačku',
       'Profile and settings': 'Profil a nastavenia', 'Your profile, settings and more': 'Tvoj profil, nastavenia a ďalšie', 'You': 'Ty',
       'Advent calendar': 'Adventný kalendár', 'Advent calendar…': 'Adventný kalendár…', 'Advent gift': 'Adventný darček', 'Open the advent calendar': 'Otvoriť adventný kalendár', 'Merry Christmas': 'Veselé Vianoce', 'Christmas Today': 'Vianoce dnes', 'Christmas in': 'Vianoce o',
       'That was the last one for now. Come back tomorrow.': 'To bol zatiaľ posledný. Príď zajtra.', 'Open windows to collect looks': 'Otváraj okienka a zbieraj vzhľady', 'This one came from the advent calendar.': 'Tento je z adventného kalendára.', 'Open it in the advent calendar.': 'Otvor ho v adventnom kalendári.', 'Christmas looks from the advent calendar.': 'Vianočné vzhľady z adventného kalendára.',

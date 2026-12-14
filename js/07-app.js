@@ -5771,6 +5771,7 @@
     hourglass: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5"/>',
     sticky: '<path d="M5 4.5h14v10l-5 5H5z"/><path d="M14 19.5v-5h5M8.5 9h7M8.5 12.5h4"/>',
     counter: '<rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8 7.5h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
+    calcfull: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7 8h10"/><path d="M7.5 12.5h2M7.5 16.5h2M11 12.5h2M11 16.5h2M14.5 12.5h2M14.5 16.5h2"/>',
     flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
     clock2: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5h4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
@@ -5804,7 +5805,8 @@
     messages: { n: 'Messages', ic: 'mail', size: 's', one: 1 },
     clock: { n: 'Clock', ic: 'clock2', size: 's', one: 1 },
     memo: { n: 'Quick note', ic: 'sticky', size: 'w' },
-    counter: { n: 'Calculator', ic: 'counter', size: 's' }, /* 1.99: the old counter became a calculator; the id stays so saved layouts keep their place */
+    counter: { n: 'Calculator shortcut', ic: 'counter', size: 's' }, /* 1.99: the old counter became a calculator; the id stays so saved layouts keep their place */
+    calc: { n: 'Calculator', ic: 'calcfull', size: 'w' }, /* 2.0: the whole calculator right on the dashboard */
     countdown: { n: 'Countdown', ic: 'flag', size: 's' }
   };
   var DASH_W = DASH_TYPES;
@@ -5891,6 +5893,12 @@
       t.appendChild(ttEl('span', 'td-big td-count', lastR ? lastR : '0'));
       t.addEventListener('click', function() { if (window.NsCalc) window.NsCalc.open(); });
       return t;
+    }
+    if (it.t === 'calc') {
+      var cw = ttEl('div', 'td-tile td-calcw');
+      cw.appendChild(ttEl('span', 'td-k', cfg.label || 'Calculator'));
+      if (window.NsCalc && window.NsCalc.mount) window.NsCalc.mount(cw, it.id);
+      return cw;
     }
     if (it.t === 'memo') {
       var m = ttEl('div', 'td-tile td-memo');
@@ -6068,7 +6076,7 @@
       });
       /* 3. what can be added: category chips and a search box */
       box.appendChild(ttEl('h3', 'sheet-h3', 'Add elements'));
-      var DASH_CATS = { week: 'today', hero: 'today', next: 'today', timeleft: 'today', clock: 'today', countdown: 'today', test: 'school', lunch: 'school', homework: 'school', grades: 'school', messages: 'school', reminders: 'school', note: 'tools', memo: 'tools', counter: 'tools' };
+      var DASH_CATS = { week: 'today', hero: 'today', next: 'today', timeleft: 'today', clock: 'today', countdown: 'today', test: 'school', lunch: 'school', homework: 'school', grades: 'school', messages: 'school', reminders: 'school', note: 'tools', memo: 'tools', counter: 'tools', calc: 'tools' };
       var filt = box.__dkFilt || (box.__dkFilt = { cat: 'all', q: '' });
       var fbar = ttEl('div', 'dk-filter'); box.appendChild(fbar);
       var chips = ttEl('div', 'dk-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', NS_I18N.t('Show')); fbar.appendChild(chips);

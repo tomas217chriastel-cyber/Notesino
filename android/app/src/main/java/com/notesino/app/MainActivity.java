@@ -102,6 +102,7 @@ public class MainActivity extends Activity {
         if (intent == null) return null;
         if (intent.getBooleanExtra("open_timetable", false)) return "timetable";
         if (intent.getBooleanExtra("open_reminders", false)) return "reminders";
+        if (intent.getBooleanExtra("open_calc", false)) return "calc";
         return null;
     }
 
@@ -109,6 +110,7 @@ public class MainActivity extends Activity {
         if (openTabOnLoad == null || webView == null) return;
         String tab = openTabOnLoad;
         openTabOnLoad = null;
+        if ("calc".equals(tab)) { webView.evaluateJavascript("window.NsCalc&&window.NsCalc.open();", null); return; }
         webView.evaluateJavascript(
                 "(function(){var b=document.querySelector('.tab[data-tab=\"" + tab + "\"]');if(b)b.click();})();",
                 null);

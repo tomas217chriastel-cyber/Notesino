@@ -44,6 +44,18 @@ class TimetableBridge {
         TimetableWidgetProvider.refreshAll(appContext);
     }
 
+    /** The app's last calculator result and language, for the home-screen calculator ({"last":"42","lang":"sk"}). */
+    @JavascriptInterface
+    public void saveCalc(String json) {
+        if (json == null) return;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(json);
+            appContext.getSharedPreferences(CalcWidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+                    .putString("last", o.optString("last", "")).putString("lang", o.optString("lang", "")).apply();
+            CalcWidgetProvider.refreshAll(appContext);
+        } catch (org.json.JSONException e) { /* ignore a bad message */ }
+    }
+
     /** Shows a notification now (the WebView has no web Notification API). */
     @JavascriptInterface
     public void notify(String title, String body, String tag) {

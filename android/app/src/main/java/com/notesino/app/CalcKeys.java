@@ -2,8 +2,6 @@ package com.notesino.app;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
-import android.appwidget.AppWidgetProvider;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -13,13 +11,13 @@ import android.widget.RemoteViews;
 import java.math.BigDecimal;
 
 /**
- * Orbit's calculator on the Android home screen: the same keys and look as the calculator in the app.
- * Every key is a broadcast back to this provider; the expression of each widget is kept in
+ * The Calculator tab of the one Orbit widget: the same keys and look as the calculator in the app.
+ * Every key is a broadcast back to TimetableWidgetProvider; the expression of each widget is kept in
  * SharedPreferences, so it survives the launcher redrawing it. The app tells it the last result and
- * its language (TimetableBridge.saveCalc), so an empty widget shows the last answer and Slovak uses a
- * decimal comma. The expand key opens the full calculator in the app.
+ * its language (TimetableBridge.saveCalc / saveWidget), so an empty display shows the last answer and
+ * Slovak uses a decimal comma. The expand key opens the full calculator in the app.
  */
-public class CalcWidgetProvider extends AppWidgetProvider {
+final class CalcKeys {
 
     static final String ACTION_KEY = "com.notesino.app.CALC_KEY";
     static final String PREFS = "orbit_calc";
@@ -39,36 +37,13 @@ public class CalcWidgetProvider extends AppWidgetProvider {
             "bs", "0", ".", "="
     };
 
-    static void refreshAll(Context context) {
-        AppWidgetManager mgr = AppWidgetManager.getInstance(context);
-        int[] ids = mgr.getAppWidgetIds(new ComponentName(context, CalcWidgetProvider.class));
-        for (int id : ids) update(context, mgr, id);
-    }
-
-    @Override
-    public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
-        for (int id : ids) update(context, mgr, id);
-    }
-
-    @Override
-    public void onDeleted(Context context, int[] ids) {
+    static void forget(Context context, int[] ids) {
         SharedPreferences.Editor e = prefs(context).edit();
         for (int id : ids) { e.remove("e_" + id); e.remove("j_" + id); e.remove("x_" + id); }
         e.apply();
     }
 
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        super.onReceive(context, intent);
-        if (!ACTION_KEY.equals(intent.getAction())) return;
-        int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
-        String key = intent.getStringExtra("key");
-        if (id == AppWidgetManager.INVALID_APPWIDGET_ID || key == null) return;
-        press(context, id, key);
-        update(context, AppWidgetManager.getInstance(context), id);
-    }
-
-    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
     /** One key press, the same rules as the app's calculator. */
     static void press(Context context, int id, String key) {
@@ -126,7 +101,8 @@ public class CalcWidgetProvider extends AppWidgetProvider {
         return comma ? t.replace('.', ',') : t;
     }
 
-    static void update(Context context, AppWidgetManager mgr, int id) {
+    /** Draws the display and wires every key of the Calculator tab into the given widget views. */
+    static void render(Context context, RemoteViews v, int id) {
         SharedPreferences p = prefs(context);
         String expr = p.getString("e_" + id, "");
         boolean just = p.getBoolean("j_" + id, false);
@@ -134,7 +110,6 @@ public class CalcWidgetProvider extends AppWidgetProvider {
         String last = p.getString("last", "");
         boolean sk = "sk".equals(p.getString("lang", ""));
 
-        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_calc);
         v.setTextViewText(R.id.calc_expr, expr.isEmpty() ? "0" : pretty(expr, sk));
         String res = "";
         boolean isErr = false;
@@ -150,19 +125,17 @@ public class CalcWidgetProvider extends AppWidgetProvider {
         v.setContentDescription(R.id.calc_open, sk ? "Otvoriť celú kalkulačku" : "Open full calculator");
 
         for (int i = 0; i < KEY_IDS.length; i++) {
-            Intent k = new Intent(context, CalcWidgetProvider.class);
+            Intent k = new Intent(context, TimetableWidgetProvider.class);
             k.setAction(ACTION_KEY);
             k.setData(Uri.parse("orbitcalc://w/" + id + "/" + i)); /* one PendingIntent per key and widget */
             k.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
             k.putExtra("key", KEYS[i]);
-            PendingIntent pi = PendingIntent.getBroadcast(context, id * 32 + i, k, PendingIntent.FLAG_UPDATE_CURRENT);
-            v.setOnClickPendingIntent(KEY_IDS[i], pi);
+            v.setOnClickPendingIntent(KEY_IDS[i], PendingIntent.getBroadcast(context, id * 32 + i, k, PendingIntent.FLAG_UPDATE_CURRENT));
         }
         Intent open = new Intent(context, MainActivity.class);
         open.putExtra("open_calc", true);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         v.setOnClickPendingIntent(R.id.calc_open, PendingIntent.getActivity(context, 900000 + id, open, PendingIntent.FLAG_UPDATE_CURRENT));
-        mgr.updateAppWidget(id, v);
     }
 
     static String errorText(String code, boolean sk) {

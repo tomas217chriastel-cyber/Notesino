@@ -29,9 +29,13 @@ public class TimetableRemoteViewsService extends RemoteViewsService {
         public void onCreate() {
         }
 
+        private int current = -1;
+
         @Override
         public void onDataSetChanged() {
             periods = TimetableStore.todaysPeriods(context);
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            current = TimetableWidgetProvider.now(periods, c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)).current;
         }
 
         @Override
@@ -51,14 +55,16 @@ public class TimetableRemoteViewsService extends RemoteViewsService {
             String timeLabel = p.end != null && p.end.length() > 0 ? p.start + "–" + p.end : p.start;
             row.setTextViewText(R.id.item_time, timeLabel);
 
+            boolean sk = OrbitData.sk(context);
+            row.setInt(R.id.widget_item_root, "setBackgroundResource", position == current ? R.drawable.widget_item_now : R.drawable.widget_item_background);
             if (p.free) {
-                row.setTextViewText(R.id.item_subject, "Free period");
+                row.setTextViewText(R.id.item_subject, sk ? "Voľná hodina" : "Free period");
             } else {
                 row.setTextViewText(R.id.item_subject, p.subject);
             }
 
             StringBuilder detail = new StringBuilder();
-            if (p.room != null && p.room.trim().length() > 0) detail.append("Room ").append(p.room.trim());
+            if (p.room != null && p.room.trim().length() > 0) detail.append(p.room.trim());
             if (p.teacher != null && p.teacher.trim().length() > 0) {
                 if (detail.length() > 0) detail.append(" · ");
                 detail.append(p.teacher.trim());
@@ -68,9 +74,9 @@ public class TimetableRemoteViewsService extends RemoteViewsService {
 
             int color;
             try {
-                color = p.color != null ? Color.parseColor(p.color) : Color.parseColor("#55FFFFFF");
+                color = p.color != null ? Color.parseColor(p.color) : context.getResources().getColor(R.color.calc_eq);
             } catch (IllegalArgumentException e) {
-                color = Color.parseColor("#55FFFFFF");
+                color = context.getResources().getColor(R.color.calc_eq);
             }
             row.setInt(R.id.item_color, "setBackgroundColor", color);
             row.setOnClickFillInIntent(R.id.widget_item_root, new Intent());

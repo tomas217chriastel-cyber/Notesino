@@ -5,22 +5,22 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:background="@drawable/widget_item_background"
-    android:padding="8dp"
+    android:paddingLeft="8dp" android:paddingRight="10dp" android:paddingTop="6dp" android:paddingBottom="6dp"
     android:gravity="center_vertical">
 
     <View
         android:id="@+id/item_color"
-        android:layout_width="5dp"
-        android:layout_height="30dp"
-        android:background="#55FFFFFF"
-        android:layout_marginEnd="8dp" />
+        android:layout_width="4dp"
+        android:layout_height="28dp"
+        android:layout_marginRight="8dp"
+        android:background="@color/calc_eq" />
 
     <TextView
         android:id="@+id/item_time"
-        android:layout_width="70dp"
+        android:layout_width="78dp"
         android:layout_height="wrap_content"
-        android:textColor="#CCFFFFFF"
-        android:textSize="11sp" />
+        android:textColor="@color/calc_muted"
+        android:textSize="12sp" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -32,16 +32,20 @@
             android:id="@+id/item_subject"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#FFFFFFFF"
-            android:textSize="13sp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textColor="@color/calc_ink"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/item_room"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#99FFFFFF"
-            android:textSize="11sp" />
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textColor="@color/calc_muted"
+            android:textSize="12sp" />
     </LinearLayout>
 
 </LinearLayout>

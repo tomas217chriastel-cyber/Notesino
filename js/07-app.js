@@ -5434,7 +5434,7 @@
   var LUNCH_KEY = 'notesino_lunch_v1', lunchPending = null, lunchTriedAt = 0, lunchDay = '';
   function lunchMonday(d) { d = new Date(d || Date.now()); var wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return isoDateLocal(d); }
   function lunchLoad() { try { return JSON.parse(localStorage.getItem(LUNCH_KEY) || 'null'); } catch (e) { return null; } }
-  function lunchSave(o) { try { localStorage.setItem(LUNCH_KEY, JSON.stringify(o)); } catch (e) {} }
+  function lunchSave(o) { try { localStorage.setItem(LUNCH_KEY, JSON.stringify(o)); } catch (e) {} if (window.NotesinoNativeWidgetSoon) window.NotesinoNativeWidgetSoon(); }
   function lunchFrom() { var t = new Date(); return isoDateLocal(t); }
   /* One request at a time: while one is running every caller waits for that same
      answer. (Handing back the old copy at once made the tile and sheet redraw, ask
@@ -5881,6 +5881,9 @@
       v: 1, days: (timetable.days || []).slice(0, 7), periods: periods, rot: rot, letters: letters,
       weeks: rot ? { A: grid(timetable.cells), B: grid(timetable.cellsB) } : { A: grid(timetable.cells) },
       mods: mods, hw: hw,
+      /* 2.0.1: lunch and the next test, for the one Orbit widget */
+      lunch: (function() { try { var c = lunchLoad(), day = lunchPickDay(c), meal = lunchMeal(day); if (!meal) return null; return { date: day.date, letter: meal.ordered || '', name: meal.ordered ? lunchMainName(meal, meal.ordered).slice(0, 80) : '', off: !!meal.off, from: meal.from || '' }; } catch (e) { return null; } })(),
+      test: (function() { try { var t0 = new Date(); t0.setHours(0, 0, 0, 0); var nt = loadTests().map(function(t) { return { t: t, d: parseEduDate(t.date) }; }).filter(function(x) { return x.d && x.d >= t0; }).sort(function(a, b) { return a.d - b.d; })[0]; return nt ? { s: String(nt.t.subject || nt.t.kind || 'Test').slice(0, 40), k: String(nt.t.title || '').slice(0, 60), date: isoDateLocal(nt.d) } : null; } catch (e) { return null; } })(),
       /* 2.0: the calculator's last answer, for the lock-screen widget */
       calc: (function() { var cs = window.NsCalc && window.NsCalc._state; if (!cs || !cs.last) return null; var h = (cs.hist || [])[0] || {}; return { r: String(cs.last), e: h.r === cs.last ? String(h.e || '').slice(0, 60) : '', at: h.t || 0 }; })(),
       grades: { avg: nums.length ? Math.round(nums.reduce(function(a, b) { return a + b; }, 0) / nums.length * 100) / 100 : null, last: grades.slice(0, 4).map(function(g) { return { s: g.short || g.subject || '', v: g.value }; }) },
@@ -5889,7 +5892,23 @@
     };
   }
   window.NotesinoWidgetSnapshot = widgetSnapshot;
-  document.addEventListener('nscalc', function() { if (window.NotesinoWidgetPushSoon) window.NotesinoWidgetPushSoon(); });
+  document.addEventListener('nscalc', function() { if (window.NotesinoWidgetPushSoon) window.NotesinoWidgetPushSoon(); nativeWidgetSoon(); });
+  /* 2.0.1: the Android Orbit widget gets lunch, homework, the next test and the calculator's last answer straight
+     from the app (no account needed); the timetable goes through saveTimetable as before */
+  var nativeWidgetTimer = 0, nativeWidgetLast = '';
+  function nativeWidgetSoon() {
+    if (!window.NotesinoNative || !window.NotesinoNative.saveWidget) return;
+    clearTimeout(nativeWidgetTimer);
+    nativeWidgetTimer = setTimeout(function() {
+      try {
+        var sn = widgetSnapshot();
+        var out = JSON.stringify({ lang: NS_I18N.lang() === 'sk' ? 'sk' : 'en', lunch: sn.lunch, hw: (sn.hw || []).slice(0, 3), test: sn.test, calc: sn.calc ? sn.calc.r : '' });
+        if (out !== nativeWidgetLast) { nativeWidgetLast = out; window.NotesinoNative.saveWidget(out); }
+      } catch (e) {}
+    }, 1500);
+  }
+  window.NotesinoNativeWidgetSoon = nativeWidgetSoon;
+  setTimeout(nativeWidgetSoon, 2500);
   /* 2.0: Orbit opened with #calc (from a lock-screen or home-screen widget) goes straight to the calculator */
   function calcFromHash() { if (location.hash !== '#calc' || !window.NsCalc) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} setTimeout(function() { window.NsCalc.open(); }, 300); }
   window.addEventListener('hashchange', calcFromHash); window.addEventListener('load', function() { setTimeout(calcFromHash, 900); });
@@ -6423,7 +6442,7 @@
   setInterval(function() { if (openSection === 'today' && !document.hidden) renderToday(); }, 30000);
   document.addEventListener('visibilitychange', function() { if (!document.hidden && openSection === 'today') renderToday(); });
   window.NotesinoSubjectColor = subjectColor;
-  window.NotesinoOnRemindersRender = function() { if (openSection === 'today') renderToday(); };
+  window.NotesinoOnRemindersRender = function() { if (openSection === 'today') renderToday(); if (window.NotesinoNativeWidgetSoon) window.NotesinoNativeWidgetSoon(); };
 
   /* ---------- Sheets (lesson details / edit / period edit) ---------- */
   /* sheets opened from another sheet remember where they came from: the arrow goes back one level, the X closes all */

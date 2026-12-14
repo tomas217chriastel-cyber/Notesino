@@ -50,10 +50,18 @@ class TimetableBridge {
         if (json == null) return;
         try {
             org.json.JSONObject o = new org.json.JSONObject(json);
-            appContext.getSharedPreferences(CalcWidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+            appContext.getSharedPreferences(CalcKeys.PREFS, Context.MODE_PRIVATE).edit()
                     .putString("last", o.optString("last", "")).putString("lang", o.optString("lang", "")).apply();
-            CalcWidgetProvider.refreshAll(appContext);
+            TimetableWidgetProvider.refreshAll(appContext);
         } catch (org.json.JSONException e) { /* ignore a bad message */ }
+    }
+
+    /** Lunch, homework, the next test and the language for the Orbit widget's Today tab. */
+    @JavascriptInterface
+    public void saveWidget(String json) {
+        if (json == null) return;
+        OrbitData.save(appContext, json);
+        TimetableWidgetProvider.refreshAll(appContext);
     }
 
     /** Shows a notification now (the WebView has no web Notification API). */

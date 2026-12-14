@@ -158,6 +158,7 @@
       'Notes: the notebooks tab sits on the side panel’s edge, and the panel is slimmer': 'Poznámky: tlačidlo zošitov je prichytené na okraji bočného panela a panel je užší',
       'A full calculator right on the dashboard, in the calculator’s own look': 'Celá kalkulačka priamo na prehľade, v rovnakom vzhľade',
       'A calmer dashboard: one card look, less text and no floating extras': 'Pokojnejší prehľad: jeden vzhľad kariet, menej textu a žiadne poletujúce ozdoby',
+      'Signed in to lunch': 'Prihlásený na obed', 'Not signed in to lunch. Tap to choose': 'Nie si prihlásený na obed. Ťukni a vyber si',
       'Profile and settings': 'Profil a nastavenia', 'Your profile, settings and more': 'Tvoj profil, nastavenia a ďalšie', 'You': 'Ty',
       'Advent calendar': 'Adventný kalendár', 'Advent calendar…': 'Adventný kalendár…', 'Advent gift': 'Adventný darček', 'Open the advent calendar': 'Otvoriť adventný kalendár', 'Merry Christmas': 'Veselé Vianoce', 'Christmas Today': 'Vianoce dnes', 'Christmas in': 'Vianoce o',
       'That was the last one for now. Come back tomorrow.': 'To bol zatiaľ posledný. Príď zajtra.', 'Open windows to collect looks': 'Otváraj okienka a zbieraj vzhľady', 'This one came from the advent calendar.': 'Tento je z adventného kalendára.', 'Open it in the advent calendar.': 'Otvor ho v adventnom kalendári.', 'Christmas looks from the advent calendar.': 'Vianočné vzhľady z adventného kalendára.',

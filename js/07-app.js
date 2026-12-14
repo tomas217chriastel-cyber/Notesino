@@ -5455,7 +5455,7 @@
     return lunchPending.then(function(r) { lunchPending = null; return r; }, function() { lunchPending = null; return lunchLoad(); });
   }
   /* a refresh started by drawing the tile or sheet: at most once a minute, never while one runs */
-  function lunchAutoOk() { return !lunchPending && Date.now() - lunchTriedAt > 60 * 1000; }
+  function lunchAutoOk(gap) { return !lunchPending && Date.now() - lunchTriedAt > (gap || 60 * 1000); }
   function lunchMeal(day) { return day && (day.meals.filter(function(m) { return m.k === '2'; })[0] || day.meals[0]); }
   /* a dish belongs to one or more menus (r.ns); dishes of every menu (soup, salad) show once above the menus */
   function lunchNs(r) { return r.ns && r.ns.length ? r.ns : (r.n ? [r.n] : []); }
@@ -5503,7 +5503,7 @@
     else {
       var row = ttEl('span', 'td-lunch-row');
       var badge = ttEl('span', 'td-lunch-badge no-i18n', meal.ordered || '–'); if (!meal.ordered) badge.classList.add('off');
-      var bl = window.NS_I18N ? NS_I18N.t(meal.ordered ? 'Menu {m} ordered' : 'No menu ordered yet. Tap to choose one', { m: meal.ordered }) : '';
+      var bl = window.NS_I18N ? NS_I18N.t(meal.ordered ? 'Menu {m} ordered' : 'Not signed in to lunch. Tap to choose', { m: meal.ordered }) : '';
       badge.title = bl; badge.setAttribute('aria-label', bl); badge.setAttribute('role', 'img');
       var tx = ttEl('span', 'td-lunch-t');
       var name = meal.ordered ? lunchMainName(meal, meal.ordered) : '';
@@ -5519,8 +5519,13 @@
     return t;
   }
   var lunchJustOrdered = '';
+  /* the menu someone had before signing off, so switching lunch back on brings it back */
+  var LUNCH_PREV_KEY = 'notesino_lunch_prev_v1';
+  function lunchPrevChoice(date, meal) { var m = {}; try { m = JSON.parse(localStorage.getItem(LUNCH_PREV_KEY) || '{}'); } catch (e) {} var p = m[date]; return p && meal.choices.indexOf(p) !== -1 ? p : (meal.choices[0] || 'A'); }
+  function lunchRememberChoice(date, letter) { var m = {}; try { m = JSON.parse(localStorage.getItem(LUNCH_PREV_KEY) || '{}'); } catch (e) {} m[date] = letter; Object.keys(m).sort().slice(0, -30).forEach(function(k) { delete m[k]; }); try { localStorage.setItem(LUNCH_PREV_KEY, JSON.stringify(m)); } catch (e) {} }
   async function lunchOrder(date, meal, choice, undoOf, btn) {
     var c = lunchLoad();
+    if (choice === 'AX' && meal.ordered) lunchRememberChoice(date, meal.ordered);
     try {
       var data = await eduApi('/lunch/order', { method: 'POST', body: { date: date, meal: meal.k, choice: choice, from: lunchFrom() }, timeout: 45000 });
       /* 1.91: the Order button shrinks into a green tick, then the menu gets its "Ordered" stamp */
@@ -5591,6 +5596,16 @@
         var soupOnly = letters.filter(function(l) { return l !== meal.ordered && !lunchRowsFor(meal, l).some(function(r) { return !lunchIsSoup(r); }) && !shared.some(function(r) { return !lunchIsSoup(r); }); });
         if (soupOnly.length < 2 || soupOnly.length === letters.length) soupOnly = [];
         var showSoup = !!lunchOpenRows[pick.date + ':soup'];
+        /* 2.0: one switch to sign in to lunch or sign off, right in the app (on: the menu you had before, else the first) */
+        var sw = ttEl('label', 'sheet-switch lunch-signin' + (locked ? ' locked' : ''));
+        sw.appendChild(ttEl('span', null, 'Signed in to lunch'));
+        var swi = document.createElement('input'); swi.type = 'checkbox'; swi.checked = !!meal.ordered; swi.disabled = locked; swi.setAttribute('aria-label', T('Signed in to lunch'));
+        swi.addEventListener('change', function() {
+          swi.disabled = true;
+          if (swi.checked) lunchOrder(pick.date, meal, lunchPrevChoice(pick.date, meal));
+          else lunchOrder(pick.date, meal, 'AX');
+        });
+        sw.appendChild(swi); ttSheetBody.appendChild(sw);
         letters.forEach(function(letter) {
           if (soupOnly.indexOf(letter) !== -1 && !showSoup) return;
           var rows = lunchUniq(shared.concat(lunchRowsFor(meal, letter))), key = pick.date + ':' + letter, isOn = meal.ordered === letter;
@@ -5632,16 +5647,14 @@
           ttSheetBody.appendChild(so);
         }
         lunchTail.unshift(info); lunchTail.forEach(function(x) { ttSheetBody.appendChild(x); });
-        var off = ttEl('button', 'btn btn-secondary lunch-off', meal.ordered ? 'Sign off lunch' : 'Signed off'); off.type = 'button'; off.disabled = locked || !meal.ordered;
-        off.addEventListener('click', function() { off.disabled = true; lunchOrder(pick.date, meal, 'AX'); });
-        ttSheetBody.appendChild(off);
       } else ttSheetBody.appendChild(ttEl('p', 'sheet-p', 'No lunch this day'));
     } else ttSheetBody.appendChild(c && c.err ? ttEl('p', 'sheet-p ns-error', c.err) : nsSkel(4, true));
     var actions = ttEl('div', 'sheet-actions'); var close = ttEl('button', 'btn', 'Close'); close.type = 'button'; close.addEventListener('click', closeSheets);
     actions.appendChild(close); ttSheetBody.appendChild(actions);
     if (!ttSheet.classList.contains('open')) openSheet(ttSheet);
     document.body.classList.add('lunch-open');
-    if ((!c || Date.now() - c.at > 20 * 60 * 1000 || (c.err && !c.days.length)) && lunchAutoOk()) lunchRefresh(!!c).then(function(n) { if (n && (!c || n.at !== c.at || n.err !== c.err) && document.body.classList.contains('lunch-open')) openLunchSheet(dayIso); });
+    /* 2.0: opening the sheet asks EduPage again when the copy is over a minute old, so an order made on EduPage itself shows up */
+    if ((!c || Date.now() - c.at > 60 * 1000 || (c.err && !c.days.length)) && lunchAutoOk(15 * 1000)) lunchRefresh(!!c).then(function(n) { if (n && (!c || n.at !== c.at || n.err !== c.err) && document.body.classList.contains('lunch-open')) openLunchSheet(dayIso); });
   }
   window.NotesinoLunch = { open: openLunchSheet, refresh: lunchRefresh };
 
@@ -7236,6 +7249,11 @@
     return 'Synced ' + lessonCount + ' lessons this week' + (anyDifference ? ', alternating Week A/B' : '') + '.';
   }
 
+  /* 2.0: what EduPage says about lunch, raw, so a school that still looks wrong can be checked from one screenshot */
+  function lunchDiagText() {
+    var c = typeof lunchLoad === 'function' ? lunchLoad() : null; if (!c || !c.days || !c.days.length) return '';
+    return '\nLunch: ' + c.days.slice(0, 5).map(function(d) { var m = d.meals[0] || {}; return d.date.slice(5) + ' ' + (m.ordered || (m.off ? 'off' : '-')) + (m.st ? '/' + m.st : ''); }).join('  ');
+  }
   function eduDiagText(data) {
     var lines = [];
     var d = data.diag || {};
@@ -7273,7 +7291,7 @@
     }
     var meta = loadEduMeta();
     eduAccount.textContent = eduStatusText();
-    eduDiag.textContent = meta.diagText || 'No sync yet.';
+    eduDiag.textContent = (meta.diagText || 'No sync yet.') + lunchDiagText();
     var showWeeks = timetable.rotation.enabled && eduLastWeeks;
     eduWeekRow.style.display = showWeeks ? 'flex' : 'none';
     if (showWeeks) {

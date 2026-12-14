@@ -2810,7 +2810,7 @@ async function handleQr(request, env, path, ctx) {
    Mirrors edupage-api lunches.py: the /menu/ page carries the menu and what
    you ordered (edupageData.<school>.novyListok); ordering, changing or
    signing off posts akcia=ulozJedlaStravnika for one day. */
-const LUNCH_CACHE_MS = 20 * 60 * 1000;
+const LUNCH_CACHE_MS = 3 * 60 * 1000; /* 2.0: a change made on EduPage itself shows up within minutes */
 const lunchKey = (id, d) => 'lunch:' + id + ':' + d;
 /* Lunch text from EduPage: HTML line breaks become separate lines, tags and entities go. */
 function lunchLines(v) {
@@ -2917,10 +2917,20 @@ export function lunchShape(listok, from, days) {
       /* lines that belong to no menu: shown inside every dropdown, never above them; the canteen's code name goes */
       const rowText = new Set(rows.reduce((a, r) => a.concat([r.name], r.sub), []));
       const note = lunchLeaves(m, [], 0).filter(l => !used.has(l) && !rowText.has(l) && !LUNCH_LABEL.test(l) && !/^[a-z0-9-]+$/.test(l)).slice(0, 6);
-      const ordered = st === 'V' ? lunchLetter(rec.obj || 'A', false) : null;
+      /* 2.0: what the person ordered is the menu in evidencia.obj (EduPage's own apps read it the same way); the
+         status letter differs between schools, so only a sign-off record (X / AX) means "signed off" */
+      const objRaw = rec && rec.obj != null ? String(rec.obj).trim() : '';
+      const signedOff = !!rec && (/^A?X$/i.test(String(st || '').trim()) || /^AX$/i.test(objRaw));
+      const ckeys = m.choosableMenus && !Array.isArray(m.choosableMenus) ? Object.keys(m.choosableMenus) : [];
+      const zeroKeys = ckeys.length > 0 && ckeys.every(x => /^\d+$/.test(x)) && ckeys.indexOf('0') !== -1;
+      let ordered = null;
+      if (rec && !signedOff) {
+        if (objRaw) { const L = lunchLetter(objRaw, zeroKeys); if (/^[A-Z]$/.test(L)) ordered = L; }
+        else if (/^[VA]$/i.test(String(st || '').trim())) ordered = choices[0] || 'A';
+      }
       meals.push({
         k, title: lunchLines(m.nazov).join(' '), from: m.vydaj_od || '', to: m.vydaj_do || '', until: m.zmen_do || '',
-        choices, ordered, off: !!rec && st !== 'V',
+        choices, ordered, off: signedOff, st: rec ? String(st == null ? '' : st).slice(0, 4) : '',
         rows, note
       });
     }

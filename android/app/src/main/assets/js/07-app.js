@@ -6279,8 +6279,9 @@
         var row = ttEl('span', 'td-row');
         var nm = ttEl('span', 'td-row-name no-i18n'); var dot = ttEl('span', 'td-dot'); dot.style.background = (h.subject && subjectColor(h.subject)) || 'var(--accent-solid)';
         nm.appendChild(dot); nm.appendChild(document.createTextNode(String(h.title || '').slice(0, 60))); row.appendChild(nm);
-        row.appendChild(ttEl('span', 'td-row-time', hnl ? (hnl.word === 'today' ? 'today' : hnl.word === 'tomorrow' ? 'tomorrow' : hnl.word) : (dd <= 0 ? 'today' : dd === 1 ? 'tomorrow' : TD_DOW[d0.getDay()])));
         hwT.appendChild(row);
+        /* which lesson it is for (1.81), in one short line under it */
+        hwT.appendChild(ttEl('span', 'td-small td-hw-when', hnl ? (hnl.word === 'today' ? 'for today\'s lesson' : hnl.word === 'tomorrow' ? 'for tomorrow\'s lesson' : 'for the ' + hnl.word + ' lesson') : 'due ' + (dd <= 0 ? 'today' : dd === 1 ? 'tomorrow' : TD_DOW[d0.getDay()])));
       });
     } else hwT.appendChild(ttEl('span', 'td-small', 'Nothing due'));
     T.homework = hwT;

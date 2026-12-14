@@ -1,34 +1,25 @@
-// Notesino widgets (Scriptable)
+// Orbit widget (Scriptable)
 // -----------------------------------------------------------------
-// One script, many widgets. Put one of these in the widget's "Parameter"
-// field to choose what it shows:
+// One widget for everything. Add a Scriptable widget, choose Script =
+// Orbit and leave Parameter empty: it fills itself for its size.
 //
-//   timetable      the whole week as coloured boxes (week A / B on its own)
-//   timetable A    always week A        timetable B   always week B
-//   timetable next next week
-//   day            today's lessons as a list
-//   today          (default) dashboard: lesson now / next, homework, reminders
-//   timeleft       live countdown to the end of this lesson (or the break)
-//   next           the next lesson: subject, time, room, teacher
-//   countdown      days left (add its name: "countdown exams")
-//   counter        a counter from your dashboard (add its name)
-//   memo           a quick note from your dashboard (add its name)
-//   homework       what is due next
-//   grades         your average and latest grades
-//   reminders      upcoming reminders
+//   Lock Screen   the lesson now (with a countdown) or next, and the most
+//                 urgent thing: a test tomorrow, homework, lunch
+//   Small         the lesson now or next, and one thing to know
+//   Medium        the lesson now or next, plus lunch, homework, the next test
+//   Large         the lesson now or next, today's lessons, lunch, homework,
+//                 the next test, a reminder and the calculator's last answer
 //
-// Home Screen: small, medium, large. Lock Screen: rectangular, inline,
-// small circle. The timetable grid needs a medium or large Home Screen
-// widget; on the Lock Screen it shows today's lessons.
+// Tapping it opens Orbit. Widgets set up earlier with a Parameter
+// (timetable, next, timeleft, ...) keep working.
 //
 // Set up:
 //   1. Install the free "Scriptable" app from the App Store.
-//   2. In Notesino: Me -> Account -> Widgets -> "Copy widget script".
-//      In Scriptable tap "+", paste, name it "Notesino".
-//   3. Add a Scriptable widget, set Script = Notesino and a Parameter
-//      from the list above.
+//   2. In Orbit: Me -> Account -> Widgets -> "Copy widget script".
+//      In Scriptable tap "+", paste, name it "Orbit".
+//   3. Add a Scriptable widget, set Script = Orbit. No Parameter needed.
 // No EduPage password is stored here, only a widget token you can revoke
-// by signing out in Notesino.
+// by signing out in Orbit.
 // -----------------------------------------------------------------
 
 const KEY_CODE = "notesino_widget_code";
@@ -72,15 +63,15 @@ async function appMenu() {
   const a = new Alert();
   a.title = "Orbit widget";
   a.message = ready
-    ? "Set up and ready. Add a Scriptable widget, Script = Orbit, Parameter = timetable, today, timeleft, next, countdown, calc, homework…"
+    ? "Set up and ready. Add a Scriptable widget and choose Script = Orbit. No Parameter needed: it fills itself for its size."
     : "Not set up yet. In Orbit open Me -> Account -> Widgets and tap Copy widget code, then paste it here.";
-  if (ready) { a.addAction("Preview: week timetable"); a.addAction("Preview: today"); a.addAction("Preview: time left"); }
+  if (ready) { a.addAction("Preview: large"); a.addAction("Preview: medium"); a.addAction("Preview: small"); }
   a.addAction(ready ? "Paste a new widget code" : "Paste widget code");
   a.addCancelAction("Close");
   const i = await a.presentAlert();
   if (i === -1) return null;
-  if (!ready || i === 3) { await runSetup(); return { kind: "today", fam: "medium" }; }
-  return [{ kind: "timetable", fam: "large" }, { kind: "today", fam: "medium" }, { kind: "timeleft", fam: "small" }][i];
+  if (!ready || i === 3) { await runSetup(); return { kind: "orbit", fam: "medium" }; }
+  return [{ kind: "orbit", fam: "large" }, { kind: "orbit", fam: "medium" }, { kind: "orbit", fam: "small" }][i];
 }
 async function showError(msg) {
   const e = new Alert();
@@ -538,6 +529,107 @@ function buildReminders(w, d, fam) {
   w.addSpacer();
 }
 
+
+// ----- 2.0.1: the one Orbit widget. No parameter needed: it fills itself for its size -----
+function L(d, en, sk) { return d.snap && d.snap.lang === "sk" ? sk : en; }
+const DAY_SK = ["Ne", "Po", "Ut", "St", "Št", "Pi", "So"], DAY_SK_FULL = ["Nedeľa", "Pondelok", "Utorok", "Streda", "Štvrtok", "Piatok", "Sobota"], DAY_EN_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+function dayWord(d, date, now) { const a = isoDate(date), t = new Date(now); if (a === isoDate(t)) return L(d, "Today", "Dnes"); t.setDate(t.getDate() + 1); if (a === isoDate(t)) return L(d, "Tomorrow", "Zajtra"); return L(d, DAY_NAMES[date.getDay()], DAY_SK[date.getDay()]); }
+function whenWord(d, iso, now) { if (!iso) return ""; const dt = new Date(iso + "T12:00:00"), t0 = new Date(now); t0.setHours(12, 0, 0, 0); const n = Math.round((dt - t0) / 864e5); if (n <= 0) return L(d, "today", "dnes"); if (n === 1) return L(d, "tomorrow", "zajtra"); return L(d, "in " + n + " days", "o " + n + (n < 5 ? " dni" : " dní")); }
+// the things worth knowing besides lessons, most urgent first: [symbol, text, urgent]
+function orbitItems(d, now) {
+  const out = [], snap = d.snap || {};
+  const t = snap.test; if (t && t.s) { const w = whenWord(d, t.date, now); out.push(["graduationcap.fill", "Test " + t.s + " · " + w, /dnes|zajtra|today|tomorrow/.test(w)]); }
+  const hw = (snap.hw && snap.hw.length) ? snap.hw.map(h => ({ title: h.x, day: dayWord(d, new Date(h.d), now) })) : hwList(d);
+  if (hw.length) out.push(["checklist", L(d, "Homework: ", "Úloha: ") + hw[0].title + (hw[0].day ? " · " + hw[0].day : "") + (hw.length > 1 ? "  +" + (hw.length - 1) : ""), /Today|Tomorrow|Dnes|Zajtra/.test(hw[0].day || "")]);
+  const lu = snap.lunch; if (lu) { const w = whenWord(d, lu.date, now); out.push(["fork.knife", lu.letter ? L(d, "Lunch ", "Obed ") + lu.letter + (lu.name ? " · " + lu.name : "") + (/today|dnes/.test(w) ? "" : " · " + w) : L(d, "Not signed in to lunch", "Nie si prihlásený na obed") + " · " + w, false]); }
+  const r = (d.reminders || [])[0]; if (r) out.push(["bell.fill", reminderLine(r), !!r.today]);
+  const c = snap.calc; if (c && c.r) out.push(["plus.forwardslash.minus", (c.e ? String(c.e).replace(/\*/g, "×").replace(/\//g, "÷") + " " : "") + "= " + c.r, false]);
+  return out.sort((a, b) => (b[2] ? 1 : 0) - (a[2] ? 1 : 0));
+}
+function orbitLesson(d, now) {
+  const sit = situation(d, now);
+  if (sit.now) return { kind: "now", l: sit.now, after: sit.next, label: L(d, "Now · until ", "Teraz · do ") + sit.now.end };
+  if (sit.next) return { kind: "next", l: sit.next, label: L(d, "Next · ", "Ďalej · ") + sit.next.start };
+  if (sit.nextDay) return { kind: "day", l: sit.nextDay.lessons[0], day: sit.nextDay, label: dayWord(d, sit.nextDay.date, now) + " · " + sit.nextDay.lessons[0].start };
+  return null;
+}
+function infoRow(stack, th, item, size) {
+  const row = stack.addStack(); row.centerAlignContent(); row.spacing = 6;
+  const sym = SFSymbol.named(item[0]); if (sym) { const im = row.addImage(sym.image); im.imageSize = new Size(size, size); im.tintColor = new Color(item[2] ? th.accentInk : th.muted); }
+  text(row, item[1], (item[2] ? Font.semiboldSystemFont : Font.mediumSystemFont)(size), { color: th.ink });
+}
+function buildOrbit(w, d, fam) {
+  const now = new Date(), les = orbitLesson(d, now), items = orbitItems(d, now), l = les && les.l;
+  const nm = l ? (l.n || l.s) : "";
+  if (fam === "accessoryInline") {
+    if (les && les.kind === "now") w.addText((l.s || nm) + L(d, " until ", " do ") + l.end + (les.after ? " · " + (les.after.s || les.after.n) + " " + les.after.start : ""));
+    else if (les) w.addText(les.label.split(" · ")[0] + " " + (l.s || nm) + " " + l.start);
+    else w.addText(items[0] ? items[0][1] : "Orbit");
+    return;
+  }
+  if (fam === "accessoryCircular") {
+    const s = w.addStack(); s.layoutVertically(); s.centerAlignContent();
+    if (les && les.kind === "now") { const dt = s.addDate(atMin(now, toMin(l.end))); dt.applyTimerStyle(); dt.font = Font.boldRoundedSystemFont(13); dt.centerAlignText(); text(s, l.s || "", Font.systemFont(10)); }
+    else if (les) { text(s, l.s || nm.slice(0, 4), Font.boldRoundedSystemFont(17)); text(s, l.start, Font.systemFont(10)); }
+    else if (d.snap && d.snap.lunch && d.snap.lunch.letter) { text(s, d.snap.lunch.letter, Font.boldRoundedSystemFont(22)); text(s, L(d, "lunch", "obed"), Font.systemFont(9)); }
+    else text(s, "✓", Font.boldRoundedSystemFont(20));
+    return;
+  }
+  if (fam === "accessoryRectangular") {
+    if (les) { text(w, les.label, Font.semiboldSystemFont(11), { opacity: 0.85 }); text(w, nm, Font.boldSystemFont(15)); }
+    else text(w, d.snap && d.snap.periods && d.snap.periods.length ? L(d, "No more lessons", "Dnes už žiadne hodiny") : L(d, "Open Orbit", "Otvor Orbit"), Font.boldSystemFont(14));
+    if (items[0]) text(w, items[0][1], Font.systemFont(11), { opacity: 0.85 });
+    return;
+  }
+  const th = theme(d); bg(w, th);
+  const dname = L(d, DAY_EN_FULL[now.getDay()], DAY_SK_FULL[now.getDay()]) + " " + now.getDate() + ".";
+  header(w, th, "circle.hexagongrid.fill", "Orbit", fam === "small" ? L(d, DAY_NAMES[now.getDay()], DAY_SK[now.getDay()]) + " " + now.getDate() + "." : dname, fam);
+  const noTimetable = !(d.snap && d.snap.periods && d.snap.periods.length);
+  const lessonBlock = (st, big) => {
+    if (!les) { text(st, noTimetable ? L(d, "Open Orbit and connect EduPage", "Otvor Orbit a pripoj EduPage") : L(d, "No more lessons", "Dnes už žiadne hodiny"), Font.boldSystemFont(big ? 17 : 15), { color: th.ink, lines: 2 }); return; }
+    text(st, les.label, Font.semiboldSystemFont(11), { color: th.accentInk });
+    const nrow = st.addStack(); nrow.centerAlignContent(); nrow.spacing = 6;
+    const bar = nrow.addStack(); bar.size = new Size(4, big ? 22 : 18); bar.cornerRadius = 2; bar.backgroundColor = new Color(l.c || th.accent);
+    text(nrow, fam === "medium" && nm.length > 12 && l.s ? l.s : nm, Font.boldSystemFont(big ? 18 : 16), { color: th.ink });
+    if (les.kind === "now") { const tr = st.addStack(); tr.spacing = 4; const dt = tr.addDate(atMin(now, toMin(l.end))); dt.applyTimerStyle(); dt.font = Font.semiboldRoundedSystemFont ? Font.semiboldRoundedSystemFont(12) : Font.semiboldSystemFont(12); dt.textColor = new Color(th.accentInk); }
+    const meta = [l.r, les.kind === "now" && les.after ? L(d, "then ", "potom ") + (les.after.s || les.after.n) + " " + les.after.start : (l.t ? shortTeacher(l.t) : "")].filter(Boolean).join(" · ");
+    if (meta) text(st, meta, Font.systemFont(11), { color: th.muted });
+  };
+  if (fam === "small") {
+    lessonBlock(w, false);
+    w.addSpacer();
+    if (items[0]) infoRow(w, th, items[0], 11);
+    return;
+  }
+  if (fam === "medium") {
+    const row = w.addStack(); row.topAlignContent(); row.spacing = 12;
+    const left = row.addStack(); left.layoutVertically();
+    lessonBlock(left, false);
+    row.addSpacer();
+    const right = row.addStack(); right.layoutVertically(); right.spacing = 5;
+    items.slice(0, 3).forEach(it => infoRow(right, th, it, 11));
+    if (!items.length) text(right, L(d, "Nothing due", "Nič nečaká"), Font.systemFont(12), { color: th.muted });
+    w.addSpacer();
+    return;
+  }
+  // large (and extra large): the lesson now/next, today's lessons, then everything else
+  lessonBlock(w, true);
+  w.addSpacer(8);
+  const sit = situation(d, now), list = (sit.today && sit.today.length && (sit.now || sit.next)) ? sit.today : (sit.nextDay ? sit.nextDay.lessons : (sit.today || []));
+  const nmin = now.getHours() * 60 + now.getMinutes();
+  list.slice(0, 7).forEach(x => {
+    const r = w.addStack(); r.centerAlignContent(); r.spacing = 6; r.setPadding(3, 6, 3, 6); r.cornerRadius = 8;
+    const on = sit.now && x === sit.now; if (on) r.backgroundColor = new Color(th.card);
+    text(r, x.start, Font.mediumMonospacedSystemFont ? Font.mediumMonospacedSystemFont(11) : Font.mediumSystemFont(11), { color: th.muted });
+    const b = r.addStack(); b.size = new Size(3, 14); b.cornerRadius = 1.5; b.backgroundColor = new Color(x.c || th.accent);
+    const t = text(r, (x.n || x.s) + (x.x ? L(d, " (cancelled)", " (odpadá)") : ""), (on ? Font.boldSystemFont : Font.mediumSystemFont)(12), { color: th.ink, opacity: (toMin(x.end) || 0) <= nmin && list === sit.today ? 0.5 : 1 });
+    r.addSpacer(); if (x.r) text(r, x.r, Font.systemFont(10), { color: th.muted });
+  });
+  w.addSpacer(8);
+  items.slice(0, 5).forEach(it => { infoRow(w, th, it, 12); w.addSpacer(3); });
+  w.addSpacer();
+}
+
 // the widget refreshes at the next lesson boundary (iOS decides the exact moment)
 function nextRefresh(d) {
   const now = new Date(), sit = d.snap ? situation(d, now) : null;
@@ -550,7 +642,7 @@ function nextRefresh(d) {
 async function buildWidget(forced) {
   const w = new ListWidget();
   const fam = (forced && forced.fam) || config.widgetFamily || "medium";
-  const words = String((forced && forced.kind) || args.widgetParameter || "today").trim().toLowerCase().split(/\s+/);
+  const words = String((forced && forced.kind) || args.widgetParameter || "orbit").trim().toLowerCase().split(/\s+/);
   const kind = words[0];
   try {
     if (config.runsInWidget) await ensureSetup();
@@ -567,7 +659,7 @@ async function buildWidget(forced) {
     else if (kind.startsWith("home") || kind === "hw") buildHomework(w, d, fam);
     else if (kind.startsWith("grade")) buildGrades(w, d, fam);
     else if (kind.startsWith("rem")) buildReminders(w, d, fam);
-    else buildToday(w, d, fam);
+    else buildOrbit(w, d, fam); /* 2.0.1: the one Orbit widget (no parameter, or "today") */
     if (d.stale && !fam.startsWith("accessory")) { const s = w.addText("offline · last copy"); s.font = Font.systemFont(8); s.textOpacity = 0.5; }
   } catch (err) {
     if (!config.runsInWidget) { await showError(err.message); return null; }

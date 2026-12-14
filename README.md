@@ -39,10 +39,12 @@ Android app and an iOS project.
 - **Look.** Themes, dark mode, card styles, subject colours and emoji, an
   Advent calendar in December. Appearance has four groups (Look, Layout, Subjects, App); rarely used options sit under *More options*.
 - **Privacy.** A first sign-in asks for consent (privacy policy, sharing, cloud sync) and a birth year; under 16 a parent confirms by e-mail link. *Download my data* and *Withdraw consent* are in Account. E-mail addresses are stored encrypted. See [`privacy.html`](privacy.html) (a draft that needs legal review).
-- **Widgets.** iPhone Lock Screen and Home Screen widgets through the free
-  Scriptable app (see [`scriptable-widget/`](scriptable-widget/README.md)), and
-  timetable and calculator widgets on Android (the calculator works right on the
-  home screen).
+- **Widgets.** One Orbit widget on each platform. iPhone (Lock Screen and Home
+  Screen, through the free Scriptable app, see
+  [`scriptable-widget/`](scriptable-widget/README.md)) fills itself for its size
+  with no parameter: the lesson now or next, lunch, homework, tests, the
+  calculator's last answer. Android has one Orbit widget with Today and
+  Calculator tabs (the calculator works right on the home screen).
 
 ## Get it
 
@@ -61,7 +63,7 @@ Android app and an iOS project.
 | `js/` | The scripts, loaded in order: language engine, theme, icons, date parser, the app, reminders, colour picker and the Slovak dictionary (`10-i18n-sk.js`). |
 | `service-worker.js`, `manifest.json`, `icons/` | Offline cache and install data. |
 | `edupage-relay/` | One Cloudflare Worker: EduPage sync, accounts, friends, live rooms, push, Google token. See its [README](edupage-relay/README.md). |
-| `android/` | Android WebView app with timetable and calculator widgets, built without Android Studio. |
+| `android/` | Android WebView app with the Orbit widget (Today + Calculator), built without Android Studio. |
 | `ios/` | iOS WebView project; `ios/sync-web-assets.sh` copies the web app into it. |
 | `scriptable-widget/` | Lock Screen and Home Screen widget script for iPhone. |
 | `admin/`, `privacy.html`, `parent.html` | The owner console (Google sign-in, only the `ADMIN_EMAIL` account), the privacy policy and the page a parent opens to confirm. |

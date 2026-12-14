@@ -11151,8 +11151,10 @@
     '<aside class="nb-side" id="nbSide" aria-label="Notebooks"><div class="nb-side-head"><b>Notebooks</b><span class="nb-side-acts"><button type="button" class="nb-icon" id="nbImportBtn" aria-label="Import from Notion" title="Import from Notion"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg></button><button type="button" class="nb-icon" id="nbNewFolderBtn" aria-label="New folder" title="New folder"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg></button><button type="button" class="nb-icon" id="nbNewBookBtn" aria-label="New notebook" title="New notebook"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h10.5a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M11.5 9v6M8.5 12h6"/></svg></button><button type="button" class="nb-icon nb-side-close" aria-label="Close">&times;</button></span></div>' +
     '<nav class="nb-books" id="nbBooks"></nav><button type="button" class="nb-newbook" id="nbNewBook" hidden>+ New notebook</button></aside>' +
     '<div class="nb-scrim" id="nbScrim"></div>' +
+    /* 2.0: the notebooks button is a tab docked to the panel's edge (it used to float in the page) */
+    '<button type="button" class="nb-dock" id="nbCrumb" aria-controls="nbSide" aria-expanded="true" aria-label="Hide notebooks" title="Hide notebooks"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/><path class="nb-dock-ch" d="M15.5 10l-2 2 2 2"/></svg></button>' +
     '<main class="nb-main" id="nbMain"><div class="nb-paper" id="nbPaper">' +
-      '<div class="nb-pagehead"><button type="button" class="nb-crumb" id="nbCrumb" aria-label="Notebooks" title="Notebooks"><span class="nb-crumb-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15M6 8.5h1.5M6 11.5h1.5"/></svg></span><span class="nb-dot"></span><span class="nb-crumb-path"></span><span class="nb-crumb-name"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<div class="nb-pagehead"><div class="nb-where"><span class="nb-dot"></span><span class="nb-crumb-path"></span><span class="nb-crumb-name"></span></div>' +
       '<span class="nb-peers" id="nbPeers"></span><button type="button" class="nb-icon nb-mat-btn" id="nbMatBtn" aria-label="Materials" title="Materials"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button type="button" class="nb-icon nb-aa" id="nbAa" aria-label="Font and size" title="Font and size">Aa</button><button type="button" class="nb-icon" id="nbPageMenuBtn" aria-label="Page options" title="Page options"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>' +
       '<h1 class="nb-title" id="nbTitle" contenteditable="true" spellcheck="true" data-ph="Untitled page"></h1>' +
       '<div class="nb-blocks" id="nbBlocks"></div>' +
@@ -11496,15 +11498,23 @@
   /* the page header: one sidebar button with where you are */
   function nbRenderCrumb() {
     if (!NB.ready) return;
-    var b = activeBoard(), crumb = document.getElementById('nbCrumb'); if (!crumb) return;
+    var b = activeBoard(), crumb = nbEl.querySelector('.nb-where'); if (!crumb) return;
     crumb.querySelector('.nb-crumb-name').textContent = b ? b.name : '';
     crumb.querySelector('.nb-dot').style.background = nbColorFor(b);
     crumb.querySelector('.nb-crumb-path').textContent = b && b.folder ? nbFolderPath(b.folder).map(function(f) { return f.name; }).join(' › ') + ' ›' : '';
   }
   function nbToggleSide() {
-    if (window.matchMedia('(max-width: 899px)').matches) { nbOpenDrawer(); return; }
+    if (window.matchMedia('(max-width: 899px)').matches) { if (nbEl.classList.contains('drawer')) nbCloseDrawer(); else nbOpenDrawer(); return; }
     var off = !nbEl.classList.contains('side-off'); nbEl.classList.toggle('side-off', off);
     try { localStorage.setItem('notesino_nb_side_off_v1', off ? '1' : ''); } catch (e) {}
+    nbDockSync();
+  }
+  /* the docked tab says whether the panel is open */
+  function nbDockSync() {
+    var d = document.getElementById('nbCrumb'); if (!d) return;
+    var phone = window.matchMedia('(max-width: 899px)').matches, open = phone ? nbEl.classList.contains('drawer') : !nbEl.classList.contains('side-off');
+    var lb = NS_I18N.t(open ? 'Hide notebooks' : 'Show notebooks');
+    d.setAttribute('aria-expanded', open ? 'true' : 'false'); d.setAttribute('aria-label', lb); d.title = lb; d.classList.toggle('open', open);
   }
   function nbDeleteNotebook(b) {
     if (boardsManifest.boards.length <= 1) { showToast('Keep at least one notebook'); return; }
@@ -12131,11 +12141,13 @@
     document.getElementById('nbPageMenuBtn').addEventListener('click', function(e) { e.stopPropagation(); nbPageMenu(e.currentTarget); });
     document.getElementById('nbAa').addEventListener('click', function(e) { e.stopPropagation(); nbAaMenu(e.currentTarget); });
     document.getElementById('nbCrumb').addEventListener('click', nbToggleSide);
+    window.matchMedia('(max-width: 899px)').addEventListener('change', nbDockSync); nbDockSync();
     document.getElementById('nbNewBook').addEventListener('click', function() { nbNewBookIn(null); });
     document.getElementById('nbNewBookBtn').addEventListener('click', function() { nbNewBookIn(null); });
     document.getElementById('nbNewFolderBtn').addEventListener('click', function() { nbNewFolder(null); });
     document.getElementById('nbImportBtn').addEventListener('click', function() { nzPicker.value = ''; nzPicker.click(); });
     try { if (localStorage.getItem('notesino_nb_side_off_v1') && !window.matchMedia('(max-width: 899px)').matches) nbEl.classList.add('side-off'); } catch (e) {}
+    nbDockSync();
     nbEl.querySelector('.nb-side-close').addEventListener('click', nbCloseDrawer);
     document.getElementById('nbScrim').addEventListener('click', nbCloseDrawer);
     /* page title */
@@ -12347,8 +12359,8 @@
     bl.rows = rows;
     nbChanged(bl.id, true);
   }
-  function nbOpenDrawer() { if (!window.matchMedia('(max-width: 899px)').matches) return; var ae = document.activeElement; if (ae && nbEl.contains(ae) && ae.isContentEditable) ae.blur(); nbFmtEl.hidden = true; nbEl.classList.add('drawer'); }
-  function nbCloseDrawer() { nbEl.classList.remove('drawer'); }
+  function nbOpenDrawer() { if (!window.matchMedia('(max-width: 899px)').matches) return; var ae = document.activeElement; if (ae && nbEl.contains(ae) && ae.isContentEditable) ae.blur(); nbFmtEl.hidden = true; nbEl.classList.add('drawer'); nbDockSync(); }
+  function nbCloseDrawer() { nbEl.classList.remove('drawer'); nbDockSync(); }
   function nbCloseDrawerIfPhone(really) { if (really) nbCloseDrawer(); }
 
   /* ----- photos in pages (they reuse the folder gallery and viewer) ----- */

@@ -14630,17 +14630,23 @@
   (function() {
     var el = document.getElementById('nsCloud'); if (!el) return; var edu = 'ok', bubble = 0;
     var RANK = { error: 4, busy: 3, paused: 2, off: 1, ok: 0 };
-    function acctState() { if (!loadUser() || !settings.cloudSync) return 'off'; var st = sync.status; return st === 'ok' || st === 'idle' ? 'ok' : st; }
+    function acctState() { if (!loadUser() || !settings.cloudSync) return 'off'; if (!navigator.onLine) return 'paused'; var st = sync.status; return st === 'ok' || st === 'idle' ? 'ok' : st; }
+    /* a shared notebook open in Notes: its live room counts too */
+    function roomState() {
+      var b = typeof live !== 'undefined' && live.boardId && typeof activeBoard === 'function' && activeBoard();
+      if (!b || !b.room) return 'off'; if (!navigator.onLine) return 'paused'; return live.status === 'on' ? 'ok' : 'busy';
+    }
     function eduState() { return loadEduConn() ? (edu === 'busy' || edu === 'error' ? edu : 'ok') : 'off'; }
     function line(label, st, ts, note) {
       var T = NS_I18N.t, when = ts ? ' ' + eduFormatTime(ts) : '';
-      var txt = st === 'ok' ? (ts ? T('Synced' + when) : T('Synced')) : st === 'busy' ? T('Syncing…') : st === 'error' ? T('Sync failed · tap to retry') + (note ? ' · ' + note : '') : st === 'paused' ? T('Paused') : (label === 'EduPage' ? T('Not connected') : T('Sync is off'));
+      var txt = st === 'ok' ? (ts ? T('Synced' + when) : T('Synced')) : st === 'busy' ? T('Syncing…') : st === 'error' ? T('Sync failed · tap to retry') + (note ? ' · ' + note : '') : st === 'paused' ? (navigator.onLine ? T('Paused') : T('Offline · changes go up when you are back')) : (label === 'EduPage' ? T('Not connected') : T('Sync is off'));
       return T(label) + ' · ' + txt;
     }
     function update() {
       var page = typeof openSection !== 'undefined' ? openSection : 'today', parts = [];
       if (page === 'timetable' || page === 'today') parts.push(['EduPage', eduState(), loadEduMeta().updatedAt || 0, '']);
       if (page !== 'timetable') parts.push(['Account', acctState(), sync.last || 0, sync.note]);
+      if (page === 'board' && roomState() !== 'off') parts.push(['Shared notebook', roomState(), 0, '']);
       var live = parts.filter(function(x) { return x[1] !== 'off'; }), worst = (live.length ? live : parts).reduce(function(a, x) { return RANK[x[1]] > RANK[a] ? x[1] : a; }, live.length ? 'ok' : 'off');
       if (!live.length) worst = 'off';
       var tip = parts.map(function(x) { return line(x[0], x[1], x[2], x[3]); }).join('\n');
@@ -14655,7 +14661,7 @@
       if (acctState() === 'off') { if (!loadUser()) openWelcome(); else openSettings(); return; }
       if (typeof syncCycle === 'function') syncCycle(true);
     });
-    setInterval(update, 30000); update(); setTimeout(update, 1200); window.addEventListener('load', function() { setTimeout(update, 400); });
+    setInterval(update, 30000); setInterval(function() { if (typeof openSection !== 'undefined' && openSection === 'board') update(); }, 3000); update(); setTimeout(update, 1200); window.addEventListener('load', function() { setTimeout(update, 400); });
   })();
 
   /* ----- 1.99 idle: endless decorative loops pause after 12 s without a touch, key or scroll ----- */
@@ -15529,45 +15535,8 @@
       nb.addEventListener('click', openNews); setRow.insertBefore(nb, setRow.querySelector('.sheet-x'));
     }
 
-    /* the sync cloud: synced / syncing / offline, read-only */
-    var chip = document.createElement('button'); chip.type = 'button'; chip.className = 'tb-btn sync-chip'; chip.id = 'syncChip'; chip.hidden = true;
-    var undo = document.getElementById('undoBtn'); if (undo && undo.parentNode) undo.parentNode.insertBefore(chip, undo);
-    var pop = document.createElement('div'); pop.className = 'sync-pop'; pop.hidden = true; pop.setAttribute('role', 'status'); document.body.appendChild(pop);
-    var CLOUD = '<path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/>';
-    var ICON = { ok: CLOUD + '<path d="m9.5 13.5 2 2 3.5-3.5"/>', busy: CLOUD + '<path class="sc-spin" d="M12 10.5a2.5 2.5 0 1 0 2.4 1.8"/>', off: CLOUD + '<path d="M4 4l16 16"/>' };
-    function state() {
-      var shared = typeof live !== 'undefined' && live.boardId && activeBoard() && activeBoard().room;
-      var acct = !!(loadUser() && settings.cloudSync);
-      if (!shared && !acct) return null;
-      if (!navigator.onLine) return 'off';
-      if ((acct && sync.status === 'busy') || (shared && live.status !== 'on')) return 'busy';
-      if (acct && sync.status === 'error') return 'off';
-      return 'ok';
-    }
-    var lastSt = '';
-    function paint() {
-      var st = state();
-      chip.hidden = !st; if (!st) { pop.hidden = true; return; }
-      if (st !== lastSt) { chip.innerHTML = SV(ICON[st], 28); chip.dataset.st = st; lastSt = st; }
-      var label = st === 'ok' ? 'Synced' : st === 'busy' ? 'Syncing…' : 'Offline';
-      chip.setAttribute('aria-label', label); chip.title = label;
-      if (!pop.hidden) fillPop(st, label);
-    }
-    function fillPop(st, label) {
-      pop.textContent = '';
-      var b = document.createElement('b'); b.textContent = label; pop.appendChild(b);
-      if (sync.last) { var sm = document.createElement('small'); sm.textContent = eduFormatTime(sync.last); pop.appendChild(sm); }
-      if (st === 'off') { var s2 = document.createElement('small'); s2.textContent = 'Changes are saved here and go up when you are back online'; pop.appendChild(s2); }
-    }
-    chip.addEventListener('click', function(e) {
-      e.stopPropagation();
-      if (!pop.hidden) { pop.hidden = true; return; }
-      var r = chip.getBoundingClientRect(); pop.style.top = (r.bottom + 8) + 'px'; pop.style.right = Math.max(8, innerWidth - r.right) + 'px';
-      pop.hidden = false; paint();
-      if (state() !== 'off' && window.NotesinoSyncSoon) window.NotesinoSyncSoon();
-    });
-    document.addEventListener('pointerdown', function(e) { if (!pop.hidden && e.target !== chip && !chip.contains(e.target)) pop.hidden = true; }, true);
-    window.addEventListener('online', paint); window.addEventListener('offline', paint);
-    setInterval(paint, 1500); setTimeout(paint, 600);
+    /* 2.0: the old Notes sync cloud is gone; the one cloud in the top bar (nsCloud) covers shared notebooks too */
+    window.addEventListener('online', function() { if (window.nsCloudUpdate) window.nsCloudUpdate(); });
+    window.addEventListener('offline', function() { if (window.nsCloudUpdate) window.nsCloudUpdate(); });
   })();
 })();

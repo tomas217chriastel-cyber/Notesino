@@ -5392,3 +5392,8 @@
 
   /* the first orbit item sits level with the profile button; on desktop the button is lifted a little so that item has room to grow and slide on hover without leaving the screen */
   @media (min-width: 721px) { .orb-btn { bottom: calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px) + 30px); } }
+
+/* 2.0: the privacy policy inside the app, with the sheet's back arrow */
+.sheet-policy.open { display: flex; flex-direction: column; }
+.sheet-policy .policy-frame { flex: 1; width: 100%; min-height: min(70vh, 640px); border: 0; border-radius: var(--r-md); background: #fff; }
+@media (prefers-color-scheme: dark) { .sheet-policy .policy-frame { background: #110c1f; } }

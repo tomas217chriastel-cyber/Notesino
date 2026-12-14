@@ -17,6 +17,7 @@ var APP_SHELL = [
   'js/05-date-parser.js?v=' + ASSET_V, 'js/06-error-banner.js?v=' + ASSET_V, 'js/06-calculator.js?v=' + ASSET_V, 'js/07-app.js?v=' + ASSET_V, 'js/08-reminders.js?v=' + ASSET_V,
   'js/09-colour-picker.js?v=' + ASSET_V, 'js/10-i18n-sk.js?v=' + ASSET_V,
   'manifest.json',
+  'privacy.html',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',

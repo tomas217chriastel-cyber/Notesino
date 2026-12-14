@@ -7691,6 +7691,19 @@
     var u = loadUser(); if (!u) return; if (!window.confirm('Stop sharing and syncing? Your data stays on this device. You can agree again later.')) return;
     try { await fetch(u.relayUrl + '/me/consent/withdraw', { method: 'POST', headers: { Authorization: 'Bearer ' + u.token } }); settings.cloudSync = false; saveSettings(); var c = consentLocal(); if (c) { c.v = 0; c.status = 'withdrawn'; consentSave(c); } document.getElementById('privacyStatus').textContent = NS_I18N.t('Consent withdrawn'); if (window.nsCloudUpdate) window.nsCloudUpdate(); } catch (e) {} });
   window.NotesinoConsent = { ask: askConsent, push: consentPush, local: consentLocal };
+  /* 2.0: the policy opens inside the app as a sheet with a back arrow (in the installed iPhone app a new
+     tab replaced the app and there was no way back) */
+  var policySheet = document.getElementById('policySheet');
+  function openPolicy() {
+    var fr = document.getElementById('policyFrame'), want = 'privacy.html?lang=' + (document.documentElement.lang === 'sk' ? 'sk' : 'en');
+    if (fr.getAttribute('src') !== want) fr.setAttribute('src', want);
+    openSheet(policySheet);
+  }
+  document.addEventListener('click', function(e) {
+    var a = e.target.closest && e.target.closest('a[data-policy]'); if (!a || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); openPolicy();
+  });
+  window.NotesinoPolicy = openPolicy;
 
   async function googleSignIn(statusEl, relayRaw) {
     var relay = sanitizeRelayUrl(relayRaw) || userRelay();

@@ -5469,9 +5469,11 @@
     if (sub.length && /^(polievka|šalát|salát|dezert|múčnik|nápoj|príloha|soup|salad|dessert|drink)\s*:?$/i.test(nm)) return nm.replace(/:$/, '') + ': ' + sub[0];
     return nm || sub[0] || '';
   }
+  /* 2.0: the same dish listed twice (older relay copies) shows once */
+  function lunchUniq(rows) { var seen = {}; return rows.filter(function(r) { var k = String(lunchDish(r)).toLowerCase().replace(/\s*:\s*/g, ': ').replace(/\s+/g, ' ').trim(); if (seen[k]) return false; seen[k] = 1; return true; }); }
   function lunchIsSoup(r) { return /^\s*(polievka|soup)\b/i.test(r.name || ''); }
   /* the dish to name for a menu: its main course, not the soup every menu shares */
-  function lunchMainName(meal, letter) { var rs = lunchRowsFor(meal, letter), m = rs.filter(function(r) { return !lunchIsSoup(r); }); return (m.length ? m : rs).map(lunchDish).join(', '); }
+  function lunchMainName(meal, letter) { var rs = lunchUniq(lunchRowsFor(meal, letter)), m = rs.filter(function(r) { return !lunchIsSoup(r); }); return (m.length ? m : rs).map(lunchDish).join(', '); }
   function lunchMore(r) { var d = lunchDish(r); return (r.sub || []).filter(function(x) { return x !== d && d.slice(-x.length - 2) !== ': ' + x; }); }
   function lunchUntil(meal) { var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/.exec(meal.until || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; }
   function lunchLocked(meal) { var u = lunchUntil(meal); return !!u && Date.now() > u.getTime(); }
@@ -5510,9 +5512,7 @@
       row.appendChild(badge); row.appendChild(tx); t.appendChild(row);
     }
     /* 1.9: the 3D lunch box lives here now (it used to sit on the school's-over card) */
-    var deco = ttEl('span', 'hero3d hero3d-sm td-lunch-deco'); deco.setAttribute('aria-hidden', 'true');
-    deco.innerHTML = '<span class="h3-glow"></span><span class="h3-obj"><i></i><i></i><i></i></span>';
-    t.appendChild(deco);
+    /* 2.0: the floating 3D lunch box is gone: the letter and the dish say enough */
     if (loadEduConn() && (!c || c.from !== lunchFrom() || Date.now() - c.at > 20 * 60 * 1000) && lunchAutoOk()) {
       lunchRefresh(false).then(function(n) { if (n && (!c || n.at !== c.at) && document.body.contains(t)) { var nt = lunchTile(); nt.className = t.className; t.replaceWith(nt); } });
     }
@@ -5593,7 +5593,7 @@
         var showSoup = !!lunchOpenRows[pick.date + ':soup'];
         letters.forEach(function(letter) {
           if (soupOnly.indexOf(letter) !== -1 && !showSoup) return;
-          var rows = shared.concat(lunchRowsFor(meal, letter)), key = pick.date + ':' + letter, isOn = meal.ordered === letter;
+          var rows = lunchUniq(shared.concat(lunchRowsFor(meal, letter))), key = pick.date + ':' + letter, isOn = meal.ordered === letter;
           var card = ttEl('div', 'lunch-opt' + (isOn ? ' on' : '') + (locked ? ' locked' : ''));
           card.dataset.letter = letter;
           var hd = ttEl('button', 'lunch-opt-h'); hd.type = 'button';
@@ -5769,6 +5769,7 @@
     hourglass: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5-8 8.5"/>',
     sticky: '<path d="M5 4.5h14v10l-5 5H5z"/><path d="M14 19.5v-5h5M8.5 9h7M8.5 12.5h4"/>',
     counter: '<rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8 7.5h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
+    calcfull: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M7 8h10"/><path d="M7.5 12.5h2M7.5 16.5h2M11 12.5h2M11 16.5h2M14.5 12.5h2M14.5 16.5h2"/>',
     flag: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
     clock2: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5h4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
@@ -5802,7 +5803,8 @@
     messages: { n: 'Messages', ic: 'mail', size: 's', one: 1 },
     clock: { n: 'Clock', ic: 'clock2', size: 's', one: 1 },
     memo: { n: 'Quick note', ic: 'sticky', size: 'w' },
-    counter: { n: 'Calculator', ic: 'counter', size: 's' }, /* 1.99: the old counter became a calculator; the id stays so saved layouts keep their place */
+    counter: { n: 'Calculator shortcut', ic: 'counter', size: 's' }, /* 1.99: the old counter became a calculator; the id stays so saved layouts keep their place */
+    calc: { n: 'Calculator', ic: 'calcfull', size: 'w' }, /* 2.0: the whole calculator right on the dashboard */
     countdown: { n: 'Countdown', ic: 'flag', size: 's' }
   };
   var DASH_W = DASH_TYPES;
@@ -5889,6 +5891,12 @@
       t.appendChild(ttEl('span', 'td-big td-count', lastR ? lastR : '0'));
       t.addEventListener('click', function() { if (window.NsCalc) window.NsCalc.open(); });
       return t;
+    }
+    if (it.t === 'calc') {
+      var cw = ttEl('div', 'td-tile td-calcw');
+      cw.appendChild(ttEl('span', 'td-k', cfg.label || 'Calculator'));
+      if (window.NsCalc && window.NsCalc.mount) window.NsCalc.mount(cw, it.id);
+      return cw;
     }
     if (it.t === 'memo') {
       var m = ttEl('div', 'td-tile td-memo');
@@ -6066,7 +6074,7 @@
       });
       /* 3. what can be added: category chips and a search box */
       box.appendChild(ttEl('h3', 'sheet-h3', 'Add elements'));
-      var DASH_CATS = { week: 'today', hero: 'today', next: 'today', timeleft: 'today', clock: 'today', countdown: 'today', test: 'school', lunch: 'school', homework: 'school', grades: 'school', messages: 'school', reminders: 'school', note: 'tools', memo: 'tools', counter: 'tools' };
+      var DASH_CATS = { week: 'today', hero: 'today', next: 'today', timeleft: 'today', clock: 'today', countdown: 'today', test: 'school', lunch: 'school', homework: 'school', grades: 'school', messages: 'school', reminders: 'school', note: 'tools', memo: 'tools', counter: 'tools', calc: 'tools' };
       var filt = box.__dkFilt || (box.__dkFilt = { cat: 'all', q: '' });
       var fbar = ttEl('div', 'dk-filter'); box.appendChild(fbar);
       var chips = ttEl('div', 'dk-chips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', NS_I18N.t('Show')); fbar.appendChild(chips);
@@ -6123,6 +6131,8 @@
   }
   window.NotesinoDash = { panel: dashPanel, open: dashOpen };
 
+  /* 2.0: a subject shows as a small dot next to its name, not as a coloured tile */
+  function tdDotBig(color, text) { var b = ttEl('span', 'td-big td-dotbig'); var d = ttEl('span', 'td-dot'); if (color) d.style.background = color; b.appendChild(d); b.appendChild(document.createTextNode(text)); return b; }
   function renderToday() {
     if (!todayWrap) return;
     var ae0 = document.activeElement; if (ae0 && ae0.isContentEditable && todayWrap.contains(ae0)) return; // typing in a quick note
@@ -6143,7 +6153,7 @@
     if (D.date) ht.appendChild(ttEl('div', 'td-date', DAY_FULL_NAMES[JS_DAY_TO_CODE[now.getDay()]] + ' ' + now.getDate() + ' ' + TD_MONTHS[now.getMonth()] + rot));
     head.appendChild(ht);
     var cz = ttEl('button', 'td-custom'); cz.type = 'button'; cz.setAttribute('aria-label', 'Customize dashboard'); cz.title = 'Customize dashboard';
-    cz.innerHTML = dashIco('sliders', 20) + '<small>Customize</small>'; cz.addEventListener('click', function() { dashOpen(); });
+    cz.innerHTML = dashIco('sliders', 22); /* 2.0: icon only; the name is in the tooltip */ cz.addEventListener('click', function() { dashOpen(); });
     head.appendChild(cz);
     todayWrap.appendChild(head);
 
@@ -6241,13 +6251,13 @@
     if (after) {
       nextT = tdTile('td-next', 'Next', function() { tdOpenLesson(after); });
       nextT.style.setProperty('--tc', after.color);
-      nextT.appendChild(ttEl('span', 'td-big', after.short || after.name));
+      nextT.appendChild(tdDotBig(after.color, after.short || after.name));
       nextT.appendChild(ttEl('span', 'td-small', after.start + (after.room ? ' · ' + after.room : '')));
     } else if (ns) {
       /* after school: the next tile shows tomorrow's first lesson */
       nextT = tdTile('td-next', 'Next', function() { openSectionWindow('timetable'); });
       nextT.style.setProperty('--tc', ns.first.color);
-      nextT.appendChild(ttEl('span', 'td-big', ns.first.short || ns.first.name));
+      nextT.appendChild(tdDotBig(ns.first.color, ns.first.short || ns.first.name));
       nextT.appendChild(ttEl('span', 'td-small', tdDayWord(ns.date, now) + ' ' + ns.first.start + (ns.first.room ? ' · ' + ns.first.room : '')));
     } else {
       nextT = tdTile('td-next', 'Next', function() { openSectionWindow('timetable'); });
@@ -6259,16 +6269,19 @@
     /* homework tile */
     var hw = rems.filter(function(r) { return r.kind === 'homework'; }).sort(function(a, b) { return (a.due || a.start) - (b.due || b.start); });
     var hwT = tdTile('td-hw', 'Homework', function() { openSectionWindow('reminders'); });
-    hwT.appendChild(ttEl('span', 'td-big', String(hw.length)));
+    /* 2.0: the first two things due (no big count); how many in all sits as a small badge by the name */
     if (hw.length) {
-      var d0 = new Date(hw[0].due || hw[0].start);
-      var dd = Math.round((new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
-      var hnl = hw[0].subject ? nextLessonFor(hw[0].subject, new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime()) : null;
-      var hsm = ttEl('span', 'td-small');
-      hsm.appendChild(ttEl('span', 'no-i18n', hw[0].title.slice(0, 40) + ' · '));
-      hsm.appendChild(ttEl('span', null, hnl ? (hnl.word === 'today' ? 'for today\'s lesson' : hnl.word === 'tomorrow' ? 'for tomorrow\'s lesson' : 'for the ' + hnl.word + ' lesson') : 'due ' + (dd <= 0 ? 'today' : dd === 1 ? 'tomorrow' : TD_DOW[d0.getDay()])));
-      hwT.appendChild(hsm);
-      if (hw[0].subject) hwT.style.setProperty('--sc', subjectColor(hw[0].subject));
+      var hk = hwT.querySelector('.td-k'); if (hk && hw.length > 1) hk.appendChild(ttEl('span', 'td-badge no-i18n', String(hw.length)));
+      hw.slice(0, 2).forEach(function(h) {
+        var d0 = new Date(h.due || h.start);
+        var dd = Math.round((new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+        var hnl = h.subject ? nextLessonFor(h.subject, new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime()) : null;
+        var row = ttEl('span', 'td-row');
+        var nm = ttEl('span', 'td-row-name no-i18n'); var dot = ttEl('span', 'td-dot'); dot.style.background = (h.subject && subjectColor(h.subject)) || 'var(--accent-solid)';
+        nm.appendChild(dot); nm.appendChild(document.createTextNode(String(h.title || '').slice(0, 60))); row.appendChild(nm);
+        row.appendChild(ttEl('span', 'td-row-time', hnl ? (hnl.word === 'today' ? 'today' : hnl.word === 'tomorrow' ? 'tomorrow' : hnl.word) : (dd <= 0 ? 'today' : dd === 1 ? 'tomorrow' : TD_DOW[d0.getDay()])));
+        hwT.appendChild(row);
+      });
     } else hwT.appendChild(ttEl('span', 'td-small', 'Nothing due'));
     T.homework = hwT;
 
@@ -6321,17 +6334,17 @@
     if (nt) {
       var days = Math.round((new Date(nt.d.getFullYear(), nt.d.getMonth(), nt.d.getDate()) - todayStart) / 864e5);
       var frac = Math.max(0.06, Math.min(1, 1 - days / 14)), circ = 2 * Math.PI * 22;
-      var ring = ttEl('span', 'td-ring'); ring.innerHTML = '<svg viewBox="0 0 52 52" width="52" height="52"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="5"/><circle class="td-ring-p" cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (circ * frac).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 26 26)" style="--len:' + (circ * frac).toFixed(1) + '"/></svg>';
+      var ring = ttEl('span', 'td-ring'); ring.innerHTML = '<svg viewBox="0 0 52 52" width="44" height="44"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="5"/><circle class="td-ring-p" cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (circ * frac).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 26 26)" style="--len:' + (circ * frac).toFixed(1) + '"/></svg>';
       ring.appendChild(ttEl('b', null, String(days)));
       var tb = ttEl('span', 'td-test-t');
       tb.appendChild(ttEl('span', 'td-big no-i18n', nt.t.subject || nt.t.kind || 'Test'));
       tb.appendChild(ttEl('span', 'td-small', (days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days') + (nt.t.title ? ' · ' : '')));
       if (nt.t.title) tb.lastChild.appendChild(ttEl('span', 'no-i18n', nt.t.title.slice(0, 60)));
       var plan = testPlan(nt.t);
-      if (plan) tb.appendChild(ttEl('span', 'td-small td-plan', 'Start revising ' + (plan.today ? 'today' : TD_DOW[plan.start.getDay()] + ' ' + plan.start.getDate() + '.' + (plan.start.getMonth() + 1) + '.')));
+      var planTxt = plan ? NS_I18N.t('Start revising ' + (plan.today ? 'today' : TD_DOW[plan.start.getDay()] + ' ' + plan.start.getDate() + '.' + (plan.start.getMonth() + 1) + '.')) : '';
       var row = ttEl('span', 'td-test-row'); row.appendChild(ring); row.appendChild(tb);
       /* inside the tile button: a label that reacts to taps; keyboard users open the tile itself (no control nested in a control) */
-      var go = ttEl('span', 'td-test-go', 'Study');
+      var go = ttEl('span', 'td-test-go', 'Study'); if (planTxt) { go.title = planTxt; go.setAttribute('aria-label', NS_I18N.t('Study') + '. ' + planTxt); }
       go.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go.click(); } });
       go.addEventListener('click', function(e) { e.stopPropagation(); if (window.NotesinoMaterials) window.NotesinoMaterials(nt.t.subject || 'Other'); });
       row.appendChild(go); testT.appendChild(row);
@@ -6355,10 +6368,10 @@
     var lastToday = today.length ? today[today.length - 1] : null, endMin = lastToday ? tdMin(lastToday.end) : null;
     if (current) {
       tl.appendChild(ttEl('span', 'td-big', tdLeft(Math.max(0, Math.ceil(tdMin(current.end) - nowMin)))));
-      tl.appendChild(ttEl('span', 'td-small', 'of this lesson' + (endMin !== null ? ' · school ends ' + lastToday.end : '')));
+      tl.appendChild(ttEl('span', 'td-small', 'until the bell'));
     } else if (upcoming.length) {
       tl.appendChild(ttEl('span', 'td-big', tdLeft(Math.max(0, Math.ceil(tdMin(upcoming[0].start) - nowMin)))));
-      tl.appendChild(ttEl('span', 'td-small', (today.some(function(l) { return tdMin(l.end) <= nowMin; }) ? 'of the break' : 'until school starts') + (endMin !== null ? ' · ends ' + lastToday.end : '')));
+      tl.appendChild(ttEl('span', 'td-small', today.some(function(l) { return tdMin(l.end) <= nowMin; }) ? 'until the next lesson' : 'until school starts'));
     } else if (ns) {
       /* after school: how long until the first lesson of the next school day */
       var toFirst = Math.max(0, Math.ceil((ns.date - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 60000 + tdMin(ns.first.start) - nowMin));
@@ -7691,6 +7704,19 @@
     var u = loadUser(); if (!u) return; if (!window.confirm('Stop sharing and syncing? Your data stays on this device. You can agree again later.')) return;
     try { await fetch(u.relayUrl + '/me/consent/withdraw', { method: 'POST', headers: { Authorization: 'Bearer ' + u.token } }); settings.cloudSync = false; saveSettings(); var c = consentLocal(); if (c) { c.v = 0; c.status = 'withdrawn'; consentSave(c); } document.getElementById('privacyStatus').textContent = NS_I18N.t('Consent withdrawn'); if (window.nsCloudUpdate) window.nsCloudUpdate(); } catch (e) {} });
   window.NotesinoConsent = { ask: askConsent, push: consentPush, local: consentLocal };
+  /* 2.0: the policy opens inside the app as a sheet with a back arrow (in the installed iPhone app a new
+     tab replaced the app and there was no way back) */
+  var policySheet = document.getElementById('policySheet');
+  function openPolicy() {
+    var fr = document.getElementById('policyFrame'), want = 'privacy.html?lang=' + (document.documentElement.lang === 'sk' ? 'sk' : 'en');
+    if (fr.getAttribute('src') !== want) fr.setAttribute('src', want);
+    openSheet(policySheet);
+  }
+  document.addEventListener('click', function(e) {
+    var a = e.target.closest && e.target.closest('a[data-policy]'); if (!a || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); openPolicy();
+  });
+  window.NotesinoPolicy = openPolicy;
 
   async function googleSignIn(statusEl, relayRaw) {
     var relay = sanitizeRelayUrl(relayRaw) || userRelay();
@@ -11136,8 +11162,10 @@
     '<aside class="nb-side" id="nbSide" aria-label="Notebooks"><div class="nb-side-head"><b>Notebooks</b><span class="nb-side-acts"><button type="button" class="nb-icon" id="nbImportBtn" aria-label="Import from Notion" title="Import from Notion"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg></button><button type="button" class="nb-icon" id="nbNewFolderBtn" aria-label="New folder" title="New folder"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg></button><button type="button" class="nb-icon" id="nbNewBookBtn" aria-label="New notebook" title="New notebook"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h10.5a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M11.5 9v6M8.5 12h6"/></svg></button><button type="button" class="nb-icon nb-side-close" aria-label="Close">&times;</button></span></div>' +
     '<nav class="nb-books" id="nbBooks"></nav><button type="button" class="nb-newbook" id="nbNewBook" hidden>+ New notebook</button></aside>' +
     '<div class="nb-scrim" id="nbScrim"></div>' +
+    /* 2.0: the notebooks button is a tab docked to the panel's edge (it used to float in the page) */
+    '<button type="button" class="nb-dock" id="nbCrumb" aria-controls="nbSide" aria-expanded="true" aria-label="Hide notebooks" title="Hide notebooks"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/><path class="nb-dock-ch" d="M15.5 10l-2 2 2 2"/></svg></button>' +
     '<main class="nb-main" id="nbMain"><div class="nb-paper" id="nbPaper">' +
-      '<div class="nb-pagehead"><button type="button" class="nb-crumb" id="nbCrumb" aria-label="Notebooks" title="Notebooks"><span class="nb-crumb-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15M6 8.5h1.5M6 11.5h1.5"/></svg></span><span class="nb-dot"></span><span class="nb-crumb-path"></span><span class="nb-crumb-name"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
+      '<div class="nb-pagehead"><div class="nb-where"><span class="nb-dot"></span><span class="nb-crumb-path"></span><span class="nb-crumb-name"></span></div>' +
       '<span class="nb-peers" id="nbPeers"></span><button type="button" class="nb-icon nb-mat-btn" id="nbMatBtn" aria-label="Materials" title="Materials"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button><button type="button" class="nb-icon nb-aa" id="nbAa" aria-label="Font and size" title="Font and size">Aa</button><button type="button" class="nb-icon" id="nbPageMenuBtn" aria-label="Page options" title="Page options"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>' +
       '<h1 class="nb-title" id="nbTitle" contenteditable="true" spellcheck="true" data-ph="Untitled page"></h1>' +
       '<div class="nb-blocks" id="nbBlocks"></div>' +
@@ -11481,15 +11509,23 @@
   /* the page header: one sidebar button with where you are */
   function nbRenderCrumb() {
     if (!NB.ready) return;
-    var b = activeBoard(), crumb = document.getElementById('nbCrumb'); if (!crumb) return;
+    var b = activeBoard(), crumb = nbEl.querySelector('.nb-where'); if (!crumb) return;
     crumb.querySelector('.nb-crumb-name').textContent = b ? b.name : '';
     crumb.querySelector('.nb-dot').style.background = nbColorFor(b);
     crumb.querySelector('.nb-crumb-path').textContent = b && b.folder ? nbFolderPath(b.folder).map(function(f) { return f.name; }).join(' › ') + ' ›' : '';
   }
   function nbToggleSide() {
-    if (window.matchMedia('(max-width: 899px)').matches) { nbOpenDrawer(); return; }
+    if (window.matchMedia('(max-width: 899px)').matches) { if (nbEl.classList.contains('drawer')) nbCloseDrawer(); else nbOpenDrawer(); return; }
     var off = !nbEl.classList.contains('side-off'); nbEl.classList.toggle('side-off', off);
     try { localStorage.setItem('notesino_nb_side_off_v1', off ? '1' : ''); } catch (e) {}
+    nbDockSync();
+  }
+  /* the docked tab says whether the panel is open */
+  function nbDockSync() {
+    var d = document.getElementById('nbCrumb'); if (!d) return;
+    var phone = window.matchMedia('(max-width: 899px)').matches, open = phone ? nbEl.classList.contains('drawer') : !nbEl.classList.contains('side-off');
+    var lb = NS_I18N.t(open ? 'Hide notebooks' : 'Show notebooks');
+    d.setAttribute('aria-expanded', open ? 'true' : 'false'); d.setAttribute('aria-label', lb); d.title = lb; d.classList.toggle('open', open);
   }
   function nbDeleteNotebook(b) {
     if (boardsManifest.boards.length <= 1) { showToast('Keep at least one notebook'); return; }
@@ -12116,11 +12152,13 @@
     document.getElementById('nbPageMenuBtn').addEventListener('click', function(e) { e.stopPropagation(); nbPageMenu(e.currentTarget); });
     document.getElementById('nbAa').addEventListener('click', function(e) { e.stopPropagation(); nbAaMenu(e.currentTarget); });
     document.getElementById('nbCrumb').addEventListener('click', nbToggleSide);
+    window.matchMedia('(max-width: 899px)').addEventListener('change', nbDockSync); nbDockSync();
     document.getElementById('nbNewBook').addEventListener('click', function() { nbNewBookIn(null); });
     document.getElementById('nbNewBookBtn').addEventListener('click', function() { nbNewBookIn(null); });
     document.getElementById('nbNewFolderBtn').addEventListener('click', function() { nbNewFolder(null); });
     document.getElementById('nbImportBtn').addEventListener('click', function() { nzPicker.value = ''; nzPicker.click(); });
     try { if (localStorage.getItem('notesino_nb_side_off_v1') && !window.matchMedia('(max-width: 899px)').matches) nbEl.classList.add('side-off'); } catch (e) {}
+    nbDockSync();
     nbEl.querySelector('.nb-side-close').addEventListener('click', nbCloseDrawer);
     document.getElementById('nbScrim').addEventListener('click', nbCloseDrawer);
     /* page title */
@@ -12332,8 +12370,8 @@
     bl.rows = rows;
     nbChanged(bl.id, true);
   }
-  function nbOpenDrawer() { if (!window.matchMedia('(max-width: 899px)').matches) return; var ae = document.activeElement; if (ae && nbEl.contains(ae) && ae.isContentEditable) ae.blur(); nbFmtEl.hidden = true; nbEl.classList.add('drawer'); }
-  function nbCloseDrawer() { nbEl.classList.remove('drawer'); }
+  function nbOpenDrawer() { if (!window.matchMedia('(max-width: 899px)').matches) return; var ae = document.activeElement; if (ae && nbEl.contains(ae) && ae.isContentEditable) ae.blur(); nbFmtEl.hidden = true; nbEl.classList.add('drawer'); nbDockSync(); }
+  function nbCloseDrawer() { nbEl.classList.remove('drawer'); nbDockSync(); }
   function nbCloseDrawerIfPhone(really) { if (really) nbCloseDrawer(); }
 
   /* ----- photos in pages (they reuse the folder gallery and viewer) ----- */
@@ -14615,17 +14653,23 @@
   (function() {
     var el = document.getElementById('nsCloud'); if (!el) return; var edu = 'ok', bubble = 0;
     var RANK = { error: 4, busy: 3, paused: 2, off: 1, ok: 0 };
-    function acctState() { if (!loadUser() || !settings.cloudSync) return 'off'; var st = sync.status; return st === 'ok' || st === 'idle' ? 'ok' : st; }
+    function acctState() { if (!loadUser() || !settings.cloudSync) return 'off'; if (!navigator.onLine) return 'paused'; var st = sync.status; return st === 'ok' || st === 'idle' ? 'ok' : st; }
+    /* a shared notebook open in Notes: its live room counts too */
+    function roomState() {
+      var b = typeof live !== 'undefined' && live.boardId && typeof activeBoard === 'function' && activeBoard();
+      if (!b || !b.room) return 'off'; if (!navigator.onLine) return 'paused'; return live.status === 'on' ? 'ok' : 'busy';
+    }
     function eduState() { return loadEduConn() ? (edu === 'busy' || edu === 'error' ? edu : 'ok') : 'off'; }
     function line(label, st, ts, note) {
       var T = NS_I18N.t, when = ts ? ' ' + eduFormatTime(ts) : '';
-      var txt = st === 'ok' ? (ts ? T('Synced' + when) : T('Synced')) : st === 'busy' ? T('Syncing…') : st === 'error' ? T('Sync failed · tap to retry') + (note ? ' · ' + note : '') : st === 'paused' ? T('Paused') : (label === 'EduPage' ? T('Not connected') : T('Sync is off'));
+      var txt = st === 'ok' ? (ts ? T('Synced' + when) : T('Synced')) : st === 'busy' ? T('Syncing…') : st === 'error' ? T('Sync failed · tap to retry') + (note ? ' · ' + note : '') : st === 'paused' ? (navigator.onLine ? T('Paused') : T('Offline · changes go up when you are back')) : (label === 'EduPage' ? T('Not connected') : T('Sync is off'));
       return T(label) + ' · ' + txt;
     }
     function update() {
       var page = typeof openSection !== 'undefined' ? openSection : 'today', parts = [];
       if (page === 'timetable' || page === 'today') parts.push(['EduPage', eduState(), loadEduMeta().updatedAt || 0, '']);
       if (page !== 'timetable') parts.push(['Account', acctState(), sync.last || 0, sync.note]);
+      if (page === 'board' && roomState() !== 'off') parts.push(['Shared notebook', roomState(), 0, '']);
       var live = parts.filter(function(x) { return x[1] !== 'off'; }), worst = (live.length ? live : parts).reduce(function(a, x) { return RANK[x[1]] > RANK[a] ? x[1] : a; }, live.length ? 'ok' : 'off');
       if (!live.length) worst = 'off';
       var tip = parts.map(function(x) { return line(x[0], x[1], x[2], x[3]); }).join('\n');
@@ -14640,7 +14684,7 @@
       if (acctState() === 'off') { if (!loadUser()) openWelcome(); else openSettings(); return; }
       if (typeof syncCycle === 'function') syncCycle(true);
     });
-    setInterval(update, 30000); update(); setTimeout(update, 1200); window.addEventListener('load', function() { setTimeout(update, 400); });
+    setInterval(update, 30000); setInterval(function() { if (typeof openSection !== 'undefined' && openSection === 'board') update(); }, 3000); update(); setTimeout(update, 1200); window.addEventListener('load', function() { setTimeout(update, 400); });
   })();
 
   /* ----- 1.99 idle: endless decorative loops pause after 12 s without a touch, key or scroll ----- */
@@ -14762,7 +14806,7 @@
       if (src && face && face.innerHTML !== src.innerHTML) { face.innerHTML = src.innerHTML; face.style.cssText = src.style.cssText; }
       var eb = document.getElementById('eventBadge'), ob = document.getElementById('orbBadge');
       if (eb && ob) { var n = !eb.hidden && document.getElementById('eventBtn') && !document.getElementById('eventBtn').hidden ? eb.textContent : ''; ob.hidden = !n; ob.textContent = n; }
-      var seen = ''; try { seen = localStorage.getItem('notesino_seen_v1_99') || ''; } catch (e) {}
+      var seen = ''; try { seen = localStorage.getItem('notesino_seen_v2_0') || ''; } catch (e) {}
       var dot = document.getElementById('orbDot'); if (dot) dot.hidden = !!seen || !(ob && ob.hidden);
       var u = loadUser(); if (!open) btn.setAttribute('aria-label', NS_I18N.t('Profile and settings') + (u && u.profile ? ': ' + u.profile.name : ''));
     }
@@ -15340,7 +15384,7 @@
   /* ---------- 1.5: getting started (language → account → EduPage → look),
      the language picker, "What's new" and the sync cloud in the top bar ---------- */
   (function() {
-    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v1_99';
+    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v2_0';
     var auto = !navigator.webdriver || /[?&]welcome=1/.test(location.search);
     function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function sv(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -15442,6 +15486,7 @@
     var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
+      { v: '2.0', items: [['pointer', 'The privacy policy opens inside the app, with a way back'], ['school', 'Lunch: every dish shows once in each menu'], ['cloud', 'One sync cloud: the second one on Notes is gone'], ['blocks', 'Notes: the notebooks tab sits on the side panel’s edge, and the panel is slimmer'], ['gear', 'A full calculator right on the dashboard, in the calculator’s own look'], ['palette', 'A calmer dashboard: one card look, less text and no floating extras']] },
       { v: '1.99', items: [['sparkle', 'Orbit: a new name and a friendly planet icon, in your colours'],['blocks', 'The Orbit menu sits on one even arch with room around every icon'],['cloud', 'A cloud icon on every page shows whether you are synced; hover it for the time'],['palette', 'Notes page: see-through glass (Solid, Glass or Clear) and text that stays readable'],['blocks', 'A calculator replaces the counter: full window, scientific keys, history and memory'],['gear', 'Dashboard editor: dropdowns for style, text and spacing, filters and search for elements'],['palette', 'Appearance in four groups: Look, Layout, Subjects and App'],['school', 'Apple Calendar: test the connection step by step and reconnect clearly'],['moon', 'Privacy: your choices at first sign-in, a parent confirms under 16, download your data'],['pointer', 'Easier on small screens: bigger tap targets, no text under 12 px, a dashboard without holes']] },
       { v: '1.95', items: [['blocks', 'New navigation: your profile floats in the corner and opens a ring of shortcuts; a liquid tab bar, jelly switches and a particle logo'], ['photo', 'Adding photos: + opens your phone\'s picker straight away, one list instead of two'], ['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap'], ['gear', 'Settings come alive: icons move, switches spring, highlights slide, a new colour spreads in a circle; with a mouse, dashboard tiles tilt in 3D']] },
       { v: '1.9', items: NEWS },
@@ -15514,45 +15559,8 @@
       nb.addEventListener('click', openNews); setRow.insertBefore(nb, setRow.querySelector('.sheet-x'));
     }
 
-    /* the sync cloud: synced / syncing / offline, read-only */
-    var chip = document.createElement('button'); chip.type = 'button'; chip.className = 'tb-btn sync-chip'; chip.id = 'syncChip'; chip.hidden = true;
-    var undo = document.getElementById('undoBtn'); if (undo && undo.parentNode) undo.parentNode.insertBefore(chip, undo);
-    var pop = document.createElement('div'); pop.className = 'sync-pop'; pop.hidden = true; pop.setAttribute('role', 'status'); document.body.appendChild(pop);
-    var CLOUD = '<path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/>';
-    var ICON = { ok: CLOUD + '<path d="m9.5 13.5 2 2 3.5-3.5"/>', busy: CLOUD + '<path class="sc-spin" d="M12 10.5a2.5 2.5 0 1 0 2.4 1.8"/>', off: CLOUD + '<path d="M4 4l16 16"/>' };
-    function state() {
-      var shared = typeof live !== 'undefined' && live.boardId && activeBoard() && activeBoard().room;
-      var acct = !!(loadUser() && settings.cloudSync);
-      if (!shared && !acct) return null;
-      if (!navigator.onLine) return 'off';
-      if ((acct && sync.status === 'busy') || (shared && live.status !== 'on')) return 'busy';
-      if (acct && sync.status === 'error') return 'off';
-      return 'ok';
-    }
-    var lastSt = '';
-    function paint() {
-      var st = state();
-      chip.hidden = !st; if (!st) { pop.hidden = true; return; }
-      if (st !== lastSt) { chip.innerHTML = SV(ICON[st], 28); chip.dataset.st = st; lastSt = st; }
-      var label = st === 'ok' ? 'Synced' : st === 'busy' ? 'Syncing…' : 'Offline';
-      chip.setAttribute('aria-label', label); chip.title = label;
-      if (!pop.hidden) fillPop(st, label);
-    }
-    function fillPop(st, label) {
-      pop.textContent = '';
-      var b = document.createElement('b'); b.textContent = label; pop.appendChild(b);
-      if (sync.last) { var sm = document.createElement('small'); sm.textContent = eduFormatTime(sync.last); pop.appendChild(sm); }
-      if (st === 'off') { var s2 = document.createElement('small'); s2.textContent = 'Changes are saved here and go up when you are back online'; pop.appendChild(s2); }
-    }
-    chip.addEventListener('click', function(e) {
-      e.stopPropagation();
-      if (!pop.hidden) { pop.hidden = true; return; }
-      var r = chip.getBoundingClientRect(); pop.style.top = (r.bottom + 8) + 'px'; pop.style.right = Math.max(8, innerWidth - r.right) + 'px';
-      pop.hidden = false; paint();
-      if (state() !== 'off' && window.NotesinoSyncSoon) window.NotesinoSyncSoon();
-    });
-    document.addEventListener('pointerdown', function(e) { if (!pop.hidden && e.target !== chip && !chip.contains(e.target)) pop.hidden = true; }, true);
-    window.addEventListener('online', paint); window.addEventListener('offline', paint);
-    setInterval(paint, 1500); setTimeout(paint, 600);
+    /* 2.0: the old Notes sync cloud is gone; the one cloud in the top bar (nsCloud) covers shared notebooks too */
+    window.addEventListener('online', function() { if (window.nsCloudUpdate) window.nsCloudUpdate(); });
+    window.addEventListener('offline', function() { if (window.nsCloudUpdate) window.nsCloudUpdate(); });
   })();
 })();

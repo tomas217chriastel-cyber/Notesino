@@ -9,7 +9,10 @@ main{max-width:720px;margin:0 auto}h1{font:800 clamp(28px,5vw,40px)/1.1 Poppins,
 p,li{color:var(--ink)}.mute{color:var(--mute)}ul{padding-left:1.2em}li{margin:4px 0}.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:18px 0}
 .lang{display:flex;gap:8px;margin:14px 0 4px}.lang button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.lang button[aria-pressed=true]{border-color:var(--ac)}
 a{color:var(--ac)}[hidden]{display:none!important}
-</style></head><body><main>
+.back{position:sticky;top:0;z-index:5;display:flex;align-items:center;margin:calc(-1*max(5vw,16px)) calc(-1*max(5vw,16px)) 12px;padding:calc(8px + env(safe-area-inset-top,0px)) max(5vw,16px) 8px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.back a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 8px;border-radius:12px;font:700 15px Inter,system-ui,sans-serif;text-decoration:none;color:var(--ac);background:var(--card);border:1px solid var(--line)}
+body.in-app{padding-top:max(5vw,16px)}body.in-app .back{display:none}
+</style></head><body><nav class="back" id="backBar"><a href="./" id="backLink"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span id="backT">Back to Orbit</span></a></nav><main>
 <h1>Orbit privacy</h1><p class="mute" id="upd">Version 1 · draft for review</p>
 <div class="lang" role="group" aria-label="Language"><button id="bEn" aria-pressed="true">English</button><button id="bSk" aria-pressed="false">Slovenčina</button></div>
 <div class="note" id="draftEn"><b>Draft.</b> This text explains in plain words what the app does with data. It must be checked by a lawyer before the app is offered to the public.</div>
@@ -32,5 +35,6 @@ a{color:var(--ac)}[hidden]{display:none!important}
 <h2>Kto pomáha Orbit prevádzkovať</h2><p>Cloudflare (hosting), Google (prihlásenie a kalendár, ak ho pripojíš), GitHub (webové stránky aplikácie), EduPage a Apple (len ak ich pripojíš).</p>
 <h2>Ako dlho údaje držíme</h2><p>Údaje zostanú, kým nevymažeš účet alebo neodvoláš súhlas.</p>
 </section>
-<script>{const sk=/^sk/i.test(navigator.language||'');const set=l=>{document.getElementById('en').hidden=l!=='en';document.getElementById('sk').hidden=l!=='sk';document.getElementById('draftEn').hidden=l!=='en';document.getElementById('draftSk').hidden=l!=='sk';document.documentElement.lang=l;bEn.setAttribute('aria-pressed',l==='en');bSk.setAttribute('aria-pressed',l==='sk')};bEn.onclick=()=>set('en');bSk.onclick=()=>set('sk');set(sk?'sk':'en')}</script>
+<script>{let L=(new URLSearchParams(location.search).get('lang')||'');if(L!=='sk'&&L!=='en'){try{L=localStorage.getItem('notesino_lang_v1')||''}catch(e){}}if(L!=='sk'&&L!=='en')L=/^sk/i.test(navigator.language||'')?'sk':'en';const set=l=>{document.getElementById('en').hidden=l!=='en';document.getElementById('sk').hidden=l!=='sk';document.getElementById('draftEn').hidden=l!=='en';document.getElementById('draftSk').hidden=l!=='sk';document.documentElement.lang=l;backT.textContent=l==='sk'?'Späť do Orbitu':'Back to Orbit';bEn.setAttribute('aria-pressed',l==='en');bSk.setAttribute('aria-pressed',l==='sk')};bEn.onclick=()=>set('en');bSk.onclick=()=>set('sk');set(L)}</script>
+<script>{let inApp=false;try{inApp=window.top!==window}catch(e){inApp=true}if(inApp)document.body.classList.add('in-app');backLink.addEventListener('click',function(e){let same=false;try{same=!!document.referrer&&new URL(document.referrer).origin===location.origin}catch(_){}if(same&&history.length>1){e.preventDefault();history.back()}})}</script>
 </main></body></html>

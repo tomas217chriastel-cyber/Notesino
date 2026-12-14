@@ -163,18 +163,38 @@
   var T = function(s) { try { return window.NS_I18N && window.NS_I18N.t ? window.NS_I18N.t(s) : s; } catch (e) { return s; } };
   var state = { expr: '', angle: 'deg', hist: [], mem: 0, sci: null, justEvaluated: false, last: '' };
   try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv) { state.angle = sv.angle === 'rad' ? 'rad' : 'deg'; state.hist = Array.isArray(sv.hist) ? sv.hist.slice(0, 30) : []; state.mem = Number(sv.mem) || 0; if (typeof sv.sci === 'boolean') state.sci = sv.sci; state.last = sv.last || ''; } } catch (e) {}
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ angle: state.angle, hist: state.hist.slice(0, 30), mem: state.mem, sci: state.sci, last: state.last })); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ angle: state.angle, hist: state.hist.slice(0, 30), mem: state.mem, sci: state.sci, wsci: !!state.wsci, last: state.last })); } catch (e) {} }
   var comma = function() { return document.documentElement.lang === 'sk' || (document.documentElement.getAttribute('data-lang') === 'sk'); };
 
   var IC = {
     close: '<path d="M6 6l12 12M18 6L6 18"/>', hist: '<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5M12 8v4l3 2"/>', copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
     fx: '<path d="M5 19c3 0 3-14 7-14M7.5 11h5M14 12l5 6M19 12l-5 6"/>', back: '<path d="M21 5H9L3 12l6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM15 9l-4 6M11 9l4 6"/>',
-    trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
+    trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>', expand: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
   };
   var svg = function(k, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 20) + '" height="' + (sz || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>'; };
   var el = function(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
 
-  var root = null, dispExpr, dispRes, histBox, sciBox, angleBtn, fxBtn, memBadge, lastFocus = null;
+  /* what every calculator shares: angle, history, memory, last result (the window and each dashboard widget) */
+  var shared = state; delete shared.expr; delete shared.justEvaluated;
+  if (typeof shared.wsci !== 'boolean') { try { shared.wsci = !!(JSON.parse(localStorage.getItem(KEY) || '{}').wsci); } catch (e) { shared.wsci = false; } }
+  var all = [];
+  function changed(src) { all.forEach(function(c) { if (c !== src) c.sync(); }); }
+  var MAIN = [
+    ['AC', 'ac', 'fn'], ['( )', 'br', 'fn'], ['%', '%', 'fn'], ['÷', '/', 'op'],
+    ['7', '7'], ['8', '8'], ['9', '9'], ['×', '*', 'op'],
+    ['4', '4'], ['5', '5'], ['6', '6'], ['−', '-', 'op'],
+    ['1', '1'], ['2', '2'], ['3', '3'], ['+', '+', 'op'],
+    ['⌫', 'bs', 'fn'], ['0', '0'], [',', '.'], ['=', 'eq', 'eq']
+  ];
+  var SCI = [
+    ['sin', 'sin(', 'sci'], ['cos', 'cos(', 'sci'], ['tan', 'tan(', 'sci'], ['ln', 'ln(', 'sci'], ['log', 'log(', 'sci'],
+    ['√', 'sqrt(', 'sci'], ['x²', '²', 'sci'], ['xʸ', '^', 'sci'], ['1/x', 'inv', 'sci'], ['n!', '!', 'sci'],
+    ['π', 'π', 'sci'], ['e', 'e', 'sci'], ['±', 'neg', 'sci'], ['EXP', 'E', 'sci'], ['abs', 'abs(', 'sci']
+  ];
+  function makeCalc(inline) {
+  var root = null, dispExpr, dispRes, histBox, sciBox, angleBtn, fxBtn, memBadge, lastFocus = null, me = null;
+  var state = { expr: '', justEvaluated: false };
+  ['angle', 'hist', 'mem', 'sci', 'last'].forEach(function(k) { Object.defineProperty(state, k, { get: function() { return shared[k]; }, set: function(v) { shared[k] = v; } }); });
 
   function pretty(s) { return s.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−'); }
   function live() {
@@ -202,7 +222,7 @@
       var v = evaluate(state.expr, { angle: state.angle }), shown = format(v);
       state.hist.unshift({ e: state.expr, r: shown }); state.hist = state.hist.slice(0, 30); state.last = shown;
       dispRes.textContent = '= ' + format(v, { comma: comma() });
-      state.expr = shown; state.justEvaluated = true; dispExpr.textContent = pretty(state.expr); save(); renderHist();
+      state.expr = shown; state.justEvaluated = true; dispExpr.textContent = pretty(state.expr); save(); renderHist(); changed(me);
       announce(dispRes.textContent);
     } catch (e) { dispRes.textContent = T(window.NsCalc.errorText(e.code)); dispRes.classList.add('err'); shake(); }
   }
@@ -225,7 +245,7 @@
   function mem(op) {
     if (op === 'MC') state.mem = 0;
     else { var v = op === 'MR' ? state.mem : curVal(); if (op === 'MR') { put(format(state.mem)); } else if (v != null) state.mem = snap(state.mem + (op === 'M+' ? v : -v)); }
-    memBadge.hidden = !state.mem; memBadge.textContent = 'M'; save();
+    memBadge.hidden = !state.mem; memBadge.textContent = 'M'; save(); changed(me);
   }
   function copyResult() {
     var v = curVal(); if (v == null) return; var t = format(v, { comma: comma() });
@@ -246,22 +266,10 @@
       histBox.appendChild(r);
     });
   }
-  function toggleHist(on) { var open = on == null ? !root.classList.contains('hist-on') : on; root.classList.toggle('hist-on', open); histBox.setAttribute('aria-hidden', open ? 'false' : 'true'); if (open) renderHist(); }
-  function setSci(on) { state.sci = on; sciBox.hidden = !on; fxBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); save(); }
-  function setAngle(a) { state.angle = a; angleBtn.textContent = a === 'deg' ? 'DEG' : 'RAD'; angleBtn.setAttribute('aria-label', T(a === 'deg' ? 'Degrees' : 'Radians')); save(); live(); }
+  function toggleHist(on) { if (!histBox) return; var open = on == null ? !root.classList.contains('hist-on') : on; root.classList.toggle('hist-on', open); histBox.setAttribute('aria-hidden', open ? 'false' : 'true'); if (open) renderHist(); }
+  function setSci(on) { if (inline) shared.wsci = on; else state.sci = on; sciBox.hidden = !on; fxBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); save(); }
+  function setAngle(a, quiet) { state.angle = a; if (!quiet) changed(me); angleBtn.textContent = a === 'deg' ? 'DEG' : 'RAD'; angleBtn.setAttribute('aria-label', T(a === 'deg' ? 'Degrees' : 'Radians')); save(); live(); }
 
-  var MAIN = [
-    ['AC', 'ac', 'fn'], ['( )', 'br', 'fn'], ['%', '%', 'fn'], ['÷', '/', 'op'],
-    ['7', '7'], ['8', '8'], ['9', '9'], ['×', '*', 'op'],
-    ['4', '4'], ['5', '5'], ['6', '6'], ['−', '-', 'op'],
-    ['1', '1'], ['2', '2'], ['3', '3'], ['+', '+', 'op'],
-    ['⌫', 'bs', 'fn'], ['0', '0'], [',', '.'], ['=', 'eq', 'eq']
-  ];
-  var SCI = [
-    ['sin', 'sin(', 'sci'], ['cos', 'cos(', 'sci'], ['tan', 'tan(', 'sci'], ['ln', 'ln(', 'sci'], ['log', 'log(', 'sci'],
-    ['√', 'sqrt(', 'sci'], ['x²', '²', 'sci'], ['xʸ', '^', 'sci'], ['1/x', 'inv', 'sci'], ['n!', '!', 'sci'],
-    ['π', 'π', 'sci'], ['e', 'e', 'sci'], ['±', 'neg', 'sci'], ['EXP', 'E', 'sci'], ['abs', 'abs(', 'sci']
-  ];
   function press(code) {
     switch (code) {
       case 'ac': return clearAll(); case 'bs': return back(); case 'eq': return equals(); case 'br': return smartBracket(); case 'neg': return negate();
@@ -271,7 +279,9 @@
     }
   }
   function keyHandler(e) {
-    if (!root || !root.classList.contains('open')) return;
+    if (!root) return;
+    if (inline) { if (!root.contains(document.activeElement) || document.body.classList.contains('calc-on')) return; if (e.key === 'Escape' || e.key === 'Tab') return; }
+    else if (!root.classList.contains('open')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) { if ((e.key === 'c' || e.key === 'C') && !window.getSelection().toString()) { copyResult(); e.preventDefault(); } return; }
     var k = e.key;
     if (k === 'Escape') { close(); e.preventDefault(); return; }
@@ -295,27 +305,38 @@
   }
 
   function build() {
-    root = el('div', 'calc-win'); root.id = 'calcWin'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', T('Calculator'));
-    var card = el('div', 'calc-card'); root.appendChild(card);
+    var card;
+    if (inline) { root = el('div', 'calc-card calc-inline'); root.setAttribute('role', 'group'); root.setAttribute('aria-label', T('Calculator')); card = root; }
+    else { root = el('div', 'calc-win'); root.id = 'calcWin'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', T('Calculator')); card = el('div', 'calc-card'); root.appendChild(card); }
     var bar = el('div', 'calc-bar'); card.appendChild(bar);
     var btn = function(cls, ic, label, fn) { var b = el('button', 'calc-ib ' + cls); b.type = 'button'; b.innerHTML = svg(ic, 20); b.setAttribute('aria-label', T(label)); b.title = T(label); b.addEventListener('click', fn); return b; };
-    bar.appendChild(btn('', 'hist', 'History', function() { toggleHist(); }));
+    if (!inline) bar.appendChild(btn('', 'hist', 'History', function() { toggleHist(); }));
     angleBtn = el('button', 'calc-chip'); angleBtn.type = 'button'; angleBtn.addEventListener('click', function() { setAngle(state.angle === 'deg' ? 'rad' : 'deg'); }); bar.appendChild(angleBtn);
     fxBtn = btn('calc-fx', 'fx', 'Scientific keys', function() { setSci(!state.sci); }); fxBtn.setAttribute('aria-pressed', 'false'); bar.appendChild(fxBtn);
     memBadge = el('span', 'calc-mem', 'M'); memBadge.hidden = true; memBadge.title = T('Something is stored in memory'); bar.appendChild(memBadge);
     bar.appendChild(el('span', 'calc-sp'));
     bar.appendChild(btn('', 'copy', 'Copy result', copyResult));
-    bar.appendChild(btn('', 'close', 'Close', function() { close(); }));
+    if (inline) bar.appendChild(btn('calc-expand', 'expand', 'Open full calculator', function() { window.NsCalc.open(); }));
+    else bar.appendChild(btn('', 'close', 'Close', function() { close(); }));
     var disp = el('div', 'calc-disp'); card.appendChild(disp);
     dispExpr = el('div', 'calc-expr'); dispExpr.setAttribute('aria-label', T('Expression')); disp.appendChild(dispExpr);
     dispRes = el('div', 'calc-res'); disp.appendChild(dispRes);
     live2 = el('div', 'calc-live'); live2.setAttribute('role', 'status'); live2.setAttribute('aria-live', 'polite'); disp.appendChild(live2);
-    var mrow = el('div', 'calc-mrow'); card.appendChild(mrow);
+    var mrow = el('div', 'calc-mrow'); if (!inline) card.appendChild(mrow);
     ['MC', 'MR', 'M+', 'M−'].forEach(function(m) { var b = el('button', 'calc-m', m); b.type = 'button'; b.setAttribute('aria-label', { MC: T('Clear memory'), MR: T('Recall memory'), 'M+': T('Add to memory'), 'M−': T('Subtract from memory') }[m]); b.addEventListener('click', function() { mem(m === 'M−' ? 'M-' : m); }); mrow.appendChild(b); });
     sciBox = el('div', 'calc-sci calc-keys'); card.appendChild(sciBox);
     SCI.forEach(function(k) { var b = el('button', 'calc-k sci', k[0]); b.type = 'button'; b.addEventListener('click', function() { press(k[1]); }); sciBox.appendChild(b); });
     var keys = el('div', 'calc-main calc-keys'); card.appendChild(keys);
     MAIN.forEach(function(k) { var b = el('button', 'calc-k ' + (k[2] || 'num')); b.type = 'button'; b.textContent = k[0]; if (k[1] === 'bs') { b.innerHTML = svg('back', 22); b.setAttribute('aria-label', T('Delete')); } if (k[1] === 'ac') b.setAttribute('aria-label', T('Clear all')); if (k[1] === 'br') b.setAttribute('aria-label', T('Bracket')); if (k[1] === 'eq') b.setAttribute('aria-label', T('Equals')); b.addEventListener('click', function() { press(k[1]); }); keys.appendChild(b); });
+    if (inline) {
+      /* the widget: its own fx switch, keys keep focus inside the tile so typing works right away */
+      histBox = null;
+      root.addEventListener('pointerdown', function(e) { if (e.target.closest('.calc-k')) e.preventDefault(); if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); });
+      root.tabIndex = -1;
+      document.addEventListener('keydown', keyHandler, true);
+      setAngle(state.angle); memBadge.hidden = !state.mem; setSci(!!shared.wsci); live();
+      return;
+    }
     histBox = el('div', 'calc-hist'); histBox.setAttribute('aria-hidden', 'true'); card.appendChild(histBox);
     root.addEventListener('mousedown', function(e) { if (e.target === root) close(); });
     /* swipe the top bar down to close */
@@ -330,17 +351,30 @@
     if (typeof window.NotesinoCloseSheets === 'function') { try { window.NotesinoCloseSheets(); } catch (e) {} }
     lastFocus = document.activeElement;
     setSci(state.sci == null ? (window.innerHeight >= 700) : state.sci);
-    setAngle(state.angle); toggleHist(false); live();
+    setAngle(state.angle, true); toggleHist(false); live();
     root.classList.add('open'); document.body.classList.add('calc-on');
     try { document.dispatchEvent(new Event('sheetopen')); } catch (e) {}
     setTimeout(function() { var f = root.querySelector('.calc-k.eq'); if (f) f.focus({ preventScroll: true }); }, 30);
   }
   function close() {
-    if (!root) return; root.classList.remove('open'); document.body.classList.remove('calc-on'); save();
+    if (!root) return; toggleHist(false); root.classList.remove('open'); document.body.classList.remove('calc-on'); save();
     try { document.dispatchEvent(new Event('sheetclose')); } catch (e) {}
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
   }
-  window.NsCalc.open = open; window.NsCalc.close = close;
-  window.NsCalc.last = function() { return state.last; };
-  window.NsCalc._state = state;
+  /* another calculator changed what is shared: show the same angle and memory */
+  function sync() { if (!root) return; angleBtn.textContent = state.angle === 'deg' ? 'DEG' : 'RAD'; angleBtn.setAttribute('aria-label', T(state.angle === 'deg' ? 'Degrees' : 'Radians')); memBadge.hidden = !state.mem; if (!state.justEvaluated) live(); if (histBox && root.classList.contains('hist-on')) renderHist(); }
+  me = { root: function() { return root; }, open: open, close: close, sync: sync, press: press, state: state };
+  all.push(me);
+  if (inline) build();
+  return me;
+}
+
+  var win = null, widgets = {};
+  window.NsCalc.open = function() { if (!win) win = makeCalc(false); win.open(); };
+  window.NsCalc.close = function() { if (win) win.close(); };
+  /* 2.0: the full calculator as a dashboard widget. The same widget is reused when the dashboard redraws,
+     so a sum in progress survives the 30-second refresh. */
+  window.NsCalc.mount = function(host, key) { var w = widgets[key] || (widgets[key] = makeCalc(true)); host.appendChild(w.root()); w.sync(); return w; };
+  window.NsCalc.last = function() { return shared.last; };
+  window.NsCalc._state = shared;
 })();

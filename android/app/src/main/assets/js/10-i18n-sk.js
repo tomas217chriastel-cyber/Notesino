@@ -148,6 +148,16 @@
       'Apple Calendar: test the connection step by step and reconnect clearly': 'Apple Kalendár: otestuj pripojenie krok za krokom a jasne sa pripoj znova',
       'Privacy: your choices at first sign-in, a parent confirms under 16, download your data': 'Súkromie: tvoje voľby pri prvom prihlásení, pod 16 rokov potvrdí rodič, stiahni si svoje dáta',
       'Easier on small screens: bigger tap targets, no text under 12 px, a dashboard without holes': 'Pohodlnejšie na malých obrazovkách: väčšie plochy na ťuknutie, žiadny text pod 12 px, prehľad bez dier',
+      'Offline · changes go up when you are back': 'Offline · zmeny sa nahrajú, keď budeš znova online',
+      'Show notebooks': 'Zobraziť zošity', 'Hide notebooks': 'Skryť zošity',
+      'Calculator shortcut': 'Skratka kalkulačky', 'Open full calculator': 'Otvoriť celú kalkulačku',
+      'until the bell': 'do zvonenia', 'until the next lesson': 'do ďalšej hodiny',
+      'The privacy policy opens inside the app, with a way back': 'Zásady ochrany súkromia sa otvoria priamo v aplikácii a dá sa z nich vrátiť',
+      'Lunch: every dish shows once in each menu': 'Obed: každé jedlo je v menu len raz',
+      'One sync cloud: the second one on Notes is gone': 'Jeden obláčik synchronizácie: druhý v Poznámkach zmizol',
+      'Notes: the notebooks tab sits on the side panel’s edge, and the panel is slimmer': 'Poznámky: tlačidlo zošitov je prichytené na okraji bočného panela a panel je užší',
+      'A full calculator right on the dashboard, in the calculator’s own look': 'Celá kalkulačka priamo na prehľade, v rovnakom vzhľade',
+      'A calmer dashboard: one card look, less text and no floating extras': 'Pokojnejší prehľad: jeden vzhľad kariet, menej textu a žiadne poletujúce ozdoby',
       'Profile and settings': 'Profil a nastavenia', 'Your profile, settings and more': 'Tvoj profil, nastavenia a ďalšie', 'You': 'Ty',
       'Advent calendar': 'Adventný kalendár', 'Advent calendar…': 'Adventný kalendár…', 'Advent gift': 'Adventný darček', 'Open the advent calendar': 'Otvoriť adventný kalendár', 'Merry Christmas': 'Veselé Vianoce', 'Christmas Today': 'Vianoce dnes', 'Christmas in': 'Vianoce o',
       'That was the last one for now. Come back tomorrow.': 'To bol zatiaľ posledný. Príď zajtra.', 'Open windows to collect looks': 'Otváraj okienka a zbieraj vzhľady', 'This one came from the advent calendar.': 'Tento je z adventného kalendára.', 'Open it in the advent calendar.': 'Otvor ho v adventnom kalendári.', 'Christmas looks from the advent calendar.': 'Vianočné vzhľady z adventného kalendára.',
@@ -429,4 +439,6 @@
       [/^(\d+) weeks?$/, function(m, n) { return n + ' ' + NS_I18N.plural(n, 'týždeň', 'týždne', 'týždňov'); }],
       [/^(\d+) hours?$/, function(m, n) { return n + ' ' + NS_I18N.plural(n, 'hodina', 'hodiny', 'hodín'); }]
     ]);
+    /* 2.0: hints inside writing areas (data-ph) were drawn before this dictionary loaded and stayed English */
+    try { Array.prototype.forEach.call(document.querySelectorAll('[data-ph]'), function(e) { var v = e.getAttribute('data-ph'), t = NS_I18N.t(v); if (t !== v) e.setAttribute('data-ph', t); }); } catch (e) {}
   })();

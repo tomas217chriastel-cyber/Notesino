@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="js/01-language.js?v=75"></script>
-<script src="js/02-clean-start.js?v=75"></script>
-<script src="js/03-theme-boot.js?v=75"></script>
-<link rel="stylesheet" href="styles.css?v=75">
+<script src="js/01-language.js?v=76"></script>
+<script src="js/02-clean-start.js?v=76"></script>
+<script src="js/03-theme-boot.js?v=76"></script>
+<link rel="stylesheet" href="styles.css?v=76">
 </head>
 <body>
 <div class="bg"></div>
@@ -353,7 +353,7 @@
     <div class="sheet" id="consentSheet" role="dialog" aria-modal="true" aria-label="Before you start">
       <div class="sheet-grip"></div>
       <div class="sheet-title-row"><h2 class="sheet-h">Before you start</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
-      <p class="sheet-p">Orbit keeps your notes, reminders and school data in your account so they follow you between devices. You decide what is shared. Read the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
+      <p class="sheet-p">Orbit keeps your notes, reminders and school data in your account so they follow you between devices. You decide what is shared. Read the <a href="privacy.html" data-policy>privacy policy</a>.</p>
       <label class="sheet-switch"><span>I accept the privacy policy and terms <b>(required)</b></span><input type="checkbox" id="consentTerms"></label>
       <label class="sheet-switch"><span>Let me share notebooks with friends</span><input type="checkbox" id="consentSharing"></label>
       <label class="sheet-switch"><span>Keep my data in the cloud: sync devices and send alerts</span><input type="checkbox" id="consentSync" checked></label>
@@ -361,6 +361,11 @@
       <label class="sheet-field" id="consentParentRow" hidden><span class="sheet-label">Parent or guardian e-mail (needed under 16)</span><input class="sheet-input" id="consentParent" type="email" autocomplete="off" placeholder="parent@example.com"></label>
       <div class="sheet-status" id="consentStatus" role="status"></div>
       <div class="sheet-actions"><button class="btn" id="consentGo" type="button" disabled>Continue</button><button class="btn btn-secondary" id="consentNo" type="button">Not now</button></div>
+    </div>
+    <div class="sheet sheet-policy" id="policySheet" role="dialog" aria-modal="true" aria-label="Privacy policy">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title-row"><h2 class="sheet-h">Privacy policy</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
+      <iframe class="policy-frame" id="policyFrame" title="Privacy policy" loading="lazy"></iframe>
     </div>
     <div class="sheet" id="parentSheet" role="dialog" aria-modal="true" aria-label="A parent has to confirm">
       <div class="sheet-grip"></div>
@@ -423,7 +428,7 @@
         <div><div class="account-name" id="accountName"></div><div class="account-mail" id="accountMail"></div></div></div>
       <div class="sheet-actions" style="margin:4px 0 6px;justify-content:flex-start"><button class="btn btn-secondary btn-small" id="accountProfileBtn" type="button">Edit profile</button><button class="btn btn-secondary btn-small" id="accountFriendsBtn" type="button">Friends</button></div>
       <h3 class="sheet-h3">Privacy</h3>
-      <div class="sheet-row"><span class="sheet-v">Privacy policy</span><a class="btn btn-secondary btn-small" href="privacy.html" target="_blank" rel="noopener">Open</a></div>
+      <div class="sheet-row"><span class="sheet-v">Privacy policy</span><a class="btn btn-secondary btn-small" href="privacy.html" data-policy>Open</a></div>
       <div class="sheet-row"><span class="sheet-v" id="privacyStatus">Your data, as a file</span><button class="btn btn-secondary btn-small" id="privacyExport" type="button">Download my data</button></div>
       <div class="sheet-row"><span class="sheet-v">Stop sharing and syncing</span><button class="btn btn-secondary btn-small" id="privacyWithdraw" type="button">Withdraw consent</button></div>
       <h3 class="sheet-h3">Google Calendar</h3>
@@ -544,7 +549,7 @@
           <button class="tt-btn tt-calendar-download-btn" id="notifyTestBtn">Send test notification</button>
           <div class="tt-edupage-status" id="notifyStatus"></div>
         </div>
-      <div class="ns-about"><div class="ns-plogo-wrap" aria-hidden="true"><canvas class="ns-plogo"></canvas></div><b class="no-i18n">Orbit 1.99</b><button type="button" class="ns-about-news">What's new</button></div>
+      <div class="ns-about"><div class="ns-plogo-wrap" aria-hidden="true"><canvas class="ns-plogo"></canvas></div><b class="no-i18n">Orbit 2.0</b><button type="button" class="ns-about-news">What's new</button></div>
     </div>
 
 
@@ -633,15 +638,15 @@
 </div>
 
 <div id="debugErrorBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#c0392b; color:#fff; padding:12px 16px; font-family:monospace; font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:40vh; overflow-y:auto;"></div>
-<script src="js/04-icons.js?v=75"></script>
-<script src="js/05-date-parser.js?v=75"></script>
-<script src="js/06-error-banner.js?v=75"></script>
-<script src="js/06-calculator.js?v=75"></script>
+<script src="js/04-icons.js?v=76"></script>
+<script src="js/05-date-parser.js?v=76"></script>
+<script src="js/06-error-banner.js?v=76"></script>
+<script src="js/06-calculator.js?v=76"></script>
 
-<script src="js/07-app.js?v=75"></script>
+<script src="js/07-app.js?v=76"></script>
 
-<script src="js/08-reminders.js?v=75"></script>
-<script src="js/09-colour-picker.js?v=75"></script>
-<script id="i18nSk" src="js/10-i18n-sk.js?v=75"></script>
+<script src="js/08-reminders.js?v=76"></script>
+<script src="js/09-colour-picker.js?v=76"></script>
+<script id="i18nSk" src="js/10-i18n-sk.js?v=76"></script>
 </body>
 </html>

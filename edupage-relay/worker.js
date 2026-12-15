@@ -1297,7 +1297,10 @@ async function eduSession(env, acct, id) {
         return s;
       } catch (e) {
         const st = e && e.step;
-        if (id && EDU_FAIL_TTL[st]) { try { await env.PUSH_KV.put(eduFailKey(id), st, { expirationTtl: EDU_FAIL_TTL[st] }); } catch (e2) {} }
+        /* any refusal pauses automatic logins (a blocked account can answer with unusual errors);
+           only a network hiccup on our side does not */
+        const ttl = EDU_FAIL_TTL[st] || (/^(timeout|offline)$/.test(st || '') ? 0 : 6 * 3600);
+        if (id && ttl) { try { await env.PUSH_KV.put(eduFailKey(id), EDU_FAIL_TTL[st] ? st : 'login-rejected', { expirationTtl: ttl }); } catch (e2) {} }
         if (id && st === 'bad-credentials' && !acct.encSession) await patchAcct(env, id, acct, (cur) => { cur.needsRelogin = Date.now(); });
         if (!(acct.encSession && st === 'bad-credentials')) throw e;
       }
@@ -2782,8 +2785,12 @@ async function handleTimetableRefresh(request, env) {
 
 /* Cron: one account per tick (oldest cache first) -- each sync is ~25
    sub-requests and a Worker invocation is limited to 50. */
+/* 2.0.2: no automatic EduPage logins until this time, so accounts EduPage blocked can recover.
+   The apps keep showing the saved timetable; opening the app still refreshes it. */
+const AUTO_LOGIN_PAUSE_UNTIL = Date.parse('2026-12-16T18:00:00Z');
 async function refreshAccounts(env) {
   if (!credKeySecret(env)) return;
+  if (Date.now() < AUTO_LOGIN_PAUSE_UNTIL) return;
   let oldest = null;
   let cursor;
   do {

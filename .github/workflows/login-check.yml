@@ -1,0 +1,37 @@
+name: Relay login check
+
+# Signs in to the live relay with the health-check EduPage account (if its
+# secrets are set) exactly like the app does, then asks for the timetable with
+# the new token right away, the way the app does after "Connect". Prints only
+# status codes and error steps; the devices it creates are signed out again.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/login-check.yml']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sign in, then use the new token at once
+        env:
+          SUB: ${{ secrets.HEALTH_EDU_SUBDOMAIN }}
+          USR: ${{ secrets.HEALTH_EDU_USER }}
+          PAS: ${{ secrets.HEALTH_EDU_PASS }}
+          R: https://notesino-edupage-relay.tomas217-notes.workers.dev
+        run: |
+          if [ -z "$SUB" ] || [ -z "$USR" ] || [ -z "$PAS" ]; then echo "No health-check account set (HEALTH_EDU_*)."; exit 0; fi
+          for round in 1 2 3; do
+            body=$(jq -n --arg s "$SUB" --arg u "$USR" --arg p "$PAS" '{subdomain:$s,username:$u,password:$p,tz:"Europe/Bratislava",label:"login-check"}')
+            out=$(curl -s -m 60 -X POST "$R/auth/login" -H 'Content-Type: application/json' -d "$body")
+            echo "round $round login: $(echo "$out" | jq -c '{ok,step,error}')"
+            tok=$(echo "$out" | jq -r '.token // empty')
+            [ -z "$tok" ] && continue
+            for i in 1 2 3 4 5 6; do
+              sleep 2
+              c=$(curl -s -m 30 -o /tmp/r.json -w '%{http_code}' "$R/timetable" -H "Authorization: Bearer $tok")
+              echo "  t+$((i*2))s /timetable -> $c $(jq -c '{ok,step,pending}' /tmp/r.json 2>/dev/null)"
+            done
+            c=$(curl -s -m 30 -o /tmp/r.json -w '%{http_code}' "$R/auth/me" -H "Authorization: Bearer $tok"); echo "  /auth/me -> $c"
+            curl -s -m 30 -X POST "$R/auth/logout" -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' -d '{}' >/dev/null
+          done

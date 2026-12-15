@@ -254,13 +254,17 @@ async function loginToEdupage({ subdomain, username, password, edupage }) {
     });
     const loginJson = JSON.parse(decodeRpcResponse(await res.text()));
     rpcError = (loginJson && loginJson.err && loginJson.err.error_id) || '';
+    /* 2.0.2: EduPage said plainly "wrong name/password": do not try the older form login too. Two
+       failed attempts per sign-in made EduPage lock accounts, also on its own website. */
+    if (rpcError === 'invalid') throw new StepError('bad-credentials', 'EduPage rejected the username/password.');
+    if (/captcha/i.test(rpcError)) throw new StepError('captcha-required', 'EduPage is asking for a captcha -- log in once in a real browser, then try again.');
     const redirectUrl = loginJson && loginJson.redirectUrl;
     if (!rpcError && redirectUrl) {
       const redirectAbs = new URL(redirectUrl, base).toString();
       res = await jarFetch(jar, redirectAbs);
       landing = await followRedirects(jar, res, redirectAbs);
     }
-  } catch (e) { rpcError = rpcError || 'rpc'; }
+  } catch (e) { if (e instanceof StepError) throw e; rpcError = rpcError || 'rpc'; }
 
   /* 2) the older form login, with the page's csrf token */
   if (!landing) {
@@ -1240,7 +1244,7 @@ export async function buildDigest(env, id, prefs, tz, now) {
 }
 
 async function refreshAccount(env, id, acct) {
-  const session = await eduSession(env, acct);
+  const session = await eduSession(env, acct, id);
   const out = await syncWithSession(env, id, acct, session);
   let dirty = false;
   if (acct.needsRelogin) { delete acct.needsRelogin; dirty = true; }
@@ -1251,12 +1255,53 @@ async function refreshAccount(env, id, acct) {
 /* a signed-in EduPage session for a stored account: the password (or the
    one-tap key EduPage gave a QR sign-in), else the EduPage session the QR
    sign-in left behind, while EduPage keeps it alive */
-async function eduSession(env, acct) {
+/* 2.0.2: the relay used to log in to EduPage with the saved password on every lunch view, file and
+   refresh, and kept doing so when EduPage refused the password. EduPage then locked people's accounts,
+   also on its own website. Now:
+   - a signed-in EduPage session is kept (encrypted) for 20 minutes and reused, so most requests do
+     not log in at all;
+   - a password EduPage refused is never tried again until the person signs in again in Orbit;
+   - after a captcha or an unclear refusal automatic logins pause for a while. */
+const EDU_SESS_TTL = 20 * 60;
+const eduSessKey = (id) => 'edusess:' + id;
+const eduFailKey = (id) => 'edufail:' + id;
+const EDU_FAIL_TTL = { 'bad-credentials': 12 * 3600, 'captcha-required': 6 * 3600, 'two-factor-required': 12 * 3600, 'login-unavailable': 1800, 'login-rejected': 1800 };
+async function saveEduSess(env, id, s) {
+  if (!id || !s || !s.jar || !credKeySecret(env)) return;
+  try { await env.PUSH_KV.put(eduSessKey(id), JSON.stringify(await encryptCredential(env, JSON.stringify(Array.from(s.jar.cookies.entries())))), { expirationTtl: EDU_SESS_TTL }); } catch (e) {}
+}
+async function reuseEduSess(env, id, subdomain) {
+  if (!id) return null;
+  let raw = null; try { raw = await env.PUSH_KV.get(eduSessKey(id)); } catch (e) {}
+  if (!raw) return null;
+  try {
+    const jar = new CookieJar(); jar.cookies = new Map(JSON.parse(await decryptCredential(env, JSON.parse(raw))));
+    const base = 'https://' + subdomain + '.edupage.org';
+    const res = await jarFetch(jar, base + '/user/');
+    const landing = await followRedirects(jar, res, base + '/user/');
+    const s = parseUserhome(jar, base, await landing.text()); s.reused = true; return s;
+  } catch (e) { try { await env.PUSH_KV.delete(eduSessKey(id)); } catch (e2) {} return null; }
+}
+async function eduSession(env, acct, id) {
+  const again = await reuseEduSess(env, id, acct.subdomain);
+  if (again) return again;
   if (acct.encPassword) {
-    try {
-      const password = await decryptCredential(env, acct.encPassword);
-      return await loginToEdupage({ subdomain: acct.subdomain, username: acct.username, password, edupage: acct.edupageParam || '' });
-    } catch (e) { if (!(acct.encSession && e && e.step === 'bad-credentials')) throw e; }
+    if (typeof acct.needsRelogin === 'number' && !acct.encSession) throw new StepError('bad-credentials', 'EduPage refused the saved password. Sign in to EduPage again in Orbit.');
+    let paused = null; if (id) { try { paused = await env.PUSH_KV.get(eduFailKey(id)); } catch (e) {} }
+    if (paused && !acct.encSession) throw new StepError(paused === 'bad-credentials' ? 'bad-credentials' : 'login-paused', paused === 'bad-credentials' ? 'EduPage refused the saved password. Sign in to EduPage again in Orbit.' : 'EduPage did not accept the last sign-in, so Orbit waits a while before trying again.');
+    if (!paused) {
+      try {
+        const password = await decryptCredential(env, acct.encPassword);
+        const s = await loginToEdupage({ subdomain: acct.subdomain, username: acct.username, password, edupage: acct.edupageParam || '' });
+        await saveEduSess(env, id, s);
+        return s;
+      } catch (e) {
+        const st = e && e.step;
+        if (id && EDU_FAIL_TTL[st]) { try { await env.PUSH_KV.put(eduFailKey(id), st, { expirationTtl: EDU_FAIL_TTL[st] }); } catch (e2) {} }
+        if (id && st === 'bad-credentials' && !acct.encSession) await patchAcct(env, id, acct, (cur) => { cur.needsRelogin = Date.now(); });
+        if (!(acct.encSession && st === 'bad-credentials')) throw e;
+      }
+    }
   }
   if (acct.encSession) {
     const jar = new CookieJar();
@@ -1289,8 +1334,20 @@ async function handleAuthLogin(request, env, ctx) {
   const tz = body && validTimeZone(body.tz) ? body.tz : DEFAULT_TZ;
   const label = String((body && body.label) || '').slice(0, 40);
 
-  const session = await loginToEdupage({ subdomain, username, password });
   const id = (await sha256Hex(subdomain + ':' + username.toLowerCase())).slice(0, 24);
+  /* 2.0.2: at most 3 refused sign-ins per account in 30 minutes, so tries from Orbit never get the
+     account locked on EduPage */
+  const tryKey = 'logintry:' + id;
+  const tries = parseInt((await env.PUSH_KV.get(tryKey)) || '0', 10) || 0;
+  if (tries >= 3) return withCors(json({ ok: false, step: 'login-wait', error: 'Too many tries. Wait 30 minutes so EduPage does not lock your account, and check the password on the EduPage website first.' }, 429));
+  let session;
+  try { session = await loginToEdupage({ subdomain, username, password }); }
+  catch (e) {
+    if (e && (e.step === 'bad-credentials' || e.step === 'captcha-required')) { try { await env.PUSH_KV.put(tryKey, String(tries + 1), { expirationTtl: 1800 }); } catch (e2) {} }
+    throw e;
+  }
+  try { await env.PUSH_KV.delete(eduFailKey(id)); if (tries) await env.PUSH_KV.delete(tryKey); } catch (e) {}
+  await saveEduSess(env, id, session);
   const secret = await mintSecret(env, id);
 
   const prev = (await loadAcct(env, id)) || { devices: [] };
@@ -2680,7 +2737,7 @@ async function handleEduFile(request, env) {
   let data = null; try { data = JSON.parse((await env.PUSH_KV.get(msgsKey(auth.id))) || 'null'); } catch (e) {}
   const known = ((data && data.messages) || []).some(m => (m.files || []).some(f => f.path === p));
   if (!known) return withCors(json({ ok: false, step: 'file-unknown', error: 'That file is not in your messages.' }, 404));
-  const session = await eduSession(env, auth.acct);
+  const session = await eduSession(env, auth.acct, auth.id);
   const url = p[0] === '/' ? session.base + p : p;
   const first = await jarFetch(session.jar, url);
   const res = await followRedirects(session.jar, first, url);
@@ -2737,6 +2794,7 @@ async function refreshAccounts(env) {
       /* a number = EduPage really said "wrong password" (wait for the person);
          true = flagged by the old, too-eager check: worth one more try */
       if (!acct || typeof acct.needsRelogin === 'number') continue;
+      if (await env.PUSH_KV.get(eduFailKey(id))) continue; /* 2.0.2: EduPage refused it lately: wait */
       const cache = await loadCache(env, id);
       const at = cache && cache.updatedAt ? cache.updatedAt : 0;
       if (!oldest || at < oldest.at) oldest = { id, acct, at };
@@ -3009,7 +3067,7 @@ async function handleLunch(request, env, path) {
       const c = await env.PUSH_KV.get(lunchKey(auth.id, from));
       if (c) { try { const o = JSON.parse(c); if (Date.now() - o.at < LUNCH_CACHE_MS) return withCors(json(Object.assign({ ok: true, cached: true }, o.v), 200)); } catch (e) {} }
     }
-    const session = await eduSession(env, acct);
+    const session = await eduSession(env, acct, auth.id);
     const got = await lunchFetch(session, acct.subdomain, from);
     const v = got.none ? { none: true, days: [] } : { days: lunchShape(got.listok, from, 14), updatedAt: Date.now() };
     await env.PUSH_KV.put(lunchKey(auth.id, from), JSON.stringify({ at: Date.now(), v }), { expirationTtl: 3600 });
@@ -3020,7 +3078,7 @@ async function handleLunch(request, env, path) {
     const date = String((body && body.date) || ''), meal = String((body && body.meal) || '2'), choice = String((body && body.choice) || '');
     const from = /^\d{4}-\d{2}-\d{2}$/.test(String(body && body.from || '')) ? body.from : date;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^[123]$/.test(meal) || !/^([A-Z]|AX)$/.test(choice)) return withCors(json({ ok: false, step: 'lunch-fields', error: 'Pick a day and a menu.' }, 400));
-    const session = await eduSession(env, acct);
+    const session = await eduSession(env, acct, auth.id);
     const got = await lunchFetch(session, acct.subdomain, date);
     if (got.none || !got.boarder) return withCors(json({ ok: false, step: 'lunch-none', error: 'Your school has no lunches on EduPage.' }, 400));
     /* the app always says letters; a school that keys its menus by number gets its own key back */

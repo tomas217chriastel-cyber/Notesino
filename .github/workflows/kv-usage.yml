@@ -5,6 +5,8 @@ name: Relay KV usage
 # and 1,000 lists a day; past that every write fails until 00:00 UTC.
 on:
   workflow_dispatch:
+  push:
+    paths: ['.github/workflows/kv-usage.yml']
 
 jobs:
   usage:

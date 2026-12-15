@@ -7697,49 +7697,42 @@
       gCode.requestCode();
     });
   }
-  /* ----- 1.99 Consent: a plain choice before anything is stored in the cloud; under 16 a parent confirms ----- */
+  /* ----- 1.99 Consent: a plain choice before anything is stored in the cloud (2.0.2: no age question) ----- */
   var CONSENT_KEY = 'notesino_consent_v1', POLICY_V = 1;
   function consentLocal() { try { var c = JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null'); if (c) c.current = c.v === POLICY_V; return c; } catch (e) { return null; } }
+  /* 2.0.2: the under-16 parent step is gone; a consent left waiting for a parent becomes active again */
+  (function consentMigrate() {
+    var c = consentLocal(); if (!c) return;
+    if (c.status === 'pending-parent' || 'birthYear' in c || 'ageBand' in c || 'parentToken' in c || 'parentEmail' in c || 'parentOk' in c) {
+      var was = c.status === 'pending-parent'; if (was) c.status = 'active';
+      delete c.birthYear; delete c.ageBand; delete c.parentToken; delete c.parentEmail; delete c.parentOk; delete c.current; consentSave(c);
+      if (was) setTimeout(function() { consentPush().then(function() { if (typeof syncCycle === 'function') syncCycle(true); }); }, 1500);
+    }
+  })();
   function consentSave(c) { try { localStorage.setItem(CONSENT_KEY, JSON.stringify(c)); } catch (e) {} }
   var consentThen = null;
-  function consentFormOk() {
-    var y = parseInt(document.getElementById('consentYear').value, 10), now = new Date().getFullYear(), okY = y >= now - 100 && y <= now, under = okY && now - y < 16;
-    document.getElementById('consentParentRow').hidden = !under;
-    var pe = document.getElementById('consentParent').value.trim(), okP = !under || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(pe);
-    document.getElementById('consentGo').disabled = !(document.getElementById('consentTerms').checked && okY && okP);
-  }
+  function consentFormOk() { document.getElementById('consentGo').disabled = !document.getElementById('consentTerms').checked; }
   function askConsent(then) {
     consentThen = then || null; var c = consentLocal();
     document.getElementById('consentTerms').checked = !!(c && c.items && c.items.terms); document.getElementById('consentSharing').checked = !!(c && c.items && c.items.sharing); document.getElementById('consentSync').checked = !c || !c.items || c.items.sync !== false;
-    document.getElementById('consentYear').value = c && c.birthYear ? c.birthYear : ''; document.getElementById('consentParent').value = ''; document.getElementById('consentStatus').textContent = '';
+    document.getElementById('consentStatus').textContent = '';
     openSheet(document.getElementById('consentSheet')); consentFormOk();
   }
-  ['consentTerms', 'consentSharing', 'consentSync', 'consentYear', 'consentParent'].forEach(function(id) { var e = document.getElementById(id); e.addEventListener('input', consentFormOk); e.addEventListener('change', consentFormOk); });
+  ['consentTerms', 'consentSharing', 'consentSync'].forEach(function(id) { var e = document.getElementById(id); e.addEventListener('input', consentFormOk); e.addEventListener('change', consentFormOk); });
   document.getElementById('consentNo').addEventListener('click', function() { consentThen = null; closeSheets(); });
   document.getElementById('consentGo').addEventListener('click', function() {
-    var y = parseInt(document.getElementById('consentYear').value, 10), now = new Date().getFullYear();
-    var c = { v: POLICY_V, at: Date.now(), birthYear: y, ageBand: now - y < 16 ? 'under16' : '16plus', items: { terms: true, sharing: document.getElementById('consentSharing').checked, sync: document.getElementById('consentSync').checked }, parentEmail: now - y < 16 ? document.getElementById('consentParent').value.trim() : '' };
+    var c = { v: POLICY_V, at: Date.now(), items: { terms: true, sharing: document.getElementById('consentSharing').checked, sync: document.getElementById('consentSync').checked } };
     consentSave(c); var then = consentThen; consentThen = null; closeSheets(); if (then) setTimeout(then, 60);
   });
   /* tell the relay what was agreed (right after sign-in, and again when it is missing there) */
   async function consentPush() {
     var u = loadUser(), c = consentLocal(); if (!u || !c) return;
     try {
-      var res = await fetch(u.relayUrl + '/me/consent', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + u.token }, body: JSON.stringify({ v: c.v, items: c.items, birthYear: c.birthYear, parentEmail: c.parentEmail }) });
+      var res = await fetch(u.relayUrl + '/me/consent', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + u.token }, body: JSON.stringify({ v: c.v, items: c.items }) });
       var d = await res.json().catch(function() { return null; }); if (!d || !d.ok) return;
-      c.status = d.consent.status; c.parentOk = d.consent.parentOk; if (d.parentToken) c.parentToken = d.parentToken; c.parentEmail = ''; consentSave(c);
-      if (c.status === 'pending-parent') showParent();
+      c.status = d.consent.status; delete c.current; consentSave(c);
     } catch (e) {}
   }
-  function parentLinkUrl(c) { return new URL('parent.html', location.href).href + '?t=' + encodeURIComponent(c.parentToken || '') + '&r=' + encodeURIComponent((loadUser() || {}).relayUrl || ''); }
-  function showParent() { var c = consentLocal(); if (!c || !c.parentToken) return; document.getElementById('parentLink').value = parentLinkUrl(c); document.getElementById('parentStatus').textContent = ''; openSheet(document.getElementById('parentSheet')); }
-  document.getElementById('parentShare').addEventListener('click', function() { var c = consentLocal(), url = parentLinkUrl(c), txt = NS_I18N.t('Please confirm my Orbit account:') + ' ' + url;
-    if (navigator.share) navigator.share({ title: 'Orbit', text: txt }).catch(function() {}); else { try { navigator.clipboard.writeText(url); document.getElementById('parentStatus').textContent = NS_I18N.t('Link copied'); } catch (e) { document.getElementById('parentLink').select(); } } });
-  document.getElementById('parentCheck').addEventListener('click', async function() {
-    var u = loadUser(); if (!u) return; var st = document.getElementById('parentStatus'); st.textContent = '…';
-    try { var d = await (await fetch(u.relayUrl + '/me/consent', { headers: { Authorization: 'Bearer ' + u.token } })).json(); var c = consentLocal();
-      if (d.ok && d.consent && d.consent.status === 'active') { c.status = 'active'; c.parentOk = true; consentSave(c); st.textContent = NS_I18N.t('Confirmed. Sync and EduPage are on.'); setTimeout(function() { closeSheets(); if (typeof syncCycle === 'function') syncCycle(true); }, 900); }
-      else st.textContent = NS_I18N.t('Not confirmed yet.'); } catch (e) { st.textContent = NS_I18N.t('Could not check. Try again.'); } });
   document.getElementById('privacyExport').addEventListener('click', async function() {
     var u = loadUser(), st = document.getElementById('privacyStatus'); if (!u) { st.textContent = NS_I18N.t('Sign in first.'); return; }
     try { var d = await (await fetch(u.relayUrl + '/me/export', { headers: { Authorization: 'Bearer ' + u.token } })).json(); if (!d.ok) throw new Error(d.error);
@@ -15531,8 +15524,8 @@
     var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
-      { v: '2.0', items: [['pointer', 'The privacy policy opens inside the app, with a way back'], ['school', 'Lunch: every dish shows once in each menu'], ['cloud', 'One sync cloud: the second one on Notes is gone'], ['blocks', 'Notes: the notebooks tab sits on the side panel’s edge, and the panel is slimmer'], ['gear', 'A full calculator right on the dashboard, in the calculator’s own look'], ['palette', 'A calmer dashboard: one card look, less text and no floating extras'], ['gear', 'One Orbit widget: on Android with Today and Calculator tabs; on iPhone it fills itself for its size, no parameter needed'], ['school', 'Lunch shows what you ordered on EduPage, with a switch to sign in or out']] },
-      { v: '1.99', items: [['sparkle', 'Orbit: a new name and a friendly planet icon, in your colours'],['blocks', 'The Orbit menu sits on one even arch with room around every icon'],['cloud', 'A cloud icon on every page shows whether you are synced; hover it for the time'],['palette', 'Notes page: see-through glass (Solid, Glass or Clear) and text that stays readable'],['blocks', 'A calculator replaces the counter: full window, scientific keys, history and memory'],['gear', 'Dashboard editor: dropdowns for style, text and spacing, filters and search for elements'],['palette', 'Appearance in four groups: Look, Layout, Subjects and App'],['school', 'Apple Calendar: test the connection step by step and reconnect clearly'],['moon', 'Privacy: your choices at first sign-in, a parent confirms under 16, download your data'],['pointer', 'Easier on small screens: bigger tap targets, no text under 12 px, a dashboard without holes']] },
+      { v: '2.0', items: [['lock', 'No age question any more: sign-in, sync and EduPage work for everyone again'], ['pointer', 'The privacy policy opens inside the app, with a way back'], ['school', 'Lunch: every dish shows once in each menu'], ['cloud', 'One sync cloud: the second one on Notes is gone'], ['blocks', 'Notes: the notebooks tab sits on the side panel’s edge, and the panel is slimmer'], ['gear', 'A full calculator right on the dashboard, in the calculator’s own look'], ['palette', 'A calmer dashboard: one card look, less text and no floating extras'], ['gear', 'One Orbit widget: on Android with Today and Calculator tabs; on iPhone it fills itself for its size, no parameter needed'], ['school', 'Lunch shows what you ordered on EduPage, with a switch to sign in or out']] },
+      { v: '1.99', items: [['sparkle', 'Orbit: a new name and a friendly planet icon, in your colours'],['blocks', 'The Orbit menu sits on one even arch with room around every icon'],['cloud', 'A cloud icon on every page shows whether you are synced; hover it for the time'],['palette', 'Notes page: see-through glass (Solid, Glass or Clear) and text that stays readable'],['blocks', 'A calculator replaces the counter: full window, scientific keys, history and memory'],['gear', 'Dashboard editor: dropdowns for style, text and spacing, filters and search for elements'],['palette', 'Appearance in four groups: Look, Layout, Subjects and App'],['school', 'Apple Calendar: test the connection step by step and reconnect clearly'],['moon', 'Privacy: your choices at first sign-in, download your data'],['pointer', 'Easier on small screens: bigger tap targets, no text under 12 px, a dashboard without holes']] },
       { v: '1.95', items: [['blocks', 'New navigation: your profile floats in the corner and opens a ring of shortcuts; a liquid tab bar, jelly switches and a particle logo'], ['photo', 'Adding photos: + opens your phone\'s picker straight away, one list instead of two'], ['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap'], ['gear', 'Settings come alive: icons move, switches spring, highlights slide, a new colour spreads in a circle; with a mouse, dashboard tiles tilt in 3D']] },
       { v: '1.9', items: NEWS },
       { v: '1.81', items: [['globe', 'Slovak and English no longer mix; font and key names stay as they are'], ['bell', 'Your first reminder asks to allow alerts, so it can really ring'], ['blocks', 'Identical lessons in a row join into one block; after school the dashboard shows tomorrow'], ['trend', 'Grades: "What do I need?" works out the mark for your target average'], ['school', 'Tests show in the timetable with a tip when to start revising; homework says which lesson it is for']] },

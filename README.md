@@ -66,7 +66,7 @@ Android app and an iOS project.
 | `android/` | Android WebView app with the Orbit widget (Today + Calculator), built without Android Studio. |
 | `ios/` | iOS WebView project; `ios/sync-web-assets.sh` copies the web app into it. |
 | `scriptable-widget/` | Lock Screen and Home Screen widget script for iPhone. |
-| `admin/`, `privacy.html`, `parent.html` | The owner console (Google sign-in, only the `ADMIN_EMAIL` account), the privacy policy and the page a parent opens to confirm. |
+| `admin/`, `privacy.html` | The owner console (Google sign-in, only the `ADMIN_EMAIL` account) and the privacy policy. |
 | `tests/` | Browser and relay tests; `cd tests && npm install && npm test`. They run on every push. |
 | `.github/workflows/` | Deploys: GitHub Pages, the relay, and the Android APK; and the tests. |
 

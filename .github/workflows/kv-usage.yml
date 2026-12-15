@@ -1,0 +1,34 @@
+name: Relay KV usage
+
+# Prints how many KV reads, writes, lists and deletes the relay used per day
+# (counts only, nothing personal). The free Cloudflare plan allows 1,000 writes
+# and 1,000 lists a day; past that every write fails until 00:00 UTC.
+on:
+  workflow_dispatch:
+
+jobs:
+  usage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: KV operations, last 7 days
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -e
+          acc=$(curl -s -H "Authorization: Bearer $CF" https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id // empty')
+          if [ -z "$acc" ]; then
+            acc=$(curl -s -H "Authorization: Bearer $CF" "https://api.cloudflare.com/client/v4/memberships" | jq -r '.result[0].account.id // empty')
+          fi
+          echo "account found: $([ -n "$acc" ] && echo yes || echo no)"
+          from=$(date -u -d '7 days ago' +%F); to=$(date -u +%F)
+          q='query($a:String!,$f:Date!,$t:Date!){viewer{accounts(filter:{accountTag:$a}){kvOperationsAdaptiveGroups(limit:200,filter:{date_geq:$f,date_leq:$t,namespaceId:"66a05d14ba814f15b7013348ee1f60f9"},orderBy:[date_ASC]){sum{requests} dimensions{date actionType}}}}}'
+          body=$(jq -n --arg q "$q" --arg a "$acc" --arg f "$from" --arg t "$to" '{query:$q,variables:{a:$a,f:$f,t:$t}}')
+          out=$(curl -s -H "Authorization: Bearer $CF" -H 'Content-Type: application/json' https://api.cloudflare.com/client/v4/graphql -d "$body")
+          echo "$out" | jq -r '.errors // empty'
+          echo "date        action   requests"
+          echo "$out" | jq -r '.data.viewer.accounts[0].kvOperationsAdaptiveGroups[]? | "\(.dimensions.date)  \(.dimensions.actionType)  \(.sum.requests)"'
+          echo "--- worker errors, last 2 days"
+          q2='query($a:String!,$f:Date!,$t:Date!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:100,filter:{date_geq:$f,date_leq:$t,scriptName:"notesino-edupage-relay"},orderBy:[date_ASC]){sum{requests errors subrequests} dimensions{date status}}}}}'
+          from2=$(date -u -d '2 days ago' +%F)
+          body2=$(jq -n --arg q "$q2" --arg a "$acc" --arg f "$from2" --arg t "$to" '{query:$q,variables:{a:$a,f:$f,t:$t}}')
+          curl -s -H "Authorization: Bearer $CF" -H 'Content-Type: application/json' https://api.cloudflare.com/client/v4/graphql -d "$body2" | jq -r '(.errors // empty), (.data.viewer.accounts[0].workersInvocationsAdaptive[]? | "\(.dimensions.date) \(.dimensions.status) requests=\(.sum.requests) errors=\(.sum.errors)")'

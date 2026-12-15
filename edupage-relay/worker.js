@@ -796,6 +796,15 @@ async function loadAcct(env, id) {
   try { return JSON.parse(raw); } catch (e) { return null; }
 }
 async function saveAcct(env, id, acct) { await env.PUSH_KV.put(acctKey(id), JSON.stringify(acct)); }
+/* 2.0.2: background jobs change one or two fields. They re-read the record and change only those, so
+   an older copy read before a sync never writes back an old device list (that signed people out). */
+async function patchAcct(env, id, seen, change) {
+  const cur = await loadAcct(env, id);
+  if (!cur) return;
+  if (seen && seen.encPassword && cur.encPassword && seen.encPassword !== cur.encPassword) return; /* signed in again meanwhile */
+  change(cur);
+  await saveAcct(env, id, cur);
+}
 async function loadCache(env, id) {
   const raw = await env.PUSH_KV.get(cacheKey(id));
   if (!raw) return null;
@@ -804,14 +813,46 @@ async function loadCache(env, id) {
 
 /* Returns { id, acct, hash } for a valid "Authorization: Bearer <id>.<secret>"
    header, otherwise null. */
+/* 2.0.2: device tokens carry a signed timestamp. Cloudflare KV can answer from a copy up to a minute
+   old (also "not found" for a key that was just written), so a token made a moment ago was rejected
+   right after "Connect" and the app dropped the connection -- the same password then seemed not to
+   work. For its first minutes a correctly signed token is accepted even when the stored list does not
+   show it yet; a logout writes a short-lived revocation so that window cannot be abused. */
+const TOKEN_GRACE_MS = 15 * 60 * 1000;
+async function tokenSig(env, id, rnd, ts) { return (await hmacHex(env, 'dev:' + id + ':' + rnd + ':' + ts)).slice(0, 32); }
+async function mintSecret(env, id) {
+  const rnd = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => b.toString(16).padStart(2, '0')).join('');
+  if (!credKeySecret(env)) return rnd;
+  const ts = Date.now().toString(36);
+  return rnd + '-' + ts + '-' + await tokenSig(env, id, rnd, ts);
+}
+const revokedKey = (h) => 'revoked:' + h;
+async function revokeToken(env, hash) { try { await env.PUSH_KV.put(revokedKey(hash), '1', { expirationTtl: Math.ceil(TOKEN_GRACE_MS / 1000) + 60 }); } catch (e) {} }
+async function revokeAll(env, id) { try { await env.PUSH_KV.put('revokedall:' + id, String(Date.now()), { expirationTtl: Math.ceil(TOKEN_GRACE_MS / 1000) + 60 }); } catch (e) {} }
+/* true when the secret was minted by this relay for this id in the last few minutes and not revoked */
+async function tokenFresh(env, id, secret, hash) {
+  const m = /^([0-9a-f]{40})-([0-9a-z]{6,12})-([0-9a-f]{32})$/.exec(secret);
+  if (!m || !credKeySecret(env)) return false;
+  const ts = parseInt(m[2], 36);
+  if (!(ts > 0) || Date.now() - ts > TOKEN_GRACE_MS || ts - Date.now() > 60000) return false;
+  if ((await tokenSig(env, id, m[1], m[2])) !== m[3]) return false;
+  if (await env.PUSH_KV.get(revokedKey(hash))) return false;
+  const all = parseInt((await env.PUSH_KV.get('revokedall:' + id)) || '0', 10);
+  return !(all && ts <= all);
+}
+function authPending() { return new StepError('auth-pending', 'Just signed in -- one moment, then try again.'); }
 async function authenticate(request, env) {
   const h = request.headers.get('Authorization') || '';
   const m = /^Bearer\s+([0-9a-f]{24})\.([A-Za-z0-9_-]{20,})$/.exec(h);
   if (!m) return null;
   const acct = await loadAcct(env, m[1]);
-  if (!acct || !Array.isArray(acct.devices)) return null;
   const hash = await sha256Hex(m[2]);
-  return acct.devices.some(d => d.h === hash) ? { id: m[1], acct, hash } : null;
+  if (acct && Array.isArray(acct.devices) && acct.devices.some(d => d.h === hash)) return { id: m[1], acct, hash };
+  if (!(await tokenFresh(env, m[1], m[2], hash))) return null;
+  if (!acct) throw authPending();
+  /* the stored copy is older than the token: count it in, so a save in this request keeps it */
+  acct.devices = (Array.isArray(acct.devices) ? acct.devices : []).concat([{ h: hash, label: '', createdAt: Date.now() }]).slice(-MAX_DEVICES);
+  return { id: m[1], acct, hash };
 }
 
 /* Push endpoints accept either a v2 device token (the account id is the
@@ -1204,7 +1245,7 @@ async function refreshAccount(env, id, acct) {
   let dirty = false;
   if (acct.needsRelogin) { delete acct.needsRelogin; dirty = true; }
   if (acct.encSession && session.fromSession) { acct.encSession = await encryptCredential(env, JSON.stringify(Array.from(session.jar.cookies.entries()))); dirty = true; }
-  if (dirty) await saveAcct(env, id, acct);
+  if (dirty) await patchAcct(env, id, acct, (cur) => { delete cur.needsRelogin; if (acct.encSession && session.fromSession) cur.encSession = acct.encSession; });
   return out;
 }
 /* a signed-in EduPage session for a stored account: the password (or the
@@ -1250,7 +1291,7 @@ async function handleAuthLogin(request, env, ctx) {
 
   const session = await loginToEdupage({ subdomain, username, password });
   const id = (await sha256Hex(subdomain + ':' + username.toLowerCase())).slice(0, 24);
-  const secret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const secret = await mintSecret(env, id);
 
   const prev = (await loadAcct(env, id)) || { devices: [] };
   const devices = (prev.devices || []).concat([{ h: await sha256Hex(secret), label, createdAt: Date.now() }]).slice(-MAX_DEVICES);
@@ -1276,6 +1317,7 @@ async function handleAuthLogout(request, env) {
   const auth = await authenticate(request, env);
   if (!auth) return withCors(json({ ok: true }, 200));
   auth.acct.devices = auth.acct.devices.filter(d => d.h !== auth.hash);
+  await revokeToken(env, auth.hash);
   if (auth.acct.devices.length) {
     await saveAcct(env, auth.id, auth.acct);
   } else {
@@ -1325,9 +1367,12 @@ async function authenticateUser(request, env) {
   const m = /^Bearer\s+([0-9a-f]{24})\.([A-Za-z0-9_-]{20,})$/.exec(h);
   if (!m) return null;
   const user = await loadUser(env, m[1]);
-  if (!user || !Array.isArray(user.devices)) return null;
   const hash = await sha256Hex(m[2]);
-  return user.devices.some(d => d.h === hash) ? { id: m[1], user, hash } : null;
+  if (user && Array.isArray(user.devices) && user.devices.some(d => d.h === hash)) return { id: m[1], user, hash };
+  if (!(await tokenFresh(env, m[1], m[2], hash))) return null;
+  if (!user) throw authPending();
+  user.devices = (Array.isArray(user.devices) ? user.devices : []).concat([{ h: hash, label: '', createdAt: Date.now() }]).slice(-(MAX_DEVICES + 3));
+  return { id: m[1], user, hash };
 }
 
 function publicProfile(id, user) {
@@ -1363,7 +1408,7 @@ async function handleGoogleLogin(request, env) {
   if (!profile || !profile.sub) return withCors(json({ ok: false, step: 'google-profile', error: 'Could not read your Google profile.' }, 502));
 
   const id = (await sha256Hex('google:' + profile.sub)).slice(0, 24);
-  const secret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const secret = await mintSecret(env, id);
   const prev = (await loadUser(env, id)) || { devices: [], createdAt: Date.now() };
   const label = String((body && body.label) || '').slice(0, 40);
   const user = {
@@ -1440,6 +1485,7 @@ async function handleMeLogout(request, env) {
   const auth = await authenticateUser(request, env);
   if (!auth) return withCors(json({ ok: true }, 200));
   auth.user.devices = auth.user.devices.filter(d => d.h !== auth.hash);
+  await revokeToken(env, auth.hash);
   await saveUser(env, auth.id, auth.user);
   return withCors(json({ ok: true }, 200));
 }
@@ -1632,6 +1678,7 @@ async function handleMeLogoutAll(request, env) {
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
   auth.user.devices = [];
   delete auth.user.gRefresh;
+  await revokeAll(env, auth.id);
   await saveUser(env, auth.id, auth.user);
   return withCors(json({ ok: true }, 200));
 }
@@ -2417,7 +2464,7 @@ async function handleEduDevice(request, env) {
   const acct = eduId ? await loadAcct(env, eduId) : null;
   if (!acct) return withCors(json({ ok: true, linked: false }, 200));
   let body = {}; try { body = await request.json(); } catch (e) {}
-  const secret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const secret = await mintSecret(env, eduId);
   const label = String((body && body.label) || '').slice(0, 40);
   acct.devices = (acct.devices || []).concat([{ h: await sha256Hex(secret), label, createdAt: Date.now() }]).slice(-MAX_DEVICES);
   await saveAcct(env, eduId, acct);
@@ -2534,7 +2581,7 @@ async function handleWidgetToken(request, env) {
   if (request.method !== 'POST') return withCors(json({ ok: false, error: 'Use POST' }, 405));
   const auth = await authenticateUser(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
-  const secret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const secret = await mintSecret(env, auth.id);
   const widgets = auth.user.devices.filter(d => d.label === 'Widget');
   const others = auth.user.devices.filter(d => d.label !== 'Widget');
   auth.user.devices = others.concat(widgets.slice(-2)).concat([{ h: await sha256Hex(secret), label: 'Widget', createdAt: Date.now() }]).slice(-(MAX_DEVICES + 3));
@@ -2670,8 +2717,7 @@ async function handleTimetableRefresh(request, env) {
   } catch (err) {
     const step = err && err.step ? err.step : 'unknown';
     if (step === 'bad-credentials' || step === 'session-ended') {
-      auth.acct.needsRelogin = Date.now();
-      await saveAcct(env, auth.id, auth.acct);
+      await patchAcct(env, auth.id, auth.acct, (cur) => { cur.needsRelogin = Date.now(); });
     }
     return withCors(json({ ok: false, step, error: (err && err.message) || String(err) }, 502));
   }
@@ -2708,8 +2754,7 @@ async function refreshAccounts(env) {
     }
   } catch (err) {
     if (err && (err.step === 'bad-credentials' || err.step === 'session-ended')) {
-      oldest.acct.needsRelogin = Date.now();
-      await saveAcct(env, oldest.id, oldest.acct);
+      await patchAcct(env, oldest.id, oldest.acct, (cur) => { cur.needsRelogin = Date.now(); });
     }
   }
 }
@@ -2793,7 +2838,7 @@ async function handleQr(request, env, path, ctx) {
     const tz = body && validTimeZone(body.tz) ? body.tz : DEFAULT_TZ;
     const label = String((body && body.label) || '').slice(0, 40);
     const accountId = (await sha256Hex(subdomain + ':' + username.toLowerCase())).slice(0, 24);
-    const secret = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+    const secret = await mintSecret(env, accountId);
     const prev = (await loadAcct(env, accountId)) || { devices: [] };
     const devices = (prev.devices || []).concat([{ h: await sha256Hex(secret), label, createdAt: Date.now() }]).slice(-MAX_DEVICES);
     const acct = { subdomain, username, tz, devices, loginKind: 'qr', updatedAt: Date.now() };

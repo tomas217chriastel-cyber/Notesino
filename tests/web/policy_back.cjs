@@ -8,7 +8,8 @@ const BASE = process.env.BASE || 'http://localhost:8793';
     await p.evaluate(() => window.NotesinoConsent.ask());
     await p.waitForTimeout(400);
     assert(await p.evaluate(() => document.getElementById('consentSheet').classList.contains('open')), 'consent open');
-    await p.check('#consentTerms'); await p.fill('#consentYear', '2000');
+    await p.check('#consentTerms'); await p.uncheck('#consentSync');
+    assert(await p.isEnabled('#consentGo'), 'the terms tick alone enables Continue');
     await p.click('#consentSheet a[data-policy]'); await p.waitForTimeout(900);
     assert(await p.evaluate(() => document.getElementById('policySheet').classList.contains('open')), 'policy sheet opens in the app');
     assert.strictEqual(p.url().endsWith('/index.html'), true, 'stays in the app');
@@ -17,7 +18,7 @@ const BASE = process.env.BASE || 'http://localhost:8793';
     const back = p.locator('#policySheet .sheet-back'); assert(await back.isVisible(), 'back arrow visible');
     await back.click(); await p.waitForTimeout(400);
     assert(await p.evaluate(() => document.getElementById('consentSheet').classList.contains('open') && !document.getElementById('policySheet').classList.contains('open')), 'back returns to consent');
-    assert(await p.isChecked('#consentTerms') && (await p.inputValue('#consentYear')) === '2000', 'consent answers kept');
+    assert(await p.isChecked('#consentTerms') && !(await p.isChecked('#consentSync')) && await p.isEnabled('#consentGo'), 'consent answers kept');
     assert(!errs.length, errs.join('\n'));
     await b.close();
   }

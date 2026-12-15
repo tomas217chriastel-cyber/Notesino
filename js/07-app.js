@@ -7036,6 +7036,7 @@
     'captcha-required': 'EduPage is asking for a captcha. Log in once on the EduPage website, then try again.',
     'two-factor-required': 'This account has two-factor login, which the relay cannot complete.',
     'unauthorized': 'This device is signed out. Connect EduPage again.',
+    'auth-pending': 'Checking your EduPage sign-in… try again in a minute.',
     'request-fields': 'Enter your school subdomain, username and password.'
   };
   function eduErrorText(err) {
@@ -7110,12 +7111,20 @@
     } finally { clearTimeout(acT); }
     var data = await res.json().catch(function() { return null; });
     if (res.status === 401) {
-      clearEduConn();
-      refreshSyncChip();
-      var e1 = new Error('This device is signed out.');
-      e1.step = 'unauthorized';
-      throw e1;
+      /* 2.0.2: one "not logged in" answer is not enough to drop the connection. The relay's storage can
+         answer from a copy up to a minute old, so a token made a moment ago (or one read from a stale
+         copy) is rejected for a while even though it is fine. That used to delete the connection right
+         after "Connect", so the same password seemed not to work. Now it is only dropped when the relay
+         keeps saying no for 3 minutes, and never in the first 10 minutes after connecting. */
+      var cur = loadEduConn(), now = Date.now();
+      if (cur && cur.token === conn.token) {
+        if (!cur.unauthAt) { cur.unauthAt = now; saveEduConn(cur); }
+        var young = now - (cur.connectedAt || 0) < 10 * 60000, lasting = now - cur.unauthAt > 3 * 60000;
+        if (!young && lasting) { clearEduConn(); refreshSyncChip(); var e1 = new Error('This device is signed out.'); e1.step = 'unauthorized'; throw e1; }
+      }
+      var eW = new Error('Checking your EduPage sign-in…'); eW.step = 'auth-pending'; throw eW;
     }
+    if (conn.unauthAt) { var okC = loadEduConn(); if (okC && okC.token === conn.token && okC.unauthAt) { delete okC.unauthAt; saveEduConn(okC); } }
     if (!res.ok || !data || data.ok === false) {
       var e2 = new Error((data && data.error) || ('The relay answered with an error (' + res.status + ').'));
       e2.step = data && data.step;

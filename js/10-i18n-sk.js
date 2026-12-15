@@ -242,6 +242,7 @@
       'EduPage is asking for a captcha. Log in once on the EduPage website, then try again.': 'EduPage žiada captchu. Prihlás sa raz na webe EduPage a skús znova.',
       'This account has two-factor login, which the relay cannot complete.': 'Účet má dvojfázové prihlásenie, ktoré Orbit nevie dokončiť.',
       'This device is signed out. Connect EduPage again.': 'Toto zariadenie je odhlásené. Pripoj EduPage znova.',
+      'Checking your EduPage sign-in… try again in a minute.': 'Overujem tvoje prihlásenie do EduPage… skús to znova o minútu.', 'Checking your EduPage sign-in…': 'Overujem tvoje prihlásenie do EduPage…',
       'No connection to the relay.': 'Bez spojenia so serverom.',
       'EduPage is taking too long to answer.': 'EduPage odpovedá príliš dlho.',
       'The EduPage sign-in from the QR code has ended. Scan a new QR code.': 'Prihlásenie QR kódom skončilo. Naskenuj nový QR kód.'

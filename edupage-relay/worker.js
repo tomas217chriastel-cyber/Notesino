@@ -3299,7 +3299,7 @@ function withSafety(res) {
    1.99 Privacy and the owner console
 
    - Consent: before anything is stored in the cloud a person agrees to the privacy policy and chooses
-     whether to share with friends and whether to sync. Under 16 a parent has to confirm with a link.
+     whether to share with friends and whether to sync. (2.0.2: there is no age question or parent step.)
    - The e-mail address is stored encrypted (AES-GCM with the same key as the EduPage logins).
    - The owner console (/admin/*) is open only to the Google account(s) in ADMIN_EMAIL. Every look at
      personal data is written to an audit log. NO endpoint here ever returns a password: EduPage and
@@ -3308,7 +3308,7 @@ function withSafety(res) {
    =================================================================================================== */
 const POLICY_VERSION = 1;
 const ADMIN_TOKEN_TTL = 3600;
-const CONSENT_BLOCKING = { 'pending-parent': 1, withdrawn: 1 };
+const CONSENT_BLOCKING = { withdrawn: 1 };
 
 function adminEmails(env) { return String(env.ADMIN_EMAIL || '').toLowerCase().split(/[\s,;]+/).filter(Boolean); }
 async function hmacHex(env, text) {
@@ -3318,23 +3318,20 @@ async function hmacHex(env, text) {
 }
 function maskEmail(e) { const t = String(e || ''), at = t.indexOf('@'); return at > 0 ? t.slice(0, 1) + '***' + t.slice(at) : ''; }
 const consentKey = (id) => 'consent:' + id;
-const parentKey = (h) => 'parent:' + h;
 
 /* -------- consent -------- */
-async function loadConsent(env, id) { try { const r = await env.PUSH_KV.get(consentKey(id)); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
-async function handleConsent(request, env, path) {
-  /* a parent opens the link their child showed them: no sign-in, only the one-time token */
-  if (path === '/consent/parent') {
-    const t = request.method === 'POST' ? String(((await request.json().catch(() => ({}))) || {}).token || '') : String(new URL(request.url).searchParams.get('t') || '');
-    if (!/^[A-Za-z0-9_-]{30,80}$/.test(t)) return withCors(json({ ok: false, step: 'parent-token', error: 'This link is not valid.' }, 400));
-    const h = await sha256Hex(t), id = await env.PUSH_KV.get(parentKey(h));
-    if (!id) return withCors(json({ ok: false, step: 'parent-token', error: 'This link has expired or was already used.' }, 404));
-    if (request.method !== 'POST') return withCors(json({ ok: true, pending: true }, 200));
-    const c = await loadConsent(env, id);
-    if (c) { c.status = 'active'; c.parentOk = true; c.parentAt = Date.now(); await env.PUSH_KV.put(consentKey(id), JSON.stringify(c)); }
-    await env.PUSH_KV.delete(parentKey(h));
-    return withCors(json({ ok: true, confirmed: true }, 200));
+/* 2.0.2: the under-16 parent step is gone. Records left waiting for a parent become active (and lose the age
+   data) the first time they are read, so nobody stays blocked. */
+async function loadConsent(env, id) {
+  let c; try { const r = await env.PUSH_KV.get(consentKey(id)); c = r ? JSON.parse(r) : null; } catch (e) { return null; }
+  if (c && (c.status === 'pending-parent' || 'ageBand' in c || 'parentEmailEnc' in c || 'parentOk' in c)) {
+    if (c.status === 'pending-parent') c.status = 'active';
+    delete c.ageBand; delete c.parentEmailEnc; delete c.parentOk; delete c.parentAt;
+    try { await env.PUSH_KV.put(consentKey(id), JSON.stringify(c)); } catch (e) {}
   }
+  return c;
+}
+async function handleConsent(request, env, path) {
   const auth = await authenticateUser(request, env);
   if (!auth) return withCors(json({ ok: false, step: 'unauthorized', error: 'Not signed in.' }, 401));
   if (path === '/me/consent' && request.method === 'GET') return withCors(json({ ok: true, policyVersion: POLICY_VERSION, consent: publicConsent(await loadConsent(env, auth.id)) }, 200));
@@ -3348,29 +3345,19 @@ async function handleConsent(request, env, path) {
     let b; try { b = await request.json(); } catch (e) { return withCors(json({ ok: false, step: 'request-body', error: 'Invalid JSON body' }, 400)); }
     const items = { terms: !!(b.items && b.items.terms), sharing: !!(b.items && b.items.sharing), sync: !!(b.items && b.items.sync) };
     if (!items.terms) return withCors(json({ ok: false, step: 'consent-terms', error: 'The privacy policy has to be accepted to use an account.' }, 400));
-    const year = new Date().getUTCFullYear(), by = parseInt(b.birthYear, 10);
-    if (!(by >= year - 100 && by <= year)) return withCors(json({ ok: false, step: 'consent-age', error: 'Please give your birth year.' }, 400));
-    const under16 = year - by < 16, c = { v: POLICY_VERSION, at: Date.now(), items, ageBand: under16 ? 'under16' : '16plus', status: 'active', parentOk: !under16 };
-    let parentToken = '';
-    if (under16) {
-      const pe = String(b.parentEmail || '').trim().toLowerCase();
-      if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(pe)) return withCors(json({ ok: false, step: 'consent-parent', error: 'A parent or guardian e-mail is needed under 16.' }, 400));
-      c.status = 'pending-parent'; c.parentEmailEnc = credKeySecret(env) ? await encryptCredential(env, pe) : null;
-      parentToken = b64urlEncode(crypto.getRandomValues(new Uint8Array(30)));
-      await env.PUSH_KV.put(parentKey(await sha256Hex(parentToken)), auth.id, { expirationTtl: 14 * 86400 });
-    }
+    const c = { v: POLICY_VERSION, at: Date.now(), items, status: 'active' };
     await env.PUSH_KV.put(consentKey(auth.id), JSON.stringify(c));
-    return withCors(json({ ok: true, consent: publicConsent(c), parentToken }, 200));
+    return withCors(json({ ok: true, consent: publicConsent(c) }, 200));
   }
   return withCors(json({ ok: false, error: 'Not found' }, 404));
 }
-function publicConsent(c) { return c ? { v: c.v, at: c.at, items: c.items, ageBand: c.ageBand, status: c.status, parentOk: !!c.parentOk, current: c.v === POLICY_VERSION } : null; }
-/* sync, EduPage and calendar linking wait until a child's parent has confirmed, and stop after consent is withdrawn */
+function publicConsent(c) { return c ? { v: c.v, at: c.at, items: c.items, status: c.status, current: c.v === POLICY_VERSION } : null; }
+/* sync, EduPage and calendar linking stop only after consent is withdrawn */
 async function consentGate(request, env) {
   if (request.method === 'OPTIONS' || !request.headers.get('Authorization')) return null;
   const auth = await authenticateUser(request, env); if (!auth) return null;
   const c = await loadConsent(env, auth.id);
-  if (c && CONSENT_BLOCKING[c.status]) return withCors(json({ ok: false, step: 'consent-required', error: c.status === 'pending-parent' ? 'A parent or guardian has to confirm first.' : 'Consent was withdrawn.', consent: publicConsent(c) }, 403));
+  if (c && CONSENT_BLOCKING[c.status]) return withCors(json({ ok: false, step: 'consent-required', error: 'Consent was withdrawn.', consent: publicConsent(c) }, 403));
   return null;
 }
 /* "Download my data": what is stored about the signed-in person, without any secret */
@@ -3429,7 +3416,7 @@ async function listAllUserIds(env, max) {
 async function adminSummary(env, id, reveal) {
   const u = await loadUser(env, id); if (!u) return null; const c = await loadConsent(env, id);
   return { id, name: u.name, email: reveal ? (u.email || '') : maskEmail(u.email), createdAt: u.createdAt, lastSeen: u.lastSeen, devices: (u.devices || []).length,
-    consent: c ? { status: c.status, v: c.v, ageBand: c.ageBand, parentOk: !!c.parentOk, items: c.items } : null, services: { edupage: !!u.eduAccountId, google: !!u.gRefresh } };
+    consent: c ? { status: c.status, v: c.v, items: c.items } : null, services: { edupage: !!u.eduAccountId, google: !!u.gRefresh } };
 }
 async function handleAdmin(request, env, path) {
   if (path === '/admin/login') return adminLogin(request, env);
@@ -3438,11 +3425,11 @@ async function handleAdmin(request, env, path) {
   const url = new URL(request.url), id = String(url.searchParams.get('id') || '');
   const needId = () => (/^[0-9a-f]{24}$/.test(id) ? null : withCors(json({ ok: false, error: 'Bad id' }, 400)));
   if (path === '/admin/stats') {
-    const ids = await listAllUserIds(env), now = Date.now(), day = 86400000, perDay = {}, st = { users: ids.length, new7: 0, new30: 0, active7: 0, consent: {}, noConsent: 0, edupage: 0, under16: 0 };
+    const ids = await listAllUserIds(env), now = Date.now(), day = 86400000, perDay = {}, st = { users: ids.length, new7: 0, new30: 0, active7: 0, consent: {}, noConsent: 0, edupage: 0 };
     for (const uid of ids) { const u = await loadUser(env, uid); if (!u) continue; const c = await loadConsent(env, uid);
       if (u.createdAt > now - 7 * day) st.new7++; if (u.createdAt > now - 30 * day) { st.new30++; const d = new Date(u.createdAt).toISOString().slice(0, 10); perDay[d] = (perDay[d] || 0) + 1; }
       if (u.lastSeen > now - 7 * day) st.active7++; if (u.eduAccountId) st.edupage++;
-      if (c) { st.consent[c.status] = (st.consent[c.status] || 0) + 1; if (c.ageBand === 'under16') st.under16++; } else st.noConsent++; }
+      if (c) st.consent[c.status] = (st.consent[c.status] || 0) + 1; else st.noConsent++; }
     return withCors(json({ ok: true, stats: st, signupsPerDay: perDay, policyVersion: POLICY_VERSION }, 200));
   }
   if (path === '/admin/users') {
@@ -3519,7 +3506,7 @@ const RELAY = {
     // did not respond as expected." Catching it here means the client
     // always gets back real JSON with the actual error message instead.
     try {
-      if (path === '/consent/parent' || path === '/me/consent' || path === '/me/consent/withdraw') return await handleConsent(request, env, path);
+      if (path === '/me/consent' || path === '/me/consent/withdraw') return await handleConsent(request, env, path);
       if (path === '/me/export') return await handleMeExport(request, env);
       if (path.startsWith('/admin/')) return await handleAdmin(request, env, path);
       if (/^\/me\/(sync|edupage|apple\/connect|google\/code)/.test(path)) { const blocked = await consentGate(request, env); if (blocked) return blocked; }

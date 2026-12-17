@@ -1,7 +1,7 @@
 name: Relay KV usage
 
 # Prints how many KV reads, writes, lists and deletes the relay used per day
-# (counts only, nothing personal). The free Cloudflare plan allows 1,000 writes
+# (counts only, nothing personal), last checked after the 2.0.2 login limits. The free Cloudflare plan allows 1,000 writes
 # and 1,000 lists a day; past that every write fails until 00:00 UTC.
 on:
   workflow_dispatch:

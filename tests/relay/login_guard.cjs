@@ -30,6 +30,19 @@ const { Miniflare } = require('miniflare'); const crypto = require('crypto'); co
   await kv.delete('logintry:' + a.accountId);
   const b = await (await signIn('nove-heslo')).json(); assert(b.ok, 'new password signs in');
   n0 = logins(); r = await (await call('/lunch?fresh=1', b.token)).json(); assert(r.ok, 'lunch works again ' + JSON.stringify(r)); assert.strictEqual(logins(), n0, 'and reuses the new session');
+  // hard limits: one automatic login per 15 minutes per account; meanwhile lunch shows the saved copy
+  await kv.delete('edusess:' + b.accountId); await kv.delete('edulast:' + b.accountId); n0 = logins();
+  r = await (await call('/lunch?fresh=1', b.token)).json(); assert(r.ok && !r.stale, 'first automatic login allowed ' + JSON.stringify(r));
+  assert.strictEqual(logins() - n0, 1);
+  await kv.delete('edusess:' + b.accountId);
+  for (let i = 0; i < 5; i++) { r = await (await call('/lunch?fresh=1', b.token)).json(); assert(r.ok && r.stale, 'saved lunch while waiting ' + JSON.stringify(r)); }
+  r = await (await call('/timetable/refresh', b.token, {})).json(); assert(!r.ok && r.step === 'login-budget', 'refresh waits ' + JSON.stringify(r));
+  assert.strictEqual(logins() - n0, 1, 'no second login within 15 minutes');
+  // the daily cap
+  const day = 'edulog:' + b.accountId + ':' + new Date().toISOString().slice(0, 10);
+  await kv.delete('edulast:' + b.accountId); await kv.put(day, '6'); n0 = logins();
+  r = await (await call('/lunch?fresh=1', b.token)).json(); assert(r.ok && r.stale, 'daily cap uses saved data');
+  assert.strictEqual(logins(), n0, 'no login past the daily cap');
   S.pass = 'heslo123';
   console.log('login guard passed'); await mf.dispose(); process.exit(0);
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

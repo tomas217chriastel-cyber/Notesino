@@ -1262,7 +1262,25 @@ async function refreshAccount(env, id, acct) {
      not log in at all;
    - a password EduPage refused is never tried again until the person signs in again in Orbit;
    - after a captcha or an unclear refusal automatic logins pause for a while. */
-const EDU_SESS_TTL = 20 * 60;
+const EDU_SESS_TTL = 12 * 3600; /* reused while EduPage keeps it alive (checked on every use, no login) */
+/* hard limits, whatever calls in: never two password logins for one account within 15 minutes and at
+   most 6 a day. Past that Orbit shows the saved data. A person can always sign in again themselves. */
+const EDU_LOGIN_GAP = 15 * 60, EDU_LOGINS_PER_DAY = 6;
+const eduLastKey = (id) => 'edulast:' + id;
+const eduDayKey = (id) => 'edulog:' + id + ':' + new Date().toISOString().slice(0, 10);
+async function eduLoginBudget(env, id) {
+  if (!id) return '';
+  if (await env.PUSH_KV.get(eduLastKey(id))) return 'gap';
+  return (parseInt((await env.PUSH_KV.get(eduDayKey(id))) || '0', 10) || 0) >= EDU_LOGINS_PER_DAY ? 'day' : '';
+}
+async function eduLoginSpend(env, id) {
+  if (!id) return;
+  try {
+    await env.PUSH_KV.put(eduLastKey(id), '1', { expirationTtl: EDU_LOGIN_GAP });
+    const n = (parseInt((await env.PUSH_KV.get(eduDayKey(id))) || '0', 10) || 0) + 1;
+    await env.PUSH_KV.put(eduDayKey(id), String(n), { expirationTtl: 2 * 86400 });
+  } catch (e) {}
+}
 const eduSessKey = (id) => 'edusess:' + id;
 const eduFailKey = (id) => 'edufail:' + id;
 const EDU_FAIL_TTL = { 'bad-credentials': 12 * 3600, 'captcha-required': 6 * 3600, 'two-factor-required': 12 * 3600, 'login-unavailable': 1800, 'login-rejected': 1800 };
@@ -1289,7 +1307,10 @@ async function eduSession(env, acct, id) {
     if (typeof acct.needsRelogin === 'number' && !acct.encSession) throw new StepError('bad-credentials', 'EduPage refused the saved password. Sign in to EduPage again in Orbit.');
     let paused = null; if (id) { try { paused = await env.PUSH_KV.get(eduFailKey(id)); } catch (e) {} }
     if (paused && !acct.encSession) throw new StepError(paused === 'bad-credentials' ? 'bad-credentials' : 'login-paused', paused === 'bad-credentials' ? 'EduPage refused the saved password. Sign in to EduPage again in Orbit.' : 'EduPage did not accept the last sign-in, so Orbit waits a while before trying again.');
-    if (!paused) {
+    const budget = paused ? '' : await eduLoginBudget(env, id);
+    if (budget && !acct.encSession) throw new StepError('login-budget', budget === 'gap' ? 'Orbit signed in to EduPage a moment ago and waits a little before signing in again.' : 'Orbit already signed in to EduPage several times today and shows the saved data until tomorrow.');
+    if (!paused && !budget) {
+      await eduLoginSpend(env, id);
       try {
         const password = await decryptCredential(env, acct.encPassword);
         const s = await loginToEdupage({ subdomain: acct.subdomain, username: acct.username, password, edupage: acct.edupageParam || '' });
@@ -2802,6 +2823,7 @@ async function refreshAccounts(env) {
          true = flagged by the old, too-eager check: worth one more try */
       if (!acct || typeof acct.needsRelogin === 'number') continue;
       if (await env.PUSH_KV.get(eduFailKey(id))) continue; /* 2.0.2: EduPage refused it lately: wait */
+      if (await eduLoginBudget(env, id)) continue; /* signed in a moment ago, or enough for today */
       const cache = await loadCache(env, id);
       const at = cache && cache.updatedAt ? cache.updatedAt : 0;
       if (!oldest || at < oldest.at) oldest = { id, acct, at };
@@ -2809,6 +2831,7 @@ async function refreshAccounts(env) {
     cursor = listed.list_complete ? undefined : listed.cursor;
   } while (cursor);
   if (!oldest) return;
+  if (Date.now() - oldest.at < 60 * 60 * 1000) return; /* everyone was refreshed within the hour */
   try {
     const { changed } = await refreshAccount(env, oldest.id, oldest.acct);
     if (changed && !(await loadAlertPrefs(env, oldest.id))) {
@@ -3074,10 +3097,16 @@ async function handleLunch(request, env, path) {
       const c = await env.PUSH_KV.get(lunchKey(auth.id, from));
       if (c) { try { const o = JSON.parse(c); if (Date.now() - o.at < LUNCH_CACHE_MS) return withCors(json(Object.assign({ ok: true, cached: true }, o.v), 200)); } catch (e) {} }
     }
-    const session = await eduSession(env, acct, auth.id);
+    let session;
+    try { session = await eduSession(env, acct, auth.id); }
+    catch (e) {
+      const c = await env.PUSH_KV.get(lunchKey(auth.id, from));
+      if (c && e && /^(login-budget|login-paused)$/.test(e.step)) { try { return withCors(json(Object.assign({ ok: true, cached: true, stale: true }, JSON.parse(c).v), 200)); } catch (e2) {} }
+      throw e;
+    }
     const got = await lunchFetch(session, acct.subdomain, from);
     const v = got.none ? { none: true, days: [] } : { days: lunchShape(got.listok, from, 14), updatedAt: Date.now() };
-    await env.PUSH_KV.put(lunchKey(auth.id, from), JSON.stringify({ at: Date.now(), v }), { expirationTtl: 3600 });
+    await env.PUSH_KV.put(lunchKey(auth.id, from), JSON.stringify({ at: Date.now(), v }), { expirationTtl: 2 * 86400 });
     return withCors(json(Object.assign({ ok: true }, v), 200));
   }
   if (path === '/lunch/order' && request.method === 'POST') {
@@ -3101,7 +3130,7 @@ async function handleLunch(request, env, path) {
     if (!ans || ans.error !== '') return withCors(json({ ok: false, step: 'lunch-refused', error: 'EduPage did not accept the change' + (ans && ans.error ? ': ' + String(ans.error).slice(0, 120) : '') + '.' }, 502));
     const again = await lunchFetch(session, acct.subdomain, from);
     const v = again.none ? { none: true, days: [] } : { days: lunchShape(again.listok, from, 14), updatedAt: Date.now() };
-    await env.PUSH_KV.put(lunchKey(auth.id, from), JSON.stringify({ at: Date.now(), v }), { expirationTtl: 3600 });
+    await env.PUSH_KV.put(lunchKey(auth.id, from), JSON.stringify({ at: Date.now(), v }), { expirationTtl: 2 * 86400 });
     return withCors(json(Object.assign({ ok: true }, v), 200));
   }
   return withCors(json({ ok: false, error: 'Not found' }, 404));

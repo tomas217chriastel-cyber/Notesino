@@ -7039,6 +7039,7 @@
     'auth-pending': 'Checking your EduPage sign-in… try again in a minute.',
     'login-wait': 'Too many tries. Wait 30 minutes so EduPage does not lock your account, and check the password on the EduPage website first.',
     'login-paused': 'EduPage did not accept the last sign-in, so Orbit waits a while before trying again.',
+    'login-budget': 'Orbit signed in to EduPage recently and shows the saved data for now, so your account stays safe.',
     'request-fields': 'Enter your school subdomain, username and password.'
   };
   function eduErrorText(err) {

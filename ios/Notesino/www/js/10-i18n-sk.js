@@ -243,6 +243,7 @@
       'This account has two-factor login, which the relay cannot complete.': 'Účet má dvojfázové prihlásenie, ktoré Orbit nevie dokončiť.',
       'This device is signed out. Connect EduPage again.': 'Toto zariadenie je odhlásené. Pripoj EduPage znova.',
       'Too many tries. Wait 30 minutes so EduPage does not lock your account, and check the password on the EduPage website first.': 'Priveľa pokusov. Počkaj 30 minút, aby EduPage nezablokovala tvoj účet, a najprv over heslo na stránke EduPage.', 'EduPage did not accept the last sign-in, so Orbit waits a while before trying again.': 'EduPage neprijala posledné prihlásenie, preto Orbit chvíľu počká, kým to skúsi znova.',
+      'Orbit signed in to EduPage recently and shows the saved data for now, so your account stays safe.': 'Orbit sa do EduPage nedávno prihlásil, a tak zatiaľ ukazuje uložené údaje, aby tvoj účet zostal v bezpečí.',
       'Checking your EduPage sign-in… try again in a minute.': 'Overujem tvoje prihlásenie do EduPage… skús to znova o minútu.', 'Checking your EduPage sign-in…': 'Overujem tvoje prihlásenie do EduPage…',
       'No connection to the relay.': 'Bez spojenia so serverom.',
       'EduPage is taking too long to answer.': 'EduPage odpovedá príliš dlho.',

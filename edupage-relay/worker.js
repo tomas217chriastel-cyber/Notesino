@@ -496,12 +496,35 @@ async function fetchTimetableRangeByDay(session, dateFrom, dateTo, opts = {}) {
   return { ok: true, days, failedDays, rawCounts };
 }
 
-async function loginAndFetchTimetable({ subdomain, username, password, dateFrom, dateTo }) {
-  const session = await loginToEdupage({ subdomain, username, password });
-  return fetchTimetableRangeByDay(session, dateFrom, dateTo);
+
+/* 2.0.3: every sign-in that carries a typed password goes through this guard, whichever route it comes in by.
+   EduPage locks an account after a few refused passwords, also from its own website, so at most 2 refused
+   sign-ins per account in 30 minutes. Any refusal counts (wrong password, captcha, an unclear "not now"),
+   only trouble on our own side (no network, a timeout, the login page not loading) does not. */
+const LOGIN_TRIES = 2, LOGIN_TRY_TTL = 30 * 60;
+const NOT_A_REFUSAL = new Set(['timeout', 'offline', 'login-page']);
+const loginTryKey = (id) => 'logintry:' + id;
+const eduAcctId = async (subdomain, username) => (await sha256Hex(String(subdomain).toLowerCase() + ':' + String(username).toLowerCase())).slice(0, 24);
+async function loginTriesLeft(env, id) {
+  const tries = parseInt((await env.PUSH_KV.get(loginTryKey(id))) || '0', 10) || 0;
+  return { tries, left: Math.max(0, LOGIN_TRIES - tries) };
+}
+async function guardedLogin(env, id, creds) {
+  const { tries, left } = await loginTriesLeft(env, id);
+  if (!left) throw new StepError('login-wait', 'Too many tries. Wait 30 minutes so EduPage does not lock your account, and check the password on the EduPage website first.');
+  /* count the try before asking EduPage, so two requests at once cannot both get through */
+  try { await env.PUSH_KV.put(loginTryKey(id), String(tries + 1), { expirationTtl: LOGIN_TRY_TTL }); } catch (e) {}
+  try {
+    const session = await loginToEdupage(creds);
+    try { await env.PUSH_KV.delete(loginTryKey(id)); } catch (e) {} /* EduPage took the password */
+    return session;
+  } catch (e) {
+    if (e && NOT_A_REFUSAL.has(e.step)) { try { if (tries) await env.PUSH_KV.put(loginTryKey(id), String(tries), { expirationTtl: LOGIN_TRY_TTL }); else await env.PUSH_KV.delete(loginTryKey(id)); } catch (e2) {} }
+    throw e;
+  }
 }
 
-async function handleEdupageSync(request) {
+async function handleEdupageSync(request, env) {
   if (request.method !== 'POST') return withCors(json({ ok: false, step: 'method', error: 'Use POST' }, 405));
 
   let body;
@@ -518,10 +541,16 @@ async function handleEdupageSync(request) {
     }, 400));
   }
 
+  /* the old v1 route signs in on every call: guarded like the others, and once per 15 minutes per account */
+  const id = await eduAcctId(subdomain, username), gapKey = 'v1gap:' + id;
+  if (await env.PUSH_KV.get(gapKey)) return withCors(json({ ok: false, step: 'login-wait', error: 'Signed in to EduPage a moment ago. Wait 15 minutes, or update Orbit.' }, 429));
   try {
-    const result = await loginAndFetchTimetable({ subdomain, username, password, dateFrom, dateTo });
+    const session = await guardedLogin(env, id, { subdomain, username, password });
+    try { await env.PUSH_KV.put(gapKey, '1', { expirationTtl: 15 * 60 }); } catch (e) {}
+    const result = await fetchTimetableRangeByDay(session, dateFrom, dateTo);
     return withCors(json(result, 200));
   } catch (err) {
+    if (err && err.step === 'login-wait') return withCors(json({ ok: false, step: err.step, error: err.message }, 429));
     const step = err && err.step ? err.step : 'unknown';
     const message = err && err.message ? err.message : String(err);
     return withCors(json({ ok: false, step, error: message }, 502));
@@ -1358,19 +1387,14 @@ async function handleAuthLogin(request, env, ctx) {
   const tz = body && validTimeZone(body.tz) ? body.tz : DEFAULT_TZ;
   const label = String((body && body.label) || '').slice(0, 40);
 
-  const id = (await sha256Hex(subdomain + ':' + username.toLowerCase())).slice(0, 24);
-  /* 2.0.2: at most 3 refused sign-ins per account in 30 minutes, so tries from Orbit never get the
-     account locked on EduPage */
-  const tryKey = 'logintry:' + id;
-  const tries = parseInt((await env.PUSH_KV.get(tryKey)) || '0', 10) || 0;
-  if (tries >= 3) return withCors(json({ ok: false, step: 'login-wait', error: 'Too many tries. Wait 30 minutes so EduPage does not lock your account, and check the password on the EduPage website first.' }, 429));
+  const id = await eduAcctId(subdomain, username);
   let session;
-  try { session = await loginToEdupage({ subdomain, username, password }); }
+  try { session = await guardedLogin(env, id, { subdomain, username, password }); }
   catch (e) {
-    if (e && (e.step === 'bad-credentials' || e.step === 'captcha-required')) { try { await env.PUSH_KV.put(tryKey, String(tries + 1), { expirationTtl: 1800 }); } catch (e2) {} }
+    if (e && e.step === 'login-wait') return withCors(json({ ok: false, step: e.step, error: e.message }, 429));
     throw e;
   }
-  try { await env.PUSH_KV.delete(eduFailKey(id)); if (tries) await env.PUSH_KV.delete(tryKey); } catch (e) {}
+  try { await env.PUSH_KV.delete(eduFailKey(id)); await env.PUSH_KV.delete(loginTryKey(id)); } catch (e) {}
   await saveEduSess(env, id, session);
   const secret = await mintSecret(env, id);
 
@@ -3605,7 +3629,14 @@ async function runHealthCheck(env, force) {
   const steps = []; let session = null;
   const step = async (name, fn) => { const t0 = Date.now(); try { const detail = await fn(); steps.push({ name, ok: true, ms: Date.now() - t0, detail: detail || '' }); } catch (e) { steps.push({ name, ok: false, ms: Date.now() - t0, error: String((e && e.message) || e).slice(0, 160) }); } };
   const today = new Date(), iso = (d) => d.toISOString().slice(0, 10), from = iso(today), to = iso(new Date(+today + 6 * 86400000));
-  await step('login', async () => { session = await loginToEdupage({ subdomain: sub, username: user, password: pass }); if (!session || !session.jar) throw new Error('no session'); });
+  /* a test password EduPage refused is not tried again (not even by hand) until the secret changes */
+  const credHash = await sha256Hex(sub + ':' + user + ':' + pass);
+  if ((await env.PUSH_KV.get('health:refused')) === credHash) return { ok: false, at: Date.now(), skipped: true, steps: [], note: 'EduPage refused the test account password. Update HEALTH_EDU_PASS; until then no login is tried.' };
+  await step('login', async () => {
+    try { session = await loginToEdupage({ subdomain: sub, username: user, password: pass }); }
+    catch (e) { if (!(e && NOT_A_REFUSAL.has(e.step))) await env.PUSH_KV.put('health:refused', credHash); throw e; }
+    if (!session || !session.jar) throw new Error('no session');
+  });
   if (session) {
     await step('timetable', async () => { const t = await fetchTimetableRangeByDay(session, from, to); const ds = (t && t.days) || {}, lessons = Object.keys(ds).reduce((n, k) => n + (ds[k] ? ds[k].length : 0), 0), fd = (t && t.failedDays) || {}, f0 = Object.keys(fd)[0]; if (f0 && !lessons) throw new Error((fd[f0].step || 'timetable') + ': ' + (fd[f0].message || '')); if (!lessons) throw new Error('the answer has no lessons'); return lessons + ' lessons'; });
     await step('grades', async () => { const g = await fetchGrades(session); if (!g) throw new Error('empty'); return Array.isArray(g) ? g.length + ' grades' : 'ok'; });
@@ -3694,7 +3725,7 @@ const RELAY = {
       if (path === '/push/prefs') return await handlePushPrefs(request, env);
       if (path === '/push/test') return await handlePushTest(request, env);
 
-      return await handleEdupageSync(request);
+      return await handleEdupageSync(request, env);
     } catch (err) {
       const step = err && err.step ? err.step : 'worker-exception';
       const message = (err && err.message) || String(err);

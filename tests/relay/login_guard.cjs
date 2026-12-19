@@ -1,5 +1,5 @@
 // 2.0.2: the relay must not get EduPage accounts locked: a signed-in session is reused, a refused
-// saved password is never tried again, and sign-ins from the app are limited to 3 refusals per 30 min.
+// saved password is never tried again, and sign-ins from the app are limited to 2 refusals per 30 min (2.0.3).
 const { Miniflare } = require('miniflare'); const crypto = require('crypto'); const assert = require('assert'); const path = require('path'); const { S, handler } = require('./fake_edupage.cjs');
 (async () => {
   const mf = new Miniflare({ modules: true, scriptPath: path.resolve(__dirname, '../../edupage-relay/worker.js'), modulesRoot: path.resolve(__dirname, '../../edupage-relay'), compatibilityDate: '2024-09-01',
@@ -21,11 +21,11 @@ const { Miniflare } = require('miniflare'); const crypto = require('crypto'); co
   for (let i = 0; i < 4; i++) { r = await (await call('/lunch?fresh=1', a.token)).json(); assert(!r.ok); }
   r = await (await call('/timetable/refresh', a.token, {})).json(); assert(!r.ok);
   assert.strictEqual(logins() - n0, 1, 'the refused password is never tried again');
-  // sign-ins from the app: three refusals, then Orbit stops before EduPage locks the account
+  // sign-ins from the app: two refusals, then Orbit stops before EduPage locks the account
   n0 = logins();
-  for (let i = 0; i < 3; i++) { r = await (await signIn('zle-heslo')).json(); assert.strictEqual(r.step, 'bad-credentials'); }
-  const w = await signIn('nove-heslo'); r = await w.json(); assert.strictEqual(r.step, 'login-wait', 'fourth try waits'); assert.strictEqual(w.status, 429);
-  assert.strictEqual(logins() - n0, 3, 'the waiting try never reached EduPage');
+  for (let i = 0; i < 2; i++) { r = await (await signIn('zle-heslo')).json(); assert.strictEqual(r.step, 'bad-credentials'); }
+  const w = await signIn('nove-heslo'); r = await w.json(); assert.strictEqual(r.step, 'login-wait', 'third try waits'); assert.strictEqual(w.status, 429);
+  assert.strictEqual(logins() - n0, 2, 'the waiting try never reached EduPage');
   // after the wait the right password works and clears the pause
   await kv.delete('logintry:' + a.accountId);
   const b = await (await signIn('nove-heslo')).json(); assert(b.ok, 'new password signs in');

@@ -93,6 +93,15 @@ failLogin = true;
 let r = await call('/auth/login', { method: 'POST', body: { subdomain: 'testschool', username: 'kid', password: 'x' } });
 assert.equal(r.data.ok, false);
 assert.equal([...kv.keys()].filter(k => k.startsWith('acct:')).length, 0);
+
+// 2.0.3: at most 2 refused sign-ins per account in 30 minutes, on every route, so EduPage never locks the account
+const lc0 = loginCalls;
+for (let i = 0; i < 2; i++) assert.equal((await call('/auth/login', { method: 'POST', body: { subdomain: 'testschool', username: 'other', password: 'wrong' } })).data.ok, false);
+r = await call('/auth/login', { method: 'POST', body: { subdomain: 'testschool', username: 'other', password: 'wrong' } });
+assert.equal(r.status, 429); assert.equal(r.data.step, 'login-wait');
+r = await call('/', { method: 'POST', body: { subdomain: 'testschool', username: 'Other', password: 'guess', dateFrom: '2026-11-23', dateTo: '2026-11-23' } });
+assert.equal(r.status, 429, 'the old route shares the limit');
+assert.equal(loginCalls, lc0 + 2, 'EduPage was asked only twice');
 failLogin = false;
 
 // login once -> token; initial sync runs in the background
@@ -157,9 +166,9 @@ assert.equal(loginCalls, before);
 const ck = [...kv.keys()].find(k => k.startsWith('cache:'));
 const aged = JSON.parse(kv.get(ck)); aged.updatedAt = 1; kv.set(ck, JSON.stringify(aged));
 const b2 = loginCalls;
-await worker.scheduled({}, env, ctx);
+await worker.scheduled({ scheduledTime: Date.parse('2026-12-20T10:02:00Z') }, env, ctx); // a refresh minute (the cron refreshes in minutes 0-4 of every 10)
 await Promise.all(pending);
-assert.equal(loginCalls, b2 + 1);
+assert.equal(loginCalls, b2, 'the refresh reuses the EduPage session: no new password login');
 assert.ok(JSON.parse(kv.get(ck)).updatedAt > 1000);
 
 // refresh (after aging) works and is not cached
@@ -192,7 +201,7 @@ assert.ok(!(await call('/users?ids=' + gid, { token: gtoken })).data.users[gid].
 assert.equal((await call('/profile/google', { method: 'POST', body: { accessToken: 'good-token-aaaaaaaaaaaaaaaa' } })).data.firstTime, false);
 
 // cloud sync documents: versions, conflicts, delete
-r = await call('/me/sync/push', { method: 'POST', token: gtoken, body: { docs: { reminders: { d: '[1]', base: 0 }, 'board:a': { d: '{"x":1}', base: 0 }, 'bad key!': { d: 'x', base: 0 } } } });
+r = await call('/me/sync/push', { method: 'POST', token: gtoken, body: { gen: 175, docs: { reminders: { d: '[1]', base: 0 }, 'board:a': { d: '{"x":1}', base: 0 }, 'bad key!': { d: 'x', base: 0 } } } });
 assert.equal(r.data.results.reminders.ok, true); assert.equal(r.data.results['bad key!'].ok, false);
 const t1 = r.data.results.reminders.t;
 r = await call('/me/sync/push', { method: 'POST', token: gtoken, body: { docs: { reminders: { d: '[2]', base: 0 } } } });
@@ -203,7 +212,7 @@ r = await call('/me/sync', { token: gtoken }); assert.deepEqual(Object.keys(r.da
 r = await call('/me/sync/pull', { method: 'POST', token: gtoken, body: { keys: ['reminders', 'nope'] } });
 assert.equal(r.data.docs.reminders.d, '[2]'); assert.equal(r.data.docs.nope, undefined);
 assert.equal((await call('/me/sync', {})).status, 401);
-r = await call('/me/sync/push', { method: 'POST', token: gtoken, body: { docs: { 'board:a': { deleted: true } } } });
+r = await call('/me/sync/push', { method: 'POST', token: gtoken, body: { gen: 175, docs: { 'board:a': { deleted: true } } } });
 assert.equal((await call('/me/sync', { token: gtoken })).data.docs['board:a'], undefined);
 // EduPage link: a second device gets its own token, no password involved
 assert.equal((await call('/me/edupage/device', { method: 'POST', token: gtoken, body: {} })).data.linked, false);
@@ -234,5 +243,19 @@ assert.equal((await call('/me', { token: gtoken })).status, 401);
 r = await call('/', { method: 'POST', body: { subdomain: 'testschool', username: 'kid', password: 'x', dateFrom: '2026-11-23', dateTo: '2026-11-23' } });
 assert.equal(r.data.ok, true);
 assert.equal(r.data.days['2026-11-23'].length, 2);
+// ...and signs in at most once per 15 minutes per account
+const lc1 = loginCalls;
+r = await call('/', { method: 'POST', body: { subdomain: 'testschool', username: 'kid', password: 'x', dateFrom: '2026-11-23', dateTo: '2026-11-23' } });
+assert.equal(r.status, 429); assert.equal(loginCalls, lc1);
+
+// health check: a refused test password is never tried again until it changes
+Object.assign(env, { HEALTH_EDU_SUBDOMAIN: 'testschool', HEALTH_EDU_USER: 'probe', HEALTH_EDU_PASS: 'old' });
+const at5 = { scheduledTime: Date.parse('2026-12-20T05:01:00Z') };
+const tick = async () => { kv.delete('health:day'); await worker.scheduled(at5, env, ctx); await Promise.all(pending); };
+failLogin = true; const lc2 = loginCalls;
+await tick(); assert.equal(loginCalls, lc2 + 1);
+await tick(); assert.equal(loginCalls, lc2 + 1, 'a refused test password is not tried again');
+failLogin = false; env.HEALTH_EDU_PASS = 'new';
+await tick(); assert.equal(loginCalls, lc2 + 2, 'a changed password is tried');
 
 console.log('relay tests passed (gcalls:', gcalls + ')');

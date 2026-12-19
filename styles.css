@@ -5471,3 +5471,11 @@ html[data-theme="dark"] body .td-wrap:not([data-dstyle="glass"]):not([data-dstyl
 /* 2.0: sign in to lunch / sign off with one switch */
 .lunch-signin { margin: 4px 0 10px; padding: 10px 14px; min-height: 52px; border-radius: 16px; background: rgba(var(--accent-rgb), .08); font-weight: 700; }
 .lunch-signin.locked { opacity: .6; }
+
+/* ---------- inside Multiflow: sign-in and the basic profile are managed there ---------- */
+.in-multiflow #accountOutBtn, .in-multiflow #accountOutAllBtn, .in-multiflow #accountDeleteBtn,
+.in-multiflow #googleSignInBtn, .in-multiflow #welcomeRelayRow { display: none !important; }
+.xp-mf { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 12px 14px; border-radius: 14px; font-size: 13px; line-height: 1.45;
+  background: color-mix(in srgb, #8b5cf6 12%, transparent); border: 1px solid color-mix(in srgb, #8b5cf6 32%, transparent); }
+.xp-mf span { flex: 1; }
+.xp-mf .btn { flex: none; }

@@ -7807,6 +7807,8 @@
   function setStatusText(el, text, kind) { el.textContent = text || ''; el.className = 'sheet-status' + (kind ? ' ' + kind : ''); }
 
   function openWelcome() {
+    /* inside Multiflow there is no Google sign-in here: Multiflow connects it */
+    if (MF.embedded) { showToast('Connect Google in Multiflow Settings to sign in.'); mfAsk('mf:open-settings'); return; }
     var known = userRelay();
     welcomeRelayInput.value = known;
     document.getElementById('welcomeRelayRow').hidden = !!known;
@@ -7927,6 +7929,69 @@
     if (!window.confirm('This cannot be undone. Delete the account now?')) return;
     accountPost('/me/delete', { confirm: 'DELETE' }).then(function() { accountLocalSignOut(); showToast('Your account was deleted. Notes on this device stay here.'); }).catch(function(e) { setStatusText(document.getElementById('accountStatus'), e.message, 'error'); });
   });
+
+  /* ---------- Multiflow ----------
+     Opened inside the Multiflow app (served at notesino.localhost:<port> and framed by
+     localhost:<port>), Notesino takes its sign-in and profile from Multiflow: Multiflow
+     connects Google once and hands over the relay token, name, picture, pronouns and bio.
+     Google sign-in, sign-out and the name/picture/about fields are hidden here; EduPage,
+     calendar, banners and effects stay in Notesino. Standalone Notesino is unchanged. */
+  var MF = (function() {
+    var embedded = false, origins = [];
+    try {
+      embedded = window.parent !== window && /\.localhost$/i.test(location.hostname);
+      var port = location.port ? ':' + location.port : '';
+      origins = ['http://localhost' + port, 'http://127.0.0.1' + port];
+    } catch (e) {}
+    return { embedded: embedded, origins: origins, on: false, session: null };
+  })();
+  window.NotesinoMF = MF;
+  if (MF.embedded) document.documentElement.classList.add('in-multiflow');
+  function mfAsk(type) { if (!MF.embedded) return; MF.origins.forEach(function(o) { try { window.parent.postMessage({ type: type }, o); } catch (e) {} }); }
+  function mfSig(s) { s = s || ''; var a = 0; for (var i = 0; i < s.length; i++) a = (a * 31 + s.charCodeAt(i)) | 0; return s.length + ':' + (a >>> 0).toString(36); }
+  function mfApply(s) {
+    var first = !MF.on; MF.on = true; MF.session = s;
+    var u = loadUser(), n = s.notesino;
+    if (n && n.token && /^https:\/\//.test(n.relayUrl || '')) {
+      if (!u || u.token !== n.token) {
+        saveUser({ relayUrl: n.relayUrl, token: n.token, profile: n.account, calendar: !!n.offline, gOff: !!n.offline, mf: true });
+        try { localStorage.setItem(EDU_RELAY_HINT_KEY, n.relayUrl); localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
+        var c = consentLocal();
+        if (c && c.current) setTimeout(consentPush, 300);
+        else setTimeout(function() { askConsent(function() { consentPush().then(function() { if (window.NotesinoSyncSoon) window.NotesinoSyncSoon(); }); }); }, 900);
+        setTimeout(afterSignIn, 0);
+        if (n.offline) gcalLoad(false).catch(function() {});
+      } else if (u.profile && n.account) { u.profile = Object.assign({}, u.profile, n.account); saveUser(u); }
+    } else if (u && u.mf) {
+      /* Google was disconnected in Multiflow: sign out here too (notes on this device stay) */
+      gSetAccess('', 0); gcalState = { events: null, error: '' }; calCacheClear(); saveUser(null);
+    }
+    /* the profile: name, pronouns, about and picture come from Multiflow */
+    var p = xpProf(), mp = s.profile || {}, m = xpMedia();
+    p.name = String(mp.displayName || mp.username || '').slice(0, 40);
+    p.pronouns = String(mp.pronouns || '').slice(0, 24);
+    p.bio = String(mp.bio || '').slice(0, 300);
+    if (/^data:image\/(webp|png|jpeg);base64,/.test(mp.avatar || '') && mp.avatar.length < 150000) {
+      if (m.mfSig !== mfSig(mp.avatar)) { m.avatar = mp.avatar; m.mfSig = mfSig(mp.avatar); delete m.dirtyA; xpSetMedia(m); }
+    } else if (m.mfSig) { delete m.avatar; delete m.mfSig; xpSetMedia(m); p.av = 0; }
+    if (/^#[0-9a-f]{6}$/i.test(mp.accent || '') && first && (!p.theme || p.theme[0] === '#7c3aed')) p.theme = [mp.accent, p.theme && p.theme[1] || '#1e1b4b'];
+    saveSettings();
+    var u2 = loadUser();
+    if (u2 && !p.okHandle) fetch(u2.relayUrl + '/me/profile', { headers: { Authorization: 'Bearer ' + u2.token } }).then(function(r) { return r.json(); }).then(function(d) {
+      if (d && d.ok && d.profile && d.profile.handle) { p.okHandle = p.handle = d.profile.handle; if (d.profile.since) p.since = d.profile.since; saveSettings(); meTabLabel(); }
+    }).catch(function() {});
+    refreshAccountUi();
+    if (xpSheet && xpSheet.classList.contains('open')) xpRender();
+    var ws = document.getElementById('welcomeSheet'); if (ws && ws.classList.contains('open') && loadUser()) closeSheets();
+  }
+  if (MF.embedded) {
+    window.addEventListener('message', function(e) {
+      if (e.source !== window.parent || MF.origins.indexOf(e.origin) === -1) return;
+      var d = e.data; if (!d || typeof d !== 'object' || d.type !== 'mf:session' || d.v !== 1) return;
+      try { mfApply(d); } catch (err) { console.error('Multiflow hand-off', err); }
+    });
+    mfAsk('mf:hello');
+  }
 
   /* ---------- Widget code ----------
      A widget gets its own token from the relay (so it can be revoked and never
@@ -14046,7 +14111,14 @@
     body.innerHTML = '';
     var cw = ttEl('div', 'xp-card'); cw.id = 'xpCard'; body.appendChild(cw); xpRenderCard();
     var st = ttEl('div', 'sheet-status'); st.id = 'xpStatus'; st.setAttribute('role', 'status'); body.appendChild(st);
-    if (!u) body.appendChild(ttEl('p', 'xp-note', 'You are not signed in, so this profile stays on this device. Sign in with Google to show it to friends and to add friends.'));
+    var mfOn = MF.embedded;
+    if (mfOn) {
+      var mfBox = ttEl('div', 'xp-mf');
+      mfBox.appendChild(ttEl('span', null, u ? 'Your name, picture, pronouns, About me and username come from your Multiflow profile. Banner, colours and effects are set here.' : 'Connect Google in Multiflow Settings to show this profile to friends.'));
+      var mfB = ttEl('button', 'btn btn-secondary btn-small', u ? 'Edit in Multiflow' : 'Open Multiflow Settings'); mfB.type = 'button';
+      mfB.addEventListener('click', function() { closeSheets(); mfAsk(u ? 'mf:open-profile' : 'mf:open-settings'); });
+      mfBox.appendChild(mfB); body.appendChild(mfBox);
+    } else if (!u) body.appendChild(ttEl('p', 'xp-note', 'You are not signed in, so this profile stays on this device. Sign in with Google to show it to friends and to add friends.'));
     var sec = function(t, note) { var h = ttEl('div', 'xp-sec'); h.appendChild(ttEl('h3', 'sheet-h3', t)); if (note) h.appendChild(ttEl('span', 'xp-note', note)); body.appendChild(h); };
     var field = function(label, id, val, max, multi, onSave, onInput) {
       var l = ttEl('label', 'xp-field'), top = ttEl('span'); top.appendChild(ttEl('b', null, label)); var cnt = ttEl('small'); top.appendChild(cnt); l.appendChild(top);
@@ -14057,6 +14129,7 @@
       body.appendChild(l); return inp;
     };
 
+    if (!mfOn) {
     sec('Picture');
     var pr = ttEl('div', 'xp-row');
     var up = ttEl('button', 'btn btn-secondary btn-small', 'Upload a picture'); up.type = 'button';
@@ -14066,6 +14139,7 @@
     pr.appendChild(up); pr.appendChild(fileA);
     if (xpMedia().avatar || p.av) { var rm = ttEl('button', 'btn btn-secondary btn-small', u && u.profile && u.profile.picture ? 'Use my Google picture' : 'Remove picture'); rm.type = 'button'; rm.addEventListener('click', function() { var m = xpMedia(); delete m.avatar; m.dirtyA = 1; xpSetMedia(m); p.av = 0; xpChanged(); xpRender(); }); pr.appendChild(rm); }
     body.appendChild(pr);
+    }
 
     sec('Banner', 'Animated with shaders');
     var bg = ttEl('div', 'xp-grid');
@@ -14089,7 +14163,8 @@
     [0, 1].forEach(function(i) { var ci = document.createElement('input'); ci.type = 'color'; ci.className = 'xp-color'; ci.value = p.theme[i] || '#7c3aed'; ci.setAttribute('aria-label', i ? 'Bottom colour' : 'Top colour'); ci.addEventListener('input', function() { p.theme = p.theme.slice(); p.theme[i] = ci.value; xpRenderCard(); }); ci.addEventListener('change', function() { xpChanged(false); }); pc.appendChild(ci); });
     body.appendChild(pc);
 
-    sec('About you');
+    sec(mfOn ? 'Status' : 'About you');
+    if (!mfOn) {
     field('Display name', 'xpName', p.name, 40, false, function(v) { p.name = v.trim(); xpChanged(); }, function(v) { p.name = v.trim(); xpRenderCard(); });
     var hi = field('Username', 'xpHandle', p.handle, 32, false, function(v) {
       v = v.trim().toLowerCase().replace(/^@/, '');
@@ -14100,6 +14175,7 @@
     body.appendChild(ttEl('p', 'xp-note', 'Friends add you with your username. It has to be unique.'));
     field('Pronouns', 'xpPron', p.pronouns, 24, false, function(v) { p.pronouns = v.trim(); xpChanged(); }, function(v) { p.pronouns = v.trim(); xpRenderCard(); });
     field('About me', 'xpBio', p.bio, 300, true, function(v) { p.bio = v; xpChanged(); }, function(v) { p.bio = v; xpRenderCard(); });
+    }
 
     var sti = field('Status message', 'xpStatusText', p.statusText, 80, false, function(v) { p.statusText = v.trim(); xpChanged(); }, function(v) { p.statusText = v.trim(); xpRenderCard(); });
     sti.placeholder = 'e.g. Studying for the biology test';
@@ -15500,7 +15576,7 @@
     }
 
     /* 2. account: the existing welcome sheet (Google, username) */
-    function stepAccount() { sv(OB_KEY, 'account'); openWelcome(); watch(welcomeSheet, stepEdu); }
+    function stepAccount() { if (window.NotesinoMF && NotesinoMF.embedded) { stepEdu(); return; } sv(OB_KEY, 'account'); openWelcome(); watch(welcomeSheet, stepEdu); }
 
     /* 3. EduPage, skippable */
     var eduSheet = mk('obEduSheet', 'EduPage', dots(3) + '<div class="ob-icon">' + SV(IC.school) + '</div><h2 class="sheet-h ob-h">EduPage</h2>' +

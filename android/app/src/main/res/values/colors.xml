@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="calc_bg">#F7F4FF</color>
+    <color name="calc_display">#EEEAF7</color>
+    <color name="calc_ink">#241842</color>
+    <color name="calc_muted">#7A7290</color>
+    <color name="calc_err">#C0392B</color>
+    <color name="calc_num">#ECE8F5</color>
+    <color name="calc_num_ink">#241842</color>
+    <color name="calc_op">#E6DCFF</color>
+    <color name="calc_op_ink">#6D28D9</color>
+    <color name="calc_eq">#7C3AED</color>
+    <color name="calc_eq_ink">#FFFFFF</color>
+</resources>

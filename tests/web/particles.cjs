@@ -1,0 +1,13 @@
+const assert = require('assert'); const { open } = require('../lib/common.cjs');
+const ink = (p, sel) => p.evaluate(sel => { const c = document.querySelector(sel); const x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 100) n++; return { n, run: !!(c.__pl && c.__pl.run), parts: c.__pl ? c.__pl.P.length : 0 }; }, sel);
+(async () => { const { b, p, errs } = await open({ phone: true, lang: 'sk', tab: 'today' });
+  await p.evaluate(() => document.getElementById('settingsBtn').click()); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('.ns-about').scrollIntoView({ block: 'center' })); await p.waitForTimeout(2600);
+  let s = await ink(p, '.ns-about canvas'); console.log('settings logo', JSON.stringify(s)); assert(s.parts > 80 && s.n > 150, 'logo drawn from particles');
+  const el = await p.$('.ns-about .ns-plogo-wrap'); await el.screenshot({ path: __dirname + '/plogo_rest.png' });
+  const r = await el.boundingBox(); await p.mouse.move(r.x + r.width * .35, r.y + r.height * .5); await p.mouse.move(r.x + r.width * .4, r.y + r.height * .55); await p.waitForTimeout(120);
+  await el.screenshot({ path: __dirname + '/plogo_scatter.png' }); s = await ink(p, '.ns-about canvas'); assert(s.run, 'wakes on pointer');
+  await p.mouse.move(5, 5); await p.waitForTimeout(3500); s = await ink(p, '.ns-about canvas'); console.log('after rest', JSON.stringify(s)); assert(!s.run, 'sleeps when at rest');
+  await p.evaluate(() => document.querySelector('.ns-about-news').click()); await p.waitForTimeout(500);
+  assert.strictEqual(await p.evaluate(() => (document.querySelector('.sheet.open') || {}).id), 'obNewSheet', 'About opens What\'s new');
+  assert(!errs.length, errs.join(';')); await b.close(); console.log('particles passed'); })().catch(e => { console.error(e); process.exit(1); });

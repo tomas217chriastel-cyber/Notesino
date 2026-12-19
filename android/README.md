@@ -25,11 +25,14 @@ of that and just import `app/` as a Gradle project instead.
 - **TimetableBridge** — every time the Timetable tab changes, the page
   calls `window.NotesinoNative.saveTimetable(json)`, which writes the data
   to `SharedPreferences` and refreshes the widget. No-op outside the app.
-- **TimetableWidgetProvider** / **TimetableRemoteViewsService** — a native
-  home-screen widget (`AppWidgetProvider` + `RemoteViewsService`, since
-  widgets can't host a WebView) showing today's periods with subject, room,
-  teacher, and color — or "Free period" for periods marked free. Tapping
-  it opens the app straight to the Timetable tab.
+- **TimetableWidgetProvider** — the one **Orbit** home-screen widget
+  (`AppWidgetProvider`, since widgets can't host a WebView), with two tabs:
+  **Today** (the lesson now or next with its colour, today's lessons via
+  `TimetableRemoteViewsService` with the current one highlighted, lunch,
+  homework and the next test) and **Calculator** (the full keypad;
+  `CalcKeys` + `CalcEngine`). It redraws at every lesson start and end
+  (`WidgetNow`). The page feeds lunch, homework, tests and the language
+  through `NotesinoNative.saveWidget(json)` (`OrbitData`).
 
 ## Building
 
@@ -40,7 +43,11 @@ cd android
 ./build.sh
 ```
 
-Output: `android/build/apk/notesino-debug-signed.apk` — signed with a
+The finished app is not kept in the repository. Every push that touches the
+app builds it and publishes it as the **latest** release:
+<https://github.com/tomas217chriastel-cyber/Notesino/releases/download/latest/notesino-debug-signed.apk>
+
+Output of a local build: `android/build/apk/notesino-debug-signed.apk` — signed with a
 throwaway debug key (`android/debug.keystore`, generated on first run;
 password `notesino123`). Good for sideloading and testing, **not** for
 Play Store distribution.
@@ -53,8 +60,7 @@ Either:
 - `adb install -r build/apk/notesino-debug-signed.apk` with the phone
   connected over USB (developer options + USB debugging enabled).
 
-Then add the widget: long-press the home screen → Widgets → Notesino
-Timetable.
+Then add the widget: long-press the home screen → Widgets → Orbit.
 
 ## Known limitations / things worth knowing
 

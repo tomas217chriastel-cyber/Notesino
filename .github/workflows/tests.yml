@@ -1,0 +1,29 @@
+name: Tests
+
+# Browser and relay tests (tests/). They need nothing but the repository: a small server for the pages is started by the runner.
+on:
+  push:
+    paths: ['js/**', 'styles.css', 'index.html', '*.html', 'admin/**', 'edupage-relay/**', 'tests/**', '.github/workflows/tests.yml']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test tools
+        working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Run tests
+        working-directory: tests
+        run: npm test

@@ -1,0 +1,24 @@
+name: EduPage sign-in trace
+
+# Walks through EduPage's sign-in steps with a made-up username (no real
+# account) and prints what EduPage answers at each step, to see whether
+# EduPage changed its sign-in.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/edupage-trace.yml', '.github/trace/**']
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Trace
+        run: |
+          END=$(grep -n "^async function fetchTimetableRange" edupage-relay/worker.js | head -1 | cut -d: -f1)
+          head -n $((END-1)) edupage-relay/worker.js > edupage-relay/trace.mjs
+          cat .github/trace/trace-tail.mjs >> edupage-relay/trace.mjs
+          cd edupage-relay
+          for s in sos-it gymmoldava spsepo; do echo "== $s"; node -e "import('./trace.mjs').then(m=>m.trace('$s','orbit_probe_nouser','wrongpass1')).catch(e=>console.log('ERR',e.message,e.cause&&(e.cause.code||e.cause.message)))"; curl -s -o /dev/null -w "curl %{http_code} %{remote_ip}\n" https://$s.edupage.org/login/; done

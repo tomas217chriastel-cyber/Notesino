@@ -1,0 +1,7 @@
+{
+  "name": "orbit-tests",
+  "private": true,
+  "description": "Browser and relay tests for Orbit. Run: npm install && npx playwright install chromium && npm test",
+  "scripts": { "test": "node run.cjs" },
+  "devDependencies": { "miniflare": "3.20241106.0", "playwright": "^1.47.0" }
+}

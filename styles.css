@@ -5479,3 +5479,7 @@ html[data-theme="dark"] body .td-wrap:not([data-dstyle="glass"]):not([data-dstyl
   background: color-mix(in srgb, #8b5cf6 12%, transparent); border: 1px solid color-mix(in srgb, #8b5cf6 32%, transparent); }
 .xp-mf span { flex: 1; }
 .xp-mf .btn { flex: none; }
+
+/* Orbit signs in through Multiflow: the welcome sheet says so, and its button is a link to Multiflow */
+#welcomeSheet .sheet-p.keep { display: block !important; }
+a#googleSignInBtn { display: flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }

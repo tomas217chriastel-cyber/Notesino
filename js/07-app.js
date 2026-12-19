@@ -3613,7 +3613,7 @@
     }
     fvProgress(-1);
     showToast(done ? 'Added ' + done + (done === 1 ? ' photo' : ' photos') + (failed ? ' · ' + failed + ' could not be read' : '') : 'Those files could not be read as photos');
-    if (!phRelay()) showToast('Saved on this device. Sign in with Google to back them up.');
+    if (!phRelay()) showToast('Saved on this device. Sign in with Multiflow to back them up.');
     phFlush();
   }
 
@@ -3662,7 +3662,7 @@
     fvEl.querySelector('.fv-count').textContent = list.length + (list.length === 1 ? ' photo' : ' photos');
     var note = fvEl.querySelector('.fv-note'), b = activeBoard();
     note.hidden = !!(phRelay() && !(b && b.room && !b.room.mine));
-    note.textContent = !phRelay() ? 'Photos are saved on this device. Sign in with Google to back them up and see them everywhere.' : 'Shared board: you can add, rename and move photos. Only the owner can delete.';
+    note.textContent = !phRelay() ? 'Photos are saved on this device. Sign in with Multiflow to back them up and see them everywhere.' : 'Shared board: you can add, rename and move photos. Only the owner can delete.';
     fvEl.classList.toggle('selecting', fv.select);
     fvEl.querySelector('.fv-selbtn').textContent = fv.select ? 'Done' : 'Select';
     fvEl.querySelector('.fv-foot').hidden = fv.select;
@@ -7768,36 +7768,6 @@
   });
   window.NotesinoPolicy = openPolicy;
 
-  async function googleSignIn(statusEl, relayRaw) {
-    var relay = sanitizeRelayUrl(relayRaw) || userRelay();
-    var calendarOk = true, sendBody, offline = false;
-    if (gOffline && gCode) {
-      var c = await gRequestCode();
-      sendBody = { code: c.code, label: (navigator.platform || 'device').slice(0, 30) };
-    } else {
-      var r = await gRequestToken('select_account');
-      try { calendarOk = google.accounts.oauth2.hasGrantedAllScopes(r, 'https://www.googleapis.com/auth/calendar.events'); } catch (e) {}
-      sendBody = { accessToken: r.access_token, label: (navigator.platform || 'device').slice(0, 30) };
-    }
-    var res = await fetch(relay + '/profile/google', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(sendBody)
-    });
-    var data = await res.json().catch(function() { return null; });
-    if (!data || !data.ok) throw new Error((data && data.error) || 'The relay did not accept the sign-in.');
-    if (data.google) {
-      gSetAccess(data.google.accessToken, data.google.expiresIn);
-      calendarOk = /auth\/calendar\.events/.test(data.google.scope || '');
-      offline = !!data.google.offline;
-    }
-    saveUser({ relayUrl: relay, token: data.token, profile: data.profile, calendar: calendarOk, gOff: offline });
-    setTimeout(consentPush, 300);
-    try { localStorage.setItem(EDU_RELAY_HINT_KEY, relay); localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
-    refreshAccountUi();
-    if (calendarOk) gcalLoad(false);
-    setTimeout(afterSignIn, 0);
-    return data;
-  }
 
   var welcomeSheet = document.getElementById('welcomeSheet');
   var welcomeStatus = document.getElementById('welcomeStatus');
@@ -7811,30 +7781,13 @@
     if (MF.embedded) { showToast('Connect Google in Multiflow Settings to sign in.'); mfAsk('mf:open-settings'); return; }
     var known = userRelay();
     welcomeRelayInput.value = known;
-    document.getElementById('welcomeRelayRow').hidden = !!known;
+    document.getElementById('welcomeRelayRow').hidden = true;
     setStatusText(welcomeStatus, '', '');
     openSheet(welcomeSheet);
-    gPrepare(known).catch(function(err) { setStatusText(welcomeStatus, err.step === 'no-relay' ? '' : err.message, 'error'); });
   }
 
-  welcomeRelayInput.addEventListener('change', function() { gReady = false; gPreparing = null; gPrepare(welcomeRelayInput.value).catch(function(err) { setStatusText(welcomeStatus, err.message, 'error'); }); });
-  googleBtn.addEventListener('click', function() {
-    if (!consentLocal() || !consentLocal().current) { askConsent(function() { googleBtn.click(); }); return; }
-    if (!gReady) {
-      setStatusText(welcomeStatus, 'Getting ready…', '');
-      gPrepare(welcomeRelayInput.value).then(function() { setStatusText(welcomeStatus, 'Ready. Tap Continue with Google again.', 'ok'); })
-        .catch(function(err) { setStatusText(welcomeStatus, err.message, 'error'); });
-      return;
-    }
-    setStatusText(welcomeStatus, 'Waiting for Google…', '');
-    googleSignIn(welcomeStatus, welcomeRelayInput.value).then(async function(data) {
-      showToast('Hi ' + (data.profile.name || '').split(' ')[0] + '!');
-      var has = false;
-      try { var u0 = loadUser(), r0 = await fetch(u0.relayUrl + '/me/profile', { headers: { 'Authorization': 'Bearer ' + u0.token } }), d0 = await r0.json(); has = !!(d0 && d0.profile && d0.profile.handle); } catch (e) { has = true; }
-      if (has) { closeSheets(); return; }
-      welcomeHandleMode(true);
-    }).catch(function(err) { setStatusText(welcomeStatus, err.message, 'error'); });
-  });
+  /* Orbit has no Google sign-in of its own: you sign in to Multiflow, which hands Orbit its account (see MF below) */
+  googleBtn.addEventListener('click', function() { try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {} closeSheets(); });
   document.getElementById('welcomeSkipBtn').addEventListener('click', function() { try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {} closeSheets(); });
   /* new people pick the username friends find them by, right after signing in */
   function welcomeHandleMode(on) {
@@ -7939,9 +7892,9 @@
   var MF = (function() {
     var embedded = false, origins = [];
     try {
-      embedded = window.parent !== window && /\.localhost$/i.test(location.hostname);
+      embedded = window.parent !== window;
       var port = location.port ? ':' + location.port : '';
-      origins = ['http://localhost' + port, 'http://127.0.0.1' + port];
+      origins = ['http://localhost' + port, 'http://127.0.0.1' + port, 'http://localhost:5317', 'http://127.0.0.1:5317', 'https://tomas217chriastel-cyber.github.io'].filter(function(o, i, a) { return a.indexOf(o) === i; });
     } catch (e) {}
     return { embedded: embedded, origins: origins, on: false, session: null };
   })();
@@ -9867,7 +9820,7 @@
   /* ----- creating, joining, leaving ----- */
   async function liveApi(path, opts) {
     var u = loadUser();
-    if (!u) throw new Error('Sign in with Google first.');
+    if (!u) throw new Error('Sign in with Multiflow first.');
     var res = await fetch(u.relayUrl + path, Object.assign({}, opts, { headers: Object.assign({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + u.token }, (opts && opts.headers) || {}) }));
     var data = await res.json().catch(function() { return null; });
     if (!data || !data.ok) throw new Error((data && data.error) || 'The relay did not answer.');
@@ -10210,8 +10163,8 @@
     document.getElementById('shareModalTitle').textContent = b ? 'Share “' + b.name + '”' : 'Share';
     var p = function(text, cls) { var e = document.createElement('p'); e.className = cls || 'share-status'; e.textContent = text; box.appendChild(e); return e; };
     if (!u) {
-      p('Sign in with Google, add friends by their username, then choose here what each of them can do with this notebook.');
-      var si = document.createElement('button'); si.className = 'share-mini-btn primary'; si.style.cssText = 'width:100%;padding:12px'; si.textContent = 'Continue with Google';
+      p('Sign in with Multiflow, add friends by their username, then choose here what each of them can do with this notebook.');
+      var si = document.createElement('button'); si.className = 'share-mini-btn primary'; si.style.cssText = 'width:100%;padding:12px'; si.textContent = 'Sign in with Multiflow';
       si.addEventListener('click', function() { shareModalOverlay.classList.remove('show'); openWelcome(); }); box.appendChild(si); return;
     }
     if (b && b.room && !b.room.mine) {
@@ -12932,7 +12885,7 @@
     if (!done) return;
     nbRenderPage(); saveWorkspace(); nbLiveSoon();
     showToast(done === 1 ? 'Added 1 PDF' : 'Added ' + done + ' PDFs');
-    if (!phRelay()) showToast('Saved on this device. Sign in with Google to back them up.');
+    if (!phRelay()) showToast('Saved on this device. Sign in with Multiflow to back them up.');
     phFlush();
   }
   async function pdfBlob(id) {
@@ -14118,7 +14071,7 @@
       var mfB = ttEl('button', 'btn btn-secondary btn-small', u ? 'Edit in Multiflow' : 'Open Multiflow Settings'); mfB.type = 'button';
       mfB.addEventListener('click', function() { closeSheets(); mfAsk(u ? 'mf:open-profile' : 'mf:open-settings'); });
       mfBox.appendChild(mfB); body.appendChild(mfBox);
-    } else if (!u) body.appendChild(ttEl('p', 'xp-note', 'You are not signed in, so this profile stays on this device. Sign in with Google to show it to friends and to add friends.'));
+    } else if (!u) body.appendChild(ttEl('p', 'xp-note', 'You are not signed in, so this profile stays on this device. Sign in with Multiflow to show it to friends and to add friends.'));
     var sec = function(t, note) { var h = ttEl('div', 'xp-sec'); h.appendChild(ttEl('h3', 'sheet-h3', t)); if (note) h.appendChild(ttEl('span', 'xp-note', note)); body.appendChild(h); };
     var field = function(label, id, val, max, multi, onSave, onInput) {
       var l = ttEl('label', 'xp-field'), top = ttEl('span'); top.appendChild(ttEl('b', null, label)); var cnt = ttEl('small'); top.appendChild(cnt); l.appendChild(top);
@@ -14251,7 +14204,7 @@
   /* ----- friends ----- */
   var xfSheet = document.getElementById('friendsSheet'), xfData = null;
   async function xfApi(path, body) {
-    var u = loadUser(); if (!u) throw new Error('Sign in with Google first.');
+    var u = loadUser(); if (!u) throw new Error('Sign in with Multiflow first.');
     var res = await fetch(u.relayUrl + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + u.token }, body: JSON.stringify(body) } : { headers: { 'Authorization': 'Bearer ' + u.token } });
     var d = await res.json().catch(function() { return null; });
     if (!d || !d.ok) throw new Error((d && d.error) || 'The relay did not answer.');
@@ -14328,7 +14281,7 @@
     nsFadeIfWasLoading(body);
     body.innerHTML = '';
     var u = loadUser();
-    if (!u) { body.appendChild(ttEl('p', 'ui-empty', 'Sign in to add friends')); var si = xfBtn('Continue with Google', true, function() { closeSheets(); openWelcome(); }); body.appendChild(si); return; }
+    if (!u) { body.appendChild(ttEl('p', 'ui-empty', 'Sign in to add friends')); var si = xfBtn('Sign in with Multiflow', true, function() { closeSheets(); openWelcome(); }); body.appendChild(si); return; }
     var p = xpProf();
     var me = ttEl('p', 'sheet-hint'); me.style.marginTop = '0';
     me.textContent = p.okHandle ? 'Your username is @' + p.okHandle + '. Friends add you with it.' : 'Pick a username in your profile so friends can find you.';

@@ -4,10 +4,13 @@ const assert = require('assert'); const { open } = require('../lib/common.cjs');
   const { b, p, errs } = await open({ phone: true, lang: 'sk', tab: 'today' });
   // 2.0.2: no age question and no parent step anywhere in the app
   assert.deepStrictEqual(await p.evaluate(() => ['consentYear', 'consentParent', 'consentParentRow', 'parentSheet', 'parentLink', 'parentShare', 'parentCheck'].filter(id => document.getElementById(id))), [], 'age and parent fields removed');
-  // the Google button asks for consent first
+  // Orbit has no Google sign-in of its own: the welcome button only links to Multiflow
+  assert.strictEqual(await p.evaluate(() => document.getElementById('googleSignInBtn').tagName), 'A', 'welcome button is a link to Multiflow');
+  assert(/multiflow-web/.test(await p.evaluate(() => document.getElementById('googleSignInBtn').href)), 'it opens Multiflow');
+  // consent is asked when Multiflow hands Orbit the account (mfApply calls askConsent)
   await p.evaluate(() => { localStorage.removeItem('notesino_consent_v1'); });
-  await p.evaluate(() => { document.getElementById('googleSignInBtn').click(); }); await p.waitForTimeout(500);
-  assert(await p.evaluate(() => document.getElementById('consentSheet').classList.contains('open')), 'sign-in asks for consent first');
+  await p.evaluate(() => window.NotesinoConsent.ask()); await p.waitForTimeout(500);
+  assert(await p.evaluate(() => document.getElementById('consentSheet').classList.contains('open')), 'consent sheet opens');
   const go = () => p.evaluate(() => !document.getElementById('consentGo').disabled);
   assert.strictEqual(await go(), false, 'nothing ticked: blocked');
   await p.check('#consentSharing', { force: true }); await p.waitForTimeout(100); assert.strictEqual(await go(), false, 'sharing alone does not enable Continue');

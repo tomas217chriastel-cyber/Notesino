@@ -2,3 +2,7 @@ android/build/
 android/debug.keystore
 android/releases/
 tests/node_modules/
+dist/
+node_modules/
+android/app/src/main/assets/
+ios/Notesino/www/

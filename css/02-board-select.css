@@ -1,0 +1,406 @@
+/** Board multi-select and connection lines.
+    Part of the stylesheet: every css file is joined in file-name order into one stylesheet (see vite.config.js), so order is the cascade. */
+
+  /* ---------- Multi-select ---------- */
+  .marquee-select {
+    position: fixed;
+    border: 1.5px solid rgba(106, 124, 255, 0.9);
+    background: rgba(106, 124, 255, 0.15);
+    border-radius: 3px;
+    z-index: 400;
+    pointer-events: none;
+  }
+  .multi-selected {
+    outline: 2.5px solid rgba(106, 124, 255, 0.95);
+    outline-offset: 3px;
+    border-radius: 14px;
+  }
+  .multi-select-bar {
+    display: none;
+    position: absolute;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px 8px 14px;
+    border-radius: 999px;
+    background: rgba(var(--panel-rgb), 0.98);
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: var(--card-shadow), 0 12px 32px rgba(0, 0, 0, 0.3);
+    z-index: 60;
+  }
+  .multi-select-bar.open {
+    display: flex;
+    animation: menu-pop var(--d-fast) cubic-bezier(.2,.9,.3,1.3) both;
+  }
+  .multi-select-count {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-solid);
+    white-space: nowrap;
+  }
+  .multi-select-colors {
+    display: flex;
+    gap: 6px;
+  }
+  .multi-select-colors button {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(var(--ink-rgb), 0.3);
+    cursor: pointer;
+    padding: 0;
+  }
+  .multi-select-delete-btn {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255, 99, 99, 0.25);
+    color: var(--ink-solid);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .multi-select-delete-btn:hover {
+    background: rgba(255, 99, 99, 0.4);
+  }
+  .multi-select-close-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(var(--ink-rgb), 0.12);
+    color: var(--ink-solid);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* A brief pulse so a jumped-to search result is easy to spot the
+     instant the canvas finishes animating there. */
+  @keyframes searchHighlightPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 199, 89, 0); }
+    25% { box-shadow: 0 0 0 6px rgba(255, 199, 89, 0.55); }
+  }
+  .search-highlight {
+    animation: searchHighlightPulse 0.8s ease-out 2;
+  }
+  .live-dot.on {
+    display: block;
+  }
+  .notes-sub {
+    position: absolute;
+    inset: 0;
+    display: none;
+  }
+  .notes-sub.active {
+    display: block;
+  }
+  /* Timetable and Reminders are full-screen windows opened from the web
+     launcher. Each gets its own internal top bar (the back button + title
+     live globally in #shareToolbar, see .window-title-label) so only the
+     content below needs flex-column sizing here. */
+  #sub-timetable.active,
+  #sub-reminders.active {
+    display: flex;
+    flex-direction: column;
+    padding-top: 90px;
+  }
+  /* Subject Notes (nested inside the Timetable tab as a collapsible section) */
+  /* Each paragraph is its own ruled line \u2014 the border-bottom is the rule,
+     and each line's own height (set inline per-paragraph in JS) only grows
+     for the line that actually needs it, so a large header on line 1
+     doesn't inflate the spacing of normal body text below it. The rule
+     itself fades in (not blurs \u2014 that would blur real typed text) once
+     the notebook has any content. */
+  /* Placeholder overlay is a separate decorative element (below) rather
+     than a pseudo-element, so its blur never touches real text. */
+  .nb-toolbar-divider {
+    width: 0.5px;
+    height: 18px;
+    background: rgba(var(--ink-rgb), 0.2);
+    margin: 0 2px;
+  }
+  /* Drag & drop image overlay */
+  .drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(0,0,0,0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    color: var(--ink-solid);
+    text-align: center;
+  }
+  .drop-overlay.show {
+    display: flex;
+  }
+  .drop-overlay-box {
+    width: 70%;
+    max-width: 520px;
+    height: 40%;
+    max-height: 320px;
+    border: 2px dashed rgba(var(--ink-rgb), 0.4);
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .drop-overlay-icon {
+    font-size: 32px;
+    opacity: 0.7;
+  }
+  .drop-overlay-text {
+    font-size: 18px;
+    font-weight: 500;
+    opacity: 0.9;
+  }
+  .drop-overlay-sub {
+    font-size: 13px;
+    opacity: 0.55;
+  }
+  .drop-overlay-close {
+    position: absolute;
+    top: calc(24px + env(safe-area-inset-top, 0px));
+    right: calc(24px + env(safe-area-inset-right, 0px));
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(var(--ink-rgb), 0.12);
+    border: 0.5px solid rgba(var(--ink-rgb), 0.2);
+    color: var(--ink-solid);
+    font-size: 18px;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  /* Subject creation modal */
+  .subject-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 998;
+    background: rgba(0,0,0,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .subject-modal-overlay.show {
+    display: flex;
+    animation: overlay-fade var(--d-fast) ease both;
+  }
+  @keyframes overlay-fade {
+    from { background: rgba(0, 0, 0, 0); }
+    to { background: rgba(0, 0, 0, 0.55); }
+  }
+  .subject-modal {
+    width: 90%;
+    max-width: 320px;
+    border-radius: 22px;
+    background: rgba(var(--panel-rgb), 0.98);
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: var(--card-shadow), 0 24px 60px rgba(0, 0, 0, 0.45);
+    padding: 22px 20px 18px;
+    color: var(--ink-solid);
+    animation: menu-pop var(--d-base) cubic-bezier(.2,.9,.3,1.3) both;
+  }
+  .subject-modal-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    font-family: "Poppins", -apple-system, sans-serif;
+  }
+  .subject-modal-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(var(--ink-rgb), 0.08);
+    border: 0.5px solid rgba(var(--ink-rgb), 0.2);
+    color: var(--ink-solid);
+    font-size: 14px;
+    font-family: "Poppins", -apple-system, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    outline: none;
+    margin-bottom: 16px;
+  }
+  .subject-modal-input.no-caps, .subject-modal-input.share-code-input, .subject-modal-input.share-link-input { text-transform: none; letter-spacing: normal; }
+  .subject-modal-input::placeholder {
+    color: rgba(var(--ink-rgb), 0.35);
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .subject-modal-input:focus {
+    border-color: rgba(var(--ink-rgb), 0.5);
+  }
+  .subject-modal-label {
+    font-size: 12px;
+    color: rgba(var(--ink-rgb), .68);
+    margin-bottom: 8px;
+    letter-spacing: 0.02em;
+  }
+  .shortcuts-modal {
+    max-width: 380px;
+  }
+  .shortcuts-section-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: rgba(var(--ink-rgb), .68);
+    margin: 14px 0 6px;
+  }
+  .shortcuts-section-label:first-of-type {
+    margin-top: 0;
+  }
+  .shortcuts-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .shortcuts-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 7px 0;
+    border-bottom: 0.5px solid rgba(var(--ink-rgb), 0.1);
+  }
+  .shortcuts-row:last-child {
+    border-bottom: none;
+  }
+  .shortcuts-desc {
+    font-size: 13px;
+    color: rgba(var(--ink-rgb), 0.8);
+  }
+  .shortcuts-keys {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .shortcuts-keys kbd {
+    font-family: "Poppins", -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: rgba(var(--ink-rgb), 0.1);
+    border: 0.5px solid rgba(var(--ink-rgb), 0.22);
+    border-bottom-width: 2px;
+    color: var(--ink-solid);
+  }
+  .shortcuts-keys .shortcuts-plus {
+    font-size: 12px;
+    color: rgba(var(--ink-rgb), 0.4);
+  }
+  .subject-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .subject-modal-btn {
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: none;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .subject-modal-btn.cancel {
+    background: rgba(var(--ink-rgb), 0.1);
+    color: rgba(var(--ink-rgb), 0.75);
+  }
+  .subject-modal-btn.cancel:hover {
+    background: rgba(var(--ink-rgb), 0.16);
+  }
+  .subject-modal-btn.create {
+    background: rgb(var(--emphasis-rgb));
+    color: var(--emphasis-text);
+  }
+  .subject-modal-btn.create:hover {
+    background: rgba(var(--ink-rgb), 0.85);
+  }
+  /* Share modal */
+  .share-modal {
+    max-width: 380px;
+    max-height: min(88vh, 760px); max-height: min(88dvh, 760px);
+    display: flex; flex-direction: column;
+  }
+  .share-modal #shareNbView { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 0 6px; }
+  .sh-top { position: sticky; top: 0; z-index: 2; background: rgba(var(--panel-rgb), 0.98); padding-bottom: 4px; }
+  .sh-find { width: 100%; box-sizing: border-box; height: 40px; border-radius: 14px; border: 1px solid rgba(var(--ink-rgb), .14); background: rgba(var(--ink-rgb), .04); padding: 0 12px; font: inherit; font-size: 14px; color: inherit; margin: 2px 0 6px; }
+  .sh-find:focus { outline: 2px solid rgba(var(--accent-rgb), .45); outline-offset: 0; }
+  .sh-row.sh-every { border-top: 0; background: rgba(var(--accent-rgb), .07); border-radius: 14px; padding: 8px 10px; margin-bottom: 4px; }
+  .sh-every .av-all { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-solid, #7c3aed); color: #fff; }
+  .sh-none { text-align: center; font-size: 13px; color: rgba(var(--ink-rgb), .68); padding: 14px 0; }
+  .share-section {
+    margin-bottom: 6px;
+  }
+  .share-divider {
+    height: 0.5px;
+    background: rgba(var(--ink-rgb), 0.14);
+    margin: 16px 0;
+  }
+  .share-code-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .share-code-input {
+    margin-bottom: 0;
+    flex: 1;
+    font-family: "SF Mono", "Courier New", monospace;
+    font-size: 14px;
+    text-align: left;
+  }
+  .share-mini-btn {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 0.5px solid rgba(var(--ink-rgb), 0.2);
+    background: rgba(var(--ink-rgb), 0.1);
+    color: var(--ink-solid);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .share-mini-btn:hover {
+    background: rgba(var(--ink-rgb), 0.18);
+  }
+  .share-mini-btn.primary {
+    background: rgb(var(--emphasis-rgb));
+    color: var(--emphasis-text);
+    border-color: transparent;
+  }
+  .share-mini-btn.primary:hover {
+    background: rgba(var(--ink-rgb), 0.85);
+  }
+  .share-mini-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .share-status {
+    margin-top: 8px;
+    font-size: 13px;
+    color: rgba(var(--ink-rgb), 0.72);
+    line-height: 1.4;
+  }
+  .share-status.error {
+    color: #b42318;
+  }
+  .presence-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    min-height: 22px;
+  }

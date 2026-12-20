@@ -1,7 +1,12 @@
-/* Runs every test in tests/web and tests/relay, one after the other, against a small static server for the repo.
+/* Runs every test in tests/web and tests/relay, one after the other, against a small static server for the built app (dist/).
+   It builds first (npm run build in the repository root; set SKIP_BUILD=1 to test the dist/ that is already there).
    Usage:  node tests/run.cjs            (all)       node tests/run.cjs calc    (only files whose name contains "calc") */
-const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
-const ROOT = path.resolve(__dirname, '..'), want = process.argv[2] || '';
+const http = require('http'), fs = require('fs'), path = require('path'), { spawn, spawnSync } = require('child_process');
+const REPO = path.resolve(__dirname, '..'), ROOT = path.join(REPO, 'dist'), want = process.argv[2] || '';
+if (!process.env.SKIP_BUILD) {
+  const r = spawnSync('npm', ['run', 'build'], { cwd: REPO, stdio: 'inherit', shell: process.platform === 'win32' });
+  if (r.status !== 0) { console.log('Build failed'); process.exit(1); }
+}
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]), f = path.join(ROOT, u.endsWith('/') ? u + 'index.html' : u);

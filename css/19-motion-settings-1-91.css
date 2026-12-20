@@ -1,0 +1,224 @@
+/** 1.91: states, focus, motion sets, settings overhaul, Orbit menu, jelly switch, particle logo.
+    Part of the stylesheet: every css file is joined in file-name order into one stylesheet (see vite.config.js), so order is the cascade. */
+
+  /* ===== 1.91 states, focus and motion ===== */
+  .ns-skel { display: grid; gap: var(--s-2); padding: var(--s-1) 0; min-width: 120px; }
+  .ns-skel.wide { padding: var(--s-3) 0; }
+  .ns-skel-l { display: block; height: 12px; border-radius: var(--r-xs); background: linear-gradient(90deg, rgba(var(--ink-rgb), .07) 25%, rgba(var(--ink-rgb), .14) 50%, rgba(var(--ink-rgb), .07) 75%); background-size: 300% 100%; animation: ns-shimmer 1.4s linear infinite; }
+  .ns-skel.wide .ns-skel-l { height: 14px; }
+  @keyframes ns-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+  .ns-error { color: #b42318; background: rgba(180, 35, 24, .08); border-radius: var(--r-sm); padding: var(--s-3) var(--s-4); }
+  html[data-theme="dark"] body .ns-error { color: #fecaca; background: rgba(248, 113, 113, .12); }
+  /* one keyboard focus ring for every control that has none of its own */
+  :where(button, a, [role="button"], [tabindex], input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent-solid); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; scroll-behavior: auto !important; } }
+  html[data-theme="dark"] body .gr2-limit-l { background: rgba(23, 17, 43, .94); }
+  /* 1.91 contrast fixes found by the accessibility check */
+  html body .lunch-day.on, html[data-theme="dark"] body .lunch-day.on { color: #3b1d02; }
+  html[data-theme="dark"] body .gr2-badge { color: #fff; }
+  html[data-theme="dark"] body .nb-page-new { color: #c4b5fd; }
+  .nb-book.on > .nb-book-row .nb-book-name { color: color-mix(in srgb, var(--accent-solid, #6d28d9) 82%, #000); }
+  html[data-theme="dark"] body .nb-book.on > .nb-book-row .nb-book-name { color: color-mix(in srgb, var(--accent-solid, #6d28d9) 45%, #fff); }
+
+  /* ===== 1.91 motion set (previews "Notesino motion previews") ===== */
+  /* 1 sheet opens with depth: the screen behind sinks back a little */
+  .notes-sub { transform-origin: 50% 0; transition: transform var(--d-slow) var(--ease); }
+  body.sheet-on:has(.sheet.open) .notes-sub.active { transform: scale(.965) translateY(6px); }
+  .sheet.open { animation-timing-function: var(--ease); }
+  /* 3 dashboard arrives: tiles rise 40 ms apart, only when you open the tab */
+  .td-grid.td-anim > .td-tile { animation-delay: calc(var(--i, 0) * 40ms); }
+  /* 4 carousel arrows dip when pressed */
+  .pv-nav { transition: transform var(--d-fast) var(--ease), background var(--d-fast); }
+  .pv-nav:active { transform: scale(.88); background: rgba(255, 255, 255, .3); }
+  /* 5 checklist tick: the box fills with a small bounce, the text dims */
+  .nb-todo-row input:checked { animation: ns-tick var(--d-base) var(--pop); }
+  .nb-todo-t { transition: opacity var(--d-fast); }
+  @keyframes ns-tick { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+  /* 6 delete with Undo: the toast shows how long Undo stays */
+  .mo-toast { overflow: hidden; }
+  .mo-toast-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #a78bfa; transform-origin: 0 50%; animation: ns-shrink linear both; }
+  @keyframes ns-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  /* 7 lunch dropdown: the dishes fade in just after the menu opens */
+  .lunch-opt.open .lunch-opt-d { animation: ns-drop var(--d-base) var(--ease) both; }
+  @keyframes ns-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  /* 8 grade line draws in, the newest grade pops */
+  .gr2-chart.big .gr2-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ns-draw .7s var(--ease) .05s forwards; }
+  .gr2-chart.big .gr2-fill { animation: ns-fade .5s var(--ease) .35s both; }
+  .gr2-chart .gr2-dot.last { transform-box: fill-box; transform-origin: center; animation: ns-pop var(--d-base) var(--pop) .65s both; }
+  @keyframes ns-draw { to { stroke-dashoffset: 0; } }
+  @keyframes ns-fade { from { opacity: 0; } }
+  @keyframes ns-pop { from { transform: scale(0); } to { transform: scale(1); } }
+  /* 9 loading, then content: whatever replaces a placeholder fades in */
+  .ns-in { animation: ns-fade var(--d-base) var(--ease) both; }
+  /* Reduce Motion: no depth, no draw-in (states still change, at once) */
+  .reduce-motion .notes-sub, body.reduce-motion.sheet-on:has(.sheet.open) .notes-sub.active { transform: none !important; transition: none !important; }
+  .reduce-motion .gr2-chart.big .gr2-line { stroke-dashoffset: 0 !important; }
+  @media (prefers-reduced-motion: reduce) { body.sheet-on:has(.sheet.open) .notes-sub.active { transform: none; } .gr2-chart.big .gr2-line { stroke-dashoffset: 0; } }
+  /* ===== 1.91 motion set 2 (previews "Notesino advanced motion") ===== */
+  /* press ripple */
+  .ns-rippling { position: relative; overflow: hidden; }
+  .ns-ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .22; transform: scale(0); pointer-events: none; animation: ns-ripple .6s var(--ease) forwards; }
+  @keyframes ns-ripple { to { transform: scale(1); opacity: 0; } }
+  /* countdown ring fills when the dashboard arrives */
+  .td-grid.td-anim .td-ring-p { animation: ns-ring .9s var(--ease) .15s both; }
+  @keyframes ns-ring { from { stroke-dasharray: 0 999; } }
+  /* week A / B page turn */
+  #ttWrap.ns-turn-l .tt-grid, #ttWrap.ns-turn-l .tt-day { animation: ns-turn-l var(--d-slow) var(--ease); }
+  #ttWrap.ns-turn-r .tt-grid, #ttWrap.ns-turn-r .tt-day { animation: ns-turn-r var(--d-slow) var(--ease); }
+  @keyframes ns-turn-l { from { opacity: 0; transform: translateX(28px); } }
+  @keyframes ns-turn-r { from { opacity: 0; transform: translateX(-28px); } }
+  /* lunch ordered: the button shrinks into a green tick, the menu gets a stamp */
+  .lunch-order.ns-done { width: 48px !important; min-width: 48px; padding: 0; border-radius: 50%; background: #16a34a !important; color: #fff; display: inline-grid; place-items: center; transition: width var(--d-slow) var(--ease), border-radius var(--d-slow), background var(--d-base); }
+  .lunch-order.ns-done svg path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ns-draw var(--d-base) var(--ease) .2s forwards; }
+  .lunch-opt-ok.ns-stamp { display: inline-block; animation: ns-stamp var(--d-slow) var(--pop) both; }
+  @keyframes ns-stamp { from { opacity: 0; transform: rotate(-12deg) scale(1.8); } to { opacity: 1; transform: none; } }
+  /* empty screen points at the button that fills it */
+  .ns-hand { position: fixed; z-index: 250; pointer-events: none; filter: drop-shadow(0 4px 8px rgba(36, 24, 66, .3)); animation: ns-point 1.6s var(--ease) both; }
+  @keyframes ns-point { 0% { opacity: 0; transform: translate(-46px, -56px); } 30% { opacity: 1; } 60% { transform: none; } 70% { transform: scale(.88); } 80%, 100% { opacity: 1; transform: none; } }
+  .ns-halo-mat .mat-act-dev { position: relative; }
+  .ns-halo-mat .mat-act-dev::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-solid) 60%, transparent); animation: ns-halo 1.2s var(--ease) 2; pointer-events: none; }
+  @keyframes ns-halo { to { box-shadow: 0 0 0 14px transparent; } }
+  /* pull to refresh: the cloud fills, then a tick */
+  .ns-ptr { position: absolute; left: 50%; top: -40px; z-index: 5; color: var(--accent-solid); opacity: 0; transform: translate(-50%, 0); transition: opacity var(--d-fast); pointer-events: none; }
+  .ns-ptr.on { opacity: 1; }
+  .ns-ptr:not(.busy) { transition: opacity var(--d-fast), transform var(--d-base) var(--ease); }
+  .ns-ptr-f { fill: color-mix(in srgb, var(--accent-solid) 45%, #fff); transform-origin: 0 100%; transform: scaleY(var(--fill, 0)); transform-box: fill-box; }
+  .ns-ptr.busy .ns-ptr-f { animation: ns-ptr-pulse 1s ease-in-out infinite alternate; }
+  @keyframes ns-ptr-pulse { from { opacity: .55; } to { opacity: 1; } }
+  .ns-ptr-t { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .ns-ptr.ok .ns-ptr-t { animation: ns-draw var(--d-base) var(--ease) forwards; }
+  /* long sheets keep their title pinned and smaller while scrolling */
+  .sheet > .sheet-title-row { position: sticky; top: -10px; z-index: 4; margin: -10px -18px 4px; padding: 10px 18px 6px; background: inherit; transition: box-shadow var(--d-base); }
+  .sheet.ns-scrolled > .sheet-title-row { box-shadow: 0 1px 0 rgba(var(--ink-rgb), .1); }
+  .sheet > .sheet-title-row .sheet-h { transition: font-size var(--d-base) var(--ease); }
+  .sheet.ns-scrolled > .sheet-title-row .sheet-h { font-size: 18px; }
+  /* first-run tour */
+  .ns-tour { position: fixed; inset: 0; z-index: 400; animation: ns-fade var(--d-base) var(--ease) both; }
+  .ns-tour.out { opacity: 0; transition: opacity var(--d-base); }
+  .ns-tour-spot { position: fixed; border-radius: 16px; box-shadow: 0 0 0 9999px rgba(18, 13, 34, .62); transition: left var(--d-slow) var(--ease), top var(--d-slow) var(--ease), width var(--d-slow) var(--ease), height var(--d-slow) var(--ease); }
+  .ns-tour-tip { position: fixed; left: 16px; right: 16px; max-width: 420px; margin: 0 auto; background: rgb(var(--panel-rgb)); color: var(--ink-solid); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--sh-3); display: grid; gap: 4px; }
+  html[data-theme="dark"] body .ns-tour-tip { background: #1c1533; }
+  .ns-tour-tip b { font: 700 17px Poppins, sans-serif; }
+  .ns-tour-tip span { font-size: 15px; color: rgba(var(--ink-rgb), .72); }
+  .ns-tour-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .ns-tour-dots { display: flex; gap: 5px; margin-right: auto; }
+  .ns-tour-dots i { width: 7px; height: 7px; border-radius: 4px; background: rgba(var(--ink-rgb), .2); transition: width var(--d-base) var(--ease), background var(--d-base); }
+  .ns-tour-dots i.on { width: 18px; background: var(--accent-solid); }
+  .ns-tour-skip { border: 0; background: none; color: rgba(var(--ink-rgb), .72); font-family: inherit; font-weight: 600; font-size: 15px; min-height: 44px; padding: 0 10px; cursor: pointer; }
+  .ns-tour-next { min-height: 44px; }
+  .reduce-motion .ns-tour-spot { transition: none; }
+  /* ===== 1.91 Settings overhaul (concept "Notesino 3D and settings") ===== */
+  /* tiles lift toward you; icons come alive on hover or tap */
+  .ns-stat { transition: transform var(--d-base) var(--pop), box-shadow var(--d-base); }
+  @media (hover: hover) { .ns-stat:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .07), 0 14px 26px -16px color-mix(in srgb, var(--c, var(--accent-solid)) 80%, transparent); } }
+  .ns-sec > summary { transition: background var(--d-fast); }
+  @media (hover: hover) { .ns-sec > summary:hover { background: rgba(var(--accent-rgb), .05); } }
+  [data-ic] svg { transform-box: fill-box; transform-origin: center; overflow: visible; }
+  /* each icon has its own little move; it plays on hover (mouse) or on tap */
+  [data-ic] { --ns-ic-anim: ns-ic-bob; --ns-ic-dur: .5s; }
+  [data-ic="gear"] { --ns-ic-anim: ns-ic-spin; --ns-ic-dur: .9s; } [data-ic="bell"] { --ns-ic-anim: ns-ic-ring; --ns-ic-dur: .8s; } [data-ic="palette"] { --ns-ic-anim: ns-ic-squish; --ns-ic-dur: .6s; }
+  [data-ic="globe"] { --ns-ic-anim: ns-ic-turn; --ns-ic-dur: 1s; } [data-ic="cloud"] { --ns-ic-anim: ns-ic-float; --ns-ic-dur: 1s; } [data-ic="play"] { --ns-ic-anim: ns-ic-nudge; --ns-ic-dur: .5s; }
+  [data-ic].ns-play svg { animation: var(--ns-ic-anim) var(--ns-ic-dur) var(--ease); }
+  @media (hover: hover) { .ns-stat:hover [data-ic] svg, .ns-sec > summary:hover [data-ic] svg { animation: var(--ns-ic-anim) var(--ns-ic-dur) var(--ease); } }
+  @keyframes ns-ic-nudge { 50% { transform: translateX(3px); } }
+  @keyframes ns-ic-spin { to { transform: rotate(180deg); } }
+  @keyframes ns-ic-ring { 20% { transform: rotate(16deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
+  @keyframes ns-ic-squish { 40% { transform: translateY(2px) scale(1.15, .85); } }
+  @keyframes ns-ic-turn { to { transform: rotateY(360deg); } }
+  @keyframes ns-ic-float { 50% { transform: translateY(-3px); } }
+  @keyframes ns-ic-bob { 40% { transform: translateY(-3px) scale(1.08); } }
+  /* switches move with a spring and stretch while pressed */
+  .sheet-switch input::after { transition: transform var(--d-slow) var(--pop), width var(--d-fast) var(--ease); }
+  .sheet-switch input:active::after { width: 26px; }
+  .sheet-switch input:checked:active::after { transform: translateX(12px); }
+  .sheet-switch input { transition: background var(--d-base) var(--ease); }
+  /* segmented controls in sheets: one highlight slides to the chosen option */
+  .seg.ns-has-pill { position: relative; }
+  .seg.ns-has-pill > .seg-btn { position: relative; z-index: 1; }
+  .seg.ns-has-pill > .seg-btn.active { background: transparent; box-shadow: none; }
+  .ns-seg-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgba(76, 29, 149, .18); transition: transform var(--d-slow) var(--pop), width var(--d-slow) var(--ease), opacity var(--d-fast); pointer-events: none; }
+  html[data-theme="dark"] body .ns-seg-pill { background: rgba(255, 255, 255, .14); box-shadow: none; }
+  /* a new accent colour fades in across the app instead of snapping */
+  @property --accent-solid { syntax: '<color>'; inherits: true; initial-value: #7c3aed; }
+  :root { transition: --accent-solid .5s var(--ease); }
+  /* dark / light: the new theme spreads from the spot you tapped (browsers with View Transitions) */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  /* 3D tilt (mouse only): the tile under the pointer leans toward it with a soft glare */
+  .td-tile.ns-tilt { position: relative; transform: perspective(800px) rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg)) translateY(-2px); transition: transform .12s linear; }
+  .td-tile.ns-tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 255, 255, .28), transparent 55%); }
+  /* parallax (mouse only): the dashboard moves in layers, the hero card a little more than the rest */
+  @media (hover: hover) and (pointer: fine) {
+    #todayWrap .td-grid { transform: translate(calc(var(--px, 0) * -6px), calc(var(--py, 0) * -4px)); transition: transform .4s var(--ease); }
+    #todayWrap .td-hero:not(.ns-tilt) { transform: translate(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 5px)); }
+  }
+  .reduce-motion .td-tile.ns-tilt, .reduce-motion #todayWrap .td-grid, .reduce-motion #todayWrap .td-hero { transform: none !important; }
+  .reduce-motion .td-tile.ns-tilt::after { display: none; }
+  @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
+  .reduce-motion [data-ic] svg { animation: none !important; }
+
+  /* ===== 1.91 Orbit menu: the profile floats in the corner and opens a ring of shortcuts ===== */
+  #avatarBtn, #newsBtn, #eventBtn, #settingsBtn, #meTab { display: none !important; }
+  .orb-btn { position: fixed; z-index: 900; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px) + 10px);
+    width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; color: #fff;
+    background: rgb(var(--panel-rgb, 255 255 255)); box-shadow: 0 0 0 3px rgba(var(--panel-rgb, 255 255 255), .9), 0 10px 26px -8px rgba(36, 24, 66, .5), 0 0 0 5px rgba(var(--accent-rgb), .35);
+    transition: transform var(--d-base) var(--pop), opacity var(--d-base) var(--ease), box-shadow var(--d-base) var(--ease); -webkit-tap-highlight-color: transparent; }
+  .orb-btn .av { width: 48px; height: 48px; font-size: 18px; transition: transform var(--d-base) var(--pop), opacity var(--d-fast) var(--ease); }
+  .orb-btn .orb-x { position: absolute; opacity: 0; transform: rotate(-90deg) scale(.4); transition: transform var(--d-base) var(--pop), opacity var(--d-fast) var(--ease); color: var(--accent-solid); }
+  .orb-btn .orb-badge { top: -3px; right: -3px; }
+  .orb-dot { position: absolute; top: 1px; left: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-solid); box-shadow: 0 0 0 2.5px rgb(var(--panel-rgb, 255 255 255)); }
+  .orb-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(var(--panel-rgb, 255 255 255)), 0 0 0 6px var(--accent-solid); }
+  .orb-btn:active { transform: scale(.92); }
+  /* it floats: the shadow breathes under it while the button itself stays still (so it is easy to hit) */
+  @keyframes ns-orb-ring { 0%, 100% { transform: scale(1); opacity: .5; } 50% { transform: scale(1.22); opacity: 0; } }
+  body.orb-open .orb-btn { animation: none; transform: rotate(90deg); }
+  body.orb-open .orb-btn .av { opacity: 0; transform: scale(.4); }
+  body.orb-open .orb-btn .orb-x { opacity: 1; transform: none; }
+  body.orb-open .orb-btn .orb-badge, body.orb-open .orb-btn .orb-dot { opacity: 0; }
+  /* out of the way while a window, the photo viewer or the keyboard is up, and while typing a note on a phone */
+  body.sheet-on:has(.sheet.open) .orb-btn, body.kb-open .orb-btn, body:has(.pv.in) .orb-btn, body:has(.fv-sheet.fv-open) .orb-btn, body:has(.fv-open) .orb-btn { opacity: 0; pointer-events: none; transform: scale(.6); }
+  @media (pointer: coarse) { body:has(.nb-fmt.docked:not([hidden])) .orb-btn, body:has([contenteditable="true"]:focus) .orb-btn { opacity: 0; pointer-events: none; transform: scale(.6); } }
+  .orb-menu { position: fixed; inset: 0; z-index: 899; pointer-events: none; }
+  .orb-dim { position: absolute; inset: 0; background: rgba(24, 16, 48, .18); opacity: 0; transition: opacity var(--d-base) var(--ease); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  body.orb-open .orb-menu { pointer-events: auto; }
+  body.orb-open .orb-dim { opacity: 1; }
+  .orb-ring { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .3s var(--ease); pointer-events: none; }
+  body.orb-open .orb-it { pointer-events: auto; }
+  .orb-it { position: absolute; width: var(--orb-s, 52px); height: var(--orb-s, 52px); margin: calc(var(--orb-s, 52px) / -2) 0 0 calc(var(--orb-s, 52px) / -2); border: 0; padding: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+    color: #fff; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 72%, #fff), var(--c)); box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--c) 70%, #000), inset 0 1px 0 rgba(255, 255, 255, .4);
+    opacity: 0; transform: translate3d(var(--fx, 0px), var(--fy, 0px), 0) scale(.3); transition: transform .42s var(--pop), opacity .2s var(--ease); transition-delay: calc(var(--i) * 28ms); -webkit-tap-highlight-color: transparent; }
+  .orb-it svg { width: calc(var(--orb-s, 52px) * .46); height: calc(var(--orb-s, 52px) * .46); }
+  body.orb-open .orb-it { opacity: 1; transform: none; transition-delay: calc(var(--i) * 40ms); }
+  .orb-it:hover { filter: brightness(1.08); }
+  .orb-it:focus-visible { outline: 3px solid rgb(var(--panel-rgb, 255 255 255)); outline-offset: 2px; }
+  .orb-it:active { transform: scale(.9); }
+  .orb-it .xm-badge { top: -4px; right: -4px; }
+  .orb-l { position: absolute; right: calc(100% + 8px); top: 50%; translate: 0 -50%; white-space: nowrap; padding: 4px 10px; border-radius: 999px; font: 600 13px/1.3 Inter, -apple-system, sans-serif;
+    background: rgb(var(--panel-rgb, 255 255 255)); color: var(--ink-solid); box-shadow: var(--sh-2); opacity: 0; pointer-events: none; transition: opacity var(--d-fast) var(--ease); }
+  .orb-it.lb-below .orb-l { right: auto; left: 50%; top: calc(100% + 6px); translate: -50% 0; }
+  @media (hover: hover) { .orb-it:hover .orb-l { opacity: 1; } }
+  .orb-it:focus-visible .orb-l { opacity: 1; }
+  .reduce-motion .orb-btn, .reduce-motion .orb-it, .reduce-motion .orb-ring { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  /* room at the end of the dashboard so its last tiles can scroll clear of the floating profile */
+  .td-wrap { padding-bottom: 96px; }
+
+  /* ===== 1.91 Jelly switch: the knob stretches as it travels and a soft wave crosses the row ===== */
+  .sheet-switch { position: relative; border-radius: 12px; }
+  .sheet-switch input.jl-go::after { animation: ns-jelly .5s var(--ease); }
+  @keyframes ns-jelly { 0% { width: 20px; height: 20px; top: 3px; } 35% { width: 30px; height: 16px; top: 5px; } 65% { width: 17px; height: 22px; top: 2px; } 85% { width: 22px; height: 19px; top: 3.5px; } 100% { width: 20px; height: 20px; top: 3px; } }
+  .sheet-switch input:checked.jl-go::after { animation-name: ns-jelly-r; }
+  @keyframes ns-jelly-r { 0% { width: 20px; height: 20px; top: 3px; margin-left: 0; } 35% { width: 30px; height: 16px; top: 5px; margin-left: -10px; } 65% { width: 17px; height: 22px; top: 2px; margin-left: 3px; } 85% { width: 22px; height: 19px; top: 3.5px; margin-left: -2px; } 100% { width: 20px; height: 20px; top: 3px; margin-left: 0; } }
+  .sheet-switch.jl-wave { overflow: hidden; }
+  .sheet-switch.jl-wave::before { content: ""; position: absolute; left: var(--rx, 90%); top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; pointer-events: none; z-index: -1;
+    background: rgba(var(--accent-rgb), .22); animation: ns-jwave .62s var(--ease) forwards; }
+  @keyframes ns-jwave { from { transform: scale(0); opacity: 1; } to { transform: scale(46); opacity: 0; } }
+  .reduce-motion .sheet-switch input.jl-go::after, .reduce-motion .sheet-switch.jl-wave::before { animation: none; }
+
+  /* ===== 1.91 Particle logo: a big N made of particles that scatter from your finger ===== */
+  .ns-plogo-wrap { position: relative; width: 150px; height: 120px; margin: 0 auto; touch-action: none; }
+  .welcome-art.ns-plogo-wrap { width: 170px; height: 136px; margin: 2px auto 6px; }
+  .ns-plogo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ns-about { display: grid; justify-items: center; gap: 4px; margin: 18px 0 6px; padding: 14px 12px 12px; border-radius: var(--r-lg); background: rgba(var(--accent-rgb), .06); }
+  .ns-about b { font: 700 15px Poppins, sans-serif; color: var(--ink-solid); }
+  .ns-about-news { border: 0; background: none; color: var(--accent-solid); font: 600 14px Inter, sans-serif; min-height: 44px; padding: 0 14px; cursor: pointer; border-radius: 999px; }
+  .ns-about-news:hover { background: rgba(var(--accent-rgb), .1); }
+

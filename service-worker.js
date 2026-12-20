@@ -1,21 +1,15 @@
 /* Notesino service worker: makes the app installable and usable offline.
-   The app is index.html plus styles.css and the scripts in js/ (no build
-   step); their links carry ?v=<cache number>, so a new release never mixes a
-   new page with old cached code. The "app shell" is those files plus the
-   manifest and icons. The app page itself is network-first (see the fetch
-   handler); everything else is stale-while-revalidate: served from cache
-   immediately when available, while a fresh copy is fetched in the
-   background and cached for next time. Bump CACHE_NAME whenever the shell list below
-   changes, so old caches get cleaned up on activate. */
-var CACHE_NAME = 'notesino-cache-v79';
+   The app is index.html plus the files the build writes to assets/ (see vite.config.js): their names carry a hash
+   of their contents, so a new release never mixes a new page with old cached code. The build also fills in the
+   asset list below and the build id in the cache name, so every release gets a fresh cache and old caches are
+   cleaned up on activate. The "app shell" is those files plus the manifest and icons. The app page itself is
+   network-first (see the fetch handler); everything else is stale-while-revalidate: served from cache
+   immediately when available, while a fresh copy is fetched in the background and cached for next time. */
+var CACHE_NAME = 'notesino-cache-v79-__ORBIT_BUILD__';
 var SHELL_URL = 'index.html';
-var ASSET_V = '79';
 var APP_SHELL = [
   SHELL_URL,
-  'styles.css?v=' + ASSET_V,
-  'js/01-language.js?v=' + ASSET_V, 'js/02-clean-start.js?v=' + ASSET_V, 'js/03-theme-boot.js?v=' + ASSET_V, 'js/04-icons.js?v=' + ASSET_V,
-  'js/05-date-parser.js?v=' + ASSET_V, 'js/06-error-banner.js?v=' + ASSET_V, 'js/06-calculator.js?v=' + ASSET_V, 'js/07-app.js?v=' + ASSET_V, 'js/08-reminders.js?v=' + ASSET_V,
-  'js/09-colour-picker.js?v=' + ASSET_V, 'js/10-i18n-sk.js?v=' + ASSET_V,
+  /*ORBIT_ASSETS*/
   'manifest.json',
   'privacy.html',
   'icons/icon-192.png',

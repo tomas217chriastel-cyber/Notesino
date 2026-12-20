@@ -16,10 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="js/01-language.js?v=79"></script>
-<script src="js/02-clean-start.js?v=79"></script>
-<script src="js/03-theme-boot.js?v=79"></script>
-<link rel="stylesheet" href="styles.css?v=79">
+<!-- js/01..03 and css/*.css, joined by the build (vite.config.js) -->
+<script src="assets/boot.js" data-orbit="boot"></script>
+<link rel="stylesheet" href="assets/app.css" data-orbit="css">
 </head>
 <body>
 <div class="bg"></div>
@@ -628,15 +627,7 @@
 </div>
 
 <div id="debugErrorBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:99999; background:#c0392b; color:#fff; padding:12px 16px; font-family:monospace; font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:40vh; overflow-y:auto;"></div>
-<script src="js/04-icons.js?v=79"></script>
-<script src="js/05-date-parser.js?v=79"></script>
-<script src="js/06-error-banner.js?v=79"></script>
-<script src="js/06-calculator.js?v=79"></script>
-
-<script src="js/07-app.js?v=79"></script>
-
-<script src="js/08-reminders.js?v=79"></script>
-<script src="js/09-colour-picker.js?v=79"></script>
-<script id="i18nSk" src="js/10-i18n-sk.js?v=79"></script>
+<!-- js/04..06, js/app/*.js, js/08..10, joined by the build (vite.config.js) -->
+<script src="assets/app.js" data-orbit="app"></script>
 </body>
 </html>

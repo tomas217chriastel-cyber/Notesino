@@ -1,0 +1,72 @@
+/** Shared controls, settings, notes and cursor polish.
+    Part of the stylesheet: every css file is joined in file-name order into one stylesheet (see vite.config.js), so order is the cascade. */
+
+  /* ===================== v2 polish: shared controls ===================== */
+  .add-menu { background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.1); box-shadow: 0 12px 32px rgba(76, 29, 149, 0.18); }
+  .add-menu-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--ink-solid);
+    font: 600 14px/1.25 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+  .add-menu-item:hover { background: rgba(var(--accent-rgb), 0.1); }
+  .tt-btn {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: #fff;
+    border: 1px solid rgba(var(--ink-rgb), 0.16);
+    color: var(--ink-solid);
+    font: 600 13px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+  }
+  .tt-btn:hover { background: rgba(var(--accent-rgb), 0.08); }
+  /* Reminders */
+  .rm-wrap { padding: 16px 16px 28px; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+  .rm-input { background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.16); }
+  .rm-input:focus { outline: 2px solid rgba(var(--accent-rgb), 0.4); outline-offset: 0; border-color: var(--accent-solid); }
+  .rm-add-btn { height: 46px; padding: 0 22px; background: var(--accent-solid); color: #fff; }
+  .rm-chip { background: #eefbf1; border: 1px solid #bfe8c9; }
+  .rm-chip.bad { background: #fff1f1; border-color: #f5c2c0; }
+  .rm-item { background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.1); box-shadow: var(--card-shadow); }
+  .rm-cal-btn.sent { background: #eefbf1; border-color: #bfe8c9; }
+  .rm-del-btn { border-color: rgba(var(--ink-rgb), 0.16); }
+  .rm-del-btn:hover { background: #fde8e8; }
+  .rm-list { overflow: visible; flex: none; }
+  .rm-title { font-family: -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+  /* Subject notes (inside Timetable) */
+  /* Muted text: keep at least 4.5:1 on the white/lavender surfaces. */
+  .tt-time, .tt-dtime, .sheet-k, .sheet-sub, .tt-day-empty { color: rgba(var(--ink-rgb), 0.74); }
+  .seg-tag { opacity: 1; color: rgba(var(--ink-rgb), 0.72); }
+  .seg-btn.active .seg-tag { color: var(--accent-solid); }
+  .rm-hint, .rm-item-when, .rm-empty, .hint { color: rgba(var(--ink-rgb), 0.74); }
+  .tt-dgap { color: rgba(var(--ink-rgb), 0.7); }
+  .tt-lesson.tt-free, .tt-dcard.tt-free { color: rgba(var(--ink-rgb), 0.72); }
+  /* ===================== v2: settings, notes, cursor ===================== */
+  #settingsBtn { margin-left: 0; }
+  body:not([data-section="board"]) #settingsBtn { margin-left: auto; }
+  .sheet-h3 { margin: 18px 0 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(var(--ink-rgb), 0.7); }
+  .sheet-h3:first-of-type { margin-top: 10px; }
+  .sheet-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; font-size: 14px; }
+  .sheet-switch input { appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 44px; height: 26px; border-radius: 14px; background: rgba(var(--ink-rgb), 0.18); position: relative; cursor: pointer; transition: background var(--d-fast) ease; }
+  .sheet-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(36, 24, 66, 0.3); transition: transform var(--d-fast) ease; }
+  .sheet-switch input:checked { background: var(--accent-solid); }
+  .sheet-switch input:checked::after { transform: translateX(18px); }
+  .btn-small { height: 36px; padding: 0 14px; font-size: 13px; flex: none; }
+  .sheet .sheet-actions .btn-small { flex: none; min-width: 0; }
+  .sheet-note { display: flex; align-items: center; gap: 12px; padding: 8px 2px 4px; font-size: 14px; }
+  .sheet-note-input { flex: 1; min-width: 0; height: 40px; }
+  .tt-l-note { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-solid); }
+  .tt-lesson { position: relative; }
+  .hide-week-tags .seg-tag { display: none; }
+  .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  @media (max-width: 720px) {  body[data-section="board"] #settingsBtn { display: none; }
+  }
+  #notificationsPanel .theme-customize-row { padding: 6px 0; }
+  #notificationsPanel .theme-customize-row { justify-content: space-between; font-size: 14px; }
+  #notificationsPanel .theme-customize-row label { font-size: 14px; font-weight: 400; color: var(--ink-solid); }
+  #notificationsPanel input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 44px; height: 26px; border-radius: 14px; background: rgba(var(--ink-rgb), 0.18); position: relative; cursor: pointer; transition: background var(--d-fast) ease; }
+  #notificationsPanel input[type="checkbox"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(36, 24, 66, 0.3); transition: transform var(--d-fast) ease; }
+  #notificationsPanel input[type="checkbox"]:checked { background: var(--accent-solid); }
+  #notificationsPanel input[type="checkbox"]:checked::after { transform: translateX(18px); }
+  #notificationsPanel .tt-calendar-hint { color: rgba(var(--ink-rgb), 0.72); font-size: 13px; line-height: 1.45; margin: 4px 0 8px; }

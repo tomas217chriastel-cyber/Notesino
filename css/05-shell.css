@@ -1,0 +1,177 @@
+/** App bar and tabs.
+    Part of the stylesheet: every css file is joined in file-name order into one stylesheet (see vite.config.js), so order is the cascade. */
+
+  /* ===================== v2 shell: app bar + tabs ===================== */
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+  textarea:focus-visible, [tabindex]:focus-visible, [contenteditable="true"]:focus-visible {
+    outline-color: rgba(var(--accent-rgb), 0.9);
+  }
+  .appbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: calc(var(--appbar-h) + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) calc(16px + env(safe-area-inset-right, 0px)) 0 calc(16px + env(safe-area-inset-left, 0px));
+    background: rgba(255, 255, 255, 0.9);
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.01em;
+    color: var(--ink-solid);
+    user-select: none;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #8b5cf6, #c084fc);
+    position: relative;
+  }
+  .brand-mark::before,
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    height: 2px;
+    border-radius: 2px;
+    background: #fff;
+  }
+  .brand-mark::before { top: 10px; width: 12px; }
+  .brand-mark::after { top: 16px; width: 8px; }
+  /* the logo is your app icon: its own fixed colours (never recoloured by the accent), with an edge
+     that shows on light and dark bars alike */
+  .brand-mark.has-icon { width: 32px; height: 32px; border-radius: 10px; background-size: cover; background-position: center;
+    box-shadow: 0 0 0 1.5px rgba(var(--ink-rgb), .16), 0 4px 12px -3px rgba(17, 12, 40, .45); }
+  .brand-mark.has-icon::before, .brand-mark.has-icon::after { display: none; }
+  html[data-theme="dark"] .brand-mark.has-icon { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .28), 0 4px 14px -3px rgba(0, 0, 0, .7); }
+  .appbar .toolbar {
+    position: static;
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    max-width: none;
+  }
+  #notesToolbar { margin-left: auto; }
+  .appbar .tb-btn,
+  .appbar .board-switcher-btn,
+  .appbar .search-bar {
+    height: 38px;
+    background: #fff;
+    border: 1px solid rgba(var(--ink-rgb), 0.12);
+    box-shadow: none;
+  }
+  .tb-btn:hover,
+  .board-switcher-btn:hover {
+    transform: none;
+    background: rgba(var(--accent-rgb), 0.1);
+    box-shadow: none;
+  }
+  .tb-btn:active { transform: scale(0.96); }
+  .appbar .add-menu { top: calc(100% + 8px); }
+  .tabs { display: flex; gap: 4px; }
+  .tabs-top { margin-left: 8px; }
+  .tabs-bottom { display: none; }
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 14px;
+    background: transparent;
+    color: rgba(var(--ink-rgb), .68);
+    font: 600 14px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+  }
+  .tab:hover { background: rgba(var(--accent-rgb), 0.08); color: var(--ink-solid); }
+  .tab.active { background: rgba(var(--accent-rgb), 0.12); color: var(--accent-solid); }
+  .notes-sub {
+    inset: calc(var(--appbar-h) + env(safe-area-inset-top, 0px)) 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)) 0;
+  }
+  #sub-timetable.active,
+  #sub-reminders.active { padding-top: 0; }
+  .phone-only { display: none; }
+  .appbar-title { display: none; font-size: 18px; font-weight: 800; color: var(--ink-solid); }
+  @media (max-width: 720px) {  :root { --appbar-h: 52px; --tabbar-h: 58px; }
+  .appbar { gap: 8px; padding-left: calc(12px + env(safe-area-inset-left, 0px)); padding-right: calc(12px + env(safe-area-inset-right, 0px)); }
+  .brand-name { display: none; }
+  .tabs-top { display: none; }
+  .phone-only { display: block; }
+  body:not([data-section="board"]) .appbar-title { display: block; }
+  #shareBtn, #zoomFitBtn, #shortcutsBtn { display: none; }
+  .appbar .tb-btn,
+    body.touch-device .appbar .tb-btn { width: 36px; height: 36px; }
+  .appbar .board-switcher-btn { height: 36px; padding: 0 10px; max-width: 104px; }
+  .appbar .toolbar { gap: 6px; }
+  .tabs-bottom {
+      display: flex;
+      gap: 0;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: rgba(255, 255, 255, 0.96);
+      border-top: 1px solid rgba(var(--ink-rgb), 0.08);
+    }
+  .tabs-bottom .tab {
+      flex: 1;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      height: 100%;
+      padding: 0;
+      border-radius: 0;
+      font-size: 12px;
+      background: transparent;
+    }
+  .tabs-bottom .tab.active { background: transparent; }
+  .tabs-bottom .tab.active svg { stroke: var(--accent-solid); }
+  /* Menus open as fixed sheets under the bar so they can never run off a
+       narrow screen, whichever button they hang from. */
+  .appbar .add-menu {
+      position: fixed;
+      top: calc(var(--appbar-h) + env(safe-area-inset-top, 0px) + 6px);
+      right: 12px;
+      left: auto;
+      max-width: calc(100vw - 24px);
+    }
+  .appbar .board-switcher-menu { left: 12px; right: auto; top: calc(var(--appbar-h) + env(safe-area-inset-top, 0px) + 6px); }
+  /* Search: an icon that expands over the whole bar while focused. */
+  .appbar .search-bar { width: 36px; padding: 0; justify-content: center; overflow: hidden; }
+  .appbar .search-bar .search-bar-input { width: 0; flex: 0 0 0; }
+  .appbar .search-bar:focus-within {
+      position: fixed;
+      z-index: 60;
+      left: 12px;
+      right: 12px;
+      top: calc(env(safe-area-inset-top, 0px) + 8px);
+      width: auto;
+      padding: 0 12px;
+      justify-content: flex-start;
+    }
+  .appbar .search-bar:focus-within .search-bar-input { flex: 1; width: auto; }
+  .appbar .search-panel {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      top: calc(env(safe-area-inset-top, 0px) + 56px);
+      width: auto;
+      max-width: none;
+    }
+  }

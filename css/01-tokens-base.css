@@ -1,0 +1,465 @@
+/** Reset, keyboard focus ring, design tokens and the base page look.
+    Part of the stylesheet: every css file is joined in file-name order into one stylesheet (see vite.config.js), so order is the cascade. */
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Keyboard-focus indicator, restored on every interactive element and
+     every contentEditable region (notes, table cells, timetable cells,
+     text lines, checklist items — all of which turn the browser's own
+     outline off further down to keep it from clashing with their
+     hover/selected styling). :focus-visible only fires for keyboard-driven
+     focus, so clicking into a note to type still stays visually quiet. */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible,
+  [contenteditable="true"]:focus-visible {
+    outline: 2px solid rgba(106, 124, 255, 0.9);
+    outline-offset: 2px;
+  }
+  /* ---------- Design tokens ----------
+     One light theme: white surfaces, deep-purple ink, a single violet accent.
+     Every color in the app is expressed through these variables. The page
+     background is a static mesh of soft lavender/pink spots (see .bg) --
+     no animation, no blur filters, no theme switching. */
+  :root {
+    --page-bg: #faf8ff;
+    --ink-rgb: 36, 24, 66;
+    --ink-solid: #241842;
+    --select-bg: #ffffff;
+    --panel-rgb: 255, 255, 255;
+    --accent-rgb: 124, 58, 237;
+    --accent-solid: #7c3aed;
+    --accent-text: #ffffff;
+    --emphasis-rgb: 124, 58, 237;
+    --emphasis-text: #ffffff;
+    --mesh1: rgba(196, 181, 253, 0.55);
+    --mesh2: rgba(244, 208, 254, 0.60);
+    --mesh3: rgba(221, 214, 254, 0.65);
+    --mesh4: rgba(233, 213, 255, 0.50);
+    --card-shadow: 0 6px 20px rgba(76, 29, 149, 0.10), 0 1px 2px rgba(76, 29, 149, 0.06);
+    --appbar-h: 56px;
+    --tabbar-h: 0px;
+    /* 1.91 design rules: one scale for corners, text, spacing, shadows and motion */
+    --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 22px; --r-pill: 999px;
+    --t-xs: 12px; --t-sm: 12px; --t-base: 14px; --t-md: 15px; --t-lg: 16px; --t-xl: 20px; --t-2xl: 28px;
+    --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px;
+    --sh-1: 0 1px 2px rgba(76, 29, 149, 0.06), 0 2px 8px rgba(76, 29, 149, 0.06);
+    --sh-2: var(--card-shadow);
+    --sh-3: 0 18px 50px rgba(36, 24, 66, 0.22);
+    --sh-focus: 0 0 0 3px rgba(var(--accent-rgb), 0.45);
+    --ease: cubic-bezier(.2, .8, .2, 1); --ease-in: cubic-bezier(.4, 0, 1, 1); --pop: cubic-bezier(.34, 1.4, .64, 1);
+    --d-fast: .14s; --d-base: .22s; --d-slow: .34s;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: none;
+    font-family: -apple-system, "SF Pro Text", "SF Pro Display", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+  body {
+    position: relative;
+    background: var(--page-bg);
+  }
+  /* Static mesh-gradient background */
+  .bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background-color: var(--page-bg);
+    background-image:
+      radial-gradient(60% 50% at 6% 0%, var(--mesh1), transparent 70%),
+      radial-gradient(50% 45% at 100% 8%, var(--mesh2), transparent 70%),
+      radial-gradient(55% 50% at 94% 100%, var(--mesh3), transparent 70%),
+      radial-gradient(45% 40% at 0% 96%, var(--mesh4), transparent 70%);
+  }
+  /* Main content layer */
+  .stage {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+  }
+  /* Toolbar */
+  .toolbar {
+    position: absolute;
+    /* viewport-fit=cover draws edge-to-edge under a phone's notch/Dynamic
+       Island and home-indicator area, so edge-anchored chrome needs its
+       own safe-area padding on top of the usual visual margin —
+       env() falls back to 0 on anything without a safe area (desktop,
+       older phones), so this is a no-op there. */
+    top: calc(24px + env(safe-area-inset-top, 0px));
+    right: calc(24px + env(safe-area-inset-right, 0px));
+    display: flex;
+    gap: 8px;
+    z-index: 5;
+  }
+  .tb-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 14px;
+    background: rgba(var(--panel-rgb), 0.92);
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--ink-solid);
+    font-size: 18px;
+    position: relative;
+    transition: background var(--d-fast) ease, transform var(--d-base) cubic-bezier(.34,1.56,.64,1), box-shadow var(--d-fast) ease;
+  }
+  .tb-btn:hover {
+    background: rgba(var(--accent-rgb), 0.14);
+    transform: translateY(-2px) rotate(-4deg);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+  /* Hand-drawn line icons (no emoji glyphs, whose color/style vary wildly
+     across platform fonts) -- currentColor picks up the button's own
+     .tb-btn color, so they already track the active theme for free. */
+  .tb-icon {
+    display: block;
+    opacity: 0.9;
+    transition: opacity var(--d-fast) ease;
+  }
+  .tb-btn:hover .tb-icon {
+    opacity: 1;
+  }
+  .tb-btn:active {
+    transform: scale(0.92) rotate(0deg);
+  }
+  /* A small name label that pops up above any [data-tip] element on
+     hover/focus -- used across the toolbar so every icon-only control
+     identifies itself, instead of relying on the slow native title
+     tooltip. Pure CSS: the label text lives in the data-tip attribute. */
+  [data-tip] {
+    position: relative;
+  }
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px) scale(0.92);
+    white-space: nowrap;
+    background: var(--ink-solid);
+    color: var(--page-bg);
+    font-family: "Poppins", -apple-system, sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.01em;
+    padding: 5px 9px;
+    border-radius: 6px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--d-fast) ease, transform var(--d-fast) cubic-bezier(.34,1.56,.64,1);
+    z-index: 50;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+  [data-tip]:hover::after,
+  [data-tip]:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+    transition-delay: 0.25s;
+  }
+  body.touch-device [data-tip]::after {
+    display: none;
+  }
+  .tb-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+    pointer-events: none;
+  }
+  .live-dot {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    border: 1.5px solid #16161c;
+    display: none;
+    box-shadow: 0 0 6px rgba(74,222,128,0.8);
+  }
+  .add-menu-wrap {
+    position: relative;
+  }
+  .add-menu {
+    position: absolute;
+    top: 46px;
+    right: 0;
+    left: auto;
+    display: none;
+    flex-direction: column;
+    width: max-content;
+    min-width: 190px;
+    max-width: min(240px, calc(100vw - 32px));
+    padding: 6px;
+    gap: 2px;
+    border-radius: 18px;
+    background: rgba(var(--panel-rgb), 0.98);
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: var(--card-shadow), 0 8px 28px rgba(0, 0, 0, 0.3);
+    z-index: 50;
+    transform-origin: top right;
+    /* Safety net so a tall submenu (Notifications, EduPage auto-refresh)
+       never runs off-screen with no way to reach it -- the page itself
+       can't scroll/zoom (see .canvas-viewport), so without this the content
+       below the fold would be completely unreachable, not just clipped. */
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
+    overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+  .add-menu.open {
+    display: flex;
+    animation: menu-pop var(--d-fast) cubic-bezier(.2,.9,.3,1.3) both;
+  }
+  @keyframes menu-pop {
+    from { opacity: 0; transform: scale(0.92) translateY(-6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .add-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: none;
+    border: none;
+    color: var(--ink-solid);
+    font-family: "Poppins", -apple-system, sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background var(--d-fast) ease;
+  }
+  .add-menu-item:hover {
+    background: rgba(var(--accent-rgb), 0.14);
+    color: var(--accent-solid);
+  }
+  .save-now-confirmed {
+    color: #6bd98a;
+  }
+  .theme-picker-label {
+    padding: 6px 10px 2px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(var(--ink-rgb), .68);
+  }
+  .add-menu-divider {
+    height: 0.5px;
+    margin: 4px 6px;
+    background: rgba(var(--ink-rgb), 0.14);
+  }
+  .board-switcher-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 14px;
+    background: rgba(var(--panel-rgb), 0.92);
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    color: var(--ink-solid);
+    cursor: pointer;
+    max-width: 160px;
+    transition: transform var(--d-base) cubic-bezier(.34,1.56,.64,1), box-shadow var(--d-fast) ease, background var(--d-fast) ease;
+  }
+  .board-switcher-btn:hover {
+    background: rgba(var(--accent-rgb), 0.14);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+  .board-switcher-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: "Poppins", -apple-system, sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .board-switcher-menu {
+    left: 0;
+    right: auto;
+    min-width: 220px;
+  }
+  .board-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .board-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: rgba(var(--ink-rgb), 0.8);
+    font-size: 14px;
+  }
+  .board-item:hover {
+    background: rgba(var(--ink-rgb), 0.08);
+  }
+  .board-item.active {
+    background: rgba(var(--ink-rgb), 0.16);
+    color: var(--ink-solid);
+  }
+  .board-item .board-item-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: "Poppins", -apple-system, sans-serif;
+    font-weight: 600;
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: inherit;
+    text-align: left;
+    cursor: pointer;
+    padding: 0;
+  }
+  .board-item .board-item-rename,
+  .board-item .board-item-del {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.2);
+    border: none;
+    color: rgba(var(--ink-rgb), 0.7);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    flex-shrink: 0;
+  }
+  .board-item:hover .board-item-rename,
+  .board-item:hover .board-item-del {
+    opacity: 1;
+  }
+  body.touch-device .board-item .board-item-rename,
+  body.touch-device .board-item .board-item-del {
+    opacity: 1;
+  }
+  /* Brand wordmark -- sits at the start of the Notes canvas toolbar,
+     matching the "Refined Canvas" direction's top bar treatment. */
+  /* Always-visible search pill (not hidden behind an icon click anymore) --
+     only #searchResults still opens/closes as a popover below it. */
+  .search-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 14px;
+    background: rgba(var(--panel-rgb), 0.92);
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    width: 220px;
+  }
+  .search-bar-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    padding: 0;
+    color: rgba(var(--ink-rgb), .68);
+    flex-shrink: 0;
+    cursor: default;
+  }
+  .search-bar-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: none;
+    color: var(--ink-solid);
+    font-family: -apple-system, "SF Pro Text", sans-serif;
+    font-size: 14px;
+    outline: none;
+  }
+  .search-bar-input::placeholder {
+    color: rgba(var(--ink-rgb), 0.4);
+  }
+  .search-panel {
+    width: 280px;
+    max-width: min(320px, calc(100vw - 32px));
+  }
+  .search-result-item {
+    display: block;
+    width: 100%;
+    white-space: normal;
+    line-height: 1.4;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .search-result-kind {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgba(var(--ink-rgb), .68);
+    margin-right: 6px;
+  }
+  .search-result-item b {
+    color: var(--ink-solid);
+    background: rgba(255, 199, 89, 0.35);
+    border-radius: 3px;
+    padding: 0 1px;
+  }
+  .search-empty {
+    padding: 10px 12px;
+    font-size: 13px;
+    color: rgba(var(--ink-rgb), .68);
+  }
+  .theme-customize-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .theme-customize-row label {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(var(--ink-rgb), 0.75);
+  }
+  .notify-code-row {
+    display: flex;
+    gap: 6px;
+  }
+  .notify-code-row .tt-edupage-input {
+    flex: 1;
+    min-width: 0;
+  }
+  .theme-customize-row input[type="color"] {
+    width: 28px;
+    height: 22px;
+    padding: 0;
+    border: 0.5px solid rgba(var(--ink-rgb), 0.25);
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+  }

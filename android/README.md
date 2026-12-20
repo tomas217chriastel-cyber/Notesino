@@ -13,7 +13,8 @@ of that and just import `app/` as a Gradle project instead.
 ## What's in the app
 
 - **MainActivity** — a single full-screen `WebView` loading
-  `assets/index.html` (a bundled copy of the repo's `index.html`), with
+  `assets/index.html` (the built web app from `dist/`; `build.sh` runs
+  `npm run build` and copies it, the folder is not in git), with
   JavaScript, DOM storage, and a `NotesinoNative` JS bridge enabled.
 - **Timetable tab** — added directly to `index.html` (so it also works in
   a normal browser, collapsible alongside Subject Notes): a weekly grid of

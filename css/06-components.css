@@ -1,0 +1,67 @@
+/** Shared v2 components.
+    Part of the stylesheet: every css file is joined in file-name order into one stylesheet (see vite.config.js), so order is the cascade. */
+
+  /* ===================== v2 components ===================== */
+  .btn {
+    height: 44px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 14px;
+    background: var(--accent-solid);
+    color: #fff;
+    font: 600 14px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+  }
+  .btn:hover { background: #6d28d9; }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  .btn-secondary {
+    background: #fff;
+    color: var(--ink-solid);
+    border: 1px solid rgba(var(--ink-rgb), 0.16);
+  }
+  .btn-secondary:hover { background: rgba(var(--accent-rgb), 0.08); }
+  .seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 14px;
+    background: rgba(var(--accent-rgb), 0.1);
+  }
+  .seg-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: rgba(var(--ink-rgb), 0.68);
+    font: 600 13px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg-btn.active { background: #fff; color: var(--accent-solid); box-shadow: 0 1px 3px rgba(76, 29, 149, 0.18); }
+  .seg-tag { font-size: 12px; font-weight: 600; opacity: 0.75; }
+  /* Week A / B: one square split in two, the shown week filled */
+  .seg.tt-ab { padding: 0; gap: 0; width: 44px; height: 44px; border-radius: 14px; overflow: hidden; flex-shrink: 0; background: rgba(var(--accent-rgb), 0.1); border: 1.5px solid rgba(var(--accent-rgb), 0.45); }
+  .seg.tt-ab .seg-btn { position: relative; flex: 1 1 50%; height: 100%; min-width: 0; padding: 0; justify-content: center; border-radius: 0; font: 800 14px/1 Inter, -apple-system, sans-serif; color: var(--accent-solid); box-shadow: none; }
+  .seg.tt-ab .seg-btn + .seg-btn { border-left: 1.5px solid rgba(var(--accent-rgb), 0.45); }
+  .seg.tt-ab .seg-btn.active { background: var(--accent-solid); color: #fff; box-shadow: none; }
+  .seg.tt-ab .seg-btn.now::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+  .seg.tt-ab .seg-tag { display: none; }
+  .sync-chip {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(var(--ink-rgb), 0.14);
+    background: #fff;
+    color: var(--ink-solid);
+    font: 600 13px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sync-chip:hover { background: rgba(var(--accent-rgb), 0.08); }
+  .sync-chip.off { background: var(--accent-solid); border-color: transparent; color: #fff; }
+  .sync-chip.busy { opacity: 0.65; }
+  .sync-chip.error { border-color: #e5484d; color: #b42318; }

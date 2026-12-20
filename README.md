@@ -58,21 +58,23 @@ Android app and an iOS project.
 
 | Path | What |
 |---|---|
-| `index.html` | The page and its markup. No build step. |
-| `styles.css` | All styles. |
-| `js/` | The scripts, loaded in order: language engine, theme, icons, date parser, the app, reminders, colour picker and the Slovak dictionary (`10-i18n-sk.js`). |
+| `index.html` | The page and its markup. |
+| `css/` | The styles, one file per feature, joined in file-name order into one stylesheet. |
+| `js/` | The scripts, joined in order by the build: language engine, theme, icons, date parser, calculator, the app (`js/app/`, one file per feature), reminders, colour picker and the Slovak dictionary (`10-i18n-sk.js`). |
+| `vite.config.js` | The build: joins and minifies `js/` and `css/` into `dist/`. See `CLAUDE.md`. |
 | `service-worker.js`, `manifest.json`, `icons/` | Offline cache and install data. |
 | `edupage-relay/` | One Cloudflare Worker: EduPage sync, accounts, friends, live rooms, push, Google token. See its [README](edupage-relay/README.md). |
 | `android/` | Android WebView app with the Orbit widget (Today + Calculator), built without Android Studio. |
-| `ios/` | iOS WebView project; `ios/sync-web-assets.sh` copies the web app into it. |
+| `ios/` | iOS WebView project; `ios/sync-web-assets.sh` builds the web app and copies it into it. |
 | `scriptable-widget/` | Lock Screen and Home Screen widget script for iPhone. |
 | `admin/`, `privacy.html` | The owner console (Google sign-in, only the `ADMIN_EMAIL` account) and the privacy policy. |
-| `tests/` | Browser and relay tests; `cd tests && npm install && npm test`. They run on every push. |
+| `tests/` | Browser and relay tests; `cd tests && npm install && npm test` (builds first, then tests `dist/`). They run on every push. |
 | `.github/workflows/` | Deploys: GitHub Pages, the relay, and the Android APK; and the tests. |
 
-Still no build step: open `index.html` and it works. Script and style links carry
-`?v=<cache number>`; raise it together with `CACHE_NAME` in `service-worker.js`
-for every release so installed copies never mix old and new files.
+The build (`npm run build`) writes `dist/`: one minified script for `<head>`, one
+for the app and one stylesheet, with hashed names, so installed copies never mix
+old and new files. The phone folders (`android/app/src/main/assets/`,
+`ios/Notesino/www/`) are generated from `dist/` and are not in git.
 
 ## Design rules
 
@@ -110,14 +112,15 @@ Apple Calendar can only be tried against a fake iCloud here; the *Test connectio
 
 ## Develop and deploy
 
-- Open `index.html` in a browser, or serve the folder (`python3 -m http.server`).
-  Texts are written in English and translated by one Slovak dictionary inside
-  the file; every new text needs its Slovak line.
-- A push to the main branch deploys the app to GitHub Pages, the relay to
-  Cloudflare and builds the Android APK. After changing the web files, run
-  `bash ios/sync-web-assets.sh` and raise `CACHE_NAME` (and the `?v=` number in
-  `index.html` and `ASSET_V` in `service-worker.js`)
-  so installed copies update.
+- `npm install` once, then `npm run dev` for a local server that reloads on
+  every change, or `npm run build` for `dist/` (what GitHub Pages and the phone
+  apps get). Texts are written in English and translated by one Slovak
+  dictionary (`js/10-i18n-sk.js`); every new text needs its Slovak line.
+- A push to the main branch builds and deploys the app to GitHub Pages, the relay
+  to Cloudflare and builds the Android APK. For the iPhone app, run
+  `bash ios/sync-web-assets.sh` before building in Xcode. Asset file names carry
+  a hash of their contents and the service worker's cache follows them, so
+  installed copies update by themselves.
 - Secrets (Cloudflare token, Google client secret, signing key) belong in
   GitHub **Secrets**, never in the code or in chat. The relay stores EduPage
   passwords, Apple app passwords and Google tokens only encrypted.

@@ -28,11 +28,12 @@ fi
 rm -rf "$BUILD"
 mkdir -p "$BUILD/gen" "$BUILD/obj" "$BUILD/apk"
 
-echo "== Copying the web app into assets =="
-cp "$HERE/../index.html" "$PROJ/src/main/assets/index.html"
-cp "$HERE/../styles.css" "$PROJ/src/main/assets/styles.css"
-cp "$HERE/../privacy.html" "$PROJ/src/main/assets/privacy.html"
-rm -rf "$PROJ/src/main/assets/js" && mkdir -p "$PROJ/src/main/assets/js" && cp "$HERE/../js/"*.js "$PROJ/src/main/assets/js/"
+echo "== Building the web app and copying it into assets =="
+# The assets folder is generated (not in git): the same dist/ that GitHub Pages serves.
+( cd "$HERE/.." && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npm run build )
+rm -rf "$PROJ/src/main/assets" && mkdir -p "$PROJ/src/main/assets"
+cp "$HERE/../dist/index.html" "$HERE/../dist/privacy.html" "$PROJ/src/main/assets/"
+cp -R "$HERE/../dist/assets" "$PROJ/src/main/assets/assets"
 
 echo "== aapt: generating R.java =="
 aapt package -f -m \

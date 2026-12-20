@@ -29,11 +29,11 @@ language: Swift), then copy in `NotesinoApp.swift`, `ContentView.swift`,
   target, sharing an App Group with this app) could read that to show
   today's schedule the way the Android home-screen widget does; that
   widget extension isn't implemented here.
-- **www/** — a bundled copy of `index.html`, `manifest.json`,
-  `service-worker.js`, and `icons/*.png` from the repo root. This is what
-  actually ships inside the app; it does not read from the parent
-  repo at runtime. Run `./sync-web-assets.sh` after changing any of those
-  files at the repo root and before rebuilding in Xcode.
+- **www/** — generated, not in git: the built web app (`dist/` from
+  `npm run build`: `index.html`, `assets/`, `manifest.json`,
+  `service-worker.js`, `icons/*.png`). This is what actually ships inside
+  the app; it does not read from the parent repo at runtime. Run
+  `./sync-web-assets.sh` (it builds, then copies) before every Xcode build.
 - **Assets.xcassets** — the app icon (a single 1024×1024 image, the
   simplified format Xcode 14+ accepts) generated from the same source
   icon as the Android app, plus an accent color matching the web app's

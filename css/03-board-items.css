@@ -1,0 +1,1205 @@
+/** Board items: remote cursors, images, videos, voice memos, files, note cards, sticky canvas, tables, text lines, note toolbars, checklists.
+    Part of the stylesheet: every css file is joined in file-name order into one stylesheet (see vite.config.js), so order is the cascade. */
+
+  /* ---------- Remote cursors (live collaboration presence) ---------- */
+  .remote-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 900;
+    pointer-events: none;
+    transition: transform 0.08s linear;
+    will-change: transform;
+  }
+  .remote-cursor-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+  }
+  .remote-cursor-label {
+    position: absolute;
+    top: 16px;
+    left: 10px;
+    white-space: nowrap;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: "Poppins", -apple-system, sans-serif;
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+  .share-status.ok {
+    color: #157347;
+  }
+  /* Draggable free images on the Notes canvas */
+  .free-image {
+    position: absolute;
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    cursor: grab;
+    overflow: visible;
+    min-width: 60px;
+    min-height: 60px;
+  }
+  .free-image .img-clip {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+  }
+  .resize-handle {
+    position: absolute;
+    bottom: -12px;
+    right: -12px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(var(--panel-rgb), 0.98);
+    border: 1px solid rgba(var(--ink-rgb), 0.14);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    cursor: nwse-resize;
+    z-index: 5;
+    display: block;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity var(--d-fast) ease, transform var(--d-fast) cubic-bezier(.34,1.56,.64,1), background var(--d-fast) ease;
+    touch-action: none;
+  }
+  .resize-handle::after {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid rgba(var(--ink-rgb), 0.65);
+    border-bottom: 2px solid rgba(var(--ink-rgb), 0.65);
+    border-radius: 0 0 2px 0;
+  }
+  .resize-handle:hover {
+    background: rgb(var(--accent-rgb));
+    transform: scale(1.1);
+  }
+  .resize-handle:hover::after {
+    border-color: var(--accent-text);
+  }
+  .note:hover .resize-handle,
+  .free-image:hover .resize-handle,
+  .free-video:hover .resize-handle,
+  body.touch-device .resize-handle {
+    opacity: 1;
+    transform: scale(1);
+  }
+  .note:hover .resize-handle:hover,
+  .free-image:hover .resize-handle:hover,
+  .free-video:hover .resize-handle:hover {
+    transform: scale(1.1);
+  }
+  .free-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  .free-image .fi-close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.5);
+    border: none;
+    color: var(--ink-solid);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity var(--d-fast) ease;
+  }
+  .free-image:hover .fi-close,
+  body.touch-device .fi-close {
+    opacity: 1;
+  }
+  /* Close buttons on image/video/voice-memo/file cards are fixed in a
+     corner regardless of card size (unlike note controls, they aren't
+     fighting for room), but 20px is still too small to reliably tap --
+     bump them up a bit on touch devices. */
+  body.touch-device .fi-close,
+  body.touch-device .fv-close {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+  }
+  .free-image .fi-set-note-bg {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.55);
+    border: none;
+    color: var(--ink-solid);
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--d-fast) ease;
+  }
+  .free-image:hover .fi-set-note-bg,
+  body.touch-device .fi-set-note-bg {
+    opacity: 1;
+  }
+  /* Draggable free videos on the Notes canvas */
+  .free-video {
+    position: absolute;
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    overflow: visible;
+    min-width: 160px;
+    min-height: 120px;
+    background: #241842;
+  }
+  .free-video .fv-head {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 22px;
+    border-radius: 14px 14px 0 0;
+    background: rgba(0,0,0,0.45);
+    cursor: grab;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+  }
+  .free-video .fv-head:active {
+    cursor: grabbing;
+  }
+  .free-video .fv-grip {
+    width: 34px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(var(--ink-rgb), 0.35);
+  }
+  .free-video .fv-close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.5);
+    border: none;
+    color: var(--ink-solid);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity var(--d-fast) ease;
+    z-index: 4;
+  }
+  .free-video:hover .fv-close,
+  body.touch-device .fv-close {
+    opacity: 1;
+  }
+  .free-video .fv-clip {
+    position: absolute;
+    top: 22px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 0 0 14px 14px;
+    overflow: hidden;
+    background: #000;
+  }
+  .free-video video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: #000;
+  }
+  /* Draggable voice-memo cards on the Notes canvas */
+  .voice-memo {
+    position: absolute;
+    width: 240px;
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    background: rgba(var(--panel-rgb), 0.94);
+    overflow: visible;
+  }
+  @keyframes vmPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  /* Draggable file-attachment cards (PDF / DOC / etc.) on the Notes canvas */
+  .file-attachment {
+    position: absolute;
+    width: 220px;
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    background: rgba(var(--panel-rgb), 0.94);
+    overflow: visible;
+  }
+  /* Notes layer */
+  .canvas-viewport {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+  }
+  .canvas-viewport.panning {
+    cursor: grabbing;
+  }
+  /* A real, non-zero-size layer for the workspace background (image or
+     video) — .notes-layer itself is intentionally 0x0 (see below), so a
+     background painted on it would never actually be visible. Sits behind
+     .notes-layer and stays fixed to the viewport (doesn't pan/zoom with
+     the canvas), like a wallpaper. */
+  .notes-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    z-index: 1;
+    transform-origin: 0 0;
+    backface-visibility: hidden;
+  }
+  .note {
+    position: absolute;
+    width: 220px;
+    min-height: 180px;
+    border-radius: 18px;
+    background: rgba(var(--panel-rgb), 0.97);
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: var(--card-shadow);
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow var(--d-base) ease, transform var(--d-base) cubic-bezier(.2,.8,.3,1.2);
+    background-size: cover;
+    background-position: center;
+    overflow: visible;
+    min-width: 160px;
+  }
+  .note::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    border-radius: 18px 0 0 18px;
+    background: var(--note-accent, transparent);
+    pointer-events: none;
+  }
+  .note:hover {
+    box-shadow: var(--card-shadow), 0 16px 36px rgba(0, 0, 0, 0.22);
+    transform: translateY(-2px);
+  }
+  .note.dragging {
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.32);
+    z-index: 100;
+    transition: none;
+    transform: none;
+  }
+  /* A quick materialize animation for instances created via the add menu
+     (not ones being restored from a save/reload/room-sync, which would
+     look chaotic all popping in together) — purely transform+opacity so
+     it never touches layout, and finishes well before any interaction
+     could plausibly begin. */
+  @keyframes notesinoPopIn {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .pop-in {
+    animation: notesinoPopIn var(--d-base) cubic-bezier(0.2, 0.8, 0.3, 1.1) both;
+  }
+  .note-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 8px 10px 4px;
+    flex-shrink: 0;
+  }
+  /* Dedicated drag handle bar \u2014 the ONLY way to move a note now, so buttons
+     in the header/toolbar never fight with drag detection. */
+  .note-drag-handle {
+    flex-shrink: 0;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+    border-top: 1px solid rgba(var(--ink-rgb), 0.08);
+    background: rgba(var(--ink-rgb), 0.03);
+    transition: background var(--d-fast) ease;
+  }
+  .note-drag-handle:hover {
+    background: rgba(var(--accent-rgb), 0.12);
+  }
+  .note.dragging .note-drag-handle {
+    cursor: grabbing;
+    background: rgba(var(--accent-rgb), 0.18);
+  }
+  .note-drag-grip {
+    width: 28px;
+    height: 3px;
+    border-radius: 3px;
+    background: rgba(var(--ink-rgb), 0.3);
+    pointer-events: none;
+    transition: background var(--d-fast) ease;
+  }
+  .note-drag-handle:hover .note-drag-grip {
+    background: rgb(var(--accent-rgb));
+  }
+  /* Sticky Canvas card */
+  .sticky-canvas-card {
+    min-width: 140px;
+    min-height: 140px;
+  }
+  .sc-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 8px 6px;
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+  }
+  .sc-color-wrap {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    position: relative;
+    overflow: hidden;
+    border: 1.5px solid #000;
+    background: #000;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: width 0.08s ease, height 0.08s ease, background 0.1s ease;
+  }
+  .sc-color-wrap input[type="color"] {
+    position: absolute;
+    inset: -4px;
+    width: 26px;
+    height: 26px;
+    border: none;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .sc-size-slider {
+    flex: 1;
+    min-width: 20px;
+    height: 14px;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+  }
+  .sc-size-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(0,0,0,0.5);
+  }
+  .sc-size-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1.5px solid #000;
+    margin-top: -3.5px;
+    cursor: pointer;
+  }
+  .sc-size-slider::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(0,0,0,0.5);
+  }
+  .sc-size-slider::-moz-range-thumb {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1.5px solid #000;
+    cursor: pointer;
+  }
+  .sc-tool-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.2);
+    border: 0.5px solid rgba(255,255,255,0.25);
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .sc-tool-btn:hover,
+  .sc-tool-btn.active {
+    background: rgba(0,0,0,0.4);
+  }
+  .sc-canvas-wrap {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    background: #ffffff;
+  }
+  .sc-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+    border-radius: 0 0 14px 14px;
+  }
+  /* Table card */
+  .table-card-wrap {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .table-grid {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+    height: 100%;
+  }
+  .table-grid td {
+    border: 1px solid rgba(var(--ink-rgb), 0.25);
+    padding: calc(3px * var(--note-scale, 1)) calc(5px * var(--note-scale, 1));
+    color: var(--ink-solid);
+    font-family: "Poppins", -apple-system, sans-serif;
+    font-size: calc(12.5px * var(--note-scale, 1));
+    outline: none;
+    vertical-align: top;
+    word-break: break-word;
+    overflow: hidden;
+  }
+  .table-grid td:focus {
+    background: rgba(var(--ink-rgb), 0.08);
+  }
+  .table-card {
+    overflow: visible;
+  }
+  .table-row-btn,
+  .table-col-btn {
+    position: absolute;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: calc(24px * var(--note-scale, 1));
+    height: calc(24px * var(--note-scale, 1));
+    border-radius: 50%;
+    background: rgba(var(--panel-rgb), 0.9);
+    border: 1.5px solid rgba(var(--ink-rgb), 0.5);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    color: var(--ink-solid);
+    font-size: calc(14px * var(--note-scale, 1));
+    line-height: 1;
+    cursor: pointer;
+    z-index: 6;
+  }
+  .table-card.selected .table-row-btn,
+  .table-card.selected .table-col-btn {
+    display: flex;
+  }
+  .table-add-row {
+    bottom: calc(-16px * var(--note-scale, 1) - 22px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .table-remove-row {
+    bottom: calc(-16px * var(--note-scale, 1) - 22px);
+    left: calc(50% + 32px);
+    transform: translateX(-50%);
+  }
+  .table-add-col {
+    right: calc(-16px * var(--note-scale, 1) - 22px);
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .table-remove-col {
+    right: calc(-16px * var(--note-scale, 1) - 22px);
+    top: calc(50% + 32px);
+    transform: translateY(-50%);
+  }
+  /* Floating text line \u2014 no card, just editable text on the canvas */
+  .text-line-wrap {
+    position: absolute;
+    display: inline-block;
+    width: fit-content;
+    height: fit-content;
+    min-width: 60px;
+    min-height: 34px;
+    max-width: 90vw;
+    overflow: visible;
+  }
+  .text-line-wrap.tl-manual-size {
+    display: block;
+  }
+  .text-line {
+    position: relative;
+    /* Sized to its own text (up to a max width, where it then wraps)
+       rather than 100% of the wrap, which sizes to fit-content — a
+       wrap-sized-to-child next to a child-sized-to-100%-of-wrap is a
+       circular dependency neither side can resolve, and was collapsing
+       every text line into a narrow, many-lines-tall column (which is
+       also why the connect-dot at its corner looked like it was
+       "levitating" off to the side: it was correctly anchored to a
+       badly-sized box). Legacy explicit-size instances (saved before
+       resize became a pure scale control) override this below. */
+    width: max-content;
+    max-width: calc(90vw - 12px);
+    height: auto;
+    padding: 4px 6px;
+    color: var(--ink-solid);
+    font-family: "Poppins", -apple-system, sans-serif;
+    font-weight: 700;
+    font-size: calc(26px * var(--tl-scale, 1));
+    line-height: 1.3;
+    outline: none;
+    cursor: text;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    background: transparent;
+    border-radius: 6px;
+    box-sizing: border-box;
+  }
+  .text-line-wrap.tl-manual-size .text-line {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+  .text-line:empty::before {
+    content: attr(data-placeholder);
+    color: rgba(var(--ink-rgb), 0.35);
+  }
+  .text-line.selected {
+    box-shadow: 0 0 0 1px rgba(var(--ink-rgb), 0.25);
+  }
+  .text-line-handle {
+    position: absolute;
+    bottom: -18px;
+    top: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 26px;
+    height: 12px;
+    cursor: grab;
+    touch-action: none;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+  }
+  .text-line-handle::after {
+    content: '';
+    width: 20px;
+    height: 3px;
+    border-radius: 3px;
+    background: rgba(var(--ink-rgb), 0.4);
+  }
+  .text-line-wrap.selected .text-line-handle {
+    display: flex;
+  }
+  .text-line-resize {
+    position: absolute;
+    bottom: -6px;
+    right: -6px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(var(--panel-rgb), 0.98);
+    border: 1px solid rgba(var(--ink-rgb), 0.14);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    cursor: nwse-resize;
+    touch-action: none;
+    display: none;
+    transition: transform var(--d-fast) cubic-bezier(.34,1.56,.64,1), background var(--d-fast) ease;
+    z-index: 2;
+  }
+  .text-line-resize:hover {
+    background: rgb(var(--accent-rgb));
+    transform: scale(1.1);
+  }
+  .text-line-resize::after {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid rgba(var(--ink-rgb), 0.65);
+    border-bottom: 2px solid rgba(var(--ink-rgb), 0.65);
+    border-radius: 0 0 2px 0;
+  }
+  .text-line-wrap.selected .text-line-resize {
+    display: block;
+  }
+  /* Minimal floating formatting bar for text lines */
+  .tl-toolbar {
+    position: absolute;
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 6px;
+    border-radius: 10px;
+    background: rgba(var(--panel-rgb), 0.98);
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: var(--card-shadow), 0 6px 18px rgba(0, 0, 0, 0.25);
+    z-index: 70;
+  }
+  .tl-toolbar.open {
+    display: flex;
+  }
+  .tl-toolbar select {
+    background: rgba(var(--ink-rgb), 0.1);
+    border: 0.5px solid rgba(var(--ink-rgb), 0.2);
+    border-radius: 6px;
+    color: var(--ink-solid);
+    font-size: 12px;
+    padding: 3px 4px;
+    cursor: pointer;
+  }
+  .tl-toolbar select option {
+    background: var(--select-bg);
+    color: var(--ink-solid);
+  }
+  .tl-color-wrap {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(var(--ink-rgb), 0.4);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .tl-color-wrap input[type="color"] {
+    position: absolute;
+    inset: -5px;
+    width: 30px;
+    height: 30px;
+    border: none;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .tl-fmt-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: rgba(var(--ink-rgb), 0.08);
+    border: 0.5px solid rgba(var(--ink-rgb), 0.18);
+    color: var(--ink-solid);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .tl-fmt-btn:hover {
+    background: rgba(var(--ink-rgb), 0.18);
+  }
+  .note-dot-wrap {
+    position: relative;
+  }
+  .note-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(var(--ink-rgb), 0.4);
+    cursor: pointer;
+    padding: 0;
+  }
+  .swatches {
+    position: absolute;
+    top: 20px;
+    left: -4px;
+    display: none;
+    flex-wrap: wrap;
+    width: 96px;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 14px;
+    background: rgba(var(--panel-rgb), 0.98);
+    border: 1px solid rgba(var(--ink-rgb), 0.1);
+    box-shadow: var(--card-shadow), 0 8px 24px rgba(0, 0, 0, 0.3);
+    z-index: 50;
+  }
+  .swatches.open {
+    display: flex;
+    animation: menu-pop var(--d-fast) cubic-bezier(.2,.9,.3,1.3) both;
+  }
+  .swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+  }
+  .swatch:hover {
+    border-color: rgba(var(--ink-rgb), 0.6);
+  }
+  .swatch-custom {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    padding: 0;
+    border: 1.5px dashed rgba(var(--ink-rgb), 0.5);
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .swatch-custom input[type="color"] {
+    position: absolute;
+    inset: -4px;
+    width: 26px;
+    height: 26px;
+    border: none;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .note-head-right {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .fmt-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.15);
+    border: none;
+    color: rgba(var(--ink-rgb), 0.85);
+    font-size: 12px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background var(--d-fast) ease;
+  }
+  .fmt-btn.italic {
+    font-style: italic;
+  }
+  .fmt-btn.underline {
+    text-decoration: underline;
+  }
+  /* Pin: locks drag/resize/delete on this note until unpinned. Stays
+     visible even without hovering once pinned, unlike the other
+     fade-in header buttons, so a locked note is recognizable at a
+     glance -- the whole point of pinning something is to trust it'll
+     stay put without having to keep checking. */
+  .pin-btn.pinned {
+    opacity: 1 !important;
+    background: rgba(var(--emphasis-rgb), 0.9);
+    color: var(--emphasis-text);
+  }
+  .note.pinned {
+    border-color: rgba(var(--emphasis-rgb), 0.7);
+  }
+  .note.pinned .note-drag-handle,
+  .note.pinned .resize-handle {
+    pointer-events: none;
+    opacity: 0 !important;
+  }
+  .note.pinned .note-close {
+    pointer-events: none;
+    opacity: 0.25 !important;
+  }
+  /* Table-specific: font/size/color controls fade in on hover too, same
+     as the formatting buttons, since they now share the header row. */
+  .table-card .note-font-select,
+  .table-card .note-size-select,
+  .table-card .note-font-color-wrap {
+    opacity: 0;
+    transition: opacity var(--d-fast) ease;
+  }
+  .table-card:hover .note-font-select,
+  .table-card:hover .note-size-select,
+  .table-card:hover .note-font-color-wrap,
+  body.touch-device .table-card .note-font-select,
+  body.touch-device .table-card .note-size-select,
+  body.touch-device .table-card .note-font-color-wrap {
+    opacity: 1;
+  }
+  .fmt-btn:hover,
+  .fmt-btn.active {
+    background: rgba(0,0,0,0.32);
+  }
+  .note-close {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.15);
+    border: none;
+    color: rgba(var(--ink-rgb), 0.85);
+    font-size: 12px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background var(--d-fast) ease;
+  }
+  .note-close:hover {
+    background: rgba(0,0,0,0.3);
+  }
+  /* Visibility is handled by the wrapping .note-ctx-toolbar (shown only
+     for the active note) -- this row itself just needs to lay out its
+     own controls, not hide/reveal independently. */
+  .note-toolbar2 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 0 10px 6px;
+    flex-shrink: 0;
+  }
+  .note-font-select {
+    background: rgba(0,0,0,0.2);
+    border: 0.5px solid rgba(var(--ink-rgb), 0.2);
+    border-radius: 6px;
+    color: var(--ink-solid);
+    font-size: 12px;
+    padding: 2px 4px;
+    cursor: pointer;
+    max-width: 78px;
+  }
+  .note-font-select option {
+    background: var(--select-bg);
+    color: var(--ink-solid);
+  }
+  .note-size-select {
+    background: rgba(0,0,0,0.2);
+    border: 0.5px solid rgba(var(--ink-rgb), 0.2);
+    border-radius: 6px;
+    color: var(--ink-solid);
+    font-size: 12px;
+    padding: 2px 3px;
+    cursor: pointer;
+    width: 42px;
+  }
+  .note-size-select option {
+    background: var(--select-bg);
+    color: var(--ink-solid);
+  }
+  .note-font-color-wrap {
+    width: 16px;
+    height: 16px;
+    border-radius: 6px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(var(--ink-rgb), 0.3);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .note-font-color-wrap::after {
+    content: 'A';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fc, #fff);
+    pointer-events: none;
+  }
+  .note-font-color-wrap input[type="color"] {
+    position: absolute;
+    inset: -2px;
+    width: 20px;
+    height: 20px;
+    border: none;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .note-bg-btn {
+    margin-left: auto;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.2);
+    border: 0.5px solid rgba(var(--ink-rgb), 0.2);
+    color: rgba(var(--ink-rgb), 0.8);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .note-bg-btn:hover {
+    background: rgba(0,0,0,0.35);
+  }
+  .note-bg-btn input[type="file"] {
+    display: none;
+  }
+  /* Every note control scales relative to the note's own current size (on
+     ALL devices, not just touch) -- this is what makes the floating
+     contextual toolbar (.note-ctx-toolbar) track the size of whichever
+     note it's attached to instead of staying a fixed size regardless of
+     how small or large that note is. */
+  .note {
+    --note-scale: 1;
+  }
+  .note-ctx-toolbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 8px);
+    display: none;
+    flex-direction: column;
+    background: rgba(var(--panel-rgb), 0.98);
+    border: 1px solid rgba(var(--ink-rgb), 0.14);
+    border-radius: calc(14px * var(--note-scale));
+    box-shadow: var(--card-shadow), 0 10px 26px rgba(0,0,0,0.28);
+    z-index: 6;
+  }
+  .note.note-active .note-ctx-toolbar {
+    display: flex;
+  }
+  .note-head {
+    padding: calc(8px * var(--note-scale)) calc(10px * var(--note-scale)) calc(4px * var(--note-scale));
+    gap: calc(6px * var(--note-scale));
+  }
+  .note-dot {
+    width: calc(20px * var(--note-scale));
+    height: calc(20px * var(--note-scale));
+  }
+  .note-head-right {
+    gap: calc(6px * var(--note-scale));
+  }
+  .fmt-btn,
+  .note-close {
+    width: calc(30px * var(--note-scale));
+    height: calc(30px * var(--note-scale));
+    font-size: calc(14px * var(--note-scale));
+  }
+  /* Drag handle/grip stay on the note itself (not in the floating
+     toolbar), so the note can still be grabbed and moved even when its
+     toolbar is hidden -- scaled the same way so they stay grabbable with
+     a thumb on a small note. */
+  .note-drag-handle {
+    min-height: calc(20px * var(--note-scale));
+  }
+  .note-drag-grip {
+    width: calc(32px * var(--note-scale));
+    height: calc(4px * var(--note-scale));
+  }
+  .note-toolbar2 {
+    padding: 0 calc(10px * var(--note-scale)) calc(8px * var(--note-scale));
+    gap: calc(8px * var(--note-scale));
+    flex-wrap: wrap;
+  }
+  .note-font-select {
+    font-size: calc(12px * var(--note-scale));
+    padding: calc(3px * var(--note-scale)) calc(5px * var(--note-scale));
+    max-width: calc(90px * var(--note-scale));
+  }
+  .note-size-select {
+    font-size: calc(12px * var(--note-scale));
+    padding: calc(3px * var(--note-scale)) calc(4px * var(--note-scale));
+    width: calc(50px * var(--note-scale));
+  }
+  .note-font-color-wrap {
+    width: calc(26px * var(--note-scale));
+    height: calc(26px * var(--note-scale));
+  }
+  .note-font-color-wrap::after {
+    font-size: calc(12px * var(--note-scale));
+  }
+  .note-bg-btn {
+    width: calc(30px * var(--note-scale));
+    height: calc(30px * var(--note-scale));
+    font-size: calc(14px * var(--note-scale));
+  }
+  .note.has-bg-image .note-text,
+  .note.has-bg-image .note-head {
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  }
+  .note.has-bg-image::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.22);
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  /* A moving background video for a note -- sits behind everything else
+     in the note (z-index:-1 relative to .note's own stacking context, so
+     it never needs the rest of the note's content to be repositioned)
+     while the same .has-bg-image overlay/text-shadow treatment above
+     keeps the text readable, exactly as it does over a still image. */
+  .note-bg-video {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    display: none;
+    pointer-events: none;
+  }
+  .note-text {
+    flex: 1;
+    overflow-y: auto;
+    touch-action: pan-y;
+    outline: none;
+    background: transparent;
+    color: var(--ink-solid);
+    font-family: -apple-system, "SF Pro Text", "SF Pro Display", BlinkMacSystemFont, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    padding: 2px 14px 14px;
+    cursor: text;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.1);
+    position: relative;
+    z-index: 1;
+  }
+  .note-text.is-empty::before {
+    content: attr(data-placeholder);
+    color: rgba(var(--ink-rgb), .68);
+    font-size: 18px;
+  }
+  .note-text::-webkit-scrollbar {
+    width: 4px;
+  }
+  .note-text::-webkit-scrollbar-thumb {
+    background: rgba(var(--ink-rgb), 0.2);
+    border-radius: 4px;
+  }
+  /* Checklist note (a .note variant with checkable list items instead of
+     free-form rich text) */
+  .checklist-card .checklist-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 2px 10px 10px;
+  }
+  .checklist-items {
+    flex: 1;
+    overflow-y: auto;
+    touch-action: pan-y;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .checklist-items::-webkit-scrollbar {
+    width: 4px;
+  }
+  .checklist-items::-webkit-scrollbar-thumb {
+    background: rgba(var(--ink-rgb), 0.2);
+    border-radius: 4px;
+  }
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 3px 2px;
+    border-radius: 6px;
+  }
+  .checklist-item:hover {
+    background: rgba(var(--ink-rgb), 0.06);
+  }
+  .checklist-checkbox {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    accent-color: rgba(var(--ink-rgb), 0.85);
+    cursor: pointer;
+  }
+  .checklist-text {
+    flex: 1;
+    min-width: 0;
+    outline: none;
+    color: var(--ink-solid);
+    font-family: -apple-system, "SF Pro Text", "SF Pro Display", BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    padding: 1px 0;
+    word-break: break-word;
+  }
+  .checklist-text.is-empty::before {
+    content: attr(data-placeholder);
+    color: rgba(var(--ink-rgb), .68);
+  }
+  .checklist-item.done .checklist-text {
+    text-decoration: line-through;
+    color: rgba(var(--ink-rgb), .68);
+  }
+  .checklist-item-remove {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: rgba(var(--ink-rgb), .68);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity var(--d-fast) ease;
+  }
+  .checklist-item:hover .checklist-item-remove,
+  body.touch-device .checklist-item-remove {
+    opacity: 1;
+  }
+  .checklist-add-row {
+    margin-top: 4px;
+    align-self: flex-start;
+    border: none;
+    background: transparent;
+    color: rgba(var(--ink-rgb), .68);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 4px 4px;
+  }
+  .checklist-add-row:hover {
+    color: rgba(var(--ink-rgb), 0.85);
+  }
+  /* Hint */
+  .hint {
+    position: absolute;
+    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(var(--ink-rgb), 0.4);
+    font-size: 13px;
+    letter-spacing: 0.01em;
+    user-select: none;
+    pointer-events: none;
+  }

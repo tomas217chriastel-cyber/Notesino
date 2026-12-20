@@ -3,7 +3,7 @@ name: Tests
 # Browser and relay tests (tests/). They need nothing but the repository: a small server for the pages is started by the runner.
 on:
   push:
-    paths: ['js/**', 'styles.css', 'index.html', '*.html', 'admin/**', 'edupage-relay/**', 'tests/**', '.github/workflows/tests.yml']
+    paths: ['js/**', 'css/**', 'index.html', '*.html', 'service-worker.js', 'vite.config.js', 'package.json', 'package-lock.json', 'admin/**', 'edupage-relay/**', 'tests/**', '.github/workflows/tests.yml']
   pull_request:
   workflow_dispatch:
 
@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install build tools
+        run: npm ci --no-audit --no-fund
       - name: Install test tools
         working-directory: tests
         run: |

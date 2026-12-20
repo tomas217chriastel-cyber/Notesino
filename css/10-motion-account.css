@@ -1,0 +1,120 @@
+/** Motion and account/avatars.
+    Part of the stylesheet: every css file is joined in file-name order into one stylesheet (see vite.config.js), so order is the cascade. */
+
+  /* ---------- Motion ----------
+     Five small, purposeful moments. Everything here is transform/opacity only
+     and is switched off by Settings -> Reduce motion (body.reduce-motion). */
+  .tabs-top { position: relative; }
+  .tab { position: relative; z-index: 1; }
+  .tab-pill {
+    position: absolute; top: 0; left: 0; z-index: 0; width: 0; height: 38px;
+    border-radius: 14px; background: rgba(var(--accent-rgb), 0.12);
+    pointer-events: none; opacity: 0;
+    transition: transform var(--d-base) cubic-bezier(0.3, 0.9, 0.3, 1), width var(--d-base) cubic-bezier(0.3, 0.9, 0.3, 1);
+  }
+  .tab-pill.ready { opacity: 1; }
+  .tabs-top .tab.active { background: transparent; }
+  .tabs-bottom .tab-pill { height: 3px; border-radius: 0 0 3px 3px; background: var(--accent-solid); }
+  @keyframes mo-depth-in-r { from { opacity: 0; transform: perspective(1200px) translate3d(7%, 0, 50px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-depth-in-l { from { opacity: 0; transform: perspective(1200px) translate3d(-7%, 0, 50px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-depth-out-l { to { opacity: 0; transform: perspective(1200px) translate3d(-6%, 0, -140px); filter: blur(3px); } }
+  @keyframes mo-depth-out-r { to { opacity: 0; transform: perspective(1200px) translate3d(6%, 0, -140px); filter: blur(3px); } }
+  .notes-sub.glide-r.active { z-index: 1; animation: mo-depth-in-r var(--d-slow) cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .notes-sub.glide-l.active { z-index: 1; animation: mo-depth-in-l var(--d-slow) cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .notes-sub.leave-l, .notes-sub.leave-r { z-index: 0; pointer-events: none; animation: mo-depth-out-l var(--d-slow) cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+  .notes-sub.leave-r { animation-name: mo-depth-out-r; }
+  /* phones (Auto quality) get a lighter switch: a short slide and fade, no 3D or blur */
+  @keyframes mo-lite-in-r { from { opacity: 0; transform: translate3d(5%, 0, 0); } to { opacity: 1; transform: none; } }
+  @keyframes mo-lite-in-l { from { opacity: 0; transform: translate3d(-5%, 0, 0); } to { opacity: 1; transform: none; } }
+  @keyframes mo-lite-out { to { opacity: 0; } }
+  body.fx-calm .notes-sub.glide-r.active { animation: mo-lite-in-r var(--d-base) cubic-bezier(.2, .8, .2, 1); }
+  body.fx-calm .notes-sub.glide-l.active { animation: mo-lite-in-l var(--d-base) cubic-bezier(.2, .8, .2, 1); }
+  body.fx-calm .notes-sub.leave-l, body.fx-calm .notes-sub.leave-r { animation: mo-lite-out var(--d-fast) linear forwards; }
+  @keyframes mo-pop { from { opacity: 0; transform: scale(0.72) translateY(6px); } to { opacity: 1; transform: none; } }
+  .tt-cascade .tt-lesson, .tt-cascade .tt-dcard {
+    animation: mo-pop var(--d-slow) cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+    animation-delay: calc(var(--ci, 0) * 24ms);
+  }
+  @keyframes mo-spin { to { transform: rotate(360deg); } }
+  .sync-chip.busy::before {
+    content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px;
+    border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    vertical-align: -1px; animation: mo-spin 0.7s linear infinite;
+  }
+  @keyframes mo-ring { 0% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.45); } 70%, 100% { box-shadow: 0 0 0 11px rgba(124, 58, 237, 0); } }
+  .tt-lesson.tt-now, .tt-dcard.tt-now { animation: mo-ring 2.4s ease-out infinite; }
+  /* on phones the ring pulses a few times, then rests (no endless repaint) */
+  body.fx-calm .tt-lesson.tt-now, body.fx-calm .tt-dcard.tt-now, body.fx-calm .td-live { animation-iteration-count: 3; }
+  .tt-prog {
+    position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%);
+    background: var(--accent-solid); border-radius: 0 2px 2px 0; transition: width 1s linear;
+  }
+  .tt-dcard { position: relative; overflow: hidden; }
+  /* Day view: the lesson in progress becomes the hero card. */
+  .tt-dcard.tt-now { padding: 18px 16px 16px; outline: 7px solid rgba(124, 58, 237, 0.13); outline-offset: 0; border-radius: 18px; }
+  .tt-dcard.tt-now .tt-dname { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+  .tt-dcard.tt-now .tt-dmeta { font-size: 14px; opacity: 0.85; }
+  .tt-prog-track { margin-top: 12px; height: 6px; border-radius: 3px; background: rgba(36, 24, 66, 0.14); overflow: hidden; }
+  .tt-prog-track > span { display: block; height: 100%; width: var(--p, 0%); border-radius: 3px; background: var(--accent-solid); transition: width 1s linear; }
+  @keyframes mo-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes mo-sheet-pop { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } to { opacity: 1; transform: translate(-50%, -50%); } }
+  @keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
+  .sheet.open { animation: mo-sheet-up var(--d-slow) cubic-bezier(0.2, 0.9, 0.25, 1); }
+  .sheet-backdrop.open { animation: mo-fade var(--d-base) ease-out; }
+  @media (min-width: 721px) {  .sheet.open { animation-name: mo-sheet-pop; }
+  }
+  .tt-lesson { transition: transform var(--d-fast) ease; }
+  .tt-lesson:active { transform: scale(0.94); }
+  /* Calm mesh: the static background gets two very slow drifting colour pools. */
+  .bg::before, .bg::after { content: ""; position: absolute; inset: -20%; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
+  .bg::before { background: radial-gradient(38% 38% at 30% 30%, var(--mesh1), transparent 70%); }
+  .bg::after { background: radial-gradient(34% 34% at 70% 65%, var(--mesh2), transparent 70%); }
+  @keyframes mo-drift-a { 50% { transform: translate(14%, 10%) scale(1.12); } }
+  @keyframes mo-drift-b { 50% { transform: translate(-16%, -9%) scale(1.18); } }
+  body.mesh-calm .bg::before { opacity: 0.9; animation: mo-drift-a 38s ease-in-out infinite; will-change: transform; }
+  body.mesh-calm .bg::after { opacity: 0.9; animation: mo-drift-b 46s ease-in-out infinite; will-change: transform; }
+  /* phones: the mesh stays still, so nothing repaints while you read or type */
+  body.fx-calm.mesh-calm .bg::before, body.fx-calm.mesh-calm .bg::after { animation: none; will-change: auto; }
+  .reduce-motion .tab-pill { transition: none !important; }
+  [hidden] { display: none !important; }
+  #syncChoiceSheet .sheet-actions .btn { flex: none; width: 100%; min-height: 46px; }
+  .live-dot.wait { background: #f5a524; }
+  .share-link-input { flex: 1; min-width: 0; font-size: 13px; }
+  .share-link-input, .share-code-input { text-transform: none !important; letter-spacing: normal !important; }
+  .peer-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .peer-row { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+  /* ---------- Account / avatars ---------- */
+  .av { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--av-bg, #7c3aed); color: #fff; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+  .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .av-lg { width: 56px; height: 56px; font-size: 20px; }
+  .avatar-btn { padding: 0; }
+  @media (max-width: 720px) {  body[data-section="board"] #avatarBtn { display: none; } }
+  /* the profile photo in the top bar: just the round picture, no square button behind it */
+  .appbar .tb-btn.avatar-btn, html[data-theme="dark"] body .appbar .tb-btn.avatar-btn { width: 38px; height: 38px; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 50%; }
+  .appbar .tb-btn.avatar-btn:hover { background: none !important; transform: scale(1.05); }
+  .appbar .tb-btn.avatar-btn:focus-visible { outline: 2px solid var(--accent-solid); outline-offset: 2px; }
+  .appbar .avatar-btn .av { width: 36px; height: 36px; font-size: 14px; border: 0; box-shadow: none; }
+  .account-head { display: flex; align-items: center; gap: 14px; margin: 8px 0 4px; }
+  .account-name { font-size: 18px; font-weight: 800; }
+  .account-mail { font-size: 13px; color: rgba(var(--ink-rgb), .68); }
+  .welcome-art { display: flex; justify-content: center; margin: 4px 0 8px; }
+  .welcome-art .hero3d { margin: -6px 0 -4px; }
+  .welcome-h { text-align: center; }
+  #welcomeSheet .sheet-p { text-align: center; }
+  #welcomeSheet .btn { width: 100%; margin-top: 12px; }
+  .btn-google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid rgba(var(--ink-rgb), 0.22); font-weight: 700; }
+  .gcal-block { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.1); box-shadow: var(--card-shadow); }
+  .gcal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .gcal-ev { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid rgba(var(--ink-rgb), 0.07); font-size: 14px; }
+  .gcal-ev:first-child { border-top: none; }
+  .gcal-when { width: 92px; flex-shrink: 0; color: rgba(var(--ink-rgb), .68); font-size: 13px; }
+  .gcal-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .gcal-dup { margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: rgba(var(--accent-rgb), 0.14); color: var(--accent-solid); font-size: 12px; font-weight: 800; }
+  .gcal-fix { margin-top: 10px; }
+  .ac-steps { margin: 4px 0 12px; padding-left: 22px; font-size: 14px; line-height: 1.5; color: rgba(var(--ink-rgb), 0.85); }
+  .ac-steps li { margin: 2px 0; }
+  .ac-steps a { color: var(--accent-solid); font-weight: 700; }
+  #appleCalSheet .sheet-input { margin-bottom: 10px; }
+  .ac-row { gap: 10px; }
+  .ac-select { max-width: 58%; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(var(--ink-rgb), 0.18); background: var(--panel, #fff); color: var(--ink-solid); font: 600 14px inherit; }
+  .gcal-empty { font-size: 14px; color: rgba(var(--ink-rgb), .68); padding: 4px 0; }

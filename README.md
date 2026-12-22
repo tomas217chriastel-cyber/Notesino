@@ -39,19 +39,18 @@ Android app and an iOS project.
 - **Look.** Themes, dark mode, card styles, subject colours and emoji, an
   Advent calendar in December. Appearance has four groups (Look, Layout, Subjects, App); rarely used options sit under *More options*.
 - **Privacy.** A first sign-in asks for consent (privacy policy, sharing, cloud sync) and a birth year; under 16 a parent confirms by e-mail link. *Download my data* and *Withdraw consent* are in Account. E-mail addresses are stored encrypted. See [`privacy.html`](privacy.html) (a draft that needs legal review).
-- **Widgets.** One Orbit widget on each platform. iPhone (Lock Screen and Home
+- **Widgets.** One Orbit widget for iPhone (Lock Screen and Home
   Screen, through the free Scriptable app, see
   [`scriptable-widget/`](scriptable-widget/README.md)) fills itself for its size
   with no parameter: the lesson now or next, lunch, homework, tests, the
-  calculator's last answer. Android has one Orbit widget with Today and
-  Calculator tabs (the calculator works right on the home screen).
+  calculator's last answer.
 
 ## Get it
 
 | Platform | How |
 |---|---|
 | Browser / PWA | Open the live app, then "Add to Home Screen". |
-| Android | [Download the latest APK](https://github.com/tomas217chriastel-cyber/Notesino/releases/download/latest/notesino-debug-signed.apk). It is a debug-signed build for sideloading; see [`android/README.md`](android/README.md). |
+| Android | The web app: open it in Chrome, then "Add to Home screen". |
 | iPhone / iPad | The web app, or build [`ios/`](ios/README.md) in Xcode. |
 
 ## Project layout
@@ -64,17 +63,16 @@ Android app and an iOS project.
 | `vite.config.js` | The build: joins and minifies `js/` and `css/` into `dist/`. See `CLAUDE.md`. |
 | `service-worker.js`, `manifest.json`, `icons/` | Offline cache and install data. |
 | `edupage-relay/` | One Cloudflare Worker: EduPage sync, accounts, friends, live rooms, push, Google token. See its [README](edupage-relay/README.md). |
-| `android/` | Android WebView app with the Orbit widget (Today + Calculator), built without Android Studio. |
 | `ios/` | iOS WebView project; `ios/sync-web-assets.sh` builds the web app and copies it into it. |
 | `scriptable-widget/` | Lock Screen and Home Screen widget script for iPhone. |
 | `admin/`, `privacy.html` | The owner console (Google sign-in, only the `ADMIN_EMAIL` account) and the privacy policy. |
 | `tests/` | Browser and relay tests; `cd tests && npm install && npm test` (builds first, then tests `dist/`). They run on every push. |
-| `.github/workflows/` | Deploys: GitHub Pages, the relay, and the Android APK; and the tests. |
+| `.github/workflows/` | Deploys: GitHub Pages and the relay; and the tests. |
 
 The build (`npm run build`) writes `dist/`: one minified script for `<head>`, one
 for the app and one stylesheet, with hashed names, so installed copies never mix
-old and new files. The phone folders (`android/app/src/main/assets/`,
-`ios/Notesino/www/`) are generated from `dist/` and are not in git.
+old and new files. The iPhone folder
+(`ios/Notesino/www/`) is generated from `dist/` and is not in git.
 
 ## Design rules
 
@@ -116,8 +114,8 @@ Apple Calendar can only be tried against a fake iCloud here; the *Test connectio
   every change, or `npm run build` for `dist/` (what GitHub Pages and the phone
   apps get). Texts are written in English and translated by one Slovak
   dictionary (`js/10-i18n-sk.js`); every new text needs its Slovak line.
-- A push to the main branch builds and deploys the app to GitHub Pages, the relay
-  to Cloudflare and builds the Android APK. For the iPhone app, run
+- A push to the main branch builds and deploys the app to GitHub Pages and the relay
+  to Cloudflare. For the iPhone app, run
   `bash ios/sync-web-assets.sh` before building in Xcode. Asset file names carry
   a hash of their contents and the service worker's cache follows them, so
   installed copies update by themselves.

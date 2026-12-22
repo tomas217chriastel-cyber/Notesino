@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Orbit</string>
-    <string name="widget_label">Orbit</string>
-    <string name="widget_empty_text">No classes today — open Orbit to set up your timetable</string>
-</resources>

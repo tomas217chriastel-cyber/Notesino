@@ -5,7 +5,6 @@
      The relay reads the menu and what you ordered from EduPage and sends your
      changes straight back. Kept here for 20 minutes; Undo sends the old choice. */
   var LUNCH_KEY = 'notesino_lunch_v1', lunchPending = null, lunchTriedAt = 0, lunchDay = '';
-  function lunchMonday(d) { d = new Date(d || Date.now()); var wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return isoDateLocal(d); }
   function lunchLoad() { try { return JSON.parse(localStorage.getItem(LUNCH_KEY) || 'null'); } catch (e) { return null; } }
   function lunchSave(o) { try { localStorage.setItem(LUNCH_KEY, JSON.stringify(o)); } catch (e) {} if (window.NotesinoNativeWidgetSoon) window.NotesinoNativeWidgetSoon(); }
   function lunchFrom() { var t = new Date(); return isoDateLocal(t); }

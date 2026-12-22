@@ -199,17 +199,6 @@
 
   /* ----- one notebook per timetable subject ----- */
   function nbSlug(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
-  function nbTimetableSubjects() {
-    var seen = {}, out = [];
-    [timetable.cells, timetable.cellsB].forEach(function(m) {
-      Object.keys(m || {}).forEach(function(k) {
-        var e = m[k]; if (!e || e.free) return;
-        var n = ttPlainText(e.subject || '').trim();
-        if (n && n.length > 1 && !seen[n.toLowerCase()]) { seen[n.toLowerCase()] = 1; out.push(n); }
-      });
-    });
-    return out.sort(function(a, b) { return a.localeCompare(b); });
-  }
   function nbHidden() { return Array.isArray(settings.nbHidden) ? settings.nbHidden : []; }
   function nbColorFor(b) {
     if (b && b.color) return b.color;

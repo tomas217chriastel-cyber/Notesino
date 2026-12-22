@@ -8,7 +8,6 @@
      open is remembered on this device. */
   var UI_OPEN_KEY = 'notesino_open_sections_v1', uiOpen = {};
   try { uiOpen = JSON.parse(localStorage.getItem(UI_OPEN_KEY) || '{}') || {}; } catch (e) {}
-  var UI_ICONS = { 'Theme': '◐', 'Lesson cards': '▤', 'Timetable layout': '▦', 'Animated background': '✨', 'Card effect': '✦', 'Festive': '❄', 'Subjects': '●', 'Coming later': '…' };
   function uiCollapse(root, scope, firstOpen) {
     if (!root) return;
     var kids = Array.prototype.slice.call(root.children), cur = null, idx = 0;
@@ -42,7 +41,7 @@
     var box = document.createElement('div'); box.id = 'setBody';
     Array.prototype.slice.call(sh.children).forEach(function(el) { if (!el.matches('.sheet-grip, .sheet-title-row, #setProfileRow')) box.appendChild(el); });
     /* the settings live on the You screen, under the rows; the old Settings window is gone */
-    var me = document.getElementById('meSheet'); me.appendChild(box); sh.remove(); settingsSheet = me;
+    var me = document.getElementById('meSheet'); me.appendChild(box); sh.remove();
     /* sections become icon cards when Settings opens (nsCardify) */
   })();
 

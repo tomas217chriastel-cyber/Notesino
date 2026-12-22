@@ -39,7 +39,7 @@
   .tt-time, .tt-dtime, .sheet-k, .sheet-sub, .tt-day-empty { color: rgba(var(--ink-rgb), 0.74); }
   .seg-tag { opacity: 1; color: rgba(var(--ink-rgb), 0.72); }
   .seg-btn.active .seg-tag { color: var(--accent-solid); }
-  .rm-hint, .rm-item-when, .rm-empty, .hint { color: rgba(var(--ink-rgb), 0.74); }
+  .rm-item-when, .rm-empty, .hint { color: rgba(var(--ink-rgb), 0.74); }
   .tt-dgap { color: rgba(var(--ink-rgb), 0.7); }
   .tt-lesson.tt-free, .tt-dcard.tt-free { color: rgba(var(--ink-rgb), 0.72); }
   /* ===================== v2: settings, notes, cursor ===================== */

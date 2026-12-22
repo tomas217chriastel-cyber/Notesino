@@ -5,7 +5,6 @@
      A bento board of what matters right now: the lesson in progress (or the
      next one), what comes after it, homework, upcoming reminders, a pinned
      note and the latest school message. Everything on it is a shortcut. */
-  var LAST_MSG_KEY = 'notesino_edu_last_msg_v1';
   var todayWrap = document.getElementById('todayWrap');
   var TD_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var TD_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -40,13 +39,6 @@
     return null;
   }
 
-  function tdTile(cls, label, onTap) {
-    var t = ttEl('button', 'td-tile ' + (cls || ''));
-    t.type = 'button';
-    if (label) t.appendChild(ttEl('span', 'td-k', label));
-    if (onTap) t.addEventListener('click', onTap);
-    return t;
-  }
   /* 1.81: the next lesson of a subject (today only if it has not started yet), within 14 days.
      Homework is shown "for the next lesson", not only by date. */
   function nextLessonFor(subject, notAfterMs) {
@@ -63,35 +55,11 @@
   window.NotesinoNextLesson = nextLessonFor;
   /* "Tomorrow" or the weekday name for a date */
   function tdDayWord(date, now) { return date.toDateString() === new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toDateString() ? 'Tomorrow' : DAY_FULL_NAMES[JS_DAY_TO_CODE[date.getDay()]]; }
-  function tdLeft(mins) { return mins >= 90 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min'; }
-  function tdWhen(ms) {
-    var d = new Date(ms), now = new Date();
-    var t = icsPad(d.getHours()) + ':' + icsPad(d.getMinutes());
-    var day = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
-    return day === 0 ? t : day === 1 ? 'Tomorrow ' + t : TD_DOW[d.getDay()] + ' ' + t;
-  }
 
   function tdOpenLesson(l) {
     ttViewWeek = defaultViewWeekLetter();
     refreshWeekToggleUI();
     ttShowLessonDetail(l.dIdx, l.pIdx);
-  }
-
-  function tdShowMessage(msg) {
-    ttSheetBody.innerHTML = '';
-    var head = ttEl('div', 'sheet-lesson-head');
-    head.style.setProperty('--lc', '#ffe8cc');
-    head.appendChild(ttEl('h2', 'sheet-h', 'School message'));
-    head.appendChild(ttEl('div', 'sheet-sub', [msg.from, msg.at ? String(msg.at).slice(0, 16) : ''].filter(Boolean).join(' · ')));
-    ttSheetBody.appendChild(head);
-    var txt = nsMsgBody('rm-msg-text allow-select', msg.text || '', msg.files);
-    txt.style.padding = '4px 2px 6px';
-    ttSheetBody.appendChild(txt);
-    var actions = ttEl('div', 'sheet-actions');
-    var close = ttEl('button', 'btn', 'Close'); close.type = 'button'; close.addEventListener('click', closeSheets);
-    actions.appendChild(close);
-    ttSheetBody.appendChild(actions);
-    openSheet(ttSheet);
   }
 
   /* ---------- Dashboard settings ----------
@@ -163,7 +131,6 @@
     calc: { n: 'Calculator', ic: 'calcfull', size: 'w' }, /* 2.0: the whole calculator right on the dashboard */
     countdown: { n: 'Countdown', ic: 'flag', size: 's' }
   };
-  var DASH_W = DASH_TYPES;
   var DASH_ORDER = ['week', 'hero', 'test', 'lunch', 'next', 'timeleft', 'homework', 'reminders', 'note', 'grades', 'messages'];
   /* a new dashboard starts with the 1.81 layout; after that every element is added and removed by hand */
   var DASH_DEFAULT = DASH_ORDER;

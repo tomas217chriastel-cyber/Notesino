@@ -31,13 +31,6 @@
     }
     return bl;
   }
-  function matSubjects() {
-    var have = {}, out = [];
-    NB.pages.forEach(function(p) { have[nbSlug(p.title || '')] = 1; });
-    (typeof nbTimetableSubjects === 'function' ? nbTimetableSubjects() : []).concat(['Other']).forEach(function(s) { if (!have[nbSlug(s)]) { have[nbSlug(s)] = 1; out.push(s); } });
-    return out;
-  }
-  function matCurrentSubject() { var p = MAT.filter && nbPage(MAT.filter); return p ? p.title : MAT.want || 'Other'; }
   function matItems(allTags) {
     var items = [];
     nbSortedPages().forEach(function(p) {
@@ -235,60 +228,6 @@
     if (w) { w.location.href = url; return; }
     if (window.NotesinoNative) { showToast('Open PDFs in the browser version for now'); return; }
     var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
-  }
-  /* rename, move to another subject, delete (Undo) */
-  var matPop = null;
-  function matPopEnsure() {
-    if (matPop) return;
-    matPop = document.createElement('div'); matPop.className = 'mat-pop'; matPop.hidden = true; document.body.appendChild(matPop);
-    document.addEventListener('pointerdown', function(e) { if (!matPop.hidden && !matPop.contains(e.target) && !e.target.closest('.mat-more, .mat-chip-add')) matPop.hidden = true; }, true);
-    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') matPop.hidden = true; });
-  }
-  function matItemMenu(anchor, blockId, itemId) {
-    var bl = nbBlock(blockId); if (!bl) return;
-    var list = bl.t === 'photos' ? bl.photos : bl.files, it = (list || []).filter(function(x) { return x.id === itemId; })[0]; if (!it) return;
-    matPopEnsure(); matPop.innerHTML = '';
-    var ro = document.body.classList.contains('nb-ro');
-    var inp = document.createElement('input'); inp.className = 'mat-rename'; inp.value = it.name || ''; inp.maxLength = 80; inp.setAttribute('aria-label', 'Name'); inp.disabled = ro;
-    inp.addEventListener('change', function() { it.name = inp.value.trim().slice(0, 80) || it.name; nbRenderPage(); saveWorkspace(); nbLiveSoon(); });
-    inp.addEventListener('keydown', function(e) { if (e.key === 'Enter') { inp.blur(); matPop.hidden = true; } });
-    matPop.appendChild(inp);
-    var mv = document.createElement('div'); mv.className = 'mat-move';
-    var cur = nbPage(bl.pg), names = nbSortedPages().map(function(p) { return p.title; }).concat(matSubjects());
-    names.forEach(function(n) {
-      if (cur && nbSlug(n) === nbSlug(cur.title)) return;
-      var c = document.createElement('button'); c.type = 'button'; c.className = 'mat-chip'; c.textContent = n; if (n !== 'Other') c.classList.add('no-i18n'); c.disabled = ro;
-      c.addEventListener('click', function() {
-        var to = matEnsure(n, bl.t);
-        if (bl.t === 'photos') { bl.photos = bl.photos.filter(function(x) { return x.id !== it.id; }); to.photos = (to.photos || []).concat([it]); }
-        else { bl.files = bl.files.filter(function(x) { return x.id !== it.id; }); to.files = (to.files || []).concat([it]); }
-        matPop.hidden = true; nbRenderPage(); saveWorkspace(); nbLiveSoon(); showToast('Moved to ' + n);
-      });
-      mv.appendChild(c);
-    });
-    var mvh = document.createElement('small'); mvh.textContent = 'Move to'; matPop.appendChild(mvh); matPop.appendChild(mv);
-    var del = document.createElement('button'); del.type = 'button'; del.className = 'mat-del'; del.textContent = 'Delete';
-    del.disabled = ro || (bl.t === 'photos' && !folderCanDelete());
-    del.addEventListener('click', function() {
-      if (bl.t === 'photos') bl.photos = bl.photos.filter(function(x) { return x.id !== it.id; }); else bl.files = bl.files.filter(function(x) { return x.id !== it.id; });
-      phQueueDelete([it.id]); matPop.hidden = true; nbRenderPage(); saveWorkspace(); nbLiveSoon(); showToast('Deleted', window.NotesinoUndo);
-    });
-    matPop.appendChild(del);
-    matPop.hidden = false;
-    var r = anchor.getBoundingClientRect(), pw = Math.min(280, innerWidth - 16);
-    matPop.style.width = pw + 'px'; matPop.style.left = Math.max(8, Math.min(innerWidth - pw - 8, r.right - pw)) + 'px';
-    var ph = matPop.offsetHeight; matPop.style.top = (r.bottom + 6 + ph > innerHeight - 8 ? Math.max(8, r.top - ph - 6) : r.bottom + 6) + 'px';
-  }
-  /* the subject menu for the + chip */
-  function matSubjectMenu(anchor) {
-    matPopEnsure(); matPop.innerHTML = '';
-    var mv = document.createElement('div'); mv.className = 'mat-move';
-    matSubjects().forEach(function(n) { var c = document.createElement('button'); c.type = 'button'; c.className = 'mat-chip'; c.textContent = n; if (n !== 'Other') c.classList.add('no-i18n');
-      c.addEventListener('click', function() { matPop.hidden = true; MAT.want = n; MAT.filter = ''; matRender(); }); mv.appendChild(c); });
-    if (!mv.children.length) { var none = document.createElement('small'); none.textContent = 'All subjects are here'; mv.appendChild(none); }
-    matPop.appendChild(mv); matPop.hidden = false;
-    var r = anchor.getBoundingClientRect(), pw = Math.min(280, innerWidth - 16);
-    matPop.style.width = pw + 'px'; matPop.style.left = Math.max(8, Math.min(innerWidth - pw - 8, r.left)) + 'px'; matPop.style.top = (r.bottom + 6) + 'px';
   }
   document.addEventListener('click', function(e) {
     if (!e.target.closest || !e.target.closest('#nbBlocks') || !matIsOpen()) return;

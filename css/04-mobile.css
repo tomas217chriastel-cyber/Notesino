@@ -241,12 +241,6 @@
     cursor: pointer;
   }
   .rm-add-btn:disabled { opacity: 0.4; cursor: default; }
-  .rm-hint {
-    font-size: 13px;
-    color: rgba(var(--ink-rgb), .68);
-    line-height: 1.5;
-    flex-shrink: 0;
-  }
   .rm-preview {
     display: flex;
     flex-direction: column;

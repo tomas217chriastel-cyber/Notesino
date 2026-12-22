@@ -44,7 +44,7 @@
   @keyframes mo-ring { 0% { box-shadow: 0 0 0 0 rgba(55, 89, 223, 0.45); } 70%, 100% { box-shadow: 0 0 0 11px rgba(55, 89, 223, 0); } }
   .tt-lesson.tt-now, .tt-dcard.tt-now { animation: mo-ring 2.4s ease-out infinite; }
   /* on phones the ring pulses a few times, then rests (no endless repaint) */
-  body.fx-calm .tt-lesson.tt-now, body.fx-calm .tt-dcard.tt-now, body.fx-calm .td-live { animation-iteration-count: 3; }
+  body.fx-calm .tt-lesson.tt-now, body.fx-calm .tt-dcard.tt-now { animation-iteration-count: 3; }
   .tt-prog {
     position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%);
     background: var(--accent-solid); border-radius: 0 2px 2px 0; transition: width 1s linear;
@@ -98,11 +98,9 @@
   .account-name { font-size: 18px; font-weight: 800; }
   .account-mail { font-size: 13px; color: rgba(var(--ink-rgb), .68); }
   .welcome-art { display: flex; justify-content: center; margin: 4px 0 8px; }
-  .welcome-art .hero3d { margin: -6px 0 -4px; }
   .welcome-h { text-align: center; }
   #welcomeSheet .sheet-p { text-align: center; }
   #welcomeSheet .btn { width: 100%; margin-top: 12px; }
-  .btn-google { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid rgba(var(--ink-rgb), 0.22); font-weight: 700; }
   .gcal-block { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid rgba(var(--ink-rgb), 0.1); box-shadow: var(--card-shadow); }
   .gcal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
   .gcal-ev { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid rgba(var(--ink-rgb), 0.07); font-size: 14px; }

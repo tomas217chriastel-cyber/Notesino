@@ -231,7 +231,6 @@
   html[data-theme="dark"] body .gr2-test { background: rgba(255, 255, 255, .03); }
   .tt-l-test { align-self: flex-start; padding: 0 6px; border-radius: 999px; background: #b42318; color: #fff !important; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
   .tt-has-test { box-shadow: inset 0 0 0 2px #b42318; }
-  .gr-test { cursor: pointer; }
   .tt-dcount { align-self: flex-start; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(var(--ink-rgb), 0.08); }
   .tt-dgap { flex: 1; display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1px dashed rgba(var(--ink-rgb), 0.2); color: rgba(var(--ink-rgb), .68); font-size: 13px; background: transparent; font-family: inherit; }
   .tt-day-empty { padding: 28px 12px; text-align: center; color: rgba(var(--ink-rgb), .68); }

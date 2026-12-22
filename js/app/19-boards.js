@@ -120,9 +120,6 @@
       try { incomingState = JSON.parse(incomingRaw) || {}; } catch (err) { incomingState = {}; }
     }
     if (window.NotesinoLiveBaseSet) window.NotesinoLiveBaseSet(id, incomingState.liveBase);
-    /* A subject board always shows the timetable of the board you came from
-       (so a fresh EduPage sync is never missing inside it). */
-    var incomingBoard = boardsManifest.boards.filter(function(x) { return x.id === id; })[0];
     if (outgoing) {
       try {
         var out = JSON.parse(outgoing);

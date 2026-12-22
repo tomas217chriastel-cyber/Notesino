@@ -2,7 +2,6 @@
     Part of the app script: every js/app file is joined, in file-name order, inside one shared function scope (see vite.config.js). */
 
   /* ---------- Settings (cursor, motion, timetable defaults, EduPage, notifications) ---------- */
-  var settingsSheet = document.getElementById('settingsSheet');
   /* 1.80: custom cursors are gone; the system cursor is used everywhere */
   function applyCursor() {}
 

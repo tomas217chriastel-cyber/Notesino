@@ -140,17 +140,6 @@
       apSeasonSt.kind = kind; apSeasonSt.color = apIsDark() ? 'rgba(255,255,255,.7)' : 'rgba(150,182,232,.75)';
     } else if (cv) { cv.remove(); apSeasonSt = null; }
   }
-  function apTodayExtras() {
-    var head = document.querySelector('#todayWrap .td-head'); if (!head) return;
-    var s = apSeasonNow(); if (s === 'off') return;
-    var chip = ttEl('span', 'ap-season-chip');
-    if (s === 'exam') {
-      var now = new Date(), next = loadTests().filter(function(t) { var d = parseEduDate(t.date); return d && d >= new Date(now.getFullYear(), now.getMonth(), now.getDate()); })[0];
-      if (next) { var days = Math.round((parseEduDate(next.date) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000); chip.textContent = 'Exam season · ' + (next.subject || next.title || 'Test') + (days === 0 ? ' today' : days === 1 ? ' tomorrow' : ' in ' + days + ' days'); }
-      else chip.textContent = 'Exam season · no tests found yet';
-    } else chip.textContent = AP_SEASONS[s];
-    head.appendChild(chip);
-  }
 
   /* ----- app icon ----- */
   var AP_APPICONS = { classic: { n: 'Classic', c: ['#8199ea', '#2548d3', '#ffffff'] }, night: { n: 'Night', c: ['#25252e', '#111114', '#95aaee'] }, sunrise: { n: 'Sunrise', c: ['#fcd34d', '#f472b6', '#ffffff'] }, mint: { n: 'Mint', c: ['#6ee7b7', '#047857', '#ffffff'] }, ocean: { n: 'Ocean', c: ['#7dd3fc', '#1d4ed8', '#ffffff'] }, paper: { n: 'Paper', c: ['#ffffff', '#ece9e1', '#1f1f26'] } };
@@ -271,7 +260,6 @@
     'showRoom': '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="14.5" cy="12" r=".8"/>', 'showTeacher': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>', 'periodNum': '<path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/>',
     'fxq:auto': '<circle cx="12" cy="12" r="9"/><path d="M8.5 16l3.5-8 3.5 8M9.8 13.2h4.4"/>', 'fxq:full': '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'fxq:calm': '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'
   };
-  var AP_CAT_ORDER = ['Presets', 'Theme', 'Accent', 'Tab bar', 'Today screen', 'Lesson cards', 'Card effect', 'Timetable', 'Subjects', 'Background', 'Paper', 'Font', 'Season', 'App icon', 'Festive'];
   var AP_CAT_ICONS = {
     'Presets': '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.2 13.5l1.1 2.3 2.4.4-1.8 1.7.5 2.5-2.2-1.2-2.2 1.2.5-2.5-1.8-1.7 2.4-.4z"/>',
     'Tab bar': '<rect x="3" y="15" width="18" height="6" rx="3"/><circle cx="8" cy="18" r=".8" fill="currentColor"/><circle cx="12" cy="18" r=".8" fill="currentColor"/><circle cx="16" cy="18" r=".8" fill="currentColor"/>',

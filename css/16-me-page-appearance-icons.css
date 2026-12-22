@@ -52,14 +52,12 @@
   html[data-theme="dark"] body .me-head .me-t small { color: rgba(255, 255, 255, .86); }
 
   /* ---------- Appearance as icons; accent, wallpaper, paper, font, season ---------- */
-  .ap-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; margin: 14px 0 12px; }
   .ap-cat { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 76px; padding: 10px 4px 8px; border: 0; border-radius: 18px; background: rgba(var(--ink-rgb), .04); color: var(--ink-solid); font: 600 12px "Figtree", -apple-system, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .ap-cat-ic { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: rgba(var(--accent-rgb), .1); color: var(--accent-solid); transition: background var(--d-fast), color var(--d-fast); }
   .ap-cat.on { background: rgba(var(--accent-rgb), .1); box-shadow: inset 0 0 0 2px var(--accent-solid); }
   .ap-cat.on .ap-cat-ic { background: var(--accent-solid); color: #fff; }
   .ap-cat:focus-visible, .ap-opt:focus-visible { outline: 3px solid rgba(var(--accent-rgb), .45); outline-offset: 2px; }
   .ap-panel { border-radius: 18px; background: rgba(var(--ink-rgb), .03); padding: 14px; }
-  .ap-panel-h { margin: 0 0 6px; font: 700 17px "Figtree", -apple-system, sans-serif; color: var(--ink-solid); }
   .ap-panel > .ap-hint:first-of-type { margin-top: 0; }
   .ap-subhead { margin: 12px 0 0 !important; font-weight: 600; }
   .ap-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; margin: 6px 0 12px; }
@@ -87,7 +85,6 @@
   .ap-wall { width: 100%; height: 100%; background-size: cover; background-position: center; }
   .ap-appicon { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
   .ap-hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-  .ap-season-chip { display: inline-block; margin-top: 6px; padding: 4px 11px; border-radius: 999px; font: 600 12.5px "Figtree", -apple-system, sans-serif; background: rgba(var(--accent-rgb), .12); color: var(--accent-solid); }
   #apWall { position: absolute; inset: 0; background-size: cover; background-position: center; }
   #apWall.photo::after { content: ""; position: absolute; inset: 0; background: rgba(249, 247, 245, .52); }
   html[data-theme="dark"] body #apWall.photo::after { background: rgba(17, 17, 20, .62); }
@@ -110,5 +107,4 @@
   html[data-theme="dark"] body .ap-paper { background-color: #18181e; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
   html[data-theme="dark"] body .ap-cat.on .ap-cat-ic { color: #111114; background: var(--accent-night, #95aaee); }
   html[data-theme="dark"] body .ap-cat-ic, html[data-theme="dark"] body .ap-opt-art { color: var(--accent-night, #95aaee); }
-  html[data-theme="dark"] body .ap-season-chip { color: var(--accent-night, #95aaee); }
 

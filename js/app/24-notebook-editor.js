@@ -121,7 +121,6 @@
   }
 
   /* model changes from the editor */
-  var nbSaveT = null;
   function nbChanged(id, rerender) {
     NB.typedSince[id] = 1;
     nbOnLocalTyping(id);

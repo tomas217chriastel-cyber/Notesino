@@ -9,8 +9,7 @@
      dist/service-worker.js          with the hashed files in its offline list and a cache name that follows them
      + manifest.json, privacy.html, parent.html, icons/, admin/, scriptable-widget/ copied as they are
 
-   `npm run dev` serves the same joined files, unminified, from memory and reloads the page when a source changes.
-   The iPhone shell copies dist/ (ios/sync-web-assets.sh). */
+   `npm run dev` serves the same joined files, unminified, from memory and reloads the page when a source changes. */
 import { defineConfig } from 'vite';
 import { transform } from 'esbuild';
 import fs from 'node:fs';

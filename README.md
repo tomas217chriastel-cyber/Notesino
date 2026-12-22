@@ -51,7 +51,7 @@ Android app and an iOS project.
 |---|---|
 | Browser / PWA | Open the live app, then "Add to Home Screen". |
 | Android | The web app: open it in Chrome, then "Add to Home screen". |
-| iPhone / iPad | The web app, or build [`ios/`](ios/README.md) in Xcode. |
+| iPhone / iPad | The web app: open it in Safari, then Share, "Add to Home Screen". |
 
 ## Project layout
 
@@ -63,7 +63,6 @@ Android app and an iOS project.
 | `vite.config.js` | The build: joins and minifies `js/` and `css/` into `dist/`. See `CLAUDE.md`. |
 | `service-worker.js`, `manifest.json`, `icons/` | Offline cache and install data. |
 | `edupage-relay/` | One Cloudflare Worker: EduPage sync, accounts, friends, live rooms, push, Google token. See its [README](edupage-relay/README.md). |
-| `ios/` | iOS WebView project; `ios/sync-web-assets.sh` builds the web app and copies it into it. |
 | `scriptable-widget/` | Lock Screen and Home Screen widget script for iPhone. |
 | `admin/`, `privacy.html` | The owner console (Google sign-in, only the `ADMIN_EMAIL` account) and the privacy policy. |
 | `tests/` | Browser and relay tests; `cd tests && npm install && npm test` (builds first, then tests `dist/`). They run on every push. |
@@ -71,8 +70,7 @@ Android app and an iOS project.
 
 The build (`npm run build`) writes `dist/`: one minified script for `<head>`, one
 for the app and one stylesheet, with hashed names, so installed copies never mix
-old and new files. The iPhone folder
-(`ios/Notesino/www/`) is generated from `dist/` and is not in git.
+old and new files.
 
 ## Design rules
 
@@ -111,12 +109,11 @@ Apple Calendar can only be tried against a fake iCloud here; the *Test connectio
 ## Develop and deploy
 
 - `npm install` once, then `npm run dev` for a local server that reloads on
-  every change, or `npm run build` for `dist/` (what GitHub Pages and the phone
-  apps get). Texts are written in English and translated by one Slovak
+  every change, or `npm run build` for `dist/` (what GitHub Pages
+  serves). Texts are written in English and translated by one Slovak
   dictionary (`js/10-i18n-sk.js`); every new text needs its Slovak line.
 - A push to the main branch builds and deploys the app to GitHub Pages and the relay
-  to Cloudflare. For the iPhone app, run
-  `bash ios/sync-web-assets.sh` before building in Xcode. Asset file names carry
+  to Cloudflare. Asset file names carry
   a hash of their contents and the service worker's cache follows them, so
   installed copies update by themselves.
 - Secrets (Cloudflare token, Google client secret, signing key) belong in

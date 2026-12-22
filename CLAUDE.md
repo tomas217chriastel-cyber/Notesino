@@ -16,7 +16,7 @@ The owner's rule still applies: a redesign starts with screenshots of every wind
 There is a build now (`npm install` once; Node only, no Python needed):
 
 - `npm run dev`: local server at http://localhost:5173 that reloads on every change to `js/` or `css/`.
-- `npm run build`: writes `dist/`, which is what GitHub Pages serves and what the phone apps ship.
+- `npm run build`: writes `dist/`, which is what GitHub Pages serves.
 - `cd tests && npm test`: builds, then runs every browser and relay test against `dist/`.
 
 Where things live:
@@ -37,4 +37,4 @@ How the joining works, and the rules that follow from it:
 - Minifying: JS with esbuild at target ES2018 (what the code already uses, so no newer syntax reaches older phones). CSS gets whitespace and comments removed only: colours stay exactly as written, because dark mode and accent colours are computed at run time from the stylesheet's rules.
 - Releases: asset names carry a content hash and the service worker's cache name follows them, so there is no `?v=` number or `ASSET_V` to raise any more.
 
-Phone shells: `ios/Notesino/www/` is generated from `dist/` and is not in git. `ios/sync-web-assets.sh` runs the build and copies it. `edupage-relay/` is separate and has no build.
+`edupage-relay/` is separate and has no build.

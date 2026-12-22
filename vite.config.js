@@ -10,7 +10,7 @@
      + manifest.json, privacy.html, parent.html, icons/, admin/, scriptable-widget/ copied as they are
 
    `npm run dev` serves the same joined files, unminified, from memory and reloads the page when a source changes.
-   The phone shells copy dist/ (android/build.sh, ios/sync-web-assets.sh). */
+   The iPhone shell copies dist/ (ios/sync-web-assets.sh). */
 import { defineConfig } from 'vite';
 import { transform } from 'esbuild';
 import fs from 'node:fs';

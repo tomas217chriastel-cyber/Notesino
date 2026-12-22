@@ -37,4 +37,4 @@ How the joining works, and the rules that follow from it:
 - Minifying: JS with esbuild at target ES2018 (what the code already uses, so no newer syntax reaches older phones). CSS gets whitespace and comments removed only: colours stay exactly as written, because dark mode and accent colours are computed at run time from the stylesheet's rules.
 - Releases: asset names carry a content hash and the service worker's cache name follows them, so there is no `?v=` number or `ASSET_V` to raise any more.
 
-Phone shells: `android/app/src/main/assets/` and `ios/Notesino/www/` are generated from `dist/` and are not in git. `android/build.sh` and `ios/sync-web-assets.sh` run the build and copy it. `edupage-relay/` is separate and has no build.
+Phone shells: `ios/Notesino/www/` is generated from `dist/` and is not in git. `ios/sync-web-assets.sh` runs the build and copies it. `edupage-relay/` is separate and has no build.

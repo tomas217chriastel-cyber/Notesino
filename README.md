@@ -72,7 +72,7 @@ Android app and an iOS project.
 The build (`npm run build`) writes `dist/`: one minified script for `<head>`, one
 for the app and one stylesheet, with hashed names, so installed copies never mix
 old and new files. The iPhone folder
-(`ios/Notesino/www/`) is generated from `dist/` and are not in git.
+(`ios/Notesino/www/`) is generated from `dist/` and is not in git.
 
 ## Design rules
 

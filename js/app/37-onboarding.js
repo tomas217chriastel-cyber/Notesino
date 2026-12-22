@@ -4,7 +4,7 @@
   /* ---------- 1.5: getting started (language → account → EduPage → look),
      the language picker, "What's new" and the sync cloud in the top bar ---------- */
   (function() {
-    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v2_0';
+    var OB_KEY = 'notesino_onboard_v1', NEW_KEY = 'notesino_seen_v2_1';
     var auto = !navigator.webdriver || /[?&]welcome=1/.test(location.search);
     function g(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
     function sv(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -106,6 +106,7 @@
     var NEWS = [['trend', 'Grades with graphs: a red or green line for every subject, the limit to the next mark and “What do I need?”'], ['bell', 'Alerts from EduPage: substitutions, new grades, messages and an evening overview of tomorrow, with quiet hours'], ['lunch', 'Lunch: every menu shows its own soup and dish, menus with only soup are folded, no loose text above'], ['blocks', 'Dashboard: after school it shows the next school day and the closest test; tiles stay exactly where you put them'], ['palette', 'Subjects: full names and a different colour for each; the timetable without emoji'], ['globe', 'Everything in Slovak and English, with correct counts (1 deň, 2 dni, 5 dní)'], ['photo', 'Photos always load, the carousel never zooms by mistake, only the arrows move to the next photo, iPhone photo names look tidy'], ['cloud', 'Smaller fixes: the text bar closes with other windows, Materials named once, a bigger sync cloud'], ['megaphone', 'What\'s new: a clear megaphone button, and every earlier version to look back at']];
     /* every release's list, newest first; the chips switch between them */
     var RELEASES = [
+      { v: '2.1', items: [['palette', 'A new look: calm paper colours, one ink blue and clearer text, in light and dark'], ['blocks', 'Today: your next lesson, the whole day as one line, and everything coming up in one list'], ['gear', 'You: your profile, school, friends and settings on one screen'], ['pointer', 'Search across notes, lessons, reminders and grades, also with Ctrl K'], ['trend', '“What do I need?” now answers right in Grades'], ['blocks', 'On a computer, everything sits in one bar on the left'], ['bell', 'Repairs: missing grade values, cut-off subject names and lunch stuck on loading']] },
       { v: '2.0', items: [['lock', 'No age question any more: sign-in, sync and EduPage work for everyone again'], ['lock', 'Safer EduPage sign-in: Orbit signs in rarely, reuses one login and never retries a refused password'], ['pointer', 'The privacy policy opens inside the app, with a way back'], ['school', 'Lunch: every dish shows once in each menu'], ['cloud', 'One sync cloud: the second one on Notes is gone'], ['blocks', 'Notes: the notebooks tab sits on the side panel’s edge, and the panel is slimmer'], ['gear', 'A full calculator right on the dashboard, in the calculator’s own look'], ['palette', 'A calmer dashboard: one card look, less text and no floating extras'], ['gear', 'One Orbit widget: on Android with Today and Calculator tabs; on iPhone it fills itself for its size, no parameter needed'], ['school', 'Lunch shows what you ordered on EduPage, with a switch to sign in or out']] },
       { v: '1.99', items: [['sparkle', 'Orbit: a new name and a friendly planet icon, in your colours'],['blocks', 'The Orbit menu sits on one even arch with room around every icon'],['cloud', 'A cloud icon on every page shows whether you are synced; hover it for the time'],['palette', 'Notes page: see-through glass (Solid, Glass or Clear) and text that stays readable'],['blocks', 'A calculator replaces the counter: full window, scientific keys, history and memory'],['gear', 'Dashboard editor: dropdowns for style, text and spacing, filters and search for elements'],['palette', 'Appearance in four groups: Look, Layout, Subjects and App'],['school', 'Apple Calendar: test the connection step by step and reconnect clearly'],['moon', 'Privacy: your choices at first sign-in, download your data'],['pointer', 'Easier on small screens: bigger tap targets, no text under 12 px, a dashboard without holes']] },
       { v: '1.95', items: [['blocks', 'New navigation: your profile floats in the corner and opens a ring of shortcuts; a liquid tab bar, jelly switches and a particle logo'], ['photo', 'Adding photos: + opens your phone\'s picker straight away, one list instead of two'], ['palette', 'One consistent look: the same corners, text sizes and spacing everywhere'], ['moon', 'Easier to read: stronger contrast, also in dark mode'], ['cloud', 'Clearer loading, empty and error screens'], ['blocks', 'Calmer motion; the phone\'s Reduce Motion setting is always respected'], ['globe', 'Reminder dates and EduPage notes in Slovak; no more "NaN" times'], ['sparkle', 'Smoother motion: windows open with depth, grade lines draw in, ticks pop, Undo shows its time left'], ['pointer', 'Tour, hints, pull to refresh: the app shows you around and answers every tap'], ['gear', 'Settings come alive: icons move, switches spring, highlights slide, a new colour spreads in a circle; with a mouse, dashboard tiles tilt in 3D']] },
@@ -147,7 +148,7 @@
       if (document.querySelector('.sheet.open') || document.querySelector('.ns-tour')) return;
       var bar = Array.prototype.find.call(document.querySelectorAll('.tabs-bottom, .tabs-top'), function(t) { return t.getBoundingClientRect().width > 0; }); if (!bar) return;
       var tourEl = function(k) { return k.charAt(0) === '#' ? document.querySelector(k) : bar.querySelector('[data-tab="' + k + '"]'); };
-      var STEPS = [['board', 'Notes', 'Notebooks and materials for every subject'], ['timetable', 'Timetable', 'Week A and B, with substitutions from EduPage'], ['today', 'Dashboard', 'What is on today and your next test'], ['reminders', 'Reminders', 'Reminders, homework and tests in one list'], ['#orbBtn', 'You', 'Your profile, settings and more']]
+      var STEPS = [['today', 'Today', 'Your next lesson, tests and homework'], ['timetable', 'Timetable', 'Week A and B, with substitutions from EduPage'], ['board', 'Notes', 'Notebooks and materials for every subject'], ['reminders', 'Reminders', 'Reminders, homework and tests in one list'], ['#avatarBtn', 'You', 'Your profile, settings and more']]
         .filter(function(x) { var t = tourEl(x[0]); return t && t.getBoundingClientRect().width > 0; });
       if (!STEPS.length) return; sv(TOUR_KEY, '1');
       var ov = document.createElement('div'); ov.className = 'ns-tour'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', NS_I18N.t('Quick tour'));
@@ -172,12 +173,6 @@
     window.NotesinoOnboard = { start: start, lang: function() { openLang('settings'); }, news: openNews, tour: runTour };
     var newsTb = document.getElementById('newsBtn'); if (newsTb) newsTb.addEventListener('click', openNews);
 
-    /* Settings: a small "What's new" icon next to Close */
-    var setRow = document.querySelector('#settingsSheet .sheet-title-row');
-    if (setRow) {
-      var nb = document.createElement('button'); nb.type = 'button'; nb.className = 'sheet-x set-news'; nb.setAttribute('aria-label', 'What\'s new'); nb.title = 'What\'s new'; nb.innerHTML = SV(IC.megaphone, 20);
-      nb.addEventListener('click', openNews); setRow.insertBefore(nb, setRow.querySelector('.sheet-x'));
-    }
 
     /* 2.0: the old Notes sync cloud is gone; the one cloud in the top bar (nsCloud) covers shared notebooks too */
     window.addEventListener('online', function() { if (window.nsCloudUpdate) window.nsCloudUpdate(); });

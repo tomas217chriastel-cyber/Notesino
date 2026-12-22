@@ -387,7 +387,8 @@
     if (name.length <= 6) return name;
     var words = name.split(/\s+/).filter(Boolean);
     if (words.length > 1) return words.map(function(w) { return w.charAt(0); }).join('').slice(0, 4).toUpperCase();
-    return name.slice(0, 5);
+    /* one long word: its first three letters (Mathematics → Mat), never a cut mid-word like "Mathe" */
+    return name.slice(0, 3);
   }
 
   /* 1.81: lessons that follow each other and are exactly the same (OVY seven times in a row) read as one block.

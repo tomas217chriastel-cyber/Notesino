@@ -447,6 +447,36 @@
       [/^(\d+) weeks?$/, function(m, n) { return n + ' ' + NS_I18N.plural(n, 'týždeň', 'týždne', 'týždňov'); }],
       [/^(\d+) hours?$/, function(m, n) { return n + ' ' + NS_I18N.plural(n, 'hodina', 'hodiny', 'hodín'); }]
     ]);
+    /* 2.1: the paper look, Today, You, search */
+    NS_I18N.add({
+      'Today': 'Dnes', 'You': 'Ty', 'You: profile and settings': 'Ty: profil a nastavenia', 'Coming up': 'Najbližšie', 'Nothing in the next two weeks.': 'Najbližšie dva týždne nič nemáš.',
+      'No lessons today': 'Dnes nemáš hodiny', 'No lessons this week': 'Tento týždeň nemáš hodiny', 'Repeats': 'Opakuje sa', 'Reminder': 'Pripomienka', 'See all': 'Zobraziť všetko',
+      'better': 'lepšie', 'worse': 'horšie', 'Latest': 'Posledná', 'Connect EduPage': 'Pripojiť EduPage', 'Grades, lunch and tests show up here': 'Uvidíš tu známky, obedy a písomky',
+      'No timetable yet': 'Zatiaľ bez rozvrhu', 'Connect EduPage and your lessons, tests and lunch appear here. You can also type your lessons in yourself.': 'Pripoj EduPage a objavia sa tu hodiny, písomky aj obedy. Hodiny si môžeš zapísať aj ručne.',
+      'Add lessons': 'Pridať hodiny', 'Open lesson': 'Otvoriť hodinu', 'Add a reminder': 'Pridať pripomienku', 'Lunch and grades': 'Obed a známky', 'Ink': 'Atrament',
+      'Look': 'Vzhľad', 'School': 'Škola', 'You and friends': 'Ty a priatelia', 'Theme': 'Téma', 'Light': 'Svetlá', 'Dark': 'Tmavá', 'Auto': 'Auto', 'Colours, cards and font': 'Farby, karty a písmo', 'Advent calendar': 'Adventný kalendár',
+      'Account and data': 'Účet a údaje', 'Calculator': 'Kalkulačka', 'On Today': 'Na Dnes', 'Where you left off': 'Tam, kde si skončil',
+      'Notes, lessons, reminders, grades': 'Poznámky, hodiny, pripomienky, známky', 'Search notes, lessons, reminders and grades': 'Hľadať v poznámkach, hodinách, pripomienkach a známkach', 'No matches': 'Nič sa nenašlo', 'Lesson': 'Hodina', 'Page': 'Strana',
+      'Search everything': 'Hľadať všade', 'Bold': 'Tučné', 'Add a heading, list, table or photo': 'Pridať nadpis, zoznam, tabuľku alebo fotku', 'Close a menu or panel': 'Zavrieť ponuku alebo panel', 'Keyboard shortcuts': 'Klávesové skratky',
+      'Today screen': 'Obrazovka Dnes', 'Your own tiles, shown under lunch and grades.': 'Tvoje vlastné dlaždice pod obedom a známkami.', 'Your tiles': 'Tvoje dlaždice', 'Add a tile': 'Pridať dlaždicu', 'Remove all tiles': 'Odstrániť všetky dlaždice',
+      'Nothing yet. Add a note, countdown or calculator below.': 'Zatiaľ nič. Pridaj poznámku, odpočet alebo kalkulačku.', 'Remove all your tiles? Quick notes and countdowns are deleted.': 'Odstrániť všetky dlaždice? Rýchle poznámky a odpočty sa vymažú.', 'Calculator shortcut': 'Skratka na kalkulačku',
+      'A 1 in the next test brings {s} to {a}.': 'Jednotka z najbližšej písomky ti v predmete {s} spraví priemer {a}.', 'A 1 next brings {s} to {a}.': 'Ďalšia jednotka ti v predmete {s} spraví priemer {a}.', 'Try other marks': 'Skúsiť iné známky',
+      'Add a note': 'Pridať poznámku', 'Your next lesson, tests and homework': 'Najbližšia hodina, písomky a úlohy',
+      'A new look: calm paper colours, one ink blue and clearer text, in light and dark': 'Nový vzhľad: pokojné papierové farby, jedna atramentová modrá a čitateľnejší text, vo svetlej aj tmavej téme',
+      'Today: your next lesson, the whole day as one line, and everything coming up in one list': 'Dnes: najbližšia hodina, celý deň v jednej čiare a všetko najbližšie v jednom zozname',
+      'You: your profile, school, friends and settings on one screen': 'Ty: profil, škola, priatelia a nastavenia na jednej obrazovke',
+      'Search across notes, lessons, reminders and grades, also with Ctrl K': 'Hľadanie v poznámkach, hodinách, pripomienkach a známkach, aj cez Ctrl K',
+      '“What do I need?” now answers right in Grades': '„Čo potrebujem?“ odpovie priamo v Známkach',
+      'On a computer, everything sits in one bar on the left': 'Na počítači je všetko v jednom paneli vľavo',
+      'Repairs: missing grade values, cut-off subject names and lunch stuck on loading': 'Opravy: chýbajúce známky, odrezané názvy predmetov a obed, ktorý sa stále načítaval'
+    }, [
+      [/^Starts in (.+)$/, 'Začína o $1'], [/^Now · ends in (.+)$/, 'Teraz · končí o $1'],
+      [/^(Today|Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) · first lesson$/, function(m, d) { return NS_I18N.t(d) + ' · prvá hodina'; }],
+      [/^(Tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\d\d:\d\d)$/, function(m, d, t) { return NS_I18N.t(d) + ' ' + t; }],
+      [/^in (\d+) days$/, function(m, n) { return 'o ' + n + ' ' + NS_I18N.plural(n, 'deň', 'dni', 'dní'); }],
+      [/^Homework · (.+)$/, 'Úloha · $1'],
+      [/^(.+?) · period ([\d–]+)( · .+)?$/, function(m, d, n, t) { return NS_I18N.t(d) + ' · ' + n + '. hodina' + (t || ''); }]
+    ]);
     /* 2.0: hints inside writing areas (data-ph) were drawn before this dictionary loaded and stayed English */
     try { Array.prototype.forEach.call(document.querySelectorAll('[data-ph]'), function(e) { var v = e.getAttribute('data-ph'), t = NS_I18N.t(v); if (t !== v) e.setAttribute('data-ph', t); }); } catch (e) {}
   })();

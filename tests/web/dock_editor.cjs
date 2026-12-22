@@ -1,34 +1,19 @@
+/* 2.1: Appearance > Today screen: your own tiles (note, countdown, calculator); saved built-in tiles are kept untouched. */
 const assert=require('assert');const {open}=require('../lib/common.cjs');
-const ids=['week','hero','test','lunch','next','timeleft','homework','reminders','note','grades','messages','counter','clock'];
 (async()=>{
- for(const [phone,lang] of [[true,'sk'],[false,'en'],[true,'en']]){
-  const {b,p,errs}=await open({phone,tab:'today',lang,settings:{dash:{items:ids.slice(0,6).map(t=>({id:t,t,size:'s'}))}}});
+ for(const [phone,lang] of [[true,'sk'],[false,'en']]){
+  const {b,p,errs}=await open({phone,tab:'today',lang,settings:{dash:{items:['week','lunch','memo','countdown'].map(t=>({id:t,t,size:'s',cfg:t==='memo'?{text:'abc'}:undefined}))}}});
+  const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('notesino_settings_v1')).dash.items.map(i=>i.t).join());
+  assert.strictEqual(await p.textContent('.ty-own .td-memo-ed'),'abc','an old quick note still shows on Today');
   await p.evaluate(()=>window.NotesinoDash.open());await p.waitForTimeout(800);
-  const names=async()=>p.$$eval('#apBody .dk-add',e=>e.filter(x=>!x.hidden).map(x=>x.dataset.name.split(' ').pop()+'|'+x.dataset.cat));
-  const all=await names();assert.strictEqual(all.length,16,'all 16 element types listed (2.0 adds the calculator widget)');
-  const chip=async c=>p.click('#apBody .dk-chips [data-cat="'+c+'"]');
-  await chip('school');let n=await names();assert.strictEqual(n.length,6);assert(n.every(x=>x.endsWith('|school')),n.join());
-  await chip('tools');n=await names();assert.strictEqual(n.length,4);
-  await chip('today');n=await names();assert.strictEqual(n.length,6);
-  await chip('all');
-  await p.fill('#apBody .dk-search','calc');n=await names();assert.strictEqual(n.length,2,'search finds the calculator and its shortcut: '+n);
-  await p.fill('#apBody .dk-search','zzzz');assert.strictEqual((await names()).length,0);assert(await p.isVisible('#apBody .ui-empty'),'nothing found shown');
-  await p.fill('#apBody .dk-search','');
-  // looks: dropdowns
-  const sels=await p.$$('#apBody .dk-sel select');assert.strictEqual(sels.length,3);
-  await sels[0].selectOption('bold');
-  assert.strictEqual(await p.getAttribute('#apBody .dk-grid','data-dstyle'),'bold','dock previews the style');
-  assert.strictEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('notesino_settings_v1')).dash.style),'bold','saved');
-  await (await p.$$('#apBody .dk-sel select'))[2].selectOption('compact');
-  assert.strictEqual(await p.getAttribute('#apBody .dk-grid','data-ddens'),'compact');
-  // selecting a tile shows its bar; names are never cut off; chips are 44px
+  assert.strictEqual(await p.$$eval('#apBody .dk-tile',e=>e.length),2,'only own tiles listed');
+  assert.strictEqual(await p.$$eval('#apBody .dk-add',e=>e.length),4);
   await p.click('#apBody .dk-tile:nth-child(2)');await p.waitForTimeout(200);assert(await p.isVisible('#apBody .dk-bar'));
-  const m=await p.evaluate(()=>({cut:[...document.querySelectorAll('#apBody .dk-tile small')].filter(s=>s.scrollWidth>s.clientWidth+1||s.scrollHeight>s.clientHeight+1).map(s=>s.textContent),small:[...document.querySelectorAll('#apBody .dk-chip,#apBody .dk-sel select,#apBody .dk-search')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<43.5).map(e=>e.className),over:document.documentElement.scrollWidth>innerWidth}));
-  assert(!m.cut.length&&!m.small.length&&!m.over,JSON.stringify(m));
-  // add the calculator from the list
-  await p.fill('#apBody .dk-search','calc');await p.click('#apBody .dk-add:not([hidden])');await p.waitForTimeout(300);
-  assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('notesino_settings_v1')).dash.items.some(i=>i.t==='counter')),'calculator added');
-  assert.strictEqual(await p.inputValue('#apBody .dk-search'),'','');
+  await p.click('#apBody .dk-act:nth-child(1)');await p.waitForTimeout(300);assert.strictEqual(await saved(),'week,lunch,countdown,memo','moved earlier');
+  const m=await p.evaluate(()=>({cut:[...document.querySelectorAll('#apBody .dk-tile small')].filter(s=>s.scrollWidth>s.clientWidth+1).map(s=>s.textContent),over:document.documentElement.scrollWidth>innerWidth}));
+  assert(!m.cut.length&&!m.over,JSON.stringify(m));
+  await p.click('#apBody .dk-add[data-t="calc"]');await p.waitForTimeout(300);assert.strictEqual(await saved(),'week,lunch,countdown,memo,calc');
+  p.on('dialog',d=>d.accept());await p.click('#apBody .dz-reset');await p.waitForTimeout(300);assert.strictEqual(await saved(),'week,lunch','built-in tiles left as saved');
   assert(!errs.length,errs.join(';'));await b.close();
  }
  console.log('dock flow passed');

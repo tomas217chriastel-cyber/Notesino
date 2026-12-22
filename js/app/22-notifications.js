@@ -202,7 +202,7 @@
     box.appendChild(c1);
     box.appendChild(head('Overview'));
     var c2 = card();
-    c2.appendChild(sw('digest', "Tomorrow's overview", 'Timetable, tests, what to bring', svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'), 'linear-gradient(135deg,#a78bfa,#7c3aed)'));
+    c2.appendChild(sw('digest', "Tomorrow's overview", 'Timetable, tests, what to bring', svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'), 'linear-gradient(135deg,#8199ea,#3759df)'));
     if (p.digest) {
       var tr = document.createElement('div'); tr.className = 'al-sub-row'; var tl = document.createElement('span'); tl.textContent = 'Time'; tr.appendChild(tl);
       var ti = document.createElement('input'); ti.type = 'time'; ti.className = 'al-time'; ti.value = p.digestAt; ti.setAttribute('aria-label', 'Time of the overview');

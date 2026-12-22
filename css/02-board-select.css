@@ -214,7 +214,7 @@
     font-size: 15px;
     font-weight: 600;
     margin-bottom: 14px;
-    font-family: "Poppins", -apple-system, sans-serif;
+    font-family: "Figtree", -apple-system, sans-serif;
   }
   .subject-modal-input {
     width: 100%;
@@ -224,7 +224,7 @@
     border: 0.5px solid rgba(var(--ink-rgb), 0.2);
     color: var(--ink-solid);
     font-size: 14px;
-    font-family: "Poppins", -apple-system, sans-serif;
+    font-family: "Figtree", -apple-system, sans-serif;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     outline: none;
@@ -285,7 +285,7 @@
     flex-shrink: 0;
   }
   .shortcuts-keys kbd {
-    font-family: "Poppins", -apple-system, sans-serif;
+    font-family: "Figtree", -apple-system, sans-serif;
     font-size: 12px;
     font-weight: 600;
     line-height: 1;
@@ -338,7 +338,7 @@
   .sh-find { width: 100%; box-sizing: border-box; height: 40px; border-radius: 14px; border: 1px solid rgba(var(--ink-rgb), .14); background: rgba(var(--ink-rgb), .04); padding: 0 12px; font: inherit; font-size: 14px; color: inherit; margin: 2px 0 6px; }
   .sh-find:focus { outline: 2px solid rgba(var(--accent-rgb), .45); outline-offset: 0; }
   .sh-row.sh-every { border-top: 0; background: rgba(var(--accent-rgb), .07); border-radius: 14px; padding: 8px 10px; margin-bottom: 4px; }
-  .sh-every .av-all { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-solid, #7c3aed); color: #fff; }
+  .sh-every .av-all { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-solid, #3759df); color: #fff; }
   .sh-none { text-align: center; font-size: 13px; color: rgba(var(--ink-rgb), .68); padding: 14px 0; }
   .share-section {
     margin-bottom: 6px;

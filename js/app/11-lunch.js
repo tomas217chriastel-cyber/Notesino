@@ -66,31 +66,6 @@
     }
     return null;
   }
-  function lunchTile() {
-    var c = lunchLoad();
-    var t = tdTile('td-lunch td-wide', 'Lunch', function() { openLunchSheet(); });
-    var day = lunchPickDay(c), meal = lunchMeal(day);
-    if (!loadEduConn()) t.appendChild(ttEl('span', 'td-small', 'Connect EduPage'));
-    else if (c && c.none) t.appendChild(ttEl('span', 'td-small', 'Your school has no lunches on EduPage'));
-    else if (!meal) { t.appendChild(c ? ttEl('span', 'td-small', 'No menu yet') : nsSkel(2)); }
-    else {
-      var row = ttEl('span', 'td-lunch-row');
-      var badge = ttEl('span', 'td-lunch-badge no-i18n', meal.ordered || '–'); if (!meal.ordered) badge.classList.add('off');
-      var bl = window.NS_I18N ? NS_I18N.t(meal.ordered ? 'Menu {m} ordered' : 'Not signed in to lunch. Tap to choose', { m: meal.ordered }) : '';
-      badge.title = bl; badge.setAttribute('aria-label', bl); badge.setAttribute('role', 'img');
-      var tx = ttEl('span', 'td-lunch-t');
-      var name = meal.ordered ? lunchMainName(meal, meal.ordered) : '';
-      tx.appendChild(ttEl('span', 'td-big ' + (name ? 'no-i18n' : ''), name || (meal.off ? 'Signed off' : 'Nothing ordered')));
-      tx.appendChild(ttEl('span', 'td-small', lunchDayLabel(day.date) + (meal.from ? ' · ' + meal.from + '–' + meal.to : '')));
-      row.appendChild(badge); row.appendChild(tx); t.appendChild(row);
-    }
-    /* 1.9: the 3D lunch box lives here now (it used to sit on the school's-over card) */
-    /* 2.0: the floating 3D lunch box is gone: the letter and the dish say enough */
-    if (loadEduConn() && (!c || c.from !== lunchFrom() || Date.now() - c.at > 20 * 60 * 1000) && lunchAutoOk()) {
-      lunchRefresh(false).then(function(n) { if (n && (!c || n.at !== c.at) && document.body.contains(t)) { var nt = lunchTile(); nt.className = t.className; t.replaceWith(nt); } });
-    }
-    return t;
-  }
   var lunchJustOrdered = '';
   /* the menu someone had before signing off, so switching lunch back on brings it back */
   var LUNCH_PREV_KEY = 'notesino_lunch_prev_v1';
@@ -125,7 +100,7 @@
     ttSheetBody.innerHTML = '';
     var head = ttEl('div', 'sheet-lesson-head'); head.style.setProperty('--lc', '#fff1dc');
     head.appendChild(ttEl('h2', 'sheet-h', 'Lunch'));
-    if (!(c && c.at)) head.appendChild(ttEl('div', 'sheet-sub', 'Loading…'));
+    if (!(c && c.at) && loadEduConn()) head.appendChild(ttEl('div', 'sheet-sub', 'Loading…')); /* not connected: nothing is loading */
     ttSheetBody.appendChild(head);
     if (!loadEduConn()) { ttSheetBody.appendChild(ttEl('p', 'sheet-p', 'Connect EduPage to see and order lunch.')); }
     else if (c && c.none) { ttSheetBody.appendChild(ttEl('p', 'sheet-p', 'Your school has no lunches on EduPage')); }

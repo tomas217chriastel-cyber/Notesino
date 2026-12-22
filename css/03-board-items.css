@@ -27,7 +27,7 @@
     border-radius: 6px;
     font-size: 12px;
     font-weight: 600;
-    font-family: "Poppins", -apple-system, sans-serif;
+    font-family: "Figtree", -apple-system, sans-serif;
     color: #fff;
     box-shadow: 0 1px 4px rgba(0,0,0,0.3);
   }
@@ -164,7 +164,7 @@
     overflow: visible;
     min-width: 160px;
     min-height: 120px;
-    background: #241842;
+    background: #1f1f26;
   }
   .free-video .fv-head {
     position: absolute;
@@ -490,7 +490,7 @@
     border: 1px solid rgba(var(--ink-rgb), 0.25);
     padding: calc(3px * var(--note-scale, 1)) calc(5px * var(--note-scale, 1));
     color: var(--ink-solid);
-    font-family: "Poppins", -apple-system, sans-serif;
+    font-family: "Figtree", -apple-system, sans-serif;
     font-size: calc(12.5px * var(--note-scale, 1));
     outline: none;
     vertical-align: top;
@@ -575,7 +575,7 @@
     height: auto;
     padding: 4px 6px;
     color: var(--ink-solid);
-    font-family: "Poppins", -apple-system, sans-serif;
+    font-family: "Figtree", -apple-system, sans-serif;
     font-weight: 700;
     font-size: calc(26px * var(--tl-scale, 1));
     line-height: 1.3;
@@ -1076,7 +1076,7 @@
     outline: none;
     background: transparent;
     color: var(--ink-solid);
-    font-family: -apple-system, "SF Pro Text", "SF Pro Display", BlinkMacSystemFont, sans-serif;
+    font-family: "Figtree", -apple-system, "SF Pro Text", "SF Pro Display", BlinkMacSystemFont, sans-serif;
     font-size: 15px;
     line-height: 1.5;
     padding: 2px 14px 14px;
@@ -1144,7 +1144,7 @@
     min-width: 0;
     outline: none;
     color: var(--ink-solid);
-    font-family: -apple-system, "SF Pro Text", "SF Pro Display", BlinkMacSystemFont, sans-serif;
+    font-family: "Figtree", -apple-system, "SF Pro Text", "SF Pro Display", BlinkMacSystemFont, sans-serif;
     font-size: 14px;
     line-height: 1.4;
     padding: 1px 0;

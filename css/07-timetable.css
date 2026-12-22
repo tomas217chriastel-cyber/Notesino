@@ -25,7 +25,7 @@
     border: 1px solid rgba(var(--ink-rgb), 0.1);
     box-shadow: var(--card-shadow);
   }
-  .tt-next-banner.now { background: linear-gradient(135deg, #7c3aed, #a78bfa); border-color: transparent; color: #fff; }
+  .tt-next-banner.now { background: linear-gradient(135deg, #3759df, #8199ea); border-color: transparent; color: #fff; }
   .tt-next-banner.free { background: rgba(var(--accent-rgb), 0.06); }
   .tt-next-label { font-weight: 700; font-size: 15px; }
   .tt-next-detail { font-size: 13px; opacity: 0.75; margin-top: 2px; }
@@ -38,10 +38,10 @@
   .tt-edit-only { display: none; }
   .tt-editing .tt-edit-only { display: contents; }
   .tt-sync-note-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .tt-sync-note-acts button, .tt-sync-note-acts a { border: 0; border-radius: 999px; padding: 7px 14px; font: 600 12.5px Inter, -apple-system, sans-serif; cursor: pointer; text-decoration: none; }
-  .tt-sync-note-acts .go { background: var(--accent-solid, #7c3aed); color: #fff; }
+  .tt-sync-note-acts button, .tt-sync-note-acts a { border: 0; border-radius: 999px; padding: 7px 14px; font: 600 12.5px "Figtree", -apple-system, sans-serif; cursor: pointer; text-decoration: none; }
+  .tt-sync-note-acts .go { background: var(--accent-solid, #3759df); color: #fff; }
   .tt-sync-note-acts .alt { background: rgba(138, 75, 0, .1); color: #8a4b00; }
-  .edu-forgot { display: inline-block; margin: 2px 0 10px; font-size: 13px; color: var(--accent-solid, #7c3aed); text-decoration: none; font-weight: 600; }
+  .edu-forgot { display: inline-block; margin: 2px 0 10px; font-size: 13px; color: var(--accent-solid, #3759df); text-decoration: none; font-weight: 600; }
   .tt-sync-note {
     padding: 8px 12px;
     border-radius: 10px;
@@ -128,7 +128,7 @@
     border: 1px solid rgba(var(--ink-rgb), 0.12);
     background: #fff;
     color: rgba(var(--ink-rgb), 0.75);
-    font: 700 13px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font: 700 13px/1 "Figtree", -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     cursor: pointer;
   }
   .tt-daytab.tt-today { border-color: rgba(var(--accent-rgb), 0.55); }
@@ -161,7 +161,7 @@
   .gr2-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 14px; background: rgba(var(--ink-rgb), .06); }
   .gr2-seg-b { min-width: 44px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: rgba(var(--ink-rgb), .68); font: 700 14px inherit; cursor: pointer; }
   .gr2-seg-b.on { background: #fff; color: var(--accent-solid); box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
-  .gr2-card { display: block; width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 14px 16px; border: 1px solid rgba(var(--ink-rgb), .07); border-radius: 18px; background: #fff; color: inherit; text-align: left; font: inherit; box-shadow: 0 2px 10px rgba(60, 30, 120, .05); }
+  .gr2-card { display: block; width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 14px 16px; border: 1px solid rgba(var(--ink-rgb), .07); border-radius: 18px; background: #fff; color: inherit; text-align: left; font: inherit; box-shadow: 0 2px 10px rgba(50, 50, 56, .05); }
   .gr2-sum, .gr2-dtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
   .gr2-k { display: block; font-size: 13px; color: rgba(var(--ink-rgb), .68); font-weight: 600; }
   .gr2-big { display: block; font-size: 40px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -185,7 +185,7 @@
   .gr2-chart .gr2-fill { stroke: none; opacity: .16; }
   .gr2-chart .gr2-dot { stroke-width: 2; fill: #fff; vector-effect: non-scaling-stroke; }
   .gr2-chart .gr2-dot.last { fill: currentColor; }
-  .gr2-chart.up { color: #16a34a; } .gr2-chart.down { color: #db2777; } .gr2-chart.flat { color: #8b84a6; }
+  .gr2-chart.up { color: #16a34a; } .gr2-chart.down { color: #db2777; } .gr2-chart.flat { color: #888895; }
   .gr2-chart .gr2-line, .gr2-chart .gr2-dot { stroke: currentColor; } .gr2-chart .gr2-fill { fill: currentColor; }
   .gr2-chart .gr2-limit { stroke: #db2777; stroke-width: 1.4; stroke-dasharray: 5 5; vector-effect: non-scaling-stroke; }
   .gr2-chart-w.big { margin-top: 14px; }
@@ -221,13 +221,13 @@
   .gr2-mark.ok { background: #dcfce7; color: #15803d; } .gr2-mark.no { background: #ffe4e6; color: #be123c; }
   html[data-theme="dark"] body .gr2-card { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .08); box-shadow: none; }
   html[data-theme="dark"] body .gr2-seg-b.on { background: rgba(255, 255, 255, .14); color: #fff; }
-  html[data-theme="dark"] body .gr2-badge { background: color-mix(in srgb, var(--sc) 40%, #17112b); }
-  html[data-theme="dark"] body .gr2-chart .gr2-dot { fill: #17112b; } html[data-theme="dark"] body .gr2-chart .gr2-dot.last { fill: currentColor; }
+  html[data-theme="dark"] body .gr2-badge { background: color-mix(in srgb, var(--sc) 40%, #141419); }
+  html[data-theme="dark"] body .gr2-chart .gr2-dot { fill: #141419; } html[data-theme="dark"] body .gr2-chart .gr2-dot.last { fill: currentColor; }
   html[data-theme="dark"] body .gr2-delta.up, html[data-theme="dark"] body .gr2-mark.ok { background: rgba(34, 197, 94, .16); color: #86efac; }
   html[data-theme="dark"] body .gr2-delta.down, html[data-theme="dark"] body .gr2-mark.no { background: rgba(244, 63, 94, .16); color: #fda4af; }
   html[data-theme="dark"] body .gr2-ans { background: rgba(255, 255, 255, .04); }
   html[data-theme="dark"] body .gr2-ans.bad { background: rgba(244, 63, 94, .08); border-color: rgba(244, 63, 94, .4); }
-  html[data-theme="dark"] body .gr2-need { background: rgba(182, 156, 255, .14); color: #c9b6ff; }
+  html[data-theme="dark"] body .gr2-need { background: rgba(149, 170, 238, .14); color: #b0bff2; }
   html[data-theme="dark"] body .gr2-test { background: rgba(255, 255, 255, .03); }
   .tt-l-test { align-self: flex-start; padding: 0 6px; border-radius: 999px; background: #b42318; color: #fff !important; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
   .tt-has-test { box-shadow: inset 0 0 0 2px #b42318; }

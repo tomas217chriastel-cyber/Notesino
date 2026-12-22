@@ -2,14 +2,9 @@
     Part of the app script: every js/app file is joined, in file-name order, inside one shared function scope (see vite.config.js). */
 
   /* ---------- Search ----------
-     Searches everything text-bearing — notes, tables, text lines,
-     timetable cells, subject quick notes — and jumps to whichever result
-     you pick: canvas instances get centered and briefly highlighted;
-     timetable/subject results switch tabs (and open the Subject Notes
-     panel) first. */
-  var searchWrap = document.getElementById('searchWrap');
+     One window (the icon in the top bar, or Ctrl K) over notebooks, lessons, reminders, homework, tests and
+     grades. Picking a result closes the window and opens that thing. */
   var searchBtn = document.getElementById('searchBtn');
-  var searchPanel = document.getElementById('searchPanel');
   var searchInput = document.getElementById('searchInput');
   var searchResultsEl = document.getElementById('searchResults');
 
@@ -85,51 +80,19 @@
 
     var matches = [];
 
-    layer.querySelectorAll('.note:not(.sticky-canvas-card):not(.table-card):not(.checklist-card)').forEach(function(n) {
-      var body = n.querySelector('.note-text');
-      var text = body ? body.textContent : '';
-      if (text.toLowerCase().indexOf(query) !== -1) {
-        matches.push({ kind: 'Note', snippet: makeSearchSnippet(text, query), action: function() { jumpToCanvasEl(n); } });
-      }
-    });
-
-    layer.querySelectorAll('.checklist-card').forEach(function(n) {
-      var text = Array.prototype.map.call(n.querySelectorAll('.checklist-text'), function(t) { return t.textContent; }).join(' · ');
-      if (text.toLowerCase().indexOf(query) !== -1) {
-        matches.push({ kind: 'Checklist', snippet: makeSearchSnippet(text, query), action: function() { jumpToCanvasEl(n); } });
-      }
-    });
-
-    layer.querySelectorAll('.table-card').forEach(function(n) {
-      var cells = n.querySelectorAll('.table-grid td');
-      var hitText = null;
-      Array.prototype.some.call(cells, function(td) {
-        var t = td.textContent;
-        if (t && t.toLowerCase().indexOf(query) !== -1) { hitText = t; return true; }
-        return false;
-      });
-      if (hitText !== null) {
-        matches.push({ kind: 'Table', snippet: makeSearchSnippet(hitText, query), action: function() { jumpToCanvasEl(n); } });
-      }
-    });
-
-    layer.querySelectorAll('.text-line-wrap').forEach(function(wrap) {
-      var el = wrap.querySelector('.text-line');
-      var text = el ? el.textContent : '';
-      if (text.toLowerCase().indexOf(query) !== -1) {
-        matches.push({ kind: 'Text Line', snippet: makeSearchSnippet(text, query), action: function() { jumpToCanvasEl(wrap); } });
-      }
-    });
-
     nbSearch(query, matches);
-    layer.querySelectorAll('.folder-card').forEach(function(fc) {
-      var f = fc.__folder, fid = fc.dataset.linkId;
-      if (f.name.toLowerCase().indexOf(query) !== -1) matches.push({ kind: 'Folder', snippet: makeSearchSnippet(f.name + ' · ' + f.photos.length + ' photos', query), action: function() { jumpToCanvasEl(fc); openFolderView(fid); } });
-      f.photos.forEach(function(p) {
-        if (String(p.name).toLowerCase().indexOf(query) !== -1) matches.push({ kind: 'Photo', snippet: makeSearchSnippet(p.name + ' · in ' + f.name, query), action: function() { openFolderView(fid, p.id); } });
-      });
+    var hit = function(t) { return String(t || '').toLowerCase().indexOf(query) !== -1; };
+    var soon = function(ms) { var d = new Date(ms); return d.getDate() + '. ' + (d.getMonth() + 1) + '.'; };
+    (window.NotesinoReminders ? window.NotesinoReminders.getAll() : []).forEach(function(r) {
+      if (hit(r.title) || hit(r.subject)) matches.push({ kind: r.kind === 'homework' ? 'Homework' : r.kind === 'test' ? 'Test' : 'Reminder', snippet: makeSearchSnippet([r.title, r.subject, r.start ? soon(r.due || r.start) : ''].filter(Boolean).join(' · '), query), action: function() { openSectionWindow('reminders'); } });
+    });
+    var gradeSeen = {};
+    (loadGrades().grades || []).forEach(function(g) {
+      var s = g.subject || g.short || ''; if (!s || gradeSeen[s] || !hit(s)) return; gradeSeen[s] = 1;
+      matches.push({ kind: 'Grades', snippet: makeSearchSnippet(s, query), action: function() { openGradesSheet(); GR.subj = s; renderGrades(); } });
     });
 
+    var lessonSeen = {};
     ['A', 'B'].forEach(function(week) {
       var cellsMap = ttCellsForWeek(week);
       if (week === 'B' && !timetable.rotation.enabled) return;
@@ -137,8 +100,9 @@
         var cell = cellsMap[key];
         if (!cell) return;
         var combined = [stripTagsForSearch(cell.subject), cell.room, cell.teacher].filter(Boolean).join(' · ');
-        if (combined.toLowerCase().indexOf(query) !== -1) {
-          var label = timetable.rotation.enabled ? ('Timetable (Week ' + week + ')') : 'Timetable';
+        if (combined.toLowerCase().indexOf(query) !== -1 && !lessonSeen[combined]) {
+          lessonSeen[combined] = 1;
+          var label = 'Lesson';
           matches.push({ kind: label, snippet: makeSearchSnippet(combined, query), action: function() { jumpToTimetableCell(key, week); } });
         }
       });
@@ -162,33 +126,34 @@
     matches.slice(0, 30).forEach(function(m) {
       var item = document.createElement('button');
       item.className = 'add-menu-item search-result-item';
-      item.innerHTML = '<span class="search-result-kind">' + m.kind + '</span>' + m.snippet;
+      item.type = 'button';
+      item.innerHTML = '<span class="search-result-t no-i18n">' + m.snippet + '</span>'; item.appendChild(ttEl('span', 'search-result-kind', m.kind));
       item.addEventListener('click', function() {
-        searchPanel.classList.remove('open');
+        closeSheets();
         m.action();
       });
       searchResultsEl.appendChild(item);
     });
   }
 
-  searchBtn.addEventListener('click', function(e) {
-    e.stopPropagation();
-    searchInput.focus();
+  function openSearch() {
+    addMenu.classList.remove('open'); moreMenu.classList.remove('open');
+    var sh = document.getElementById('searchSheet'); if (!sh.classList.contains('open')) openSheet(sh);
+    searchInput.focus(); searchInput.select();
+  }
+  searchBtn.addEventListener('click', openSearch);
+  document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); openSearch(); }
   });
-
-  searchInput.addEventListener('input', function() {
-    runSearch(searchInput.value);
-    searchPanel.classList.toggle('open', !!searchInput.value.trim());
+  searchInput.addEventListener('input', function() { runSearch(searchInput.value); });
+  searchInput.addEventListener('keydown', function(e) {
+    var first = searchResultsEl.querySelector('.search-result-item');
+    if (first && e.key === 'Enter') { e.preventDefault(); first.click(); }
+    if (first && e.key === 'ArrowDown') { e.preventDefault(); first.focus(); }
   });
-  searchInput.addEventListener('focus', function() {
-    addMenu.classList.remove('open');
-    moreMenu.classList.remove('open');
-    if (searchInput.value.trim()) searchPanel.classList.add('open');
-  });
-  searchInput.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
-
-  document.addEventListener('pointerdown', function(e) {
-    if (!e.target.closest('#searchWrap')) searchPanel.classList.remove('open');
+  searchResultsEl.addEventListener('keydown', function(e) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault();
+    var n = document.activeElement[e.key === 'ArrowDown' ? 'nextElementSibling' : 'previousElementSibling']; (n || (e.key === 'ArrowUp' ? searchInput : document.activeElement)).focus();
   });
 
   function showOverlay() { dropOverlay.classList.add('show'); }

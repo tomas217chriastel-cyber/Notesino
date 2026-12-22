@@ -5,28 +5,23 @@
   var SET_LAYOUT = {
     key: 'settings',
     hide: ['Account'],
-    hero: [
-      { icon: 'user', label: 'Account', color: '#7c3aed', value: function() { var u = loadUser(); return u ? (u.profile && u.profile.name || 'Signed in') : 'Sign in'; }, on: function() { return !!loadUser(); }, go: function() { document.getElementById('setAccountBtn').click(); } },
-      { icon: 'school', label: 'EduPage', color: '#2563eb', value: function() { return loadEduConn() ? 'Connected' : 'Connect'; }, on: function() { return !!loadEduConn(); }, go: function() { document.getElementById('setEduBtn').click(); } },
-      { icon: 'bell', label: 'Alerts', color: '#ef4444', value: function() { var st = window.NotesinoNotify ? window.NotesinoNotify.state() : 'unsupported'; return st === 'granted' ? 'On' : st === 'denied' ? 'Blocked' : st === 'unsupported' ? 'Not here' : 'Off'; }, on: function() { return window.NotesinoNotify && window.NotesinoNotify.state() === 'granted'; }, go: function() { var d = settingsSheet.querySelector('.ns-sec[data-t="Notifications"]'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } },
-      { icon: 'palette', label: 'Appearance', color: '#db2777', value: function() { return 'Colours'; }, go: function() { document.getElementById('setAppearanceBtn').click(); } },
-      { icon: 'globe', label: 'Language', color: '#0d9488', value: function() { return NS_I18N.lang() === 'sk' ? 'Slovenčina' : 'English'; }, go: function() { if (window.NotesinoOnboard) window.NotesinoOnboard.lang(); } }
-    ],
+    hero: [],
     cards: {
-      'Start': { icon: 'play', color: '#0ea5e9', title: 'When the app opens', sum: function() { return document.getElementById('setStartLast').classList.contains('active') ? 'Where you left off' : 'On the Dashboard'; } },
+      'Start': { icon: 'play', color: '#0ea5e9', title: 'When the app opens', sum: function() { return document.getElementById('setStartLast').classList.contains('active') ? 'Where you left off' : 'On Today'; } },
       'Motion': { icon: 'wave', color: '#f59e0b', title: 'Motion', sum: function() { var on = []; if (nsChecked('setCalmMesh')) on.push('Calm background'); if (nsChecked('setReduceMotion')) on.push('Reduced motion'); return on.join(' · ') || 'Full motion'; } },
       'Timetable': { icon: 'week', color: '#10b981', sum: function() { return (document.getElementById('setViewDay').classList.contains('active') ? 'Day view' : 'Week view') + (nsChecked('setWeekTags') ? ' · week tags' : ''); } },
       'EduPage': { icon: 'school', color: '#2563eb', sum: function() { return eduStatusText() + (nsChecked('setMsgReminders') ? ' · dates from messages' : ''); } },
       'Notifications': { icon: 'bell', color: '#ef4444', sum: function() { if (window.NotesinoNotifyPaint) window.NotesinoNotifyPaint(); var st = window.NotesinoNotify ? window.NotesinoNotify.state() : ''; return st === 'granted' ? 'On' : st === 'denied' ? 'Blocked in system settings' : 'Off'; } }
     }
   };
+  /* the You screen: profile, look, school, friends, then the settings folds */
   function openSettings() {
     refreshSettingsUi();
     refreshNotifyPanel();
-    if (window.matchMedia && matchMedia('(hover: none)').matches) SET_LAYOUT.hide = ['Account'];
-    nsCardify(document.getElementById('setBody') || settingsSheet, SET_LAYOUT);
-    var about = settingsSheet.querySelector('.ns-about'); if (about && about.parentNode !== settingsSheet) settingsSheet.appendChild(about);
-    openSheet(settingsSheet);
+    meRender();
+    nsCardify(document.getElementById('setBody'), SET_LAYOUT);
+    var about = meSheet.querySelector('.ns-about'); if (about && about.parentNode !== meSheet) meSheet.appendChild(about);
+    openSheet(meSheet);
   }
   document.getElementById('settingsBtn').addEventListener('click', openSettings);
   document.getElementById('moreSettingsBtn').addEventListener('click', function() { moreMenu.classList.remove('open'); openSettings(); });

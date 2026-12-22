@@ -114,7 +114,7 @@
   /* put a reward to use */
   function xmUse(r, on) {
     var p = xpProf();
-    if (r.t === 'banner') p.banner = on ? { k: 'fx', v: r.v } : { k: 'fx', v: 'plasma' };
+    if (r.t === 'banner') p.banner = on ? { k: 'fx', v: r.v } : xpPlainBanner(p.theme);
     else if (r.t === 'deco') p.deco = on ? r.v : '';
     else if (r.t === 'name') p.nameStyle = on ? r.v : '';
     else if (r.t === 'effect') p.effect = on ? r.v : '';

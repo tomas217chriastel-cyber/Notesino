@@ -13,7 +13,7 @@
     list.forEach(function(g) { if (!gradeCounts(g)) return; var k = g.weight == null ? 1 : g.weight; sum += g.num * k; w += k; });
     return w ? sum / w : null;
   }
-  function fmtAvg(a) { return a == null ? '–' : (Math.round(a * 100) / 100).toFixed(2).replace(/\.?0+$/, ''); }
+  function fmtAvg(a) { return a == null ? '–' : (Math.round(a * 100) / 100).toFixed(2); }
   /* 1.81: "what do I need?" Slovak marks: 1 is best, 5 worst; the average is weighted.
      Returns the worst mark on the next grade (weight w) that still gets the average to the target or better. */
   function gradeNeeded(list, target, w) {
@@ -160,6 +160,24 @@
     box.appendChild(row);
     return box;
   }
+  /* on the overview: one worked answer, for the subject of the next test or else the one with the most to gain */
+  function grNeedCard(by, names) {
+    var pick = null, today0 = new Date(); today0.setHours(0, 0, 0, 0);
+    var key = function(n) { return n.trim().toLowerCase(); };
+    var tests = loadTests().filter(function(t) { var d = parseEduDate(t.date); return d && d >= today0; }).sort(function(a, b) { return parseEduDate(a.date) - parseEduDate(b.date); });
+    tests.forEach(function(t) { names.forEach(function(n) { if (!pick && key(n) === key(String(t.subject || '')) && gradeAverage(by[n]) != null) pick = { n: n, test: true }; }); });
+    if (!pick) { var worst = 0; names.forEach(function(n) { var a = gradeAverage(by[n]); if (a != null && a > worst) { worst = a; pick = { n: n }; } }); }
+    if (!pick) return null;
+    var list = by[pick.n], w = grDefaultWeight(list), after = gradeAverage(list.concat([{ num: 1, type: '1', value: '1', weight: w }]));
+    if (after == null) return null;
+    var b = ttEl('button', 'gr2-card gr2-needcard'); b.type = 'button';
+    var t = ttEl('span', 'gr2-mid'); t.appendChild(ttEl('b', null, 'What do I need?'));
+    var s = ttEl('span', 'gr2-needt no-i18n'), esc = ttEl('i', null, pick.n).innerHTML;
+    s.innerHTML = grT(pick.test ? 'A 1 in the next test brings {s} to {a}.' : 'A 1 next brings {s} to {a}.', { s: '<b>' + esc + '</b>', a: '<b>' + grNum(after) + '</b>' });
+    t.appendChild(s); b.appendChild(t); b.appendChild(ttEl('span', 'gr2-try', 'Try other marks'));
+    b.addEventListener('click', function() { GR.subj = pick.n; GR.target = Math.min(4, Math.max(1, Math.round(after))); GR.weight = null; renderGrades(); ttSheet.scrollTop = 0; });
+    return b;
+  }
   function grSubjectsIn(half) {
     var by = {};
     loadGrades().grades.forEach(function(g) { if (!grInHalf(g, half)) return; var k = g.subject || g.short || 'Other'; (by[k] = by[k] || []).push(g); });
@@ -193,14 +211,15 @@
       row.appendChild(ttEl('span', 'gr2-badge no-i18n', grShort(n, list)));
       var mid = ttEl('span', 'gr2-mid'); mid.appendChild(ttEl('b', 'gr2-name no-i18n', n));
       var meta = ttEl('span', 'gr2-meta');
-      if (isNew) { meta.appendChild(ttEl('span', 'gr2-new', 'NEW')); meta.appendChild(ttEl('span', 'no-i18n', ' ' + (last.value || '') + (last.title ? ' · ' + last.title.slice(0, 30) : ''))); }
-      else meta.appendChild(ttEl('span', null, list.length + (list.length === 1 ? ' grade' : ' grades') + ' · latest ' + (last && last.value || '–')));
+      if (isNew) { meta.appendChild(ttEl('span', 'gr2-new', 'NEW')); meta.appendChild(ttEl('span', 'no-i18n', ' ' + (last.value || last.num || '') + (last.title ? ' · ' + last.title.slice(0, 30) : ''))); }
+      else meta.appendChild(ttEl('span', 'ty-num no-i18n', sorted.slice(-7).map(function(g) { return g.value || g.num || ''; }).filter(String).join('  ')));
       mid.appendChild(meta); row.appendChild(mid);
       row.appendChild(grChart(list, false));
       var rr = ttEl('span', 'gr2-right'); rr.appendChild(ttEl('b', 'gr2-avg no-i18n', a != null ? grNum(a) : avgLabel(list))); if (a != null) rr.appendChild(grDeltaChip(grDelta(list))); row.appendChild(rr);
       row.addEventListener('click', function() { GR.subj = n; GR.target = null; GR.weight = null; renderGrades(); ttSheetBody.scrollTop = 0; });
       ttSheetBody.appendChild(row);
     });
+    var need = grNeedCard(by, names); if (need) ttSheetBody.appendChild(need);
     /* the next tests (up to three), each with the mark needed to keep the subject's current grade */
     var today0 = new Date(); today0.setHours(0, 0, 0, 0);
     loadTests().map(function(t) { return { t: t, d: parseEduDate(t.date) }; }).filter(function(x) { return x.d && x.d >= today0; }).sort(function(a, b) { return a.d - b.d; }).slice(0, 3).forEach(function(nt) {
@@ -233,6 +252,7 @@
     card.appendChild(top);
     if (a != null) card.appendChild(grChart(list, true, Math.min(5, Math.max(1, Math.round(a)) ) + 0.5));
     ttSheetBody.appendChild(card);
+    var calc = grCalc(list); if (calc) ttSheetBody.appendChild(calc);
     var gl = ttEl('div', 'gr2-card gr2-list');
     grSorted(list).reverse().forEach(function(g) {
       var row = ttEl('div', 'gr2-g');
@@ -250,7 +270,6 @@
       gl.appendChild(row);
     });
     ttSheetBody.appendChild(gl);
-    var calc = grCalc(list); if (calc) ttSheetBody.appendChild(calc);
     var actions = ttEl('div', 'sheet-actions'); var close = ttEl('button', 'btn', 'Close'); close.type = 'button'; close.addEventListener('click', closeSheets);
     actions.appendChild(close); ttSheetBody.appendChild(actions);
   }

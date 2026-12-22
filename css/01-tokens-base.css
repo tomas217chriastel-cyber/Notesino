@@ -29,30 +29,30 @@
      background is a static mesh of soft lavender/pink spots (see .bg) --
      no animation, no blur filters, no theme switching. */
   :root {
-    --page-bg: #faf8ff;
-    --ink-rgb: 36, 24, 66;
-    --ink-solid: #241842;
+    --page-bg: #f9f7f5;
+    --ink-rgb: 31, 31, 38;
+    --ink-solid: #1f1f26;
     --select-bg: #ffffff;
     --panel-rgb: 255, 255, 255;
-    --accent-rgb: 124, 58, 237;
-    --accent-solid: #7c3aed;
+    --accent-rgb: 55, 89, 223;
+    --accent-solid: #3759df;
     --accent-text: #ffffff;
-    --emphasis-rgb: 124, 58, 237;
+    --emphasis-rgb: 55, 89, 223;
     --emphasis-text: #ffffff;
-    --mesh1: rgba(196, 181, 253, 0.55);
-    --mesh2: rgba(244, 208, 254, 0.60);
-    --mesh3: rgba(221, 214, 254, 0.65);
-    --mesh4: rgba(233, 213, 255, 0.50);
-    --card-shadow: 0 6px 20px rgba(76, 29, 149, 0.10), 0 1px 2px rgba(76, 29, 149, 0.06);
+    --mesh1: rgba(173, 190, 242, 0.55);
+    --mesh2: rgba(215, 219, 249, 0.60);
+    --mesh3: rgba(209, 219, 247, 0.65);
+    --mesh4: rgba(214, 220, 248, 0.50);
+    --card-shadow: 0 6px 20px rgba(60, 60, 67, 0.10), 0 1px 2px rgba(60, 60, 67, 0.06);
     --appbar-h: 56px;
     --tabbar-h: 0px;
     /* 1.91 design rules: one scale for corners, text, spacing, shadows and motion */
     --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 22px; --r-pill: 999px;
     --t-xs: 12px; --t-sm: 12px; --t-base: 14px; --t-md: 15px; --t-lg: 16px; --t-xl: 20px; --t-2xl: 28px;
     --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px;
-    --sh-1: 0 1px 2px rgba(76, 29, 149, 0.06), 0 2px 8px rgba(76, 29, 149, 0.06);
+    --sh-1: 0 1px 2px rgba(60, 60, 67, 0.06), 0 2px 8px rgba(60, 60, 67, 0.06);
     --sh-2: var(--card-shadow);
-    --sh-3: 0 18px 50px rgba(36, 24, 66, 0.22);
+    --sh-3: 0 18px 50px rgba(31, 31, 38, 0.22);
     --sh-focus: 0 0 0 3px rgba(var(--accent-rgb), 0.45);
     --ease: cubic-bezier(.2, .8, .2, 1); --ease-in: cubic-bezier(.4, 0, 1, 1); --pop: cubic-bezier(.34, 1.4, .64, 1);
     --d-fast: .14s; --d-base: .22s; --d-slow: .34s;
@@ -63,7 +63,7 @@
     overflow: hidden;
     touch-action: none;
     overscroll-behavior: none;
-    font-family: -apple-system, "SF Pro Text", "SF Pro Display", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Figtree", -apple-system, "SF Pro Text", "SF Pro Display", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   }
   body {
     position: relative;
@@ -154,7 +154,7 @@
     white-space: nowrap;
     background: var(--ink-solid);
     color: var(--page-bg);
-    font-family: "Poppins", -apple-system, sans-serif;
+    font-family: "Figtree", -apple-system, sans-serif;
     font-weight: 600;
     font-size: 12px;
     letter-spacing: 0.01em;
@@ -188,7 +188,7 @@
     height: 8px;
     border-radius: 50%;
     background: #4ade80;
-    border: 1.5px solid #16161c;
+    border: 1.5px solid #17171c;
     display: none;
     box-shadow: 0 0 6px rgba(74,222,128,0.8);
   }
@@ -240,7 +240,7 @@
     background: none;
     border: none;
     color: var(--ink-solid);
-    font-family: "Poppins", -apple-system, sans-serif;
+    font-family: "Figtree", -apple-system, sans-serif;
     font-weight: 700;
     font-size: 16px;
     text-align: left;
@@ -292,7 +292,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: "Poppins", -apple-system, sans-serif;
+    font-family: "Figtree", -apple-system, sans-serif;
     font-weight: 600;
     font-size: 13px;
   }
@@ -330,7 +330,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: "Poppins", -apple-system, sans-serif;
+    font-family: "Figtree", -apple-system, sans-serif;
     font-weight: 600;
     background: none;
     border: none;
@@ -396,7 +396,7 @@
     border: none;
     background: none;
     color: var(--ink-solid);
-    font-family: -apple-system, "SF Pro Text", sans-serif;
+    font-family: "Figtree", -apple-system, "SF Pro Text", sans-serif;
     font-size: 14px;
     outline: none;
   }

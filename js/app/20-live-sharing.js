@@ -265,7 +265,7 @@
     Object.keys(vs).forEach(function(by) {
       var v = vs[by], p = live.peers && live.peers[by]; if (!p) return;
       var sel = '[data-ph="' + v.i + '"], .mat-tile[data-i="' + v.i + '"], .pv-slide[data-id="' + v.i + '"]';
-      Array.prototype.forEach.call(document.querySelectorAll(sel), function(x) { x.classList.add('ph-peer-view'); x.style.setProperty('--pv', p.color || '#7c3aed'); x.setAttribute('data-pv', (p.name || '').slice(0, 1).toUpperCase()); });
+      Array.prototype.forEach.call(document.querySelectorAll(sel), function(x) { x.classList.add('ph-peer-view'); x.style.setProperty('--pv', p.color || '#3759df'); x.setAttribute('data-pv', (p.name || '').slice(0, 1).toUpperCase()); });
     });
   }
   window.NotesinoPaintViews = phPaintViews;

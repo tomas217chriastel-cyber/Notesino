@@ -4,7 +4,7 @@
    colours and a hex field. Nothing changes until you tap Apply. */
 (function() {
   var RECENT_KEY = 'notesino_recent_colours_v1';
-  var PRESETS = ['#7c3aed', '#db2777', '#e11d48', '#ea580c', '#ca8a04', '#65a30d', '#16a34a', '#0d9488', '#0284c7', '#4f46e5', '#334155', '#111827'];
+  var PRESETS = ['#3759df', '#db2777', '#e11d48', '#ea580c', '#ca8a04', '#65a30d', '#16a34a', '#0d9488', '#0284c7', '#2355d5', '#334155', '#111827'];
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function hexToRgb(h) { h = String(h || '').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); if (!/^[0-9a-f]{6}$/i.test(h)) return null; return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
   function rgbToHex(r, g, b) { return '#' + [r, g, b].map(function(v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); }
@@ -15,7 +15,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
 
   function open(input) {
-    var start = /^#[0-9a-f]{6}$/i.test(input.value || '') ? input.value.toLowerCase() : '#7c3aed';
+    var start = /^#[0-9a-f]{6}$/i.test(input.value || '') ? input.value.toLowerCase() : '#3759df';
     var hsv = rgbToHsv.apply(null, hexToRgb(start)), current = start;
     var scrim = el('div', 'cp-scrim'), box = el('div', 'cp'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
     var label = input.getAttribute('aria-label') || input.title || 'Colour';

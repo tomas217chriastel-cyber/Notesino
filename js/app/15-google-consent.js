@@ -32,10 +32,10 @@
   function renderAvatar(el, profile) {
     el.textContent = '';
     el.style.removeProperty('--av-bg');
-    if (!profile) { el.textContent = '?'; el.style.setProperty('--av-bg', '#a89ccc'); return; }
+    if (!profile) { el.innerHTML = '<svg viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="var(--p-ink2)" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.8 13.6-3.8 15 0"/></svg>'; el.style.setProperty('--av-bg', 'var(--p-line)'); return; } /* not signed in: a plain person outline, not a question mark */
     var name = profile.name || '?';
     var hue = 0; for (var i = 0; i < name.length; i++) hue = (hue * 31 + name.charCodeAt(i)) % 360;
-    el.style.setProperty('--av-bg', 'hsl(' + hue + ' 55% 46%)');
+    el.style.setProperty('--av-bg', 'hsl(' + hue + ' 55% 32%)');
     var initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(function(w) { return w.charAt(0).toUpperCase(); }).join('') || '?';
     if (profile.picture) {
       var img = document.createElement('img');

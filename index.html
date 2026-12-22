@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Orbit</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#faf8ff">
+<meta name="theme-color" content="#f4f2ed">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Orbit">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <!-- js/01..03 and css/*.css, joined by the build (vite.config.js) -->
 <script src="assets/boot.js" data-orbit="boot"></script>
 <link rel="stylesheet" href="assets/app.css" data-orbit="css">
@@ -29,10 +29,10 @@
     <div class="brand" role="img" aria-label="Orbit"><span class="brand-mark"></span><span class="brand-name">Orbit</span></div>
     <div class="appbar-title" id="appbarTitle"></div>
     <nav class="tabs tabs-top" aria-label="Sections">
-      <button class="tab" data-tab="board" aria-label="Notes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M16 4v4h4"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg><span>Notes</span></button>
-      <button class="tab" data-tab="timetable" aria-label="Timetable"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg><span>Timetable</span></button>
-      <button class="tab tab-today" data-tab="today" aria-label="Dashboard"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7.5" height="9" rx="2"/><rect x="13" y="3.5" width="7.5" height="5.5" rx="2"/><rect x="13" y="11" width="7.5" height="9.5" rx="2"/><rect x="3.5" y="14.5" width="7.5" height="6" rx="2"/></svg><span>Dashboard</span></button>
-      <button class="tab" data-tab="reminders" aria-label="Reminders"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a6 6 0 0 0-6 6c0 5-2 6-2 7h16s-2-1-2-7a6 6 0 0 0-6-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Reminders</span></button>
+      <button class="tab tab-home" data-tab="today" aria-label="Today"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Today</span></button>
+      <button class="tab" data-tab="timetable" aria-label="Timetable"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Timetable</span></button>
+      <button class="tab" data-tab="board" aria-label="Notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h10.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6z"/><path d="M6 3.5v17M9.5 8h5M9.5 11.5h5"/></svg><span>Notes</span></button>
+      <button class="tab" data-tab="reminders" aria-label="Reminders"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span>Reminders</span></button>
     </nav>
   <div class="toolbar" id="shareToolbar">
     <div class="add-menu-wrap" id="boardSwitcherWrap">
@@ -77,17 +77,6 @@
     <button class="tb-btn" id="zoomFitBtn" title="Zoom to fit / recenter (0)" aria-label="Zoom to fit / recenter" data-tip="Zoom to fit">
       <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
     </button>
-    <div class="add-menu-wrap" id="searchWrap">
-      <div class="search-bar" id="searchBar">
-        <button class="search-bar-icon" id="searchBtn" title="Search notes, tables, timetable (Ctrl+F)" aria-label="Search" tabindex="-1">
-          <svg class="tb-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        </button>
-        <input type="text" id="searchInput" class="search-bar-input" placeholder="Search notes, subjects&hellip;">
-      </div>
-      <div class="add-menu search-panel" id="searchPanel">
-        <div id="searchResults"></div>
-      </div>
-    </div>
     <button class="tb-btn" id="shortcutsBtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" data-tip="Shortcuts">
       <svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.8 2.8 0 0 1 5.4 1c0 1.8-2.4 2-2.6 3.5"/><line x1="12" y1="16.7" x2="12" y2="16.75"/></svg>
     </button>
@@ -117,7 +106,8 @@
     </div>
     <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;">
   </div>
-    <button class="tb-btn avatar-btn" id="avatarBtn" aria-label="Account" title="Account"><span class="av" id="avatarBtnFace" aria-hidden="true"></span></button>
+    <button class="tb-btn find-btn" id="searchBtn" aria-label="Search" title="Search"><svg class="tb-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg><span class="find-l">Search</span><kbd class="find-k no-i18n">Ctrl K</kbd></button>
+    <button class="tb-btn avatar-btn" id="avatarBtn" aria-label="You: profile and settings" title="You"><span class="av" id="avatarBtnFace" aria-hidden="true"></span></button>
     <button class="tb-btn" id="newsBtn" aria-label="What's new" title="What's new"><svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10v4a1 1 0 0 0 1 1H7l9 4.5v-15L7 9H4.5a1 1 0 0 0-1 1z"/><path d="M7 15l1.6 4.5h2.6L10 15.6"/><path d="M19 9.5a3.5 3.5 0 0 1 0 5"/></svg></button>
     <button class="tb-btn" id="eventBtn" aria-label="Advent calendar" title="Advent calendar" hidden><svg class="tb-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></svg><span class="xm-badge" id="eventBadge" hidden></span></button>
     <button class="tb-btn" id="settingsBtn" aria-label="Settings" title="Settings">
@@ -127,15 +117,12 @@
   </header>
 
   <nav class="tabs tabs-bottom" aria-label="Sections">
-      <button class="tab" data-tab="board" aria-label="Notes"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M16 4v4h4"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg><span>Notes</span></button>
-      <button class="tab" data-tab="timetable" aria-label="Timetable"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg><span>Timetable</span></button>
-      <button class="tab tab-today" data-tab="today" aria-label="Dashboard"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7.5" height="9" rx="2"/><rect x="13" y="3.5" width="7.5" height="5.5" rx="2"/><rect x="13" y="11" width="7.5" height="9.5" rx="2"/><rect x="3.5" y="14.5" width="7.5" height="6" rx="2"/></svg><span>Dashboard</span></button>
-      <button class="tab" data-tab="reminders" aria-label="Reminders"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a6 6 0 0 0-6 6c0 5-2 6-2 7h16s-2-1-2-7a6 6 0 0 0-6-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Reminders</span></button>
-      <button class="tab tab-me" id="meTab" aria-label="Me: account and settings"><span class="av" id="meTabFace" aria-hidden="true"></span><span id="meTabName">Me</span></button>
+      <button class="tab tab-home" data-tab="today" aria-label="Today"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Today</span></button>
+      <button class="tab" data-tab="timetable" aria-label="Timetable"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Timetable</span></button>
+      <button class="tab" data-tab="board" aria-label="Notes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h10.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6z"/><path d="M6 3.5v17M9.5 8h5M9.5 11.5h5"/></svg><span>Notes</span></button>
+      <button class="tab" data-tab="reminders" aria-label="Reminders"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span>Reminders</span></button>
+      <button class="tab tab-me" id="meTab" aria-label="You: profile and settings"><span class="av" id="meTabFace" aria-hidden="true"></span><span id="meTabName">You</span></button>
     </nav>
-  <!-- 1.91: the profile floats in the corner and opens a ring of shortcuts -->
-  <button type="button" class="orb-btn" id="orbBtn" aria-label="Profile and settings" aria-haspopup="menu" aria-expanded="false" aria-controls="orbMenu"><span class="av" id="orbFace" aria-hidden="true"></span><span class="xm-badge orb-badge" id="orbBadge" hidden></span><i class="orb-dot" id="orbDot" hidden></i><svg class="orb-x" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-  <div class="orb-menu" id="orbMenu" role="menu" aria-label="Profile and settings"><div class="orb-dim"></div><div class="orb-ring" id="orbRing"></div></div>
 
   <div class="notes-sub" id="sub-today"><div class="td-wrap" id="todayWrap"></div></div>
 
@@ -366,7 +353,7 @@
     </div>
     <div class="sheet" id="welcomeSheet" role="dialog" aria-modal="true" aria-label="Welcome">
       <div class="sheet-grip"></div>
-      <div class="welcome-art ns-plogo-wrap" aria-hidden="true"><canvas class="ns-plogo"></canvas></div>
+      <div class="welcome-art ns-planet-wrap" aria-hidden="true"><canvas class="ns-planet"></canvas></div>
       <h2 class="sheet-h welcome-h">Welcome to Orbit</h2>
       <p class="sheet-p keep">Orbit signs in through Multiflow. Open it in Multiflow to get your name and picture, sync your notes between your devices, share boards with friends and connect Google Calendar.</p>
       <label class="sheet-field" id="welcomeRelayRow" hidden><span class="sheet-label">Your relay address</span>
@@ -446,9 +433,15 @@
       <div class="sheet-row"><span class="sheet-v">Remove your account and everything stored online for it.</span><button class="btn btn-secondary btn-small xs-danger" id="accountDeleteBtn" type="button">Delete my account</button></div>
     </div>
 
-    <div class="sheet" id="meSheet" role="dialog" aria-modal="true" aria-label="Me">
+    <div class="sheet" id="searchSheet" role="dialog" aria-modal="true" aria-label="Search">
       <div class="sheet-grip"></div>
-      <div class="sheet-title-row"><h2 class="sheet-h">Me</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
+      <div class="sheet-title-row"><h2 class="sheet-h">Search</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
+      <input type="search" id="searchInput" class="sheet-input" placeholder="Notes, lessons, reminders, grades" aria-label="Search notes, lessons, reminders and grades" autocomplete="off" enterkeyhint="search">
+      <div id="searchResults" aria-live="polite"></div>
+    </div>
+    <div class="sheet" id="meSheet" role="dialog" aria-modal="true" aria-label="You">
+      <div class="sheet-grip"></div>
+      <div class="sheet-title-row"><h2 class="sheet-h">You</h2><button class="sheet-x" data-sheet-close aria-label="Close">&times;</button></div>
       <div id="meBody"></div>
     </div>
     <div class="sheet" id="profileSheet" role="dialog" aria-modal="true" aria-label="Profile">
@@ -486,7 +479,7 @@
 
       <h3 class="sheet-h3">Start</h3>
       <div class="sheet-row"><span class="sheet-label-inline">Open the app on</span>
-        <div class="seg" role="group" aria-label="Open the app on"><button class="seg-btn" id="setStartToday">Dashboard</button><button class="seg-btn" id="setStartLast">Last used</button></div>
+        <div class="seg" role="group" aria-label="Open the app on"><button class="seg-btn" id="setStartToday">Today</button><button class="seg-btn" id="setStartLast">Last used</button></div>
       </div>
 
       <h3 class="sheet-h3">Motion</h3>
@@ -538,7 +531,7 @@
           <button class="tt-btn tt-calendar-download-btn" id="notifyTestBtn">Send test notification</button>
           <div class="tt-edupage-status" id="notifyStatus"></div>
         </div>
-      <div class="ns-about"><div class="ns-plogo-wrap" aria-hidden="true"><canvas class="ns-plogo"></canvas></div><b class="no-i18n">Orbit 2.0.2</b><button type="button" class="ns-about-news">What's new</button></div>
+      <div class="ns-about"><div class="ns-plogo-wrap" aria-hidden="true"><canvas class="ns-plogo"></canvas></div><b class="no-i18n">Orbit 2.1</b><button type="button" class="ns-about-news">What's new</button></div>
     </div>
 
 
@@ -555,11 +548,8 @@
 
   <div class="subject-modal-overlay" id="shortcutsModalOverlay">
     <div class="subject-modal shortcuts-modal" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
-      <div class="subject-modal-title" id="shortcutsModalTitle">Keyboard Shortcuts</div>
-      <div class="shortcuts-section-label">Keyboard</div>
+      <div class="subject-modal-title" id="shortcutsModalTitle">Keyboard shortcuts</div>
       <div class="shortcuts-list" id="shortcutsListKeys"></div>
-      <div class="shortcuts-section-label">Mouse &amp; trackpad</div>
-      <div class="shortcuts-list" id="shortcutsListMouse"></div>
       <div class="subject-modal-actions">
         <button class="subject-modal-btn create" id="shortcutsModalClose">Close</button>
       </div>

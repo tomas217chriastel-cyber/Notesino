@@ -16,7 +16,7 @@ const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
         send({ ok: true, messages: [], homework: [], grades: [] }); });
     } });
   await p.waitForTimeout(1200);
-  await p.click('.td-lunch'); await p.waitForTimeout(700);
+  await p.click('.ty-lunch'); await p.waitForTimeout(700);
   const sw = '.lunch-signin input';
   assert(await p.isChecked(sw), 'signed in on EduPage → switch is on');
   assert(/Prihlásený na obed/.test(await p.textContent('.lunch-signin')), 'Slovak label');

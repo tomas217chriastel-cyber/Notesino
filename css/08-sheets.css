@@ -76,7 +76,7 @@
   .xf-in { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 18px; background: rgba(var(--ink-rgb), .04); color: inherit; text-align: left; font: inherit; cursor: pointer; margin-bottom: 8px; }
   /* comfortable tap targets: at least 44px on touch screens */
   .tabs-bottom .tab:not(.tab-today) { min-width: 46px; }
-  @media (max-width: 360px) { .tabs-bottom .tab.tab-today { min-width: 0; padding: 0 10px; } .tabs-bottom .tab.tab-today span, .tabs-bottom .tab.tab-today .tab-l { font-size: 13px; } }
+  @media (max-width: 360px) { .tabs-bottom .tab.tab-today { min-width: 0; padding: 0 10px; } .tabs-bottom .tab.tab-today span { font-size: 13px; } }
   @media (pointer: coarse) { .tabs-top .tab { min-height: 44px; } }
   .sheet-backdrop { position: fixed; inset: 0; z-index: 90; display: none; background: rgba(31, 31, 38, 0.38); }
   .sheet-backdrop.open { display: block; }

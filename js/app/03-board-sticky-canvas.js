@@ -2,8 +2,6 @@
     Part of the app script: every js/app file is joined, in file-name order, inside one shared function scope (see vite.config.js). */
 
   /* ---------- Sticky Canvas: a note-card-sized drawable area ---------- */
-  var stickyCanvasColors = ['#000000', '#ffffff', '#ff5c5c', '#5cc8ff', '#5cff8a', '#ffd25c', '#c88aff'];
-
   function createStickyCanvas(data, targetLayer) {
     targetLayer = targetLayer || layer;
     var color = data && data.color ? data.color : colors[Math.floor(Math.random() * colors.length)];

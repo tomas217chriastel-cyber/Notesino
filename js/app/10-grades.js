@@ -33,11 +33,6 @@
     if (!ps.length) return '–';
     return Math.round(ps.reduce(function(t, g) { return t + g.percent; }, 0) / ps.length) + ' %';
   }
-  function gradeBySubject() {
-    var by = {};
-    loadGrades().grades.forEach(function(g) { var k = g.subject || g.short || 'Other'; (by[k] = by[k] || []).push(g); });
-    return by;
-  }
   function parseEduDate(s) { var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null; }
 
   async function eduReadGrades() {

@@ -202,7 +202,7 @@
   .sheet-h3, .td-k, .al-head, .nb-from-head, .ns-stat-t small, .rm-date small { letter-spacing: 0 !important; font-weight: 600 !important; }
 
   /* settings and app-list icons: one quiet ink-blue tint instead of a candy gradient per row */
-  .ns-stat-ic, .ns-sec-ic, .al-ic, .ap-cat-ic, .xs-ic { background: var(--p-accent-soft) !important; color: var(--p-accent) !important; box-shadow: none !important; }
+  .ns-stat-ic, .ns-sec-ic, .al-ic, .ap-cat-ic { background: var(--p-accent-soft) !important; color: var(--p-accent) !important; box-shadow: none !important; }
   .ns-stat-ic svg, .ns-sec-ic svg, .al-ic svg { stroke: currentColor; }
   .ns-stat, .ns-sec { background: var(--p-surface); border: 1px solid var(--p-line); box-shadow: none; }
 

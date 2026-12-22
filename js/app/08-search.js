@@ -40,22 +40,6 @@
     setTimeout(function() { el.classList.remove('search-highlight'); }, 1700);
   }
 
-  function jumpToCanvasEl(el) {
-    var vpW = canvasViewport.clientWidth;
-    var vpH = canvasViewport.clientHeight;
-    var targetZoom = Math.max(CANVAS_ZOOM_MIN, Math.min(CANVAS_ZOOM_MAX, canvasZoom < 0.5 ? 1 : canvasZoom));
-    var centerX = el.offsetLeft + el.offsetWidth / 2;
-    var centerY = el.offsetTop + el.offsetHeight / 2;
-    canvasZoom = targetZoom;
-    canvasPanX = vpW / 2 - centerX * targetZoom;
-    canvasPanY = vpH / 2 - centerY * targetZoom;
-    layer.style.transition = 'transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1)';
-    applyCanvasTransform();
-    canvasSaveViewDebounced();
-    setTimeout(function() { layer.style.transition = ''; }, 380);
-    setTimeout(function() { highlightAfterJump(el); }, 200);
-  }
-
   function jumpToTimetableCell(key, week) {
     openSectionWindow('timetable');
     if (week && timetable.rotation.enabled && week !== ttViewWeek) {

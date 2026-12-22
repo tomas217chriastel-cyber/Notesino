@@ -65,8 +65,7 @@
   }
   #notesToolbar { margin-left: auto; }
   .appbar .tb-btn,
-  .appbar .board-switcher-btn,
-  .appbar .search-bar {
+  .appbar .board-switcher-btn {
     height: 38px;
     background: #fff;
     border: 1px solid rgba(var(--ink-rgb), 0.12);
@@ -153,25 +152,4 @@
     }
   .appbar .board-switcher-menu { left: 12px; right: auto; top: calc(var(--appbar-h) + env(safe-area-inset-top, 0px) + 6px); }
   /* Search: an icon that expands over the whole bar while focused. */
-  .appbar .search-bar { width: 36px; padding: 0; justify-content: center; overflow: hidden; }
-  .appbar .search-bar .search-bar-input { width: 0; flex: 0 0 0; }
-  .appbar .search-bar:focus-within {
-      position: fixed;
-      z-index: 60;
-      left: 12px;
-      right: 12px;
-      top: calc(env(safe-area-inset-top, 0px) + 8px);
-      width: auto;
-      padding: 0 12px;
-      justify-content: flex-start;
-    }
-  .appbar .search-bar:focus-within .search-bar-input { flex: 1; width: auto; }
-  .appbar .search-panel {
-      position: fixed;
-      left: 12px;
-      right: 12px;
-      top: calc(env(safe-area-inset-top, 0px) + 56px);
-      width: auto;
-      max-width: none;
-    }
   }

@@ -9,7 +9,6 @@
   var WEEKDAY_IDX = { pondel: 1, utor: 2, stred: 3, stvrt: 4, piat: 5, sobot: 6, nedel: 0 };
   var ORD = { prv: 1, druh: 2, tret: 3, stvrt: 4, piat: 5, siest: 6, siedm: 7, osm: 8, deviat: 9, desiat: 10 };
 
-  function strip(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
   function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; }
@@ -103,7 +102,7 @@
     var base = opts.postedAt && !isNaN(+opts.postedAt) ? opts.postedAt : now;
     var periods = opts.periods || [];
     var today = dayStart(now);
-    var out = [], seen = {}, lastDates = null, lastDated = [];
+    var out = [], seen = {}, lastDates = null;
     splitSentences(text).forEach(function (sentence) {
       var fd = findDates(sentence, base);
       var dates = fd.dates;
@@ -113,7 +112,7 @@
       if (!dates.length) {
         if (!(time || period) || !lastDates) return;
         dates = lastDates; carried = true;
-      } else { lastDates = dates; lastDated = []; }
+      } else { lastDates = dates; }
       dates.forEach(function (day) {
         if (day < today) return;
         var start, when;

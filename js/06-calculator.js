@@ -8,9 +8,6 @@
   /* ---------------------------------------------------------------- engine */
   function CalcError(code) { this.code = code; this.message = code; }
   CalcError.prototype = Object.create(Error.prototype);
-  var FUNCS = {
-    sqrt: 1, cbrt: 1, sin: 1, cos: 1, tan: 1, asin: 1, acos: 1, atan: 1, log: 1, ln: 1, exp: 1, abs: 1
-  };
   var ALIAS = { '√': 'sqrt', '∛': 'cbrt', 'lg': 'log', 'arcsin': 'asin', 'arccos': 'acos', 'arctan': 'atan', 'asin': 'asin', 'acos': 'acos', 'atan': 'atan', 'pi': 'π', 'π': 'π', 'e': 'e' };
 
   function tokenize(src) {

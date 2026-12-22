@@ -741,16 +741,4 @@
     });
     return found;
   }
-  /* when to start revising: 7 days before; 3 if the subject is going well (average 2 or better), 10 if it is shaky (3.5 or worse) */
-  function testPlan(t) {
-    var d = parseEduDate(t.date); if (!d) return null;
-    var today0 = new Date(); today0.setHours(0, 0, 0, 0);
-    var left = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today0) / 864e5);
-    if (left < 1) return null;
-    var key = String(t.subject || '').trim().toLowerCase(), list = [];
-    loadGrades().grades.forEach(function(g) { if (String(g.subject || g.short || '').trim().toLowerCase() === key) list.push(g); });
-    var avg = gradeAverage(list), lead = avg == null ? 7 : avg <= 2 ? 3 : avg >= 3.5 ? 10 : 7;
-    var startIn = Math.max(0, left - lead);
-    return { start: new Date(today0.getFullYear(), today0.getMonth(), today0.getDate() + startIn), days: left - startIn, today: startIn === 0 };
-  }
 

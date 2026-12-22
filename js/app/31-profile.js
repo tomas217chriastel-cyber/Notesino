@@ -5,7 +5,7 @@
   var XP_MEDIA = 'notesino_profile_media_v1';
   function xpProf() {
     if (!settings.profile || typeof settings.profile !== 'object') settings.profile = {};
-    var p = settings.profile, D = { name: '', handle: '', pronouns: '', bio: '', statusText: '', theme: ['#7c3aed', '#1e1b4b'], banner: { k: 'fx', v: 'plasma' }, deco: '', effect: '', nameStyle: '', av: 0, bv: 0 };
+    var p = settings.profile, D = { name: '', handle: '', pronouns: '', bio: '', statusText: '', theme: ['#3759df', '#212128'], banner: { k: 'color', v: '#3759df' }, deco: '', effect: '', nameStyle: '', av: 0, bv: 0 };
     Object.keys(D).forEach(function(k) { if (p[k] === undefined) p[k] = D[k]; });
     return p;
   }
@@ -14,16 +14,18 @@
   function xpRelUrl(src) { return src && src.charAt(0) === '/' ? (userRelay() || '') + src : src; }
   /* items you only get from the calendar are checked here, so a synced
      profile from another device never shows something you do not own */
+  /* the everyday shader looks are gone; what you won in the Advent calendar stays yours */
   function xpAllowed(kind, v) {
-    if (kind === 'banner') return !(XFX[v] && XFX[v].fest) || xmOwned('b-' + v);
-    if (kind === 'deco') return !(XDECO[v] && XDECO[v].fest) || xmOwned('d-' + v);
-    if (kind === 'name') return !(XNAMES[v] && XNAMES[v].fest) || xmOwned('n-' + v);
-    if (kind === 'effect') return !(v === 'snow' || v === 'stars') || xmOwned('e-' + v);
+    if (kind === 'banner') return !!(XFX[v] && XFX[v].fest) && xmOwned('b-' + v);
+    if (kind === 'deco') return !v || v === 'none' || (!!(XDECO[v] && XDECO[v].fest) && xmOwned('d-' + v));
+    if (kind === 'name') return !v || v === 'plain' || (!!(XNAMES[v] && XNAMES[v].fest) && xmOwned('n-' + v));
+    if (kind === 'effect') return !v || v === 'none' || ((v === 'snow' || v === 'stars') && xmOwned('e-' + v));
     return true;
   }
+  function xpPlainBanner(theme) { var c = theme && theme[0]; return { k: 'color', v: /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#3759df' }; }
   function xpMine() {
     var u = loadUser(), g = (u && u.profile) || null, p = xpProf(), m = xpMedia();
-    var banner = p.banner && p.banner.k === 'fx' && !xpAllowed('banner', p.banner.v) ? { k: 'fx', v: 'plasma' } : p.banner;
+    var banner = p.banner && p.banner.k === 'fx' && !xpAllowed('banner', p.banner.v) ? xpPlainBanner(p.theme) : p.banner;
     return {
       id: g && g.id, name: p.name || (g && g.name) || 'You', handle: p.handle, pronouns: p.pronouns, bio: p.bio, statusText: p.statusText, theme: p.theme, banner: banner,
       deco: xpAllowed('deco', p.deco) ? p.deco : '', effect: xpAllowed('effect', p.effect) ? p.effect : '', nameStyle: xpAllowed('name', p.nameStyle) ? p.nameStyle : '',
@@ -47,12 +49,12 @@
   function xcCard(d, opts) {
     opts = opts || {};
     var card = ttEl('div', 'xc');
-    card.style.setProperty('--p1', (d.theme && d.theme[0]) || '#7c3aed'); card.style.setProperty('--p2', (d.theme && d.theme[1]) || '#1e1b4b');
+    card.style.setProperty('--p1', (d.theme && d.theme[0]) || '#3759df'); card.style.setProperty('--p2', (d.theme && d.theme[1]) || '#212128');
     var inn = ttEl('div', 'xc-in'), ban = ttEl('div', 'xc-ban');
-    var bk = d.banner || { k: 'fx', v: 'plasma' };
+    var bk = d.banner || {}; if (bk.k !== 'image' && bk.k !== 'color' && !(XFX[bk.v] && XFX[bk.v].fest)) bk = xpPlainBanner(d.theme);
     if (bk.k === 'image' && d.bannerImage) ban.style.backgroundImage = 'url("' + xpRelUrl(d.bannerImage).replace(/"/g, '%22') + '")';
     else if (bk.k === 'color' && /^#[0-9a-f]{6}$/i.test(bk.v || '')) ban.style.setProperty('--bc', bk.v);
-    else { var bc = document.createElement('canvas'); ban.appendChild(bc); xfxPaint(bc, XFX[bk.v] && !XFX[bk.v].ring ? bk.v : 'plasma'); }
+    else { var bc = document.createElement('canvas'); ban.appendChild(bc); xfxPaint(bc, bk.v); }
     inn.appendChild(ban);
     var body = ttEl('div', 'xc-body'), avw = ttEl('div', 'xc-avw');
     var av = ttEl('span', 'av xc-av'); renderAvatar(av, { name: d.name, picture: xpRelUrl(d.picture) }); avw.appendChild(av);
@@ -69,7 +71,7 @@
     if (badges.length) { var bw = ttEl('div', 'xc-badges'); badges.forEach(function(b) { bw.appendChild(ttEl('span', 'xc-badge', b)); }); about.appendChild(bw); any = true; }
     if (any) body.appendChild(about);
     inn.appendChild(body); card.appendChild(inn);
-    if (d.effect && d.effect !== 'none') { var fx = document.createElement('canvas'); fx.className = 'xc-fx'; fx.setAttribute('aria-hidden', 'true'); card.appendChild(fx); requestAnimationFrame(function() { xmParticles(fx, { kind: d.effect, scale: .6, color: 'rgba(255,255,255,.6)' }, 5200); }); }
+    if (d.effect === 'snow' || d.effect === 'stars') { var fx = document.createElement('canvas'); fx.className = 'xc-fx'; fx.setAttribute('aria-hidden', 'true'); card.appendChild(fx); requestAnimationFrame(function() { xmParticles(fx, { kind: d.effect, scale: .6, color: 'rgba(255,255,255,.6)' }, 5200); }); }
     if (opts.actions) card.appendChild(opts.actions);
     return card;
   }
@@ -178,15 +180,15 @@
     body.appendChild(pr);
     }
 
-    sec('Banner', 'Animated with shaders');
+    sec('Banner');
     var bg = ttEl('div', 'xp-grid');
-    XFX_BANNERS.forEach(function(k) {
+    XFX_BANNERS.filter(function(k) { return xpAllowed('banner', k); }).forEach(function(k) {
       var f = XFX[k], locked = !xpAllowed('banner', k);
       bg.appendChild(xpOpt(f.n, p.banner.k === 'fx' && p.banner.v === k, locked, function(th) { var c = document.createElement('canvas'); th.appendChild(c); xfxPaint(c, k); }, function() { p.banner = { k: 'fx', v: k }; xpChanged(); xpRender(); }));
     });
-    body.appendChild(bg);
+    if (bg.children.length) body.appendChild(bg);
     var br = ttEl('div', 'xp-row'); br.style.marginTop = '10px';
-    ['#7c3aed', '#db2777', '#2563eb', '#059669', '#d97706', '#a4161a', '#1f2937'].forEach(function(c) { var s = ttEl('button', 'xp-sw'); s.type = 'button'; s.style.background = c; s.setAttribute('aria-label', 'Banner colour ' + c); s.setAttribute('aria-pressed', p.banner.k === 'color' && p.banner.v === c ? 'true' : 'false'); s.addEventListener('click', function() { p.banner = { k: 'color', v: c }; xpChanged(); xpRender(); }); br.appendChild(s); });
+    ['#3759df', '#db2777', '#2563eb', '#059669', '#d97706', '#a4161a', '#1f2937'].forEach(function(c) { var s = ttEl('button', 'xp-sw'); s.type = 'button'; s.style.background = c; s.setAttribute('aria-label', 'Banner colour ' + c); s.setAttribute('aria-pressed', p.banner.k === 'color' && p.banner.v === c ? 'true' : 'false'); s.addEventListener('click', function() { p.banner = { k: 'color', v: c }; xpChanged(); xpRender(); }); br.appendChild(s); });
     var upB = ttEl('button', 'btn btn-secondary btn-small', p.banner.k === 'image' ? 'Change banner image' : 'Your own image'); upB.type = 'button';
     var fileB = document.createElement('input'); fileB.type = 'file'; fileB.accept = 'image/*'; fileB.hidden = true;
     upB.addEventListener('click', function() { fileB.click(); });
@@ -194,10 +196,10 @@
     br.appendChild(upB); br.appendChild(fileB); body.appendChild(br);
 
     sec('Profile colours');
-    var pairs = [['#7c3aed', '#1e1b4b'], ['#2f7a57', '#1b3a4b'], ['#a4161a', '#3b0d11'], ['#f2c14e', '#7a4b0a'], ['#5aa9e6', '#1b2a4b'], ['#db2777', '#3b0a2a'], ['#111827', '#374151']];
+    var pairs = [['#3759df', '#212128'], ['#2f7a57', '#1b3a4b'], ['#a4161a', '#3b0d11'], ['#f2c14e', '#7a4b0a'], ['#5aa9e6', '#1b2a4b'], ['#db2777', '#1e1e24'], ['#111827', '#374151']];
     var pc = ttEl('div', 'xp-row');
     pairs.forEach(function(t) { var s = ttEl('button', 'xp-pair'); s.type = 'button'; s.style.background = 'linear-gradient(180deg,' + t[0] + ',' + t[1] + ')'; s.setAttribute('aria-label', 'Colours ' + t.join(' and ')); s.setAttribute('aria-pressed', p.theme[0] === t[0] && p.theme[1] === t[1] ? 'true' : 'false'); s.addEventListener('click', function() { p.theme = t.slice(); xpChanged(); xpRender(); }); pc.appendChild(s); });
-    [0, 1].forEach(function(i) { var ci = document.createElement('input'); ci.type = 'color'; ci.className = 'xp-color'; ci.value = p.theme[i] || '#7c3aed'; ci.setAttribute('aria-label', i ? 'Bottom colour' : 'Top colour'); ci.addEventListener('input', function() { p.theme = p.theme.slice(); p.theme[i] = ci.value; xpRenderCard(); }); ci.addEventListener('change', function() { xpChanged(false); }); pc.appendChild(ci); });
+    [0, 1].forEach(function(i) { var ci = document.createElement('input'); ci.type = 'color'; ci.className = 'xp-color'; ci.value = p.theme[i] || '#3759df'; ci.setAttribute('aria-label', i ? 'Bottom colour' : 'Top colour'); ci.addEventListener('input', function() { p.theme = p.theme.slice(); p.theme[i] = ci.value; xpRenderCard(); }); ci.addEventListener('change', function() { xpChanged(false); }); pc.appendChild(ci); });
     body.appendChild(pc);
 
     sec(mfOn ? 'Status' : 'About you');
@@ -217,26 +219,35 @@
     var sti = field('Status message', 'xpStatusText', p.statusText, 80, false, function(v) { p.statusText = v.trim(); xpChanged(); }, function(v) { p.statusText = v.trim(); xpRenderCard(); });
     sti.placeholder = 'e.g. Studying for the biology test';
 
+    var decos = Object.keys(XDECO).filter(function(k) { return xpAllowed('deco', k); });
+    if (decos.length > 1) {
     sec('Picture effect');
     var dg = ttEl('div', 'xp-grid');
-    Object.keys(XDECO).forEach(function(k) {
+    decos.forEach(function(k) {
       var locked = !xpAllowed('deco', k);
       dg.appendChild(xpOpt(XDECO[k].n, (p.deco || 'none') === k, locked, function(th) { var w = ttEl('span', 'xp-mini'); var a = ttEl('span', 'av'); renderAvatar(a, { name: mine.name, picture: xpRelUrl(mine.picture) }); w.appendChild(a); var d = ttEl('span'); xmDeco(d, k); w.appendChild(d); th.appendChild(w); }, function() { p.deco = k === 'none' ? '' : k; xpChanged(); xpRender(); }));
     });
     body.appendChild(dg);
+    }
 
-    sec('Name style', 'Drawn with shaders');
+    var nstyles = Object.keys(XNAMES).filter(function(k) { return xpAllowed('name', k); });
+    if (nstyles.length > 1) {
+    sec('Name style');
     var ng = ttEl('div', 'xp-grid');
-    Object.keys(XNAMES).forEach(function(k) {
+    nstyles.forEach(function(k) {
       var locked = !xpAllowed('name', k);
       ng.appendChild(xpOpt(XNAMES[k].n, (p.nameStyle || 'plain') === k, locked, function(th) { var s = ttEl('span', 'xp-ns'); th.appendChild(s); xmName(s, (mine.name || 'You').split(' ')[0], k, 16); }, function() { p.nameStyle = k === 'plain' ? '' : k; xpChanged(); xpRender(); }));
     });
     body.appendChild(ng);
+    }
 
+    var fxs = Object.keys(XEFFECTS).filter(function(k) { return xpAllowed('effect', k); });
+    if (fxs.length > 1) {
     sec('Profile effect');
     var eg = ttEl('div', 'seg'); eg.setAttribute('role', 'group'); eg.setAttribute('aria-label', 'Profile effect');
-    Object.keys(XEFFECTS).forEach(function(k) { var locked = !xpAllowed('effect', k), on = (p.effect || 'none') === k; var b = ttEl('button', 'seg-btn' + (on ? ' active' : ''), XEFFECTS[k] + (locked ? ' (Advent)' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', function() { if (locked) return xpLockedTap(); p.effect = k === 'none' ? '' : k; xpChanged(); xpRender(); }); eg.appendChild(b); });
+    fxs.forEach(function(k) { var locked = !xpAllowed('effect', k), on = (p.effect || 'none') === k; var b = ttEl('button', 'seg-btn' + (on ? ' active' : ''), XEFFECTS[k] + (locked ? ' (Advent)' : '')); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', function() { if (locked) return xpLockedTap(); p.effect = k === 'none' ? '' : k; xpChanged(); xpRender(); }); eg.appendChild(b); });
     body.appendChild(eg);
+    }
 
     var acts = ttEl('div', 'sheet-actions'); acts.style.marginTop = '18px';
     var fr = ttEl('button', 'btn btn-secondary', 'Friends'); fr.type = 'button'; fr.addEventListener('click', xfOpen); acts.appendChild(fr);

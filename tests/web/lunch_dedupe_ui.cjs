@@ -16,9 +16,9 @@ function days() {
         if (u.pathname === '/lunch') return send({ ok: true, days: days() }); send({ ok: true, messages: [], homework: [], grades: [] }); });
     } });
   await p.waitForTimeout(1500);
-  const tile = await p.evaluate(() => document.querySelector('.td-lunch').innerText);
+  const tile = await p.evaluate(() => document.querySelector('.ty-lunch').innerText);
   assert.strictEqual((tile.match(/Alkazarus/g) || []).length, 1, 'tile names the dish once: ' + tile);
-  await p.click('.td-lunch'); await p.waitForTimeout(700);
+  await p.click('.ty-lunch'); await p.waitForTimeout(700);
   await p.click('.lunch-opt[data-letter="G"] .lunch-opt-h'); await p.waitForTimeout(300);
   const lines = await p.$$eval('.lunch-opt[data-letter="G"] .lunch-line', x => x.map(e => e.textContent));
   assert.strictEqual(lines.filter(t => /Alkazarus/.test(t)).length, 1, 'menu G lists the dish once: ' + lines.join(' | '));

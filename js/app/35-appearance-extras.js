@@ -9,7 +9,7 @@
      Every violet in the app's stylesheets (light and dark) is turned to the
      chosen hue once, saved, and loaded before the first paint next time.
      Each colour keeps its brightness, so contrast never changes. */
-  var AP_ACCENTS = { violet: { n: 'Violet', c: '#7c3aed' }, ocean: { n: 'Ocean', c: '#0369a1', h: 199 }, rose: { n: 'Rose', c: '#be123c', h: 343 }, mint: { n: 'Mint', c: '#047857', h: 160, s: .75 }, amber: { n: 'Amber', c: '#b45309', h: 30 }, graphite: { n: 'Graphite', c: '#475569', h: 222, s: .14 } };
+  var AP_ACCENTS = { violet: { n: 'Ink', c: '#2546c8' }, purple: { n: 'Violet', c: '#7c3aed', h: 263 }, ocean: { n: 'Ocean', c: '#0369a1', h: 199 }, rose: { n: 'Rose', c: '#be123c', h: 343 }, mint: { n: 'Mint', c: '#047857', h: 160, s: .75 }, amber: { n: 'Amber', c: '#b45309', h: 30 }, graphite: { n: 'Graphite', c: '#475569', h: 222, s: .14 } };
   var AC_KEY = 'notesino_accent_css_v1';
   function acLum(rgb) { var f = function(v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(rgb[0]) + .7152 * f(rgb[1]) + .0722 * f(rgb[2]); }
   function acSpec() {
@@ -21,8 +21,8 @@
   }
   function acMap(c, A) {
     var h = dkHsl(c[0], c[1], c[2]), deg = h[0] * 360;
-    if (h[1] < .22 || deg < 228 || deg > 305) return null;
-    var nh = ((((A.h + (deg - 263)) % 360) + 360) % 360) / 360, ns = A.s != null ? Math.min(h[1], A.s) : h[1];
+    if (h[1] < .22 || deg < 205 || deg > 255) return null;
+    var nh = ((((A.h + (deg - 228)) % 360) + 360) % 360) / 360, ns = A.s != null ? Math.min(h[1], A.s) : h[1];
     /* keep the original brightness (relative luminance), so every text/background pair
        stays exactly as readable as in the violet design, whatever the hue */
     var want = acLum(c), lo = 0, hi = 1; want = want > .18 ? Math.min(1, want * 1.06) : want * .94; /* a hair further from mid-grey */
@@ -66,15 +66,15 @@
     if (!el) { el = document.createElement('style'); el.id = 'accentCss'; }
     el.textContent = css; el.setAttribute('data-key', key); document.head.appendChild(el);
     try { localStorage.setItem(AC_KEY, JSON.stringify({ key: key, accent: k, css: css })); } catch (e) {}
-    var meta = document.querySelector('meta[name="theme-color"]'); if (meta && !apIsDark()) meta.setAttribute('content', '#ffffff');
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta && !apIsDark()) meta.setAttribute('content', '#f4f2ed');
   }
 
   /* ----- background: gradients and your own photo (the animated ones live in fx.bg) ----- */
   var AP_WALLS = {
-    sunset: { n: 'Sunset', l: 'linear-gradient(160deg,#ffe2cc,#fbd0e6 52%,#e3dcff)', d: 'linear-gradient(160deg,#3a1d2e,#2a1840 52%,#120d22)' },
-    ocean: { n: 'Ocean', l: 'linear-gradient(165deg,#dff3ff,#e3ecff 50%,#efe7ff)', d: 'linear-gradient(165deg,#0b2236,#13213f 50%,#120d22)' },
+    sunset: { n: 'Sunset', l: 'linear-gradient(160deg,#ffe2cc,#fbd0e6 52%,#d8e0f9)', d: 'linear-gradient(160deg,#3a1d2e,#202028 52%,#111114)' },
+    ocean: { n: 'Ocean', l: 'linear-gradient(165deg,#dff3ff,#e3ecff 50%,#e5ebfe)', d: 'linear-gradient(165deg,#0b2236,#13213f 50%,#111114)' },
     forest: { n: 'Forest', l: 'linear-gradient(165deg,#e5f6ea,#eef6e6 50%,#f4efe2)', d: 'linear-gradient(165deg,#0f241c,#14231c 50%,#111a14)' },
-    lavender: { n: 'Lavender', l: 'linear-gradient(165deg,#f4ecff,#ffe9f6 55%,#eef0ff)', d: 'linear-gradient(165deg,#221636,#2a1630 55%,#15122a)' },
+    lavender: { n: 'Lavender', l: 'linear-gradient(165deg,#ebeffe,#ffe9f6 55%,#eef0ff)', d: 'linear-gradient(165deg,#1c1c22,#1e1e24 55%,#141419)' },
     peach: { n: 'Peach', l: 'linear-gradient(165deg,#fff1e6,#ffe6e1 50%,#fff6dc)', d: 'linear-gradient(165deg,#2e1a14,#2c1618 50%,#241d12)' }
   };
   var WALL_KEY = 'notesino_wallpaper_v1';
@@ -153,7 +153,7 @@
   }
 
   /* ----- app icon ----- */
-  var AP_APPICONS = { classic: { n: 'Classic', c: ['#a78bfa', '#6d28d9', '#ffffff'] }, night: { n: 'Night', c: ['#2a2140', '#120d22', '#b69cff'] }, sunrise: { n: 'Sunrise', c: ['#fcd34d', '#f472b6', '#ffffff'] }, mint: { n: 'Mint', c: ['#6ee7b7', '#047857', '#ffffff'] }, ocean: { n: 'Ocean', c: ['#7dd3fc', '#1d4ed8', '#ffffff'] }, paper: { n: 'Paper', c: ['#ffffff', '#ece8f7', '#241842'] } };
+  var AP_APPICONS = { classic: { n: 'Classic', c: ['#8199ea', '#2548d3', '#ffffff'] }, night: { n: 'Night', c: ['#25252e', '#111114', '#95aaee'] }, sunrise: { n: 'Sunrise', c: ['#fcd34d', '#f472b6', '#ffffff'] }, mint: { n: 'Mint', c: ['#6ee7b7', '#047857', '#ffffff'] }, ocean: { n: 'Ocean', c: ['#7dd3fc', '#1d4ed8', '#ffffff'] }, paper: { n: 'Paper', c: ['#ffffff', '#ece9e1', '#1f1f26'] } };
   /* 1.91 Particle logo: the app mark sampled into particles that gather, scatter away from the
      finger or pointer and flow back. The loop sleeps when the logo is off screen or at rest. */
   function nsParticleLogo(cv) {
@@ -164,7 +164,7 @@
       var dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       /* the app's own mark (planet with its ring), in the accent colour with a warm planet */
       var o = document.createElement('canvas'); o.width = w; o.height = h; var ox = o.getContext('2d'), size = Math.min(w, h);
-      var acc = (getComputedStyle(document.body).getPropertyValue('--accent-solid') || '#7c3aed').trim() || '#7c3aed';
+      var acc = (getComputedStyle(document.body).getPropertyValue('--accent-solid') || '#3759df').trim() || '#3759df';
       ox.translate((w - size) / 2, (h - size) / 2); apDrawMark(ox, size, apIconPrefs().k, apIconPrefs().mark, 'filled', { bare: true, ink: acc, acc: '#f5b301' });
       var d = ox.getImageData(0, 0, w, h).data, step = Math.max(3, Math.round(size / 46)), pts = [];
       for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) { var i = (y * w + x) * 4; if (d[i + 3] > 140) pts.push({ hx: x, hy: y, x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')' }); }
@@ -203,11 +203,11 @@
   if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) { r = Math.min(r || 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
   var AP_MARKS = { buddy: 'Friendly', orbit: 'Notes', school: 'School', bell: 'Reminders' };
   var AP_STYLES = { mono: 'Mono', filled: 'Filled', glass: 'Glass' };
-  var AP_ACC = { classic: '#fcd34d', night: '#fcd34d', sunrise: '#6d28d9', mint: '#fde68a', ocean: '#fcd34d', paper: '#7c3aed' };
+  var AP_ACC = { classic: '#fcd34d', night: '#fcd34d', sunrise: '#2548d3', mint: '#fde68a', ocean: '#fcd34d', paper: '#3759df' };
   function apIconPrefs() { var a = ap(); return { k: a.appIcon || 'paper', mark: AP_MARKS[a.appMark] ? a.appMark : 'buddy', style: AP_STYLES[a.appStyle] ? a.appStyle : 'mono' }; }
   function apDrawMark(x, size, k, mark, style, o) {
     o = o || {}; var cw = AP_APPICONS[k] || AP_APPICONS.paper, c = cw.c, small = size <= 32, sw = small ? 7 : 5, mono = style === 'mono' && !o.bare;
-    var ink = mono ? (k === 'paper' ? '#241842' : c[1]) : (o.ink || c[2]), acc = mono ? ink : (o.acc || AP_ACC[k] || '#fcd34d');
+    var ink = mono ? (k === 'paper' ? '#1f1f26' : c[1]) : (o.ink || c[2]), acc = mono ? ink : (o.acc || AP_ACC[k] || '#fcd34d');
     x.save(); x.scale(size / 100, size / 100); x.lineCap = 'round'; x.lineJoin = 'round';
     var tile = x.createLinearGradient(0, 0, 100, 100); tile.addColorStop(0, c[0]); tile.addColorStop(1, c[1]); var cut = mono ? '#ffffff' : tile;
     if (!o.bare) {
@@ -271,14 +271,14 @@
     'showRoom': '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="14.5" cy="12" r=".8"/>', 'showTeacher': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>', 'periodNum': '<path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/>',
     'fxq:auto': '<circle cx="12" cy="12" r="9"/><path d="M8.5 16l3.5-8 3.5 8M9.8 13.2h4.4"/>', 'fxq:full': '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 'fxq:calm': '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'
   };
-  var AP_CAT_ORDER = ['Presets', 'Theme', 'Accent', 'Tab bar', 'Dashboard', 'Lesson cards', 'Card effect', 'Timetable', 'Subjects', 'Background', 'Paper', 'Font', 'Season', 'App icon', 'Festive'];
+  var AP_CAT_ORDER = ['Presets', 'Theme', 'Accent', 'Tab bar', 'Today screen', 'Lesson cards', 'Card effect', 'Timetable', 'Subjects', 'Background', 'Paper', 'Font', 'Season', 'App icon', 'Festive'];
   var AP_CAT_ICONS = {
     'Presets': '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.2 13.5l1.1 2.3 2.4.4-1.8 1.7.5 2.5-2.2-1.2-2.2 1.2.5-2.5-1.8-1.7 2.4-.4z"/>',
     'Tab bar': '<rect x="3" y="15" width="18" height="6" rx="3"/><circle cx="8" cy="18" r=".8" fill="currentColor"/><circle cx="12" cy="18" r=".8" fill="currentColor"/><circle cx="16" cy="18" r=".8" fill="currentColor"/>',
     'Theme': '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/>',
     'Accent': '<path d="M12 3s7 7.6 7 12a7 7 0 0 1-14 0c0-4.4 7-12 7-12z"/>',
     'Lesson cards': '<rect x="3" y="5" width="14" height="10" rx="2.5"/><path d="M7 19h12a2 2 0 0 0 2-2V9"/>',
-    'Dashboard': '<rect x="3.5" y="3.5" width="7.5" height="9" rx="2"/><rect x="13" y="3.5" width="7.5" height="5.5" rx="2"/><rect x="13" y="11" width="7.5" height="9.5" rx="2"/><rect x="3.5" y="14.5" width="7.5" height="6" rx="2"/>',
+    'Today screen': '<rect x="3.5" y="3.5" width="7.5" height="9" rx="2"/><rect x="13" y="3.5" width="7.5" height="5.5" rx="2"/><rect x="13" y="11" width="7.5" height="9.5" rx="2"/><rect x="3.5" y="14.5" width="7.5" height="6" rx="2"/>',
     'Card effect': '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
     'Timetable': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 14h2M13 14h2M9 17h2"/>',
     'Subjects': '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="17" r="3"/>',
@@ -300,7 +300,7 @@
   /* 1.99: four groups instead of sixteen tiles. Each group lists its sections as folds, one open at a time; rarely used ones sit under "More options". */
   var AP_GROUPS = [
     { k: 'Look', ic: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 3.5a8.5 8.5 0 0 1 0 17" fill="currentColor"/>', main: ['Presets', 'Theme', 'Accent', 'Background'], adv: ['Season', 'Festive'] },
-    { k: 'Layout', ic: '<rect x="3.5" y="4" width="17" height="6" rx="2"/><rect x="3.5" y="13" width="7.5" height="7" rx="2"/><rect x="13" y="13" width="7.5" height="7" rx="2"/>', main: ['Dashboard', 'Lesson cards', 'Timetable', 'Tab bar', 'Notes page'], adv: ['Card effect'] },
+    { k: 'Layout', ic: '<rect x="3.5" y="4" width="17" height="6" rx="2"/><rect x="3.5" y="13" width="7.5" height="7" rx="2"/><rect x="13" y="13" width="7.5" height="7" rx="2"/>', main: ['Today screen', 'Lesson cards', 'Timetable', 'Tab bar', 'Notes page'], adv: ['Card effect'] },
     { k: 'Subjects', ic: '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="17" r="3"/>', main: ['Subjects'], adv: [] },
     { k: 'App', ic: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.5 10h7M8.5 14h4"/>', main: ['App icon', 'Font', 'Paper'], adv: [] }
   ];
@@ -367,27 +367,27 @@
        picker on every phone), plus ready-made colours and a hex field that always work */
     var setCustom = function(hex) { hex = String(hex || '').trim(); if (!/^#?[0-9a-f]{6}$/i.test(hex)) return false; if (hex[0] !== '#') hex = '#' + hex; a.accentHex = hex.toLowerCase(); pick('accent', 'custom'); return true; };
     var cust = document.createElement('label'); cust.className = 'ap-opt ap-opt-color' + (a.accent === 'custom' ? ' on' : '');
-    cust.innerHTML = '<span class="ap-opt-art"><span class="ap-dot ap-dot-any" style="background:' + (a.accent === 'custom' && a.accentHex ? a.accentHex : 'conic-gradient(#f43f5e,#f59e0b,#10b981,#0ea5e9,#8b5cf6,#f43f5e)') + '"></span></span><span class="ap-opt-l">Your colour</span>';
+    cust.innerHTML = '<span class="ap-opt-art"><span class="ap-dot ap-dot-any" style="background:' + (a.accent === 'custom' && a.accentHex ? a.accentHex : 'conic-gradient(#f43f5e,#f59e0b,#10b981,#0ea5e9,#5474e3,#f43f5e)') + '"></span></span><span class="ap-opt-l">Your colour</span>';
     var ci = document.createElement('input'); ci.type = 'color'; ci.value = /^#[0-9a-f]{6}$/i.test(a.accentHex || '') ? a.accentHex : '#0ea5e9'; ci.className = 'ap-color-cover'; ci.setAttribute('aria-label', 'Pick your own accent colour');
     var ciT = null;
     ci.addEventListener('input', function() { var dot = cust.querySelector('.ap-dot'); if (dot) dot.style.background = ci.value; clearTimeout(ciT); ciT = setTimeout(function() { setCustom(ci.value); }, 450); });
     ci.addEventListener('change', function() { clearTimeout(ciT); setCustom(ci.value); });
     cust.appendChild(ci); g1.appendChild(cust);
     var more = ttEl('div', 'ap-swatch-row'); more.setAttribute('role', 'group'); more.setAttribute('aria-label', 'More accent colours');
-    ['#0d9488', '#4f46e5', '#65a30d', '#e11d48', '#c026d3', '#0284c7', '#92400e', '#ea580c', '#ca8a04', '#334155', '#db2777', '#16a34a'].forEach(function(h) {
+    ['#0d9488', '#2355d5', '#65a30d', '#e11d48', '#5d66e2', '#0284c7', '#92400e', '#ea580c', '#ca8a04', '#334155', '#db2777', '#16a34a'].forEach(function(h) {
       var sw = ttEl('button', 'ap-swatch' + (a.accent === 'custom' && (a.accentHex || '').toLowerCase() === h ? ' on' : '')); sw.type = 'button'; sw.style.background = h; sw.setAttribute('aria-label', 'Accent ' + h); sw.title = h;
       sw.addEventListener('click', function() { setCustom(h); });
       more.appendChild(sw);
     });
     body.appendChild(more);
     var hexRow = ttEl('div', 'ap-hex-row');
-    var hx = document.createElement('input'); hx.type = 'text'; hx.className = 'sheet-input ap-hex'; hx.placeholder = '#7c3aed'; hx.maxLength = 7; hx.value = a.accent === 'custom' ? (a.accentHex || '') : ''; hx.setAttribute('aria-label', 'Accent colour as hex code'); hx.autocapitalize = 'none'; hx.spellcheck = false;
+    var hx = document.createElement('input'); hx.type = 'text'; hx.className = 'sheet-input ap-hex'; hx.placeholder = '#3759df'; hx.maxLength = 7; hx.value = a.accent === 'custom' ? (a.accentHex || '') : ''; hx.setAttribute('aria-label', 'Accent colour as hex code'); hx.autocapitalize = 'none'; hx.spellcheck = false;
     var hb = ttEl('button', 'btn btn-small', 'Use'); hb.type = 'button';
     var useHex = function() { if (!setCustom(hx.value)) { hx.classList.add('bad'); setTimeout(function() { hx.classList.remove('bad'); }, 900); } };
     hb.addEventListener('click', useHex); hx.addEventListener('keydown', function(e) { if (e.key === 'Enter') useHex(); });
     hexRow.appendChild(hx); hexRow.appendChild(hb); body.appendChild(hexRow);
 
-    sec('Dashboard');
+    sec('Today screen', 'Your own tiles, shown under lunch and grades.');
     if (window.NotesinoDash) { var dz = ttEl('div', 'ap-dash'); body.appendChild(dz); window.NotesinoDash.panel(dz); }
 
     sec('Paper', 'The page behind your notebook writing.');
@@ -401,7 +401,7 @@
       g3.appendChild(apOptTile(f.n, (a.font || 'default') === k, function(ar) { var s = ttEl('span', 'ap-font-aa', 'Aa'); if (f.f) { s.style.fontFamily = f.f; if (!document.getElementById('apFont-' + k)) { var l = document.createElement('link'); l.id = 'apFont-' + k; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + f.g + '&display=swap'; document.head.appendChild(l); } } ar.appendChild(s); }, function() { pick('font', k); }));
     });
 
-    sec('Season', 'Auto follows the calendar. Exam season shows your next test on the dashboard and stays calm.');
+    sec('Season', 'Auto follows the calendar. Exam season shows your next test on Today and stays calm.');
     var g4 = grid(), SI = { off: '<path d="M5 5l14 14M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/>', auto: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', autumn: AP_CAT_ICONS.Season, winter: AP_CAT_ICONS.Festive, spring: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C12 6 14 4 12 3c-2 1 0 3 0 6.5zM14.5 12c3.5 0 5.5 2 6.5 0-1-2-3 0-6.5 0zM12 14.5c0 3.5-2 5.5 0 6.5 2-1 0-3 0-6.5zM9.5 12C6 12 4 10 3 12c1 2 3 0 6.5 0z"/>', summer: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>', exam: '<path d="M4 5h11l5 5v9H4z"/><path d="M8 12l2.5 2.5L16 9"/>' };
     Object.keys(AP_SEASONS).forEach(function(k) { g4.appendChild(apOptTile(AP_SEASONS[k], (a.season || 'off') === k, ap2Svg(SI[k], 26), function() { pick('season', k); }, 'ap-opt-ic')); });
 

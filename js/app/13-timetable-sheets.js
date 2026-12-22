@@ -89,7 +89,7 @@
       noteRow.appendChild(ttEl('span', 'sheet-k', 'Note'));
       var noteIn = ttInput('text', ttNoteFor(subjectName), 'sheet-note-input');
       noteIn.maxLength = 140;
-      noteIn.placeholder = 'Add a one-line note for ' + subjectName;
+      noteIn.placeholder = 'Add a note';
       noteIn.setAttribute('aria-label', 'One-line note for ' + subjectName);
       var committed = noteIn.value;
       function commitNote() { if (noteIn.value !== committed) { committed = noteIn.value; ttSaveNote(subjectName, noteIn.value); } }

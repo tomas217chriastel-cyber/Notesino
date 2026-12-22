@@ -26,7 +26,7 @@
     notesToolbar.style.display = isBoard ? 'flex' : 'none';
     shareToolbar.style.display = isBoard ? 'flex' : 'none';
     document.body.setAttribute('data-section', key);
-    document.getElementById('appbarTitle').textContent = { board: 'Notes', timetable: 'Timetable', today: 'Dashboard', reminders: 'Reminders' }[key] || '';
+    document.getElementById('appbarTitle').textContent = { board: 'Notes', timetable: 'Timetable', today: 'Today', reminders: 'Reminders' }[key] || '';
     Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function(b) {
       var on = b.getAttribute('data-tab') === key;
       b.classList.toggle('active', on);
@@ -65,7 +65,7 @@
      pointer events itself, which this does not touch). */
   (function() {
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(t) {
-      document.addEventListener(t, function(e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener(t, function(e) { if (e.target && e.target.closest && e.target.closest('.canvas-viewport')) e.preventDefault(); }, { passive: false }); /* pinch-zoom works everywhere else (accessibility) */
     });
     function editable(el) {
       if (!el) return false;
@@ -98,7 +98,7 @@
     }, { passive: true });
   }
 
-  var TAB_ORDER = ['board', 'timetable', 'today', 'reminders'];
+  var TAB_ORDER = ['today', 'timetable', 'board', 'reminders'];
 
   /* Sliding highlight: one pill per tab bar, moved with a transform.
      Batched into the next frame so it never forces an extra layout while

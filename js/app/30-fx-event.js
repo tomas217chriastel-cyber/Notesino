@@ -12,45 +12,45 @@
   /* ----- shader engine ----- */
   var XFX = {
     snowfall: { n: 'Snowfall Night', m: 1, c: ['#081226', '#10204a', '#1d3a70', '#3a5f9a'], p: [0, .25, 0, .05], sn: 1, fest: 1 },
-    aurora: { n: 'Northern Lights', m: 0, c: ['#04101c', '#0c3d4a', '#2fd38a', '#c7a6ff'], p: [0, .45, 1.2, .05], sn: .25, fest: 1 },
+    aurora: { n: 'Northern Lights', m: 0, c: ['#04101c', '#0c3d4a', '#2fd38a', '#a4b4f0'], p: [0, .45, 1.2, .05], sn: .25, fest: 1 },
     candy: { n: 'Candy Cane', m: 2, c: ['#fff5f5', '#ffe3e3', '#e5383b', '#a4161a'], p: [0, .18, 1, .04], sn: 0, fest: 1 },
     ember: { n: 'Fireplace', m: 3, c: ['#0b0303', '#7a1208', '#f26419', '#ffd166'], p: [0, .2, 1.5, .06], sn: 0, fest: 1 },
     tinsel: { n: 'Gold Tinsel', m: 4, c: ['#2a1803', '#a8741a', '#f2c14e', '#fff3c4'], p: [3.2, .35, 2.5, .05], sn: .3, fest: 1 },
     frost: { n: 'Frosted Glass', m: 5, c: ['#0b2440', '#3f7fb3', '#bfe4ff', '#ffffff'], p: [0, .3, 1, .05], sn: .6, fest: 1 },
-    plasma: { n: 'Violet Plasma', m: 6, c: ['#13072e', '#5b21b6', '#a78bfa', '#f5d0fe'], p: [1.6, .4, 2, .05], sn: 0 },
-    chroma: { n: 'Chroma Waves', m: 7, c: ['#000000', '#5235ff', '#ff3b6b', '#ffffff'], p: [0, .3, 3.5, .06], sn: 0 },
-    metal: { n: 'Soft Metal', m: 8, c: ['#1b1b24', '#6b6b80', '#d9d6ea', '#ffffff'], p: [4.5, .35, 1.5, .05], sn: 0 },
+    plasma: { n: 'Violet Plasma', m: 6, c: ['#0f0f12', '#203cb0', '#8199ea', '#d7dbf9'], p: [1.6, .4, 2, .05], sn: 0 },
+    chroma: { n: 'Chroma Waves', m: 7, c: ['#000000', '#2353d9', '#ff3b6b', '#ffffff'], p: [0, .3, 3.5, .06], sn: 0 },
+    metal: { n: 'Soft Metal', m: 8, c: ['#1c1c22', '#6b6b79', '#d2d8e8', '#ffffff'], p: [4.5, .35, 1.5, .05], sn: 0 },
     flame: { n: 'Flames', m: 3, c: ['#1a0402', '#b3200d', '#ff7a1a', '#ffe08a'], p: [0, 0, 0, 0], sn: 0, ring: 1 },
     /* five more after the filtr presets (Mosaic Reflection, Bubble Wrap, Molten Scars Relief, Soft Errors, Metaphysics Pool) */
-    mosaic: { n: 'Mosaic Reflection', m: 9, c: ['#14001f', '#ff0070', '#ffb3d1', '#ffffff'], p: [0, .25, 2, .05], sn: 0 },
-    bubble: { n: 'Bubble Wrap', m: 10, c: ['#4200ff', '#ff0027', '#ff814a', '#ffc1c1'], p: [0, .3, 1.5, .04], sn: 0 },
+    mosaic: { n: 'Mosaic Reflection', m: 9, c: ['#08080a', '#ff0070', '#ffb3d1', '#ffffff'], p: [0, .25, 2, .05], sn: 0 },
+    bubble: { n: 'Bubble Wrap', m: 10, c: ['#1f45c1', '#ff0027', '#ff814a', '#ffc1c1'], p: [0, .3, 1.5, .04], sn: 0 },
     molten: { n: 'Molten Relief', m: 11, c: ['#0b0000', '#7a0000', '#ff2c2c', '#faffbc'], p: [0, .25, 1, .05], sn: 0 },
     errors: { n: 'Soft Errors', m: 12, c: ['#05060f', '#00f7ff', '#ff3b6b', '#ffffff'], p: [0, .2, 3, .07], sn: 0 },
-    pool: { n: 'Metaphysics Pool', m: 13, c: ['#000000', '#003fff', '#f300ff', '#ffffff'], p: [0, .25, 2.5, .05], sn: 0 },
+    pool: { n: 'Metaphysics Pool', m: 13, c: ['#000000', '#003fff', '#7c82ea', '#ffffff'], p: [0, .25, 2.5, .05], sn: 0 },
     /* brighter palettes for shader name styles, so letters stay readable on the dark card */
-    t_plasma: { m: 6, c: ['#8b5cf6', '#a78bfa', '#e9d5ff', '#ffffff'], p: [1.6, .4, 1.2, 0], sn: 0 },
-    t_chroma: { m: 7, c: ['#5c8bff', '#7a5cff', '#ff4f7b', '#ffffff'], p: [0, .3, 2, 0], sn: 0 },
-    t_metal: { m: 8, c: ['#8e8ea6', '#b9b8cc', '#e6e4f2', '#ffffff'], p: [4.5, .35, 1, 0], sn: 0 },
+    t_plasma: { m: 6, c: ['#5474e3', '#8199ea', '#d6dcf8', '#ffffff'], p: [1.6, .4, 1.2, 0], sn: 0 },
+    t_chroma: { m: 7, c: ['#5c8bff', '#4c72e2', '#ff4f7b', '#ffffff'], p: [0, .3, 2, 0], sn: 0 },
+    t_metal: { m: 8, c: ['#8e8e9b', '#b3bac9', '#e2e6f1', '#ffffff'], p: [4.5, .35, 1, 0], sn: 0 },
     t_mosaic: { m: 9, c: ['#ff2f86', '#ff5fa2', '#ffb3d1', '#ffffff'], p: [0, .25, 1, 0], sn: 0 },
     t_bubble: { m: 10, c: ['#ff3d6e', '#ff814a', '#ffc1c1', '#ffffff'], p: [0, .3, 1, 0], sn: 0 },
     t_molten: { m: 11, c: ['#ff3b2f', '#ff6a3d', '#ffb36b', '#fff6c8'], p: [0, .25, .8, 0], sn: 0 },
     t_errors: { m: 12, c: ['#00e5ff', '#7af9ff', '#ff4f7b', '#ffffff'], p: [0, .2, 2, 0], sn: 0 },
-    t_pool: { m: 13, c: ['#5b8cff', '#9b6bff', '#f05bff', '#ffffff'], p: [0, .25, 1.5, 0], sn: 0 },
+    t_pool: { m: 13, c: ['#5b8cff', '#6782e6', '#8e94ed', '#ffffff'], p: [0, .25, 1.5, 0], sn: 0 },
     t_frost: { m: 5, c: ['#7fb8e6', '#a8d4f5', '#d9f0ff', '#ffffff'], p: [0, .3, .6, 0], sn: 0 },
     t_tinsel: { m: 4, c: ['#c9921f', '#e9b543', '#fde68a', '#fff8dc'], p: [3.2, .35, 1.5, 0], sn: 0 },
     t_candy: { m: 2, c: ['#ffffff', '#ffe3e3', '#ff4d4f', '#d61f22'], p: [0, .18, .8, 0], sn: 0 },
     /* picture-effect rings */
-    r_halo: { n: 'Plasma Halo', m: 0, c: ['#13072e', '#7c3aed', '#c4b5fd', '#ffffff'], p: [0, 0, 0, 0], sn: 0, ring: 2 },
-    r_chroma: { n: 'Chroma Ring', m: 0, c: ['#000000', '#5235ff', '#ff3b6b', '#ffffff'], p: [0, 0, 0, 0], sn: 0, ring: 3 },
+    r_halo: { n: 'Plasma Halo', m: 0, c: ['#0f0f12', '#3759df', '#adbef2', '#ffffff'], p: [0, 0, 0, 0], sn: 0, ring: 2 },
+    r_chroma: { n: 'Chroma Ring', m: 0, c: ['#000000', '#2353d9', '#ff3b6b', '#ffffff'], p: [0, 0, 0, 0], sn: 0, ring: 3 },
     r_toxic: { n: 'Toxic Aura', m: 0, c: ['#0b1a05', '#3a7d0a', '#a3ff12', '#f4ffb0'], p: [0, 0, 0, 0], sn: 0, ring: 4 },
-    r_chrome: { n: 'Liquid Chrome', m: 0, c: ['#1b1b24', '#6b6b80', '#d9d6ea', '#ffffff'], p: [0, 0, 0, 0], sn: 0, ring: 5 },
-    r_glitch: { n: 'Glitch Halo', m: 0, c: ['#0a0a12', '#ff0070', '#00e1ff', '#ffffff'], p: [0, 0, 0, 0], sn: 0, ring: 6 },
+    r_chrome: { n: 'Liquid Chrome', m: 0, c: ['#1c1c22', '#6b6b79', '#d2d8e8', '#ffffff'], p: [0, 0, 0, 0], sn: 0, ring: 5 },
+    r_glitch: { n: 'Glitch Halo', m: 0, c: ['#0b0b0d', '#ff0070', '#00e1ff', '#ffffff'], p: [0, 0, 0, 0], sn: 0, ring: 6 },
     /* app backgrounds: soft, one palette per theme so text stays readable */
-    bg_aurora: { n: 'Aurora Drift', m: 0, c: ['#faf8ff', '#efe9ff', '#d6f3e6', '#e4d6ff'], cd: ['#110c20', '#151c33', '#173f39', '#2f2563'], p: [0, .4, 0, .02], sn: 0 },
-    bg_mist: { n: 'Plasma Mist', m: 6, c: ['#faf8ff', '#f3edff', '#e9ddff', '#fbe7f6'], cd: ['#120d22', '#1a1333', '#271c4c', '#32193f'], p: [0, .35, 0, .02], sn: 0 },
-    bg_silk: { n: 'Chroma Silk', m: 7, c: ['#faf8ff', '#f1ecff', '#ffe9f1', '#e6eeff'], cd: ['#120d22', '#1a1532', '#2a1736', '#16203f'], p: [0, .3, 1, .02], sn: 0 },
-    bg_metal: { n: 'Liquid Metal', m: 8, c: ['#f6f5fb', '#eceaf4', '#dfdcec', '#ffffff'], cd: ['#110f18', '#1a1824', '#272533', '#353245'], p: [3, .3, 0, .02], sn: 0 },
-    bg_pool: { n: 'Ink Ripples', m: 13, c: ['#faf8ff', '#f2edff', '#e7defd', '#fbf5ff'], cd: ['#120d22', '#18122d', '#221a40', '#2c2150'], p: [0, .25, 0, .02], sn: 0 }
+    bg_aurora: { n: 'Aurora Drift', m: 0, c: ['#f9f7f5', '#e6ecfe', '#d6f3e6', '#d4dbf8'], cd: ['#0e0e12', '#151c33', '#173f39', '#2e2e38'], p: [0, .4, 0, .02], sn: 0 },
+    bg_mist: { n: 'Plasma Mist', m: 6, c: ['#f9f7f5', '#ebeffe', '#dbe1f9', '#e8edfb'], cd: ['#111114', '#18181d', '#24242b', '#23232a'], p: [0, .35, 0, .02], sn: 0 },
+    bg_silk: { n: 'Chroma Silk', m: 7, c: ['#f9f7f5', '#eaeffe', '#ffe9f1', '#e6eeff'], cd: ['#111114', '#18181e', '#1e1e25', '#16203f'], p: [0, .3, 1, .02], sn: 0 },
+    bg_metal: { n: 'Liquid Metal', m: 8, c: ['#f5f4f0', '#ede9e2', '#d9deea', '#ffffff'], cd: ['#101013', '#19191f', '#25252e', '#34343a'], p: [3, .3, 0, .02], sn: 0 },
+    bg_pool: { n: 'Ink Ripples', m: 13, c: ['#f9f7f5', '#ebeffe', '#dbe2f9', '#f7f6f2'], cd: ['#111114', '#16161a', '#1f1f26', '#292932'], p: [0, .25, 0, .02], sn: 0 }
   };
   var XFX_BANNERS = ['plasma', 'chroma', 'metal', 'mosaic', 'bubble', 'molten', 'errors', 'pool', 'snowfall', 'aurora', 'candy', 'ember', 'tinsel', 'frost'];
   var XBG = ['bg_aurora', 'bg_mist', 'bg_silk', 'bg_metal', 'bg_pool'];
@@ -217,7 +217,7 @@
         }
         if (k === 'confetti') {
           if (!rm) { q.y += q.s * 1.4; q.x += Math.sin(t / 600 + q.w) * .6; if (q.y > H + 6) { q.y = -6; q.x = Math.random() * W; } }
-          ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(rm ? q.w : t / 300 + q.w); ctx.fillStyle = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b69cff'][Math.floor(q.p) % 5]; ctx.fillRect(-q.r * 1.4, -q.r * .6, q.r * 2.8, q.r * 1.2); ctx.restore();
+          ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(rm ? q.w : t / 300 + q.w); ctx.fillStyle = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#95aaee'][Math.floor(q.p) % 5]; ctx.fillRect(-q.r * 1.4, -q.r * .6, q.r * 2.8, q.r * 1.2); ctx.restore();
           continue;
         }
         if (k === 'glitter') {
@@ -260,7 +260,7 @@
   var XNAMES = { plain: { n: 'Plain' }, plasma: { n: 'Plasma', fx: 'plasma' }, chroma: { n: 'Chroma Waves', fx: 'chroma' }, metal: { n: 'Soft Metal', fx: 'metal' }, mosaic: { n: 'Mosaic', fx: 'mosaic' }, bubble: { n: 'Bubble Wrap', fx: 'bubble' }, molten: { n: 'Molten', fx: 'molten' }, errors: { n: 'Soft Errors', fx: 'errors' }, pool: { n: 'Pool', fx: 'pool' }, frost: { n: 'Frosted', fx: 'frost', fest: 1 }, candy: { n: 'Candy Cane', fx: 'candy', fest: 1 }, gold: { n: 'Gold Tinsel', fx: 'tinsel', fest: 1 }, jingle: { n: 'Jingle', fest: 1 } };
   var XEFFECTS = { none: 'None', bubbles: 'Bubbles', embers: 'Embers', fireflies: 'Fireflies', confetti: 'Confetti', glitter: 'Glitter', snow: 'Snowfall', stars: 'Starlight' };
   function xmDeco(el, k) {
-    var d = XDECO[k] || XDECO.none;
+    var d = XDECO[k] && XDECO[k].fest ? XDECO[k] : XDECO.none;
     el.className = 'xc-deco' + (d.cls ? ' ' + d.cls : '');
     el.innerHTML = d.svg ? '<svg viewBox="-14 -14 116 116" aria-hidden="true">' + d.svg + '</svg>' : '';
     if (d.shader) { var c = document.createElement('canvas'); c.style.cssText = 'position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px)'; el.appendChild(c); xfxPaint(c, d.shader); }
@@ -340,7 +340,7 @@
 
   /* ----- festive looks ----- */
   var XM_FEST = ['#c1121f', '#2f7a57', '#8a6508', '#9d174d', '#1b5e45', '#a4161a', '#3c6e47', '#7a4b0a'];
-  var XM_WINT = ['#cfe8ff', '#dbe4f0', '#e4dcff', '#bfe4ff', '#e8f1f8', '#d6f0ff'];
+  var XM_WINT = ['#cfe8ff', '#dbe4f0', '#d8e0f9', '#bfe4ff', '#e8f1f8', '#d6f0ff'];
   function xmFx() { var a = ap(); if (!a.fx || typeof a.fx !== 'object') a.fx = {}; return a.fx; }
   function xmLookOn(key, val) { if (!XREW) return false; var fx = (settings.appearance && settings.appearance.fx) || {}; if (fx[key] !== val) return false; var r = null; XREW.forEach(function(x) { if (x.t === 'look' && x.v[0] === key && x.v[1] === val) r = x; }); return !!(r && xmOwned(r.id)); }
   function ttLessonColor(entry) {

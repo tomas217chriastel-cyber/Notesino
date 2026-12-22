@@ -3,7 +3,7 @@
 
   /* ---------- Sheets ---------- */
   /* ----- colour picker: one for the whole app; nothing changes until you tap Apply ----- */
-  .cp-scrim { position: fixed; inset: 0; z-index: 100200; background: rgba(20, 14, 40, .42); display: flex; align-items: flex-end; justify-content: center; animation: mo-fade var(--d-base) ease-out; }
+  .cp-scrim { position: fixed; inset: 0; z-index: 100200; background: rgba(18, 18, 21, .42); display: flex; align-items: flex-end; justify-content: center; animation: mo-fade var(--d-base) ease-out; }
   @media (min-width: 640px) { .cp-scrim { align-items: center; } }
   .cp { width: min(420px, 100%); box-sizing: border-box; background: rgb(var(--panel-rgb)); color: var(--ink-solid); border-radius: 22px 22px 0 0; padding: 16px 18px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); animation: cp-up var(--d-base) cubic-bezier(.2, .9, .3, 1.1); touch-action: none; }
   @media (min-width: 640px) { .cp { border-radius: 22px; } }
@@ -13,7 +13,7 @@
   .cp-prev { display: flex; width: 74px; height: 34px; border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1.5px rgba(var(--ink-rgb), .14); }
   .cp-prev span { flex: 1; }
   .cp-sv { position: relative; height: 190px; border-radius: 18px; cursor: crosshair; touch-action: none; background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent); }
-  .cp-hue { position: relative; height: 26px; margin: 14px 0 12px; border-radius: 14px; touch-action: none; cursor: pointer; background: linear-gradient(90deg, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+  .cp-hue { position: relative; height: 26px; margin: 14px 0 12px; border-radius: 14px; touch-action: none; cursor: pointer; background: linear-gradient(90deg, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #1b44a7 67%, #8488eb 83%, #f00); }
   .cp-knob { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 3px 8px rgba(0, 0, 0, .35); pointer-events: none; box-sizing: border-box; }
   .cp-hue .cp-knob { top: 50%; }
   .cp-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
@@ -46,7 +46,7 @@
   .ns-sec > summary::-webkit-details-marker { display: none; }
   .ns-sec-ic { width: 36px; height: 36px; border-radius: 14px; }
   /* notebook colours are pastel: dark ink on them, not white */
-  .ns-sec-ic.soft { background: var(--c); color: #2a1f4d; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+  .ns-sec-ic.soft { background: var(--c); color: #26262f; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
   .ns-sec-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .ns-sec-t b { font-size: 15px; font-weight: 800; }
   .ns-sec-t small { font-size: 13px; color: rgba(var(--ink-rgb), .68); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -69,7 +69,7 @@
   .xf-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 14px 0 12px; border-radius: 18px; background: rgba(var(--ink-rgb), .06); }
   .xf-tab { display: flex; align-items: center; justify-content: center; gap: 7px; height: 42px; border: 0; border-radius: 14px; background: none; color: rgba(var(--ink-rgb), .7); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
   .xf-tab em { font-style: normal; font-size: 12px; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: rgba(var(--ink-rgb), .1); }
-  .xf-tab.on { background: rgb(var(--panel-rgb)); color: var(--accent-solid); box-shadow: 0 2px 8px rgba(36, 24, 66, .12); }
+  .xf-tab.on { background: rgb(var(--panel-rgb)); color: var(--accent-solid); box-shadow: 0 2px 8px rgba(31, 31, 38, .12); }
   .xf-tab.on em { background: rgba(var(--accent-rgb), .14); }
   .xf-nbs .ns-sec.xf-shared:not([open]) { box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), .25); }
   .xf-nbs .ns-sec-body .sh-top { background: transparent; position: static; }
@@ -78,7 +78,7 @@
   .tabs-bottom .tab:not(.tab-today) { min-width: 46px; }
   @media (max-width: 360px) { .tabs-bottom .tab.tab-today { min-width: 0; padding: 0 10px; } .tabs-bottom .tab.tab-today span, .tabs-bottom .tab.tab-today .tab-l { font-size: 13px; } }
   @media (pointer: coarse) { .tabs-top .tab { min-height: 44px; } }
-  .sheet-backdrop { position: fixed; inset: 0; z-index: 90; display: none; background: rgba(36, 24, 66, 0.38); }
+  .sheet-backdrop { position: fixed; inset: 0; z-index: 90; display: none; background: rgba(31, 31, 38, 0.38); }
   .sheet-backdrop.open { display: block; }
   .sheet {
     position: fixed;
@@ -94,7 +94,7 @@
     border-radius: 22px 22px 0 0;
     background: #fff;
     color: var(--ink-solid);
-    box-shadow: 0 -10px 40px rgba(76, 29, 149, 0.22);
+    box-shadow: 0 -10px 40px rgba(60, 60, 67, 0.22);
     touch-action: pan-y;
   }
   .sheet.open { display: block; }
@@ -119,7 +119,7 @@
     border-radius: 14px;
     background: #fff;
     color: var(--ink-solid);
-    font: 400 16px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font: 400 16px/1 "Figtree", -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   }
   .sheet-input:focus { outline: 2px solid rgba(var(--accent-rgb), 0.5); outline-offset: 0; border-color: var(--accent-solid); }
   .sheet-check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; }

@@ -9,10 +9,10 @@
     border-radius: 14px;
     background: var(--accent-solid);
     color: #fff;
-    font: 600 14px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font: 600 14px/1 "Figtree", -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     cursor: pointer;
   }
-  .btn:hover { background: #6d28d9; }
+  .btn:hover { background: #2548d3; }
   .btn:disabled { opacity: 0.5; cursor: default; }
   .btn-secondary {
     background: #fff;
@@ -37,15 +37,15 @@
     border-radius: 10px;
     background: transparent;
     color: rgba(var(--ink-rgb), 0.68);
-    font: 600 13px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font: 600 13px/1 "Figtree", -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     cursor: pointer;
     white-space: nowrap;
   }
-  .seg-btn.active { background: #fff; color: var(--accent-solid); box-shadow: 0 1px 3px rgba(76, 29, 149, 0.18); }
+  .seg-btn.active { background: #fff; color: var(--accent-solid); box-shadow: 0 1px 3px rgba(60, 60, 67, 0.18); }
   .seg-tag { font-size: 12px; font-weight: 600; opacity: 0.75; }
   /* Week A / B: one square split in two, the shown week filled */
   .seg.tt-ab { padding: 0; gap: 0; width: 44px; height: 44px; border-radius: 14px; overflow: hidden; flex-shrink: 0; background: rgba(var(--accent-rgb), 0.1); border: 1.5px solid rgba(var(--accent-rgb), 0.45); }
-  .seg.tt-ab .seg-btn { position: relative; flex: 1 1 50%; height: 100%; min-width: 0; padding: 0; justify-content: center; border-radius: 0; font: 800 14px/1 Inter, -apple-system, sans-serif; color: var(--accent-solid); box-shadow: none; }
+  .seg.tt-ab .seg-btn { position: relative; flex: 1 1 50%; height: 100%; min-width: 0; padding: 0; justify-content: center; border-radius: 0; font: 800 14px/1 "Figtree", -apple-system, sans-serif; color: var(--accent-solid); box-shadow: none; }
   .seg.tt-ab .seg-btn + .seg-btn { border-left: 1.5px solid rgba(var(--accent-rgb), 0.45); }
   .seg.tt-ab .seg-btn.active { background: var(--accent-solid); color: #fff; box-shadow: none; }
   .seg.tt-ab .seg-btn.now::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
@@ -57,7 +57,7 @@
     border: 1px solid rgba(var(--ink-rgb), 0.14);
     background: #fff;
     color: var(--ink-solid);
-    font: 600 13px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font: 600 13px/1 "Figtree", -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     cursor: pointer;
     white-space: nowrap;
   }

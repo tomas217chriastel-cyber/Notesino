@@ -45,7 +45,7 @@
     if (/^data:image\/(webp|png|jpeg);base64,/.test(mp.avatar || '') && mp.avatar.length < 150000) {
       if (m.mfSig !== mfSig(mp.avatar)) { m.avatar = mp.avatar; m.mfSig = mfSig(mp.avatar); delete m.dirtyA; xpSetMedia(m); }
     } else if (m.mfSig) { delete m.avatar; delete m.mfSig; xpSetMedia(m); p.av = 0; }
-    if (/^#[0-9a-f]{6}$/i.test(mp.accent || '') && first && (!p.theme || p.theme[0] === '#7c3aed')) p.theme = [mp.accent, p.theme && p.theme[1] || '#1e1b4b'];
+    if (/^#[0-9a-f]{6}$/i.test(mp.accent || '') && first && (!p.theme || p.theme[0] === '#3759df')) p.theme = [mp.accent, p.theme && p.theme[1] || '#212128'];
     saveSettings();
     var u2 = loadUser();
     if (u2 && !p.okHandle) fetch(u2.relayUrl + '/me/profile', { headers: { Authorization: 'Bearer ' + u2.token } }).then(function(r) { return r.json(); }).then(function(d) {

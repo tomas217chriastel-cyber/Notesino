@@ -5,14 +5,14 @@
      Theme (light, dark, follow the system), how lesson cards look (style,
      corners, spacing, what they show), the timetable layout, and each
      subject's colour and names. Saved in settings, so it follows your account. */
-  function apDefaults() { return { theme: 'light', card: 'gradient', radius: 'round', density: 'cozy', ttLayout: 'grid', showRoom: true, showTeacher: false, periodNum: true, subj: {}, tabStyle: 'classic', tabLabels: true }; }
+  function apDefaults() { return { theme: 'light', card: 'flat', radius: 'round', density: 'cozy', ttLayout: 'grid', showRoom: true, showTeacher: false, periodNum: true, subj: {}, tabStyle: 'classic', tabLabels: true }; }
   var AP_PRESETS = [
     { n: 'Minimal', bg: '#f6f6f7', ac: '#475569', set: { theme: 'light', accent: 'graphite', card: 'flat', radius: 'soft', density: 'cozy', tabStyle: 'classic', font: 'default' } },
     { n: 'Pastel', bg: '#fdf2f8', ac: '#be123c', set: { theme: 'light', accent: 'rose', card: 'gradient', radius: 'round', density: 'cozy', tabStyle: 'float', font: 'rounded' } },
-    { n: 'Midnight', bg: '#120d22', ac: '#8b5cf6', set: { theme: 'dark', accent: 'violet', card: 'glass', radius: 'round', density: 'cozy', tabStyle: 'float', font: 'default' } },
+    { n: 'Midnight', bg: '#111114', ac: '#5474e3', set: { theme: 'dark', accent: 'violet', card: 'glass', radius: 'round', density: 'cozy', tabStyle: 'float', font: 'default' } },
     { n: 'Paper', bg: '#fbf6ea', ac: '#b45309', set: { theme: 'light', accent: 'amber', card: 'outline', radius: 'soft', density: 'cozy', tabStyle: 'classic', font: 'serif' } },
     { n: 'Forest', bg: '#0f1f17', ac: '#047857', set: { theme: 'dark', accent: 'mint', card: 'gradient', radius: 'soft', density: 'compact', tabStyle: 'classic', font: 'readable' } },
-    { n: 'Neon', bg: '#0b0b14', ac: '#06b6d4', set: { theme: 'dark', accent: 'custom', accentHex: '#06b6d4', card: 'glow', radius: 'square', density: 'compact', tabStyle: 'float', font: 'mono' } }
+    { n: 'Neon', bg: '#0c0c0e', ac: '#06b6d4', set: { theme: 'dark', accent: 'custom', accentHex: '#06b6d4', card: 'glow', radius: 'square', density: 'compact', tabStyle: 'float', font: 'mono' } }
   ];
   /* everything a preset can touch, applied at once */
   function apApplyAll() { apApply(); try { if (typeof acEnsure === 'function') acEnsure(); if (typeof apApplyFont === 'function') apApplyFont(); } catch (e) {} }
@@ -23,12 +23,14 @@
     { k: 'glow', label: 'Glow', hint: 'Gradient with a coloured glow' },
     { k: 'glass', label: 'Glass', hint: 'Frosted glass in your accent colour' }
   ];
-  var AP_SWATCHES = ['#e6dcff', '#d6ecff', '#ffe0ea', '#d9f3df', '#fff0c9', '#ffe1d2', '#e1e6ff', '#f3dcff', '#d3f4ee', '#efe9c9',
-    '#c4b5fd', '#93c5fd', '#f9a8d4', '#86efac', '#fde68a', '#fdba74', '#a5b4fc', '#5eead4', '#fca5a5', '#cbd5e1'];
+  var AP_SWATCHES = ['#d9e0f9', '#d6ecff', '#ffe0ea', '#d9f3df', '#fff0c9', '#ffe1d2', '#e1e6ff', '#dfe3fa', '#d3f4ee', '#efe9c9',
+    '#adbef2', '#93c5fd', '#f9a8d4', '#86efac', '#fde68a', '#fdba74', '#a5b4fc', '#5eead4', '#fca5a5', '#cbd5e1'];
   function ap() {
     if (!settings.appearance || typeof settings.appearance !== 'object') settings.appearance = {};
     var a = settings.appearance;
     var D = apDefaults(); Object.keys(D).forEach(function(k) { if (a[k] === undefined) a[k] = D[k]; });
+    /* 2026 redesign: lesson cards move once from the glossy styles to the calm flat one (they can be picked again in Appearance) */
+    if (!a.v26) { if (a.card === 'gradient' || a.card === 'glow' || a.card === 'glass') a.card = 'flat'; a.v26 = 1; }
     return a;
   }
   function apSlug(name) { return String(name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
@@ -68,7 +70,7 @@
       vt.ready.then(function() { document.documentElement.animate({ clipPath: ['circle(0 at ' + nsLastTap.x + 'px ' + nsLastTap.y + 'px)', 'circle(' + r + 'px at ' + nsLastTap.x + 'px ' + nsLastTap.y + 'px)'] }, { duration: 600, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' }); }).catch(function() {});
     }
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#120d22' : '#ffffff');
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#111114' : '#f4f2ed');
     if (dark) darkEnsure();
     if (typeof xmApplyLooks === 'function' && typeof xmSnowSt !== 'undefined') xmApplyLooks();
     if (typeof ap2Ready !== 'undefined' && ap2Ready) { acEnsure(); apApplyWall(); apApplySeason(); }
@@ -90,9 +92,9 @@
   function dkOut(rgb, a) { return a >= 1 ? 'rgb(' + rgb.join(', ') + ')' : 'rgba(' + rgb.join(', ') + ', ' + (Math.round(a * 1000) / 1000) + ')'; }
   function dkBg(c) {
     var h = dkHsl(c[0], c[1], c[2]), a = c[3];
-    if (h[1] < 0.08) { h[0] = 0.72; h[1] = 0.3; } // plain greys and white take the app's violet tint
+    if (h[1] < 0.08) { h[0] = 0.67; h[1] = 0.07; } // plain greys and white become the calm night grey
     if (a < 0.6) { // tints and veils
-      if (h[2] < 0.42) return dkOut([226, 220, 255], Math.min(0.5, a * 1.15));
+      if (h[2] < 0.42) return dkOut([228, 228, 236], Math.min(0.5, a * 1.15));
       return dkOut(dkRgb(h[0], h[1] * 0.6, 0.11 + (1 - h[2]) * 0.12), Math.min(0.92, a * 1.05));
     }
     if (h[2] >= 0.6) return dkOut(dkRgb(h[0], Math.min(h[1], 0.75) * 0.62, 0.1 + (1 - h[2]) * 0.38), a);
@@ -110,7 +112,7 @@
     var h = dkHsl(c[0], c[1], c[2]), a = c[3];
     if (h[1] > 0.45 && h[2] > 0.3 && h[2] < 0.75) return dkOut(dkRgb(h[0], h[1], Math.max(0.62, h[2])), Math.min(1, a * 1.1)); // coloured edges keep their hue
     if (h[2] >= 0.6) return dkOut([255, 255, 255], Math.min(0.16, 0.05 + a * 0.1)); // white/light hairlines become faint
-    return dkOut([226, 220, 255], Math.min(0.3, Math.max(0.1, a * 1.1)));
+    return dkOut([228, 228, 236], Math.min(0.3, Math.max(0.1, a * 1.1)));
   }
   function dkShadow(c) { var h = dkHsl(c[0], c[1], c[2]); if (h[2] > 0.7) return dkOut([255, 255, 255], c[3] * 0.08); return dkOut([0, 0, 0], Math.min(0.65, c[3] * 1.9)); }
   var DK_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|rgba?\([^()]*\)|\b(?:white|black)\b/g;
@@ -156,6 +158,7 @@
         var decls = '';
         for (var i = 0; i < r.style.length; i++) {
           var p = r.style[i], v = r.style.getPropertyValue(p); if (!v) continue;
+          if (/^border.*color$/.test(p) && /^currentcolor$/i.test(v)) continue; /* what "border: 0" leaves behind; repeating it in the dark sheet outranked real border colours */
           var nv = dkDecl(p, v);
           if (nv !== null) decls += p + ': ' + nv + (r.style.getPropertyPriority(p) ? ' !important' : '') + '; ';
         }
@@ -167,7 +170,7 @@
   }
   function dkBuildId() {
     var n = 0; Array.prototype.forEach.call(document.querySelectorAll('style:not(#darkCss):not(#cursorStyle)'), function(s) { var t = s.textContent; n = (n * 31 + t.length + t.charCodeAt(t.length >> 1)) >>> 0; });
-    return 'd6-' + n;
+    return 'd7-' + n;
   }
   var dkReady = false;
   function darkEnsure() {
@@ -306,7 +309,7 @@
       sh.addEventListener('change', function() { upd('short', sh.value.trim()); apSave(); });
       var pal = ttEl('div', 'ap-pal'); pal.hidden = apOpenPal !== s.slug;
       AP_SWATCHES.forEach(function(c) { var p = ttEl('button', 'ap-sw' + (o.color === c ? ' on' : '')); p.type = 'button'; p.style.setProperty('--lc', c); p.setAttribute('aria-label', c); p.addEventListener('click', function() { upd('color', c); apSave(); apRender(); }); pal.appendChild(p); });
-      var custom = document.createElement('input'); custom.type = 'color'; custom.className = 'ap-sw-custom'; custom.value = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#c4b5fd'; custom.setAttribute('aria-label', 'Any colour');
+      var custom = document.createElement('input'); custom.type = 'color'; custom.className = 'ap-sw-custom'; custom.value = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#adbef2'; custom.setAttribute('aria-label', 'Any colour');
       custom.addEventListener('change', function() { upd('color', custom.value); apSave(); apRender(); });
       pal.appendChild(custom);
       var reset = ttEl('button', 'ap-reset', 'Reset'); reset.type = 'button'; reset.addEventListener('click', function() { delete a.subj[s.slug]; apSave(); apRender(); });

@@ -214,14 +214,14 @@
   function nbColorFor(b) {
     if (b && b.color) return b.color;
     var c = b && (b.subject ? subjectColor(b.subject) : '');
-    return c || '#e6dcff';
+    return c || '#d9e0f9';
   }
 
   /* ----- the view ----- */
   var nbEl = document.createElement('div');
   nbEl.className = 'nbk';
-  var NB_TEXT_COLORS = [['#d44c47', 'Red'], ['#d9730d', 'Orange'], ['#448361', 'Green'], ['#337ea9', 'Blue'], ['#9065b0', 'Purple'], ['#787774', 'Gray']];
-  var NB_MARKS = [['#fef08a', 'Yellow'], ['#bbf7d0', 'Green'], ['#bfdbfe', 'Blue'], ['#fbcfe8', 'Pink'], ['#fed7aa', 'Orange'], ['#ddd6fe', 'Violet']];
+  var NB_TEXT_COLORS = [['#d44c47', 'Red'], ['#d9730d', 'Orange'], ['#448361', 'Green'], ['#337ea9', 'Blue'], ['#767685', 'Purple'], ['#787774', 'Gray']];
+  var NB_MARKS = [['#fef08a', 'Yellow'], ['#bbf7d0', 'Green'], ['#bfdbfe', 'Blue'], ['#fbcfe8', 'Pink'], ['#fed7aa', 'Orange'], ['#d1dbf7', 'Violet']];
   function nbMarkColor() { var c = ''; try { c = localStorage.getItem('notesino_mark_color_v1') || ''; } catch (e) {} return NB_MARKS.some(function(m) { return m[0] === c; }) ? c : NB_MARKS[0][0]; }
   function nbHexRgb(h) { return 'rgb(' + parseInt(h.slice(1, 3), 16) + ', ' + parseInt(h.slice(3, 5), 16) + ', ' + parseInt(h.slice(5, 7), 16) + ')'; }
   nbEl.innerHTML =
@@ -280,7 +280,7 @@
 
   /* ----- the notebook organiser: folders (as deep as you like), pinned notebooks, colours ----- */
   var NB_OPEN_KEY = 'notesino_nb_open_v1';
-  var NB_COLORS = ['#c4b5fd', '#93c5fd', '#86efac', '#fde68a', '#fdba74', '#fca5a5', '#f9a8d4', '#5eead4', '#a5b4fc', '#cbd5e1', '#d9f99d', '#e6dcff'];
+  var NB_COLORS = ['#adbef2', '#93c5fd', '#86efac', '#fde68a', '#fdba74', '#fca5a5', '#f9a8d4', '#5eead4', '#a5b4fc', '#cbd5e1', '#d9f99d', '#d9e0f9'];
   var NB_I = {
     folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
     chev: '<path d="M9 6l6 6-6 6"/>', pin: '<path d="M9 4h6l-1 5 3 3H7l3-3zM12 15v5"/>', more: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>'

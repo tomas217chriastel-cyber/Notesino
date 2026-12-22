@@ -28,7 +28,7 @@ const box = (p, s) => p.evaluate(s => { const e = document.querySelector(s); if 
     assert(!small.length, tag + ': no text under 12px ' + small);
     const t = await box(p, '#nbCrumb'); assert(t.h >= 44, 'tab 44px tall');
     if (vp.phone) { await p.click('#nbCrumb'); await p.waitForTimeout(600); assert.strictEqual(await p.getAttribute('#nbCrumb', 'aria-expanded'), 'false', 'tab closes the panel'); }
-    else { await p.click('#nbCrumb'); await p.waitForTimeout(500); d = await box(p, '#nbCrumb'); assert(d.x < 1, 'desk: hidden panel leaves the tab at the edge'); await p.click('#nbCrumb'); await p.waitForTimeout(400); }
+    else { await p.click('#nbCrumb'); await p.waitForTimeout(500); d = await box(p, '#nbCrumb'); const edge = await p.evaluate(() => document.querySelector('.nbk').getBoundingClientRect().left); assert(Math.abs(d.x - edge) < 1, 'desk: hidden panel leaves the tab at the edge of the notes area ' + d.x + ' vs ' + edge); await p.click('#nbCrumb'); await p.waitForTimeout(400); }
     const ph = await p.evaluate(() => getComputedStyle(document.querySelector('.nb-blocks [data-ph]') || document.body).getPropertyValue('--x') || (document.querySelector('.nb-blocks [data-ph]') || {}).dataset?.ph);
     assert(!/Write, or type/.test(ph || ''), 'empty-line hint in Slovak: ' + ph);
     assert(!errs.length, errs.join(';')); await b.close();

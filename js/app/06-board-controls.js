@@ -47,7 +47,6 @@
     e.stopPropagation();
     var wasOpen = addMenu.classList.contains('open');
     moreMenu.classList.remove('open');
-    document.getElementById('searchPanel').classList.remove('open');
     addMenu.classList.toggle('open', !wasOpen);
   });
 
@@ -57,7 +56,6 @@
     e.stopPropagation();
     var wasOpen = moreMenu.classList.contains('open');
     addMenu.classList.remove('open');
-    document.getElementById('searchPanel').classList.remove('open');
     if (!wasOpen) renderSnapshotsList();
     moreMenu.classList.toggle('open', !wasOpen);
   });
@@ -189,7 +187,6 @@
     if (e.key === 'Escape') {
       addMenu.classList.remove('open');
       moreMenu.classList.remove('open');
-      searchPanel.classList.remove('open');
       boardSwitcherMenu.classList.remove('open');
       shortcutsModalOverlay.classList.remove('show');
       document.getElementById('shareModalOverlay').classList.remove('show');
@@ -240,17 +237,11 @@
       { keys: [isMac ? '⌘' : 'Ctrl', 'Z'], desc: 'Undo' },
       { keys: [isMac ? '⌘' : 'Ctrl', 'Shift', 'Z'], desc: 'Redo' },
       { keys: [isMac ? '⌘' : 'Ctrl', 'S'], desc: 'Save now' },
-      { keys: ['Delete'], desc: 'Delete the selected item' },
-      { keys: ['0'], desc: 'Zoom to fit / recenter' },
-      { keys: ['Esc'], desc: 'Close a menu or panel, or deselect' },
+      { keys: [isMac ? '⌘' : 'Ctrl', 'K'], desc: 'Search everything' },
+      { keys: [isMac ? '⌘' : 'Ctrl', 'B'], desc: 'Bold' },
+      { keys: ['/'], desc: 'Add a heading, list, table or photo' },
+      { keys: ['Esc'], desc: 'Close a menu or panel' },
       { keys: ['?'], desc: 'Show this shortcuts panel' }
-    ],
-    mouse: [
-      { keys: ['Drag'], desc: 'Move a note, card, or connection line' },
-      { keys: ['Drag empty canvas'], desc: 'Pan the workspace' },
-      { keys: ['Scroll / pinch'], desc: 'Zoom in and out' },
-      { keys: ['Shift', 'Drag'], desc: 'Marquee-select multiple items' },
-      { keys: ['Hold', 'Drag from a dot'], desc: 'Draw a connection between two items' }
     ]
   };
 
@@ -281,7 +272,6 @@
     });
   }
   renderShortcutsList(document.getElementById('shortcutsListKeys'), SHORTCUT_GROUPS.keys);
-  renderShortcutsList(document.getElementById('shortcutsListMouse'), SHORTCUT_GROUPS.mouse);
 
   function openShortcutsModal() {
     addMenu.classList.remove('open');
@@ -313,11 +303,24 @@
     );
   }
 
+  /* sheets: closing one gives the focus back to the button that opened it */
+  var focusOutside = null;
+  document.addEventListener('focusin', function(e) { if (e.target && e.target.closest && !e.target.closest('.sheet')) focusOutside = e.target; });
+  document.addEventListener('sheetclose', function() {
+    setTimeout(function() {
+      var a = document.activeElement;
+      if (document.querySelector('.sheet.open') || (a && a !== document.body && !a.closest('.sheet'))) return;
+      if (focusOutside && focusOutside.isConnected && focusOutside.matches('button, a, summary')) focusOutside.focus({ preventScroll: true });
+    }, 0);
+  });
+
   document.addEventListener('keydown', function(e) {
     if (e.key !== 'Tab') return;
-    var openOverlay = document.querySelector('.subject-modal-overlay.show');
-    if (!openOverlay) return;
-    var box = openOverlay.querySelector('[role="dialog"]') || openOverlay.firstElementChild;
+    var openOverlay = document.querySelector('.subject-modal-overlay.show'), openSheetEl = openOverlay ? null : document.querySelector('.sheet.open');
+    if (!openOverlay && !openSheetEl) return;
+    var calcOpen = document.getElementById('calcWin'); if (calcOpen && calcOpen.classList.contains('open')) return; /* keeps its own focus */
+    var box = openSheetEl || openOverlay.querySelector('[role="dialog"]') || openOverlay.firstElementChild;
+    if (openSheetEl && !box.contains(document.activeElement)) { var f0 = getFocusableIn(box)[0]; if (f0) { e.preventDefault(); f0.focus(); } return; }
     var focusable = getFocusableIn(box);
     if (!focusable.length) return;
     var first = focusable[0], last = focusable[focusable.length - 1];

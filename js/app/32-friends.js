@@ -149,7 +149,7 @@
       var list = ttEl('div', 'xa-items');
       mine.forEach(function(b) {
         var row = ttEl('button', 'xf-in'); row.type = 'button';
-        row.innerHTML = '<span class="ns-sec-ic soft" style="--c:' + (typeof nbColorFor === 'function' ? nbColorFor(b) : '#7c3aed') + '">' + nsIco('book', 17) + '</span><span class="ns-sec-t"><b></b><small></small></span>';
+        row.innerHTML = '<span class="ns-sec-ic soft" style="--c:' + (typeof nbColorFor === 'function' ? nbColorFor(b) : '#3759df') + '">' + nsIco('book', 17) + '</span><span class="ns-sec-t"><b></b><small></small></span>';
         row.querySelector('b').textContent = b.name; row.querySelector('small').textContent = (b.fromName || 'A friend') + ' · ' + (b.perm === 'view' ? 'you can view' : 'you can edit');
         row.addEventListener('click', function() { closeSheets(); if (typeof switchToBoard === 'function' && b.id !== boardsManifest.activeBoardId) switchToBoard(b.id); var t = document.querySelector('.tab[data-tab="board"]'); if (t) t.click(); });
         list.appendChild(row);

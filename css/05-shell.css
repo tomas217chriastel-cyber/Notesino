@@ -35,7 +35,7 @@
     width: 28px;
     height: 28px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #8b5cf6, #c084fc);
+    background: linear-gradient(135deg, #5474e3, #8a9bec);
     position: relative;
   }
   .brand-mark::before,
@@ -52,7 +52,7 @@
   /* the logo is your app icon: its own fixed colours (never recoloured by the accent), with an edge
      that shows on light and dark bars alike */
   .brand-mark.has-icon { width: 32px; height: 32px; border-radius: 10px; background-size: cover; background-position: center;
-    box-shadow: 0 0 0 1.5px rgba(var(--ink-rgb), .16), 0 4px 12px -3px rgba(17, 12, 40, .45); }
+    box-shadow: 0 0 0 1.5px rgba(var(--ink-rgb), .16), 0 4px 12px -3px rgba(17, 17, 20, .45); }
   .brand-mark.has-icon::before, .brand-mark.has-icon::after { display: none; }
   html[data-theme="dark"] .brand-mark.has-icon { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .28), 0 4px 14px -3px rgba(0, 0, 0, .7); }
   .appbar .toolbar {
@@ -93,7 +93,7 @@
     border-radius: 14px;
     background: transparent;
     color: rgba(var(--ink-rgb), .68);
-    font: 600 14px/1 -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font: 600 14px/1 "Figtree", -apple-system, "SF Pro Text", BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     cursor: pointer;
   }
   .tab:hover { background: rgba(var(--accent-rgb), 0.08); color: var(--ink-solid); }

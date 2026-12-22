@@ -24,8 +24,8 @@ Where things live:
 - `index.html`: the markup. It links `assets/boot.js`, `assets/app.css` and `assets/app.js` (marked `data-orbit`); the build swaps in the hashed file names. Don't add `<script>` or `<link rel="stylesheet">` tags for source files; add the file to a folder below instead.
 - `js/01..03`: run in `<head>` before first paint (language, clean start, theme and service worker registration).
 - `js/04..06`, `js/08..10`: icons, date parser, error banner, calculator, reminders, colour picker, Slovak dictionary (`10-i18n-sk.js`).
-- `js/app/NN-feature.js`: the main app, one file per feature (board, timetable, EduPage, notebooks, live sharing, profile, appearance, onboarding and so on). Each file starts with a comment saying what it owns. Find a feature with `grep -n "function name" js/app/*.js`.
-- `css/NN-feature.css`: the styles, one file per area.
+- `js/app/NN-feature.js`: the main app, one file per feature (Today, board, timetable, EduPage, notebooks, live sharing, profile, appearance, onboarding and so on). Each file starts with a comment saying what it owns. Find a feature with `grep -n "function name" js/app/*.js`.
+- `css/NN-feature.css`: the styles, one file per area. `22-paper-2026.css` is last and holds the current look (its `--p-*` colours, side rail, Today).
 - `vite.config.js`: the build. Its first comment explains it.
 
 How the joining works, and the rules that follow from it:

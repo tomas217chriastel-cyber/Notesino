@@ -1,7 +1,7 @@
 {
   "name": "orbit",
   "private": true,
-  "description": "Orbit (Notesino). npm run dev = local server with live reload; npm run build = dist/ for GitHub Pages and the phone shells.",
+  "description": "Orbit (Notesino). npm run dev = local server with live reload; npm run build = dist/ for GitHub Pages.",
   "type": "module",
   "scripts": {
     "dev": "vite",
